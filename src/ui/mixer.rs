@@ -624,7 +624,10 @@ impl Mixer {
         }
         // a static order within each group: by name, A to Z (the default input too: nothing moves
         // when the default changes)
-        mods.sort_by(|a, b| (a.0, a.1, &a.3.name, &a.3.key, a.2).cmp(&(b.0, b.1, &b.3.name, &b.3.key, b.2)));
+        // (a device's own modules in its groups' order, HDMI 0 before HDMI 1: not by their keys as
+        // text, where "#18" comes before "#2")
+        let dev_key = |m: &Module| m.key.rsplit_once('#').map_or(m.key.clone(), |(k, _)| k.to_owned());
+        mods.sort_by(|a, b| (a.0, a.1, &a.3.name, dev_key(&a.3), a.2).cmp(&(b.0, b.1, &b.3.name, dev_key(&b.3), b.2)));
         let mut mods: Vec<Module> = mods.into_iter().map(|m| m.3).collect();
         // an app's keys: every sink (source) shown, lit where it is linked, in the console's order
         let ends: Vec<End> = mods

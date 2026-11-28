@@ -1909,12 +1909,12 @@ mod tests {
     /// short name for the node, when it tells the frames apart; else SOUND OUT / SOUND IN (ADR 0020).
     #[test]
     fn a_cards_frames_are_named_by_port_then_nick() {
-        // a laptop's card in its HiFi profile (Fedora's Meteor Lake): a node a port
+        // a laptop's card in its HiFi profile (Fedora's Meteor Lake): a node a port, in the card's own order (`card.profile.device`), not by id
         let hifi = [(62, "Audio/Sink", "Headphones", 0), (63, "Audio/Sink", "HDMI 3", 5), (82, "Audio/Sink", "HDMI 1", 3), (83, "Audio/Sink", "HDMI 2", 4), (80, "Audio/Source", "Digital Microphone", 6), (81, "Audio/Source", "Headphones Mic", 7)];
         let routes = [(0, "[Out] Headphones"), (5, "[Out] HDMI3"), (3, "[Out] HDMI1"), (4, "[Out] HDMI2"), (6, "[In] Mic1"), (7, "[In] Mic2")];
-        assert_eq!(card_frames(&hifi, Some(&routes)), ["HEADPHONES", "HDMI 3", "HDMI 1", "HDMI 2", "DIGITAL MICROPHONE", "HEADPHONES MIC"]);
+        assert_eq!(card_frames(&hifi, Some(&routes)), ["HEADPHONES", "HDMI 1", "HDMI 2", "HDMI 3", "DIGITAL MICROPHONE", "HEADPHONES MIC"]);
         // the same with no routes known (a report saved before STATE)
-        assert_eq!(card_frames(&hifi, None), ["HEADPHONES", "HDMI 3", "HDMI 1", "HDMI 2", "DIGITAL MICROPHONE", "HEADPHONES MIC"]);
+        assert_eq!(card_frames(&hifi, None), ["HEADPHONES", "HDMI 1", "HDMI 2", "HDMI 3", "DIGITAL MICROPHONE", "HEADPHONES MIC"]);
         // a desktop card: its sink and source share the codec's name, which tells nothing
         let acp = [(51, "Audio/Sink", "ALC287 Analog", 1), (45, "Audio/Source", "ALC287 Analog", 2)];
         assert_eq!(card_frames(&acp, Some(&[(1, "analog-output-speaker"), (2, "analog-input-internal-mic")])), ["SPEAKERS", "BUILT-IN MIC"]);

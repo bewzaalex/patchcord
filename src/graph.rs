@@ -753,10 +753,14 @@ impl Graph {
                         (nodes, chained) = chain_order(&nodes, |port| peers.get(&port).map_or(&[][..], Vec::as_slice), |n| ports.get(&n).map_or(&[][..], Vec::as_slice));
                     }
                 } else {
-                    // sinks first, then sources, then the rest, so groups read PLAYBACK, CAPTURE, MONITOR
+                    // sinks first, then sources, then the rest, so groups read PLAYBACK, CAPTURE, MONITOR;
+                    // each by the card's own number for it (HDMI 0 before HDMI 1, whatever ids
+                    // PipeWire gave them), then by id
                     nodes.sort_by_key(|n| {
-                        let c = self.props(*n).and_then(|p| p.get("media.class")).map_or("", |s| s);
-                        (if c.ends_with("Sink") { 0 } else if c.ends_with("Source") { 1 } else { 2 }, *n)
+                        let p = self.props(*n);
+                        let c = p.and_then(|p| p.get("media.class")).map_or("", |s| s);
+                        let dev = p.and_then(|p| p.get("card.profile.device")).and_then(|d| d.parse::<i64>().ok()).unwrap_or(i64::MAX);
+                        (if c.ends_with("Sink") { 0 } else if c.ends_with("Source") { 1 } else { 2 }, dev, *n)
                     });
                 }
                 let card_id = card_of(&key);

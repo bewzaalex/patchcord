@@ -3926,6 +3926,31 @@ mod tests {
         s
     }
 
+    /// A card in Pro Audio with two HDMI sinks of eight AUX channels: on the rack HDMI 0's frames
+    /// before HDMI 1's whatever their node ids, and in MIXER a module for each.
+    #[test]
+    fn a_pro_audio_card_with_two_sinks() {
+        use crate::pw::{Kind, Props};
+        let props = |kv: &[(&str, &str)]| kv.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<Props>();
+        let aux = ["AUX0", "AUX1", "AUX2", "AUX3", "AUX4", "AUX5", "AUX6", "AUX7"];
+        let dp = props(&[("device.name", "alsa_card.pci-0000_63_00.1"), ("device.description", "Radeon High Definition Audio Controller"), ("media.class", "Audio/Device"), ("device.api", "alsa")]);
+        let mut ev = vec![Event::Added { id: 46, kind: Kind::Device, props: dp.clone() }, Event::Info { id: 46, props: dp, state: None }];
+        // (HDMI 1 has the lower id, as PipeWire gave it)
+        for (id, nick, dev) in [(37u32, "HDMI 1", "1"), (463, "HDMI 0", "0")] {
+            let name = format!("alsa_output.pci-0000_63_00.1.pro-output-{dev}");
+            ev.extend(node_events(id, &[("node.name", &name), ("node.description", "Radeon Pro"), ("node.nick", nick), ("media.class", "Audio/Sink"), ("device.id", "46"), ("card.profile.device", dev)], &[("in", "playback", "false"), ("out", "monitor", "true")], &aux, vec![1.0; 8]));
+        }
+        ev.push(Event::Synced);
+        let mut s = Scene::new();
+        s.apply(ev);
+        let d = s.devs.iter().find(|d| d.dev.groups.iter().any(|g| g.node == 37)).expect("the card");
+        let masters: Vec<u32> = d.dev.groups.iter().filter(|g| g.part.as_deref() == Some(crate::graph::MASTER)).map(|g| g.node).collect();
+        assert_eq!(masters, [463, 37], "HDMI 0 first");
+        let mut m = super::super::mixer::Mixer::new(true);
+        let mods: Vec<u32> = m.modules(&s).iter().filter_map(|md| md.strips.first()).filter(|st| st.surround).map(|st| st.node).collect();
+        assert_eq!(mods, [463, 37], "a module for each sink, HDMI 0 first");
+    }
+
     /// MIXER and a surround node (ADR 0026): one strip, its MASTER, VOLUME with SPLIT; SPLIT
     /// opens its parts beside it in the same module, its block then MASTER, a part's its name,
     /// no MUTE on a part, a pair's own SPLIT.
