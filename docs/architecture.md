@@ -51,6 +51,8 @@ PipeWire ──(pw.rs thread)── Event ──► Graph (graph.rs) ──devic
 - **`ui/painter.rs`** draws pictures on threads, so a frame never waits. **`ui/gpu.rs`** puts
   textures and meshes on screen.
 - **`config.rs`** holds settings and presets as text files in `~/.config/patchcord`.
+- **`portal.rs`** asks the desktop's own file dialog where to save (the XDG Desktop Portal over
+  D-Bus, `zbus`): SAVE REPORT, on a thread of its own (ADR 0027).
 - **`shot.rs`** makes pictures without a window (`--render`, `--record`).
 - **`report.rs`** reads a SAVE REPORT file back as PipeWire's events; `shot::from_report` draws
   its rack and MIXER (`--report`). **`tools/report_graph.py`** draws one as a schematic (ADR

@@ -168,6 +168,10 @@ pub struct App {
     bg: Option<(u64, Pixmap)>,
     /// the background being drawn for a new window size, on a thread of its own
     bg_job: Option<std::sync::mpsc::Receiver<Pixmap>>,
+    /// wakes the event loop from another thread (PipeWire's news, the file dialog's answer)
+    wake: Arc<dyn Fn() + Send + Sync>,
+    /// a report waiting for the desktop's file dialog: its text, its name, the answer to come
+    report_job: Option<(String, String, std::sync::mpsc::Receiver<crate::portal::Saved>)>,
     /// one pixel of the alignment guides' colour, stretched into each line
     guide: (u64, Pixmap),
     last: Instant,
@@ -209,7 +213,7 @@ pub struct App {
 }
 
 impl App {
-    pub fn new(conn: Connection) -> Self {
+    pub fn new(conn: Connection, wake: Arc<dyn Fn() + Send + Sync>) -> Self {
         let now = Instant::now();
         let settings = Settings::load();
         let presets = config::load_presets();
@@ -240,6 +244,8 @@ impl App {
             rescale_at: None,
             bg: None,
             bg_job: None,
+            wake,
+            report_job: None,
             guide: (next_id(), {
                 let mut pm = Pixmap::new(1, 1).unwrap();
                 pm.fill(Color::from_rgba8(255, 200, 90, 255));
@@ -904,19 +910,70 @@ impl App {
         }
     }
 
-    /// ENGINE's report for a bug ticket, into the home folder.
+    /// ENGINE's report for a bug ticket: where to save it is asked in the desktop's own file
+    /// dialog (the XDG Desktop Portal, ADR 0027), on a thread of its own; its answer comes back as
+    /// PipeWire's news does (`report_answered`). The text is made now, as the key is pressed.
     fn save_report(&mut self) {
+        if self.report_job.is_some() {
+            return self.say("The report's dialog is open");
+        }
         let text = self.engine.report(self.scene.version.as_deref().unwrap_or("?"), &self.scene.graph.state_text());
         let name = format!("patchcord-report-{}.txt", super::engine::local_stamp().1);
-        match crate::dirs::home().map(|d| d.join(name)) {
-            Some(path) => match std::fs::write(&path, text) {
-                Ok(()) => {
-                    let shown = path.to_string_lossy().replace(&std::env::var("HOME").unwrap_or_default(), "~");
-                    self.say(&format!("Report saved: {shown}"));
-                }
-                Err(e) => self.say(&format!("Cannot save the report: {e}")),
-            },
-            None => self.say("Cannot save the report: no home folder"),
+        // the window it belongs to, as the portal spells it: X11's id (Wayland's needs a handle
+        // exported by xdg-foreign, which winit doesn't give: the dialog stands alone there)
+        let parent = self
+            .win
+            .as_ref()
+            .and_then(|sf| winit::raw_window_handle::HasWindowHandle::window_handle(&*sf.window).ok().map(|h| h.as_raw()))
+            .and_then(|h| match h {
+                winit::raw_window_handle::RawWindowHandle::Xlib(x) => Some(format!("x11:{:x}", x.window)),
+                winit::raw_window_handle::RawWindowHandle::Xcb(x) => Some(format!("x11:{:x}", x.window)),
+                _ => None,
+            })
+            .unwrap_or_default();
+        let folder = crate::dirs::home().unwrap_or_else(|| "/".into());
+        let (tx, rx) = std::sync::mpsc::channel();
+        let wake = self.wake.clone();
+        let file = name.clone();
+        let started = std::thread::Builder::new().name("patchcord-dialog".into()).spawn(move || {
+            let _ = tx.send(crate::portal::save_file(&parent, "Save report", &file, &folder));
+            wake();
+        });
+        match started {
+            Ok(_) => self.report_job = Some((text, name, rx)),
+            Err(e) => self.write_report(&text, &name, None, &e.to_string()),
+        }
+    }
+
+    /// The file dialog answered: the report goes where it was asked to, nowhere if it was
+    /// closed; without a portal (or when it failed), into the home folder, as before.
+    fn report_answered(&mut self) {
+        let Some((_, _, rx)) = &self.report_job else { return };
+        let Ok(saved) = rx.try_recv() else { return };
+        let Some((text, name, _)) = self.report_job.take() else { return };
+        match saved {
+            crate::portal::Saved::Chosen(path) => self.write_report(&text, &name, Some(path), ""),
+            crate::portal::Saved::Cancelled => {}
+            crate::portal::Saved::Failed(why) => self.write_report(&text, &name, None, &why),
+        }
+        self.redraw();
+    }
+
+    /// Writes a report to `path`, or (none: the dialog couldn't be asked, `why`) into the home
+    /// folder, and says where.
+    fn write_report(&mut self, text: &str, name: &str, path: Option<std::path::PathBuf>, why: &str) {
+        if !why.is_empty() {
+            eprintln!("patchcord: no file dialog ({why}): the report goes into the home folder");
+        }
+        let Some(path) = path.or_else(|| crate::dirs::home().map(|d| d.join(name))) else {
+            return self.say("Cannot save the report: no home folder");
+        };
+        match std::fs::write(&path, text) {
+            Ok(()) => {
+                let shown = path.to_string_lossy().replace(&std::env::var("HOME").unwrap_or_default(), "~");
+                self.say(&format!("Report saved: {shown}"));
+            }
+            Err(e) => self.say(&format!("Cannot save the report: {e}")),
         }
     }
 
@@ -2628,9 +2685,10 @@ impl ApplicationHandler<()> for App {
         self.redraw();
     }
 
-    /// PipeWire has news.
+    /// PipeWire has news, or the file dialog answered.
     fn user_event(&mut self, _event_loop: &ActiveEventLoop, _: ()) {
         let t = Instant::now();
+        self.report_answered();
         self.news();
         self.prof.between("pipewire", t.elapsed());
     }

@@ -18,6 +18,9 @@ resvg = { version = "0.45", default-features = false, features = ["text", "raste
 smithay-clipboard = "=0.7.2"
 # text widths, to fit long device names on the panel
 ttf-parser = "0.25"
+# D-Bus, for the desktop's own file dialog (the XDG Desktop Portal's FileChooser: SAVE REPORT);
+# 5: the one for Rust 1.87
+zbus = "5"
 # Vulkan (Linux), OpenGL as the fallback
 wgpu = { version = "30", default-features = false, features = ["std", "parking_lot", "wgsl", "vulkan", "gles"] }
 winit = "0.30"

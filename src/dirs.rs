@@ -8,8 +8,8 @@ pub fn config() -> Option<PathBuf> {
     base("APPDATA", "Library/Application Support", "XDG_CONFIG_HOME", ".config")
 }
 
-/// Where a report the user is to attach somewhere goes: the home folder (until it asks, see
-/// issue #17).
+/// The home folder: where the file dialog for a report starts, and where the report goes when
+/// there is no dialog to ask (ADR 0027).
 pub fn home() -> Option<PathBuf> {
     std::env::var_os("HOME").filter(|v| !v.is_empty()).map(PathBuf::from)
 }

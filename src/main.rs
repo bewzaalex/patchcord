@@ -4,6 +4,7 @@ mod config;
 mod dirs;
 mod graph;
 mod mem;
+mod portal;
 mod pw;
 mod report;
 mod shot;
@@ -34,11 +35,13 @@ fn main() {
     }
     let event_loop = EventLoop::<()>::with_user_event().build().expect("event loop");
     // PipeWire wakes the event loop whenever it has news
+    // (so does the desktop's file dialog, when it answers)
     let proxy = Mutex::new(event_loop.create_proxy());
-    let conn = Connection::start(Arc::new(move || {
+    let wake: Arc<dyn Fn() + Send + Sync> = Arc::new(move || {
         let _ = proxy.lock().map(|p| p.send_event(()));
-    }));
-    let mut app = ui::app::App::new(conn);
+    });
+    let conn = Connection::start(wake.clone());
+    let mut app = ui::app::App::new(conn, wake);
     if let Err(e) = event_loop.run_app(&mut app) {
         eprintln!("patchcord: {e}");
     }

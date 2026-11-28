@@ -3,7 +3,8 @@
 Status: accepted · 2026-11-25
 
 ## Context
-SAVE REPORT (ENGINE's DIAGNOSTICS) writes what PipeWire has to a text file for a bug ticket:
+SAVE REPORT (ENGINE's DIAGNOSTICS; where it goes is asked in the desktop's file dialog since
+ADR 0027) writes what PipeWire has to a text file for a bug ticket:
 the system, the clock, the profiler's timings, ISSUES, the graph, metadata and every object's
 properties. What PipeWire gives as params, not properties, was missing: volumes and mute, a
 card's profile and its port (Headphones or Speakers) and that port's volume. A report could not
