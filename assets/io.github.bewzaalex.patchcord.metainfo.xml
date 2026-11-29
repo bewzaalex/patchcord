@@ -32,15 +32,15 @@
   <screenshots>
     <screenshot type="default">
       <caption>Devices on the desk, patched with cords</caption>
-      <image>https://raw.githubusercontent.com/bewzaalex/patchcord/v0.7.4/docs/screenshots/desk.png</image>
+      <image>https://raw.githubusercontent.com/bewzaalex/patchcord/v0.7.5/docs/screenshots/desk.png</image>
     </screenshot>
     <screenshot>
       <caption>The same devices in a rack</caption>
-      <image>https://raw.githubusercontent.com/bewzaalex/patchcord/v0.7.4/docs/screenshots/rack.png</image>
+      <image>https://raw.githubusercontent.com/bewzaalex/patchcord/v0.7.5/docs/screenshots/rack.png</image>
     </screenshot>
     <screenshot>
       <caption>ENGINE: PipeWire's real graph, with an app's details and timings</caption>
-      <image>https://raw.githubusercontent.com/bewzaalex/patchcord/v0.7.4/docs/screenshots/engine.png</image>
+      <image>https://raw.githubusercontent.com/bewzaalex/patchcord/v0.7.5/docs/screenshots/engine.png</image>
     </screenshot>
   </screenshots>
   <description>
@@ -65,6 +65,17 @@
     </ul>
   </description>
   <releases>
+    <release version="0.7.5" date="2026-11-29">
+      <url type="details">https://github.com/bewzaalex/patchcord/releases/tag/v0.7.5</url>
+      <description>
+        <p>The top panel can be hidden, and SAVE REPORT asks where to save.</p>
+        <ul>
+          <li>HIDE PANEL at the status bar's right end, or P, hides the top panel wholly, so the desk, the rack, MIXER or ENGINE take the whole window. SHOW PANEL, in the same place, or P again brings it back. It is remembered across restarts</li>
+          <li>SAVE REPORT asks where to save the report, in your desktop's own file dialog (KDE's, GNOME's), the Flatpak too. Without one, it goes into the home folder as before</li>
+          <li>Fixes: a card's outputs come in its own order (HDMI 0 before HDMI 1), not as PipeWire happened to number them, on the rack and in MIXER</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.7.4" date="2026-11-28">
       <url type="details">https://github.com/bewzaalex/patchcord/releases/tag/v0.7.4</url>
       <description>
