@@ -45,7 +45,8 @@ PipeWire ──(pw.rs thread)── Event ──► Graph (graph.rs) ──devic
   beside it in the same module while its SPLIT is lit, ADR 0026), drawn as one picture each on the
   painter's threads, the faders' caps, knobs, lit LEDs and numbers as small pictures over it. Its keys go through `Scene` (`reroute` for
   PLAY ON, `set_default`, `set_volume`, `set_channels`, `toggle_mute`).
-- **`ui/panel.rs`** holds the top panel, the status bar and the amber lists.
+- **`ui/panel.rs`** holds the top panel, the status bar and the amber lists; whether the panel
+  is hidden (`panel::hidden`, the field's top `panel::top()`, ADR 0028).
 - **`ui/cord.rs`** is the cords' physics (Verlet). **`ui/mesh.rs`** draws cords as GPU
   triangles, and **`ui/paint.rs`** draws them on the CPU for pictures only.
 - **`ui/painter.rs`** draws pictures on threads, so a frame never waits. **`ui/gpu.rs`** puts

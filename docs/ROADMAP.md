@@ -54,8 +54,6 @@ Features beyond what pavucontrol does, roughly in the order they fit "a rack of 
 - **Screenshots by release**: a doc of its own with each release's pictures (DESK, RACK, MIXER,
   ENGINE), so how Patchcord looked stays on record when the README moves on. Made with
   `--render` on a graph without private data, as the README's.
-- **Hiding the top panel**: fold it away for more room for the desk, the rack, MIXER or ENGINE,
-  and bring it back (a key, and the keyboard).
 - **Other kinds of devices**: video on the rack (cameras, screen sharing: which app uses the
   camera; only in ENGINE until then, ADR 0019), network
   audio (AirPlay, RTP/AES67, ROC, remote PulseAudio), a Bluetooth headset's battery on its screen.

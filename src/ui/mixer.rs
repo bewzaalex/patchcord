@@ -817,7 +817,7 @@ impl Mixer {
     /// The console's field in the window (logical pixels): below the panel, above the status bar.
     fn field(size: (u32, u32), dpi: f64) -> (f64, f64, f64) {
         let (w, h) = (size.0 as f64 / dpi, size.1 as f64 / dpi);
-        (w, panel::H, h - panel::STATUS_H)
+        (w, panel::top(), h - panel::STATUS_H)
     }
 
     /// Keeps the console's scroll inside it.
@@ -829,7 +829,7 @@ impl Mixer {
 
     /// A point on the console from the window (pixels).
     fn at(&self, p: (f64, f64), dpi: f64) -> (f64, f64) {
-        (p.0 / dpi + self.sx, p.1 / dpi - panel::H + self.sy)
+        (p.0 / dpi + self.sx, p.1 / dpi - panel::top() + self.sy)
     }
 
     fn hit(&self, p: (f64, f64), dpi: f64) -> Option<Hit> {
@@ -842,7 +842,7 @@ impl Mixer {
 
     /// A rectangle on the console as window pixels.
     fn to_window(&self, [x, y, w, h]: [f64; 4], dpi: f64) -> [f64; 4] {
-        [(x - self.sx) * dpi, (y - self.sy + panel::H) * dpi, w * dpi, h * dpi]
+        [(x - self.sx) * dpi, (y - self.sy + panel::top()) * dpi, w * dpi, h * dpi]
     }
 
     fn strip(&self, at: (usize, usize)) -> Option<&Strip> {
@@ -1312,7 +1312,7 @@ impl Mixer {
         }
         let (fw, top, bottom) = self.view(size, dpi);
         let clip = Some([0.0, top * dpi, fw * dpi, (bottom - top) * dpi]);
-        let (ox, oy) = (-self.sx, panel::H - self.sy);
+        let (ox, oy) = (-self.sx, panel::top() - self.sy);
         let mut out: Vec<Pic> = Vec::new();
         let px = |x: f64| (x * dpi).round();
         let Some((_, [groove, back])) = &self.deco else { return out };

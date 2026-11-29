@@ -33,3 +33,4 @@ General rules live in [principles](../principles.md). New ADRs start from [the t
 | 0025 | [Surround: a node's channels in frames by their positions](0025-surround-frames-by-position.md) | 2026-11-27 |
 | 0026 | [Surround in MIXER: SPLIT on MASTER opens the parts](0026-surround-in-mixer.md) | 2026-11-28 |
 | 0027 | [SAVE REPORT asks where, in the desktop's own file dialog](0027-save-report-asks-where.md) | 2026-11-28 |
+| 0028 | [Hiding the top panel](0028-hiding-the-top-panel.md) | 2026-11-29 |

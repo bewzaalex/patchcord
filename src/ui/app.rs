@@ -216,6 +216,7 @@ impl App {
     pub fn new(conn: Connection, wake: Arc<dyn Fn() + Send + Sync>) -> Self {
         let now = Instant::now();
         let settings = Settings::load();
+        panel::set_hidden(settings.panel_hidden);
         let presets = config::load_presets();
         let current = settings.preset.as_ref().and_then(|n| presets.iter().position(|p| p.name == *n));
         let mut scene = Scene::new();
@@ -290,6 +291,7 @@ impl App {
         s.rack = self.scene.rack;
         s.mixer = self.mixer.on;
         s.engine = self.engine.on;
+        s.panel_hidden = panel::hidden();
         s.rack_order = self.scene.rack_order.clone();
         s.hidden = self.scene.hidden.clone();
         s.preset = self.current.map(|i| self.presets[i].name.clone());
@@ -450,7 +452,7 @@ impl App {
     /// The patch field's top and bottom edges, in window pixels (between the panel and the status bar).
     fn field(&self) -> (f64, f64) {
         let dpi = self.dpi();
-        (panel::H * dpi, self.size.1 as f64 - panel::STATUS_H * dpi)
+        (panel::top() * dpi, self.size.1 as f64 - panel::STATUS_H * dpi)
     }
 
     /// Shows a short notice under the panel.
@@ -908,6 +910,40 @@ impl App {
                 self.cue.pins.push(k);
             }
         }
+    }
+
+    /// The pointer is on the status bar's HIDE PANEL / SHOW PANEL key.
+    fn over_status_key(&self) -> bool {
+        let dpi = self.dpi();
+        let (w, h) = (self.size.0 as f64 / dpi, self.size.1 as f64 / dpi);
+        let [kx, ky, kw, kh] = panel::status_key(w);
+        let (x, y) = (self.cursor.0 / dpi, self.cursor.1 / dpi - (h - panel::STATUS_H));
+        x >= kx && x <= kx + kw && y >= ky && y <= ky + kh
+    }
+
+    /// Hides the top panel wholly, the window all field, or shows it again (ADR 0028): its open
+    /// lists close; remembered across restarts.
+    fn toggle_panel(&mut self) {
+        let hide = !panel::hidden();
+        panel::set_hidden(hide);
+        // the desk and the rack stay where they were on the screen: up into the panel's room, or
+        // down out from under it (the rack's top unit not left under the panel)
+        let d = panel::H * self.dpi();
+        self.view.y += if hide { -d } else { d };
+        self.view_to = None;
+        if hide {
+            self.panel.state.more = false;
+            self.panel.menu = None;
+            self.profiles = None;
+        } else {
+            // (drawn again: its pictures left the GPU while it was hidden)
+            self.panel.forget();
+        }
+        // (the status bar's key says the other thing now)
+        self.status = None;
+        self.hint.clear();
+        self.save_settings();
+        self.redraw();
     }
 
     /// ENGINE's report for a bug ticket: where to save it is asked in the desktop's own file
@@ -1476,7 +1512,7 @@ impl App {
         }
         if let Some((_, l)) = &self.notice {
             // under the panel, or under MORE's drop-down while it is open (else it hides it)
-            let under = self.panel.more_bottom().unwrap_or(0.0).max(panel::H);
+            let under = self.panel.more_bottom().unwrap_or(0.0).max(panel::top());
             sprites.push(Sprite { id: l.id, pm: l.pm.as_ref(), x: ((fw - l.w * dpi) / 2.0).round(), y: ((under + 14.0) * dpi).round(), w: l.w * dpi, h: l.h * dpi, alpha: 1.0, clip: None });
         }
         if let Some((_, l)) = &self.status {
@@ -1626,6 +1662,10 @@ impl App {
     }
 
     fn press(&mut self, button: MouseButton) {
+        // the status bar's HIDE PANEL / SHOW PANEL key (ADR 0028)
+        if button == MouseButton::Left && self.over_status_key() {
+            return self.toggle_panel();
+        }
         self.set_hover(Hover::None);
         let w = self.world(self.cursor);
         let (top, bottom) = self.field();
@@ -2093,6 +2133,15 @@ impl App {
                 self.redraw();
             }
             None => {
+                // the status bar's key: what it does
+                if self.over_status_key() {
+                    let hint = if panel::hidden() { "show the panel (P)" } else { "hide the panel, the window all field (P)" }.to_owned();
+                    if hint != self.hint {
+                        self.hint = hint;
+                        self.redraw();
+                    }
+                    return;
+                }
                 let (top, bottom) = self.field();
                 let dpi = self.dpi();
                 let in_more = self.panel.in_more(self.cursor.0 / dpi, self.cursor.1 / dpi);
@@ -2372,6 +2421,7 @@ impl App {
             match code {
                 KeyCode::KeyR => self.panel_key(Key::Rack),
                 KeyCode::KeyM => self.panel_key(Key::Mixer),
+                KeyCode::KeyP => self.toggle_panel(),
                 KeyCode::KeyF | KeyCode::Digit0 => self.panel_key(Key::Fit),
                 // ? (and / without Shift): the legend
                 KeyCode::Slash => {
@@ -2457,6 +2507,8 @@ impl App {
             }
             KeyCode::KeyC => self.panel_key(Key::Cables),
             KeyCode::KeyM => self.panel_key(Key::Mixer),
+            // the top panel hidden or shown again (ADR 0028)
+            KeyCode::KeyP => self.toggle_panel(),
             KeyCode::KeyR => self.panel_key(Key::Rack),
             KeyCode::KeyE => self.panel_key(Key::Engine),
             // the rack's other view: its rails, or the desk

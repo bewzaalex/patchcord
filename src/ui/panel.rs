@@ -15,6 +15,30 @@ pub const H: f64 = 60.0;
 const SHADOW: f64 = 10.0;
 pub const STATUS_H: f64 = 22.0;
 
+/// The panel hidden, wholly (ADR 0028): the window is all field, the status bar's HIDE PANEL /
+/// SHOW PANEL key (or P) the way back. One for the window, read where the field's top is needed.
+static HIDDEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn set_hidden(hidden: bool) {
+    HIDDEN.store(hidden, std::sync::atomic::Ordering::Relaxed);
+}
+
+pub fn hidden() -> bool {
+    HIDDEN.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Where the field starts, under the panel (none while it is hidden).
+pub fn top() -> f64 {
+    if hidden() { 0.0 } else { H }
+}
+
+/// The status bar's key that hides and shows the panel, at its right end (x from the bar's
+/// right edge, `w` its width; y within the bar).
+const STATUS_KEY_W: f64 = 92.0;
+pub fn status_key(w: f64) -> [f64; 4] {
+    [w - STATUS_KEY_W - 6.0, 3.0, STATUS_KEY_W, STATUS_H - 6.0]
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
 pub enum Key {
     Undo,
@@ -417,9 +441,10 @@ impl Panel {
         self.keys().find(|(k, _)| *k == key).map(|(_, r)| *r)
     }
 
-    /// The keys on the panel and in MORE's drop-down while it is open.
+    /// The keys on the panel and in MORE's drop-down while it is open (none while it is hidden).
     fn keys(&self) -> impl Iterator<Item = &(Key, [f64; 4])> {
-        self.rects.iter().chain(self.more_rects.iter().filter(|_| self.state.more))
+        let shown = !hidden();
+        self.rects.iter().filter(move |_| shown).chain(self.more_rects.iter().filter(move |_| shown && self.state.more))
     }
 
     /// The key under a point in logical pixels.
@@ -510,16 +535,28 @@ impl Panel {
         }
     }
 
+    /// Its pictures forgotten, to be drawn again: the panel shown again after it was hidden (its
+    /// pictures left the GPU while not drawn, and their pixels went once uploaded).
+    pub fn forget(&mut self) {
+        self.layer = None;
+        self.want = None;
+        self.menu_layer = None;
+        self.more_layer = None;
+        self.more_want = None;
+        self.tile = None;
+    }
+
     /// The bare panel, `TILE_W` wide (its paint repeats that often): laid side by side under the
     /// panel's picture, it fills what a window that has grown shows beyond it until the new one
     /// comes.
     pub fn tile(&self) -> Option<&Layer> {
-        self.tile.as_ref().map(|(_, l)| l)
+        self.tile.as_ref().filter(|_| !hidden()).map(|(_, l)| l)
     }
 
-    /// The panel and drop-down layers as last prepared.
+    /// The panel and drop-down layers as last prepared (none while it is hidden).
     pub fn layers(&self) -> impl Iterator<Item = &Layer> {
-        [self.layer.as_ref(), self.more_layer.as_ref(), self.menu_layer.as_ref()].into_iter().flatten().map(|(_, l)| l)
+        let shown = !hidden();
+        [self.layer.as_ref(), self.more_layer.as_ref(), self.menu_layer.as_ref()].into_iter().flatten().filter(move |_| shown).map(|(_, l)| l)
     }
 
     /// What of the drop-down is under a point in logical pixels; None when it is outside it.
@@ -1204,23 +1241,31 @@ pub fn cue_badge(dpi: f64) -> Layer {
     Layer { id: next_id(), pm: rasterize(&text::svg_options(), &svg, dpi), x: 0.0, y: 0.0, w: s, h: s }
 }
 
-/// The status bar: what PipeWire has on the left, a hint for what is under the pointer on the right.
+/// The status bar: what PipeWire has on the left, a hint for what is under the pointer on the right,
+/// and at its right end the key that hides the panel or shows it again (`status_key`, ADR 0028).
 /// When they would meet, the hint goes, then the left text ends in "…".
 pub fn status(w: f64, left: &str, right: &str, dpi: f64) -> Layer {
     let width = |t: &str| text::width(text::MONO, t, 11.5, 0.0);
-    let right = if width(left) + 24.0 + width(right) > w - 28.0 { "" } else { right };
+    let [kx, ky, kw, kh] = status_key(w);
+    // (the texts end before the key)
+    let room = kx - 14.0;
+    let right = if width(left) + 24.0 + width(right) > room - 14.0 { "" } else { right };
     let mut left = left.to_owned();
-    if width(&left) > w - 28.0 {
+    if width(&left) > room - 14.0 {
         let mut n = left.chars().count();
-        while n > 1 && width(&left) > w - 28.0 {
+        while n > 1 && width(&left) > room - 14.0 {
             n -= 1;
             left = format!("{}…", left.chars().take(n).collect::<String>().trim_end());
         }
     }
+    let label = if hidden() { "SHOW PANEL" } else { "HIDE PANEL" };
+    let key = format!(
+        r##"<rect x="{kx}" y="{ky}" width="{kw}" height="{kh}" rx="2.5" fill="#1b1c1e" stroke="rgba(255,255,255,.18)"/>{}"##,
+        super::print::SMALL.text(kx + kw / 2.0, ky + kh / 2.0 + 2.8, "#e6e7e8", "middle", label)
+    );
     let svg = format!(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{STATUS_H}" viewBox="0 0 {w} {STATUS_H}" font-family="Noto Sans Mono" font-size="11.5"><rect width="{w}" height="{STATUS_H}" fill="#0e0f10"/><path d="M0,.5 H{w}" stroke="#000"/><text x="14" y="15" fill="#7d8085">{}</text><text x="{}" y="15" fill="#a8abae" text-anchor="end">{}</text></svg>"##,
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{STATUS_H}" viewBox="0 0 {w} {STATUS_H}" font-family="Noto Sans Mono" font-size="11.5"><rect width="{w}" height="{STATUS_H}" fill="#0e0f10"/><path d="M0,.5 H{w}" stroke="#000"/><text x="14" y="15" fill="#7d8085">{}</text><text x="{room}" y="15" fill="#a8abae" text-anchor="end">{}</text><g font-family="Noto Sans" font-weight="bold">{key}</g></svg>"##,
         esc(&left),
-        w - 14.0,
         esc(right)
     );
     Layer { id: next_id(), pm: rasterize(&text::svg_options(), &svg, dpi), x: 0.0, y: 0.0, w, h: STATUS_H }

@@ -2199,7 +2199,7 @@ impl Engine {
 
     /// The window's parts, in logical pixels: (graph, inspector, tabs) as [x, y, w, h].
     fn areas(&self, w: f64, h: f64) -> [[f64; 4]; 3] {
-        let top = panel::H;
+        let top = panel::top();
         let bottom_h = if self.bottom_shut { 0.0 } else { BOTTOM_H.min(((h - top - panel::STATUS_H) * 0.4).max(120.0)) };
         let by = h - panel::STATUS_H - bottom_h;
         // the details: at most half the window; in a narrow one they open over the graph, which

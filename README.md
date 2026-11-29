@@ -204,6 +204,7 @@ what goes out, after its volume or gain).
 | C, or CABLES | cords shown, faded or hidden |
 | Drag empty space, or right/middle drag · wheel | pan · zoom |
 | Ctrl+S or SAVE / Ctrl+O or the LCD | save a new preset / pick one from the list (the LCD shows the one in use) |
+| P, or HIDE PANEL / SHOW PANEL | hide the top panel, the window all desk, rack, MIXER or ENGINE, and bring it back: the key at the status bar's right end, or P, in every screen. Remembered across restarts |
 | Esc · Ctrl+Q | close a list, leave CUE mode · quit |
 
 ### MIXER: a console

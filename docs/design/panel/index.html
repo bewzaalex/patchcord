@@ -5,16 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hiding the top panel</title>
 <!--
-  The top panel hidden, so the rack, MIXER or ENGINE get the whole window. Three ways to bring it
-  back, side by side: pick one with the keys above the window, then press P or use the mouse as
-  the variant says. The panel is the app's own (panel.png, from
-  `PATCHCORD_MIXER_PANEL=panel.png PATCHCORD_MIXER_PANEL_W=1520 PATCHCORD_MIXER_PANEL_SCREEN=rails
-  cargo test mixer_panel -- --ignored`); the rack under it is the README's screenshot without its
-  panel. Nothing moves in steps: the panel is there or not (principles: no animation).
+  The top panel hidden, so the rack, MIXER or ENGINE get the whole window. Three ways, each shown
+  hidden as you pick it; SHOW PANEL (or P) brings the panel back as that variant does. The panel
+  is the app's own (panel.png, from `PATCHCORD_MIXER_PANEL=panel.png PATCHCORD_MIXER_PANEL_W=1520
+  PATCHCORD_MIXER_PANEL_SCREEN=rails cargo test mixer_panel -- --ignored`); the rack under it is
+  the app's offline picture (`PATCHCORD_PIC=… PATCHCORD_PIC_SIZE=1520x960
+  PATCHCORD_PIC_SURROUND=1 cargo test rack_picture -- --ignored`, its panel's 60 cut off).
+  Nothing moves in steps: the panel is there or not (principles: no animation).
 -->
 <style>
-  :root { --bg: #17181a; --ink: #d8dadd; --dim: #8d9095; --amber: #f0a64a; --metal: #a9acb0; }
+  :root { --bg: #17181a; --ink: #d8dadd; --dim: #8d9095; --amber: #f0a64a; }
   * { box-sizing: border-box; }
+  /* (a hidden element stays hidden, whatever display its class gives it) */
+  [hidden] { display: none !important; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 "Noto Sans", sans-serif; }
   header { padding: 18px 24px 8px; max-width: 1600px; }
   h1 { margin: 0 0 4px; font-size: 22px; letter-spacing: 2px; color: var(--amber); }
@@ -27,16 +30,17 @@
   /* the window, 1520 x 900 units, scaled to fit */
   .win { position: relative; width: 1520px; height: 900px; overflow: hidden; background: #1c1d1f; border: 1px solid #000; border-radius: 6px; transform-origin: 0 0; }
   .content { position: absolute; left: 0; right: 0; bottom: 22px; overflow: hidden; background: #1c1d1f url(rack.png) no-repeat 0 0 / 1520px auto; }
+  /* the panel: 60 high, its shadow 10 more under it */
   .panel { position: absolute; left: 0; top: 0; width: 1520px; height: 70px; background: url(panel.png) 0 0 / 1520px 70px; z-index: 3; }
-  .panel.over { box-shadow: 0 6px 14px rgba(0,0,0,.55); }
-  /* A's edge: the panel's metal, 6 units */
-  .edge { position: absolute; left: 0; top: 0; width: 100%; height: 6px; z-index: 2; cursor: default;
-          background: linear-gradient(#b9bcc0, #8e9195); border-bottom: 1px solid #000; }
-  /* B's slim bar: the panel's metal, a key, the LCD's two lines small */
-  .slim { position: absolute; left: 0; top: 0; width: 100%; height: 24px; z-index: 2; display: flex; align-items: center; gap: 14px; padding: 0 10px;
-          background: linear-gradient(#b4b7bb, #9a9da1); border-bottom: 1px solid #000; font: bold 11px "Noto Sans Mono", monospace; }
-  .slim .key { background: #1b1c1e; color: #e6e7e8; border-radius: 3px; padding: 2px 8px; letter-spacing: 1px; cursor: default; box-shadow: 0 1px 0 rgba(255,255,255,.3) inset, 0 1px 2px #000; }
-  .slim .lcd { margin-left: auto; background: #f0a64a; color: #3a2405; padding: 1px 8px; border-radius: 2px; letter-spacing: .5px; }
+  /* the panel's metal, for the key that brings it back */
+  .metal { background: linear-gradient(#a7aaae, #8f9296); border: 1px solid #000; box-shadow: 0 3px 6px rgba(0,0,0,.5); }
+  /* A, B: a tab of the panel's metal hanging from the window's top edge, a key on it */
+  .tab { position: absolute; top: 0; height: 26px; z-index: 2; display: flex; align-items: center; padding: 0 6px; border-top: 0; border-radius: 0 0 6px 6px; }
+  .tab.right { right: 10px; }
+  .tab.middle { left: 50%; transform: translateX(-50%); }
+  .key { background: linear-gradient(#303134, #131314); color: #e6e7e8; border: 1px solid #070708; border-radius: 3px; padding: 1px 10px; font: bold 10px "Noto Sans", sans-serif; letter-spacing: 1.2px; cursor: pointer; box-shadow: 0 1px 0 rgba(255,255,255,.18) inset, 0 1px 2px #000; white-space: nowrap; }
+  /* C: a key at the status bar's right end */
+  .skey { position: absolute; right: 6px; bottom: 3px; z-index: 4; padding: 0 10px; font-size: 9px; }
   .status { position: absolute; left: 0; right: 0; bottom: 0; height: 22px; background: #141516; color: var(--dim); font: 12px "Noto Sans Mono", monospace; padding: 3px 10px; border-top: 1px solid #000; white-space: nowrap; overflow: hidden; }
   .notes { max-width: 1100px; color: var(--dim); }
   .notes b { color: var(--ink); }
@@ -45,60 +49,55 @@
 <body>
 <header>
   <h1>HIDING THE TOP PANEL</h1>
-  <p>The panel hidden gives the rack, MIXER or ENGINE the whole window. P hides it and brings it back in every variant; they differ in what stays when it's hidden, and what the mouse can do.</p>
+  <p>The panel hidden, wholly: the rack, MIXER or ENGINE get the whole window. Only one key stays, to bring it back; P does it too. Three places for that key, each shown with the panel hidden; SHOW PANEL (or P) brings it back, HIDE PANEL hides it again (on the panel itself it would be a key in VIEW).</p>
   <div class="variants">
-    <button data-v="A">A · AN EDGE, THE PANEL OVER IT</button>
-    <button data-v="B">B · A SLIM BAR</button>
-    <button data-v="C">C · NOTHING, P ONLY</button>
-    <button id="toggle">P · HIDE / SHOW</button>
+    <button data-v="A">A · A TAB, TOP RIGHT</button>
+    <button data-v="B">B · A TAB, TOP MIDDLE</button>
+    <button data-v="C">C · A KEY IN THE STATUS BAR (CHOSEN)</button>
+    <button id="toggle">P · SHOW PANEL</button>
   </div>
   <p id="what"></p>
 </header>
 <div class="stage">
   <div class="win" id="win">
     <div class="content" id="content"></div>
-    <div class="edge" id="edge" hidden></div>
-    <div class="slim" id="slim" hidden><span class="key" id="slimkey">PANEL ▾</span><span style="color:#2a2b2e">P</span><span class="lcd">OUT ▸ JLab GO Work 2 · IN ▸ Ryzen HD Audio · 48 kHz · 1024</span></div>
-    <div class="panel" id="panel"></div>
+    <div class="tab metal right" id="tabR" hidden><span class="key">PANEL ▾</span></div>
+    <div class="tab metal middle" id="tabM" hidden><span class="key">PANEL ▾</span></div>
+    <span class="key skey" id="skey" hidden>SHOW PANEL</span>
+    <div class="panel" id="panel" hidden></div>
     <div class="status" id="status"></div>
   </div>
 </div>
 <div class="stage notes">
   <p><b>In all three:</b> the choice is remembered across restarts (<code>panel = hidden</code> in settings.txt). The keys keep working with the panel hidden (M, R, E, L, F…), and what a key changes is said in the status bar, as now. A narrow window folds the panel into MORE as before (ADR 0011); hiding is on top of that.</p>
-  <p><b>Not here:</b> the panel sliding in or out; the panel showing by itself when the pointer nears the top in B and C (it would cover the rack's first unit while you patch it).</p>
+  <p><b>A and B:</b> the tab stands over the content, as small as it can be: over the rack's rail at the right (A), or over the middle of its first unit (B). <b>C:</b> nothing over the content; the status bar is there anyway.</p>
+  <p><b>Not here:</b> the panel sliding in or out; the panel showing by itself when the pointer nears the top (it would cover the rack's first unit while you patch it).</p>
 </div>
 <script>
 const $ = id => document.getElementById(id);
 const WHAT = {
-  A: "Hidden: a 6-unit edge of the panel's metal along the top. The pointer on the edge shows the panel over the content (the content doesn't move); off the panel, it goes again. A click on the edge, or P, pins it: the content moves down under it.",
-  B: "Hidden: a bar 24 units high in the panel's metal: a PANEL key and, at the right, the LCD's lines small (the defaults, the clock). A click on the key, or P, brings the whole panel back.",
-  C: "Hidden: nothing; the whole window is content. Only P brings the panel back; the status bar says so once, when it is hidden.",
+  A: "Hidden: nothing but a small tab of the panel's metal hanging from the window's top edge at the right, over the rack's right rail, a PANEL ▾ key on it. A click on it, or P, brings the panel back.",
+  B: "Hidden: the same tab, at the middle of the top edge (over the first unit's vents or frames).",
+  C: "Chosen (2026-11-29). A key at the right end of the status bar, always there and always in one place: HIDE PANEL while the panel shows, SHOW PANEL while it is hidden. A click on it, or P, does what it says. Hidden: nothing over the content.",
 };
-let v = "A", shown = true, peek = false;
+let v = "C", shown = false;
 function draw() {
   document.querySelectorAll(".variants button[data-v]").forEach(b => b.classList.toggle("on", b.dataset.v === v));
   $("what").textContent = WHAT[v];
-  const top = shown ? 60 : v === "A" ? 6 : v === "B" ? 24 : 0;
-  $("content").style.top = top + "px";
-  $("edge").hidden = !(v === "A" && !shown);
-  $("slim").hidden = !(v === "B" && !shown);
-  const over = v === "A" && !shown && peek;
-  $("panel").style.display = shown || over ? "block" : "none";
-  $("panel").classList.toggle("over", over);
-  $("status").textContent = shown ? "Hide the panel: P"
-    : v === "A" ? (over ? "The panel, over the rack · click the edge or P: keep it" : "Panel hidden · the top edge: show it · P: bring it back")
-    : v === "B" ? "Panel hidden · PANEL or P: bring it back"
-    : "Panel hidden · P: bring it back";
+  $("toggle").textContent = shown ? "P · HIDE PANEL" : "P · SHOW PANEL";
+  $("content").style.top = (shown ? 60 : 0) + "px";
+  $("tabR").hidden = shown || v !== "A";
+  $("tabM").hidden = shown || v !== "B";
+  $("skey").hidden = v !== "C";
+  $("skey").textContent = shown ? "HIDE PANEL" : "SHOW PANEL";
+  $("panel").hidden = !shown;
+  $("status").textContent = v === "C" ? (shown ? "drag: patch · wheel: scroll" : "Panel hidden · SHOW PANEL or P: bring it back") : shown ? "P: hide the panel" : "Panel hidden · PANEL ▾ or P: bring it back";
 }
-function toggle() { shown = !shown; peek = false; draw(); }
-document.querySelectorAll(".variants button[data-v]").forEach(b => b.onclick = () => { v = b.dataset.v; peek = false; draw(); });
+function toggle() { shown = !shown; draw(); }
+document.querySelectorAll(".variants button[data-v]").forEach(b => b.onclick = () => { v = b.dataset.v; shown = false; draw(); });
 $("toggle").onclick = toggle;
 addEventListener("keydown", e => { if (e.key === "p" || e.key === "P") toggle(); });
-$("edge").onmouseenter = () => { peek = true; draw(); };
-$("edge").onclick = () => { shown = true; peek = false; draw(); };
-$("panel").onmouseleave = () => { if (peek) { peek = false; draw(); } };
-$("panel").onclick = () => { if (peek) { shown = true; peek = false; draw(); } };
-$("slimkey").onclick = () => { shown = true; draw(); };
+for (const id of ["tabR", "tabM", "skey"]) $(id).onclick = () => { shown = true; draw(); };
 function fit() {
   const w = Math.min(1520, document.querySelector(".stage").clientWidth - 48);
   const s = w / 1520;
