@@ -78,6 +78,28 @@ pub struct Group {
     /// a surround node's part (ADR 0025): MASTER (its own volume and mute, no jacks), FRONT,
     /// REAR, CENTER, LFE, AUX0…; a frame of its own. None: the node's one frame
     pub part: Option<String>,
+    /// a test tone Patchcord made (ADR 0029): what it plays, set beside its VOLUME
+    pub tone: Option<Tone>,
+}
+
+/// What a test tone plays (`audiotestsrc`'s props: its frequency; it plays a sine only, its
+/// `waveType` is taken and kept but never used, ADR 0029).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Tone {
+    pub freq: f64,
+}
+
+/// The property Patchcord marks the nodes it makes with, so they can be told from the rest (its
+/// meters, its cue, a test tone: `meter`, `cue`, `test-tone`). PipeWire has no standard key for
+/// an object's maker; an application's own keys go under its name, as `alsa.*` and `pulse.*` do.
+pub const MADE: &str = "patchcord.made";
+
+/// What `MADE` says on a test tone.
+pub const TEST_TONE: &str = "test-tone";
+
+/// Whether a node's properties say it is a test tone Patchcord made.
+pub fn is_tone(p: &Props) -> bool {
+    p.get(MADE).is_some_and(|v| v == TEST_TONE)
 }
 
 impl Group {
@@ -387,6 +409,8 @@ pub struct Graph {
     mix: HashMap<u32, (Vec<f32>, bool)>,
     /// each node's own volume (`volume`), where it said one
     master: HashMap<u32, f32>,
+    /// a test tone's frequency, from its props
+    tones: HashMap<u32, f32>,
     /// each card's ports, and the ones in use (with the card's real volumes), by device
     routes: HashMap<u32, (Vec<Route>, Vec<Route>)>,
     pub synced: bool,
@@ -436,6 +460,7 @@ impl Graph {
                 self.mix.insert(*id, new.clone()) != Some(new)
             }
             Event::NodeVolume { id, volume } => self.master.insert(*id, *volume) != Some(*volume),
+            Event::Tone { id, freq } => self.tones.insert(*id, *freq) != Some(*freq),
             Event::Removed(id) => {
                 self.born.remove(id);
                 self.mix.remove(id);
@@ -460,7 +485,7 @@ impl Graph {
                 new || changed_state || before != after
             }
             Event::Failed { id, why } => self.failed.insert(*id, why.clone()).as_deref() != Some(why.as_str()),
-            Event::Levels(_) | Event::Setting { .. } | Event::Version(_) | Event::Meta { .. } | Event::Profile(_) | Event::Param { .. } | Event::Fields { .. } | Event::Object { .. } => false,
+            Event::Levels(_) | Event::Setting { .. } | Event::Version(_) | Event::Meta { .. } | Event::Profile(_) | Event::Param { .. } | Event::Fields { .. } | Event::Object { .. } | Event::ToneFailed(_) => false,
             Event::Synced => {
                 self.synced = true;
                 true
@@ -839,7 +864,13 @@ impl Graph {
                     } else {
                         model(dev, first)
                     },
-                    kind: if program.is_some() { "APP" } else { kind(dev, card_id.and_then(|id| self.profiles.get(&id)).map(|(l, _)| l.as_slice()), first) },
+                    kind: if is_tone(first) {
+                        "TEST TONE"
+                    } else if program.is_some() {
+                        "APP"
+                    } else {
+                        kind(dev, card_id.and_then(|id| self.profiles.get(&id)).map(|(l, _)| l.as_slice()), first)
+                    },
                     finish: if program.is_some() {
                         Finish::Black
                     } else if dev.is_some() {
@@ -965,7 +996,9 @@ impl Graph {
     /// and PipeWire's own processes (the daemon, pipewire-pulse, a filter-chain: `pipewire`;
     /// WirePlumber): their nodes are the system's.
     fn program(&self, p: &Props) -> Option<(String, String)> {
-        if p.contains_key("device.id") || p.get("factory.name").is_some_and(|f| f.starts_with("api.")) {
+        // (a test tone Patchcord made is PipeWire's own node, olive, whether Patchcord, its
+        // maker, still runs or not: ADR 0029)
+        if is_tone(p) || p.contains_key("device.id") || p.get("factory.name").is_some_and(|f| f.starts_with("api.")) {
             return None;
         }
         let client = p.get("client.id").and_then(|c| c.parse::<u32>().ok()).and_then(|c| self.objects.get(&c)).filter(|(k, _)| *k == Kind::Client).map(|(_, cp)| cp);
@@ -1022,6 +1055,11 @@ impl Graph {
             .filter(|x| x.output == (dir == Dir::In) && x.devices.contains(&device))
             .map(|x| PortChoice { index: x.index, name: x.name.clone(), description: x.description.clone(), unplugged: x.available == Avail::No })
             .collect()
+    }
+
+    /// A test tone's frequency as just set here, before PipeWire says so.
+    pub fn set_tone(&mut self, node: u32, freq: f32) {
+        self.tones.insert(node, freq);
     }
 
     /// Nodes still too young to show.
@@ -1087,7 +1125,18 @@ impl Graph {
             None => Vec::new(),
         };
         let nick = some(np.get("node.nick")).cloned();
-        Group { label, client, nick, role, kind: block_kind(class), dir, ports: ps, stereo, meter, mix, ports_to, stream: 0, node, part: None }
+        let mut g = Group { label, client, nick, role, kind: block_kind(class), dir, ports: ps, stereo, meter, mix, ports_to, stream: 0, node, part: None, tone: None };
+        // a test tone Patchcord made (ADR 0029): its frame TONE, its VOLUME (it plays: no GAIN),
+        // what it plays beside it (440 Hz sine until its props say)
+        if is_tone(np) {
+            g.label = "TONE".into();
+            if let Some(m) = &mut g.mix {
+                m.gain = false;
+            }
+            let freq = self.tones.get(&node).copied().unwrap_or(440.0);
+            g.tone = Some(Tone { freq: freq as f64 });
+        }
+        g
     }
 
     /// A node of more than two audio channels with a volume each (ADR 0025): its groups as frames

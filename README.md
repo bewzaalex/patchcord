@@ -146,6 +146,7 @@ what goes out, after its volume or gain).
 | MONITOR | beside the input it copies, after a dotted rule (a sound card's, a virtual sink's, an app's recording stream's): to record or listen to it (PipeWire's monitor) |
 | OUTPUT 1, OUTPUT 2… | an app with several streams of a kind (Teams in a call records on two and plays on six) is one device with a numbered frame for each, each with its own controls and meter |
 | Units | up to four frames side by side; more make the device two or three units high, the frames spread evenly (eight: two units of four), inputs first and outputs last, vents (a fine honeycomb, running on from one unit into the next) where a unit has nothing to show |
+| TEST TONE | a device Patchcord makes (ENGINE's DIAGNOSTICS: ADD TEST TONE): a sine wave from 20 Hz to 20 kHz, the same in both channels of its stereo OUT jack (BAL, or SPLIT for an L and an R jack, to test one side), at 30% and linked nowhere when made. FREQ: drag it or the wheel, a double click for 440 Hz, or click a value round it (20, 100, 440, 1k, 5k, 20k); VOLUME and MUTE as any frame's. It lives in PipeWire, so it stays when Patchcord closes, until PipeWire restarts or REMOVE (under its screen) takes it away. PipeWire needs one line in its config for it: see [Test tone](#test-tone) below. Nodes Patchcord makes say so: `patchcord.made` in their properties (ENGINE's PROPS) |
 | Surround | a node of more than two channels with a volume each (an HDMI output in 5.1, a 7.1 card) is a frame for each part, by the channels' positions: MASTER (the node's own VOLUME and MUTE, and a meter of the loudest channel), a stereo frame for each pair (FRONT: FL + FR, REAR: RL + RR, SIDE: SL + SR… with VOLUME, BAL, SPLIT) and a mono one for each channel without a partner (CENTER, LFE, AUX0…). Without a volume each (a JACK client, a DAW): one frame, as any. Such a node starts a unit of its own. In MIXER it is one strip, whose SPLIT opens its parts beside it |
 | Colours (K) | a frame's band and outline in its block's kind, as in ENGINE: a sink teal, a source blue, a playback stream brown, a recording stream green, MIDI plum, a duplex block magenta, a node without a class sand; or plain frames. A jack's ring is what its port is for, either way: a sink's input teal, a source's output blue, a monitor violet, any other input green and output brown, MIDI plum, a port of a format Patchcord doesn't know sand |
 | Paint | who owns the device: hardware navy, a program black, a node of PipeWire's or WirePlumber's own (a MIDI bridge) dark olive |
@@ -239,7 +240,7 @@ taken away there too.
 | Click | a node, port or link turns amber with what belongs to it, and its details open on the right, PipeWire's data as it is: INFO (the object, its info fields: state, error, direction, a link's format…, and what points to it: a node's ports with their links, a device's nodes), PROPS (every property, by namespace), PARAMS (every param, folded: a click opens one), TIMING (the profiler's fields for a node), CONN (a port: what it can link to). A search over PROPS, PARAMS and CONN; an id is a link to its object; a click on a row copies its value (Ctrl+click: key = value; Ctrl+click on a param: all of it), on Wayland. What Patchcord adds (where it is on the desk, SHOW ON DESK; numbers worked out from the profiler's) is apart, under PATCHCORD |
 | Making links | drag from a port to another (the ones that take it get a ring; near the edge the graph follows), or a block's head onto another block (all its channels, FL to FL, FR to FR, mono to both); or click a port: its details' CONN tab lists every port it can go to, a click on one links it or unlinks it (LINKED, in amber). A chosen link goes with Delete, but not Patchcord's own (its meters' and its cue's): they stay, and a notice says so; one taken away by another program comes back. Ctrl+Z undoes it, as a cord |
 | FIND · SHOW or Ctrl+F | a card over the graph: type a name, an id, a class or a port's name, and the blocks that match turn amber, the rest fade; Enter (Shift+Enter, the arrows) goes to the next (previous) one and opens its details. A match hidden by a switch below is said, with a key to show it. ALSO SHOW's switches: Patchcord's meters, MIDI, what isn't running, PipeWire's internal drivers, each with how many it shows. The key says how many blocks are hidden; Esc closes the card |
-| DIAGNOSTICS | the tables below: SERVER (what PipeWire itself is doing: the clock, the quantum, the DSP load with its last 45 seconds, xruns, drivers, version, session manager, allowed rates, objects, and HEALTH: how many errors and warnings), TOP (as `pw-top`: each driver and its nodes, the last half second's timings), ISSUES (only what is wrong, worst first, each ERROR in red or WARNING in amber: a node or a link in error with PipeWire's own reason, xruns, a cycle over 70% busy, a stream resampled), OBJECTS, METADATA, EVENTS. **SAVE REPORT** writes it all to a text file for a bug report, asking where in your desktop's own file dialog (without one, into your home folder), volumes, cards' profiles and ports too, without your user and host names, MAC addresses or the titles of what plays |
+| DIAGNOSTICS | the tables below: SERVER (what PipeWire itself is doing: the clock, the quantum, the DSP load with its last 45 seconds, xruns, drivers, version, session manager, allowed rates, objects, and HEALTH: how many errors and warnings), TOP (as `pw-top`: each driver and its nodes, the last half second's timings), ISSUES (only what is wrong, worst first, each ERROR in red or WARNING in amber: a node or a link in error with PipeWire's own reason, xruns, a cycle over 70% busy, a stream resampled), OBJECTS, METADATA, EVENTS. **SAVE REPORT** writes it all to a text file for a bug report, asking where in your desktop's own file dialog (without one, into your home folder), volumes, cards' profiles and ports too, without your user and host names, MAC addresses or the titles of what plays. **ADD TEST TONE** makes a test tone (below) |
 | ? or LEGEND | how to read the graph: colours, lights, links, tags, groups |
 | D or DIAGNOSTICS | shows the tables below or puts them away (its arrow says which way); it counts the issues |
 | Drag · wheel · F · Esc | pan · zoom · fit · deselect; R, M or RACK / MIXER leave it |
@@ -272,6 +273,18 @@ showed them (`REPORT-rack.png`, `REPORT-mixer.png`), and
 `python3 tools/report_graph.py REPORT.txt [OUT.svg|OUT.png]` draws it as a
 schematic: every node, its ports and how they are linked, its state and volume, and the
 report's ISSUES; it reads only the report.
+
+### Test tone
+
+PipeWire makes the test tone itself (its `audiotestsrc`), so the tone stays when Patchcord closes.
+Its stock config has `audiotestsrc` switched off, and Patchcord changes no config; until you switch
+it on, ADD TEST TONE says PipeWire can't make it. Switch it on once:
+
+```sh
+mkdir -p ~/.config/pipewire/pipewire.conf.d
+echo 'context.spa-libs = { audiotestsrc = audiotestsrc/libspa-audiotestsrc }' > ~/.config/pipewire/pipewire.conf.d/audiotestsrc.conf
+systemctl --user restart pipewire
+```
 
 ### Bluetooth headsets: when the microphone switches on
 

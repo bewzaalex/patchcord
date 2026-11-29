@@ -51,6 +51,9 @@ PipeWire ──(pw.rs thread)── Event ──► Graph (graph.rs) ──devic
   triangles, and **`ui/paint.rs`** draws them on the CPU for pictures only.
 - **`ui/painter.rs`** draws pictures on threads, so a frame never waits. **`ui/gpu.rs`** puts
   textures and meshes on screen.
+- A test tone Patchcord makes (ADR 0029): `pw.rs` has PipeWire make it (`make_tone`, lingering,
+  marked `patchcord.made`; `Event::ToneFailed` when its config lacks `audiotestsrc`), `graph.rs` knows it by that mark (`graph::is_tone`, `Group.tone`),
+  `face.rs` draws its FREQ block (`TONE_STOPS`, `freq_angle`), `scene.rs` sets it (`set_tone`).
 - **`config.rs`** holds settings and presets as text files in `~/.config/patchcord`.
 - **`portal.rs`** asks the desktop's own file dialog where to save (the XDG Desktop Portal over
   D-Bus, `zbus`): SAVE REPORT, on a thread of its own (ADR 0027).

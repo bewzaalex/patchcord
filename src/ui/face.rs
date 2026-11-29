@@ -151,6 +151,8 @@ pub struct Geometry {
     pub title: Option<[f64; 4]>,
     /// a card's PROFILE key (x, y, w, h)
     pub profile: Option<[f64; 4]>,
+    /// REMOVE, where a card has PROFILE: on a device Patchcord made (a test tone, ADR 0029)
+    pub remove: Option<[f64; 4]>,
     /// beside it, the PORT key of a card whose output or input has ports to choose from
     pub port: Option<[f64; 4]>,
     /// the HIDE key, at the left of the row under the LCD (x, y, w, h; no width while the device
@@ -186,7 +188,100 @@ pub struct MixGeo {
     /// a surround node's MASTER (ADR 0025): no jacks before it, so no rule; and no VOLUME heading,
     /// its name says what it is (the name runs on over the knob)
     pub bare: bool,
+    /// a test tone's (ADR 0029): its FREQ knob's centre (its block from `x`, `FREQ_W` wide, VOLUME
+    /// after it), and what it plays
+    pub freq: Option<(f64, f64)>,
+    pub tone: Option<crate::graph::Tone>,
 }
+
+/// A test tone's FREQ block, before its VOLUME (docs/design/testtone, variant A without its keys):
+/// the knob in the middle of the frame under its band, its values either side in two columns.
+/// (SINE and SQUARE were under it: PipeWire's test tone plays a sine only, ADR 0029.)
+pub const FREQ_W: f64 = 116.0;
+
+/// The values round the FREQ knob a click goes to, and where they are on its way (degrees from
+/// straight up): VOLUME's 13 ticks 22.5° apart, the values on every second one but the top, so
+/// their ticks end at three heights evenly apart and the lines out to them run level. Between
+/// two values the knob goes on a log scale.
+pub const TONE_STOPS: [(f64, &str, f64); 6] = [(20.0, "20", -135.0), (100.0, "100", -90.0), (440.0, "440", -45.0), (1000.0, "1k", 45.0), (5000.0, "5k", 90.0), (20000.0, "20k", 135.0)];
+
+/// The FREQ knob's angle for a frequency.
+pub fn freq_angle(hz: f64) -> f64 {
+    let s = &TONE_STOPS;
+    if hz <= s[0].0 {
+        return s[0].2;
+    }
+    for w in s.windows(2) {
+        if hz <= w[1].0 {
+            let t = (hz / w[0].0).ln() / (w[1].0 / w[0].0).ln();
+            return w[0].2 + (w[1].2 - w[0].2) * t;
+        }
+    }
+    s[s.len() - 1].2
+}
+
+/// A frequency as the screen and the status bar say it: 440 Hz, 1.25 kHz, 20 kHz.
+pub fn hz_text(hz: f64) -> String {
+    if hz < 1000.0 {
+        format!("{:.0} Hz", hz)
+    } else {
+        let k = format!("{:.2}", hz / 1000.0);
+        format!("{} kHz", k.trim_end_matches('0').trim_end_matches('.'))
+    }
+}
+
+/// The frequency at a FREQ knob's angle (`freq_angle`'s other way).
+pub fn freq_at(a: f64) -> f64 {
+    let s = &TONE_STOPS;
+    let a = a.clamp(s[0].2, s[s.len() - 1].2);
+    for w in s.windows(2) {
+        if a <= w[1].2 {
+            let t = (a - w[0].2) / (w[1].2 - w[0].2);
+            return w[0].0 * (w[1].0 / w[0].0).powf(t);
+        }
+    }
+    s[s.len() - 1].0
+}
+
+/// What of a test tone's FREQ block is where (face coordinates): its knob, a value round it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ToneHit {
+    Knob,
+    Stop(f64),
+}
+
+impl MixGeo {
+    /// A test tone's FREQ block's parts and their rectangles.
+    pub fn tone_hits(&self) -> Vec<(ToneHit, [f64; 4])> {
+        let Some((cx, cy)) = self.freq else { return Vec::new() };
+        let mut out = vec![(ToneHit::Knob, [cx - KNOB_R, cy - KNOB_R, 2.0 * KNOB_R, 2.0 * KNOB_R])];
+        for &(hz, label, a) in &TONE_STOPS {
+            let (_, (_, ty), ex, side) = stop_line(cx, cy, a);
+            let w = SMALL.width(label) + 4.0;
+            let x = if side < 0.0 { ex - 2.0 - w } else { ex + 2.0 };
+            out.push((ToneHit::Stop(hz), [x - 1.0, ty - 6.0, w + 2.0, 12.0]));
+        }
+        out
+    }
+}
+
+/// A FREQ value's line: from its tick's end (`tick`) on out along it to its row (`elbow`: the
+/// rows `ROW_GAP` apart, more than the ticks' ends, with no keys under the knob), then level out
+/// to its column (x), and which side.
+fn stop_line(cx: f64, cy: f64, a: f64) -> ((f64, f64), (f64, f64), f64, f64) {
+    const ROW_GAP: f64 = 22.0;
+    let r = a.to_radians();
+    let (sin, cos) = (r.sin(), r.cos());
+    let tick = (cx + 21.0 * sin, cy - 21.0 * cos);
+    // (straight out to the row's height: the top and bottom rows a little further along the tick)
+    let reach = if cos.abs() > 0.1 { ROW_GAP / cos.abs() } else { 21.0 };
+    let elbow = (cx + reach * sin, cy - reach.max(21.0) * cos);
+    let side = if sin < 0.0 { -1.0 } else { 1.0 };
+    (tick, elbow, cx + side * 34.0, side)
+}
+
+/// The FREQ knob's height in its unit: the middle of the frame under its band (36.5…110).
+const FREQ_Y: f64 = (36.5 + 110.0) / 2.0;
 
 /// A key in a frame's row (MUTE, SPLIT): which one is held down.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -203,6 +298,7 @@ impl MixGeo {
         m.bal = m.bal.map(|(x, y)| (x, y - self.y));
         m.mute[1] -= self.y;
         m.split = m.split.map(|[x, y, w, h]| [x, y - self.y, w, h]);
+        m.freq = m.freq.map(|(x, y)| (x, y - self.y));
         m.y = 0.0;
         m
     }
@@ -301,7 +397,7 @@ fn mix_w(dev: &Device, gi: usize) -> f64 {
     // a BAL knob only for a stereo pair of jacks (a stream may report two volumes for one port)
     let g = &dev.groups[gi];
     let knobs = match &g.mix {
-        Some(_) => if g.stereo { 96.0 } else { 58.0 },
+        Some(_) => (if g.stereo { 96.0 } else { 58.0 }) + if g.tone.is_some() { FREQ_W } else { 0.0 },
         None => 0.0,
     };
     knobs + if metered(g) && host(dev, gi).is_none() { STRIP_METER } else { 0.0 }
@@ -987,6 +1083,7 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
     } else {
         (dev.card.is_some().then_some([kx, KEY_Y, room, KEY_H]), None)
     };
+    let remove = dev.groups.iter().any(|g| g.tone.is_some()).then_some([kx, KEY_Y, room, KEY_H]);
     let rows_of = if rack {
         let (room, more) = rack_room(w);
         rack_rows(dev, jd, counts, room, more)
@@ -996,7 +1093,7 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
     // (in the rack a face fills its units but for the gap to the next one)
     let units = rows_of.len().max(1) as f64;
     let h = if rack { RACK_U * units - RACK_GAP } else { DEV_H * units };
-    let mut geo = Geometry { w, h, jacks: vec![(0.0, 0.0); jd.len()], switches: Vec::new(), hide, left: ear, groups: vec![(0.0, 0.0, 0.0, 0.0); dev.groups.len()], grille: None, profile, port, mix: Vec::new(), meters: Vec::new(), vents: Vec::new(), title_w: IDW, title: None, graph: Vec::new() };
+    let mut geo = Geometry { w, h, jacks: vec![(0.0, 0.0); jd.len()], switches: Vec::new(), hide, left: ear, groups: vec![(0.0, 0.0, 0.0, 0.0); dev.groups.len()], grille: None, profile, remove, port, mix: Vec::new(), meters: Vec::new(), vents: Vec::new(), title_w: IDW, title: None, graph: Vec::new() };
     // in the rack, a first unit with no frames: the name on over it to the right edge
     if rack && rows_of.first().is_none_or(|r| r.left.is_empty() && r.right.is_empty()) {
         geo.title_w = w - 2.0 * (ear + PAD);
@@ -1054,6 +1151,9 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
         let metered_here = metered(g) && host(dev, gi).is_none();
         if g.mix.is_some() {
             let (ox, stereo) = (x + jw, g.stereo);
+            // a test tone's FREQ block first (ADR 0029), its VOLUME after it
+            let f = if g.tone.is_some() { FREQ_W } else { 0.0 };
+            let (fx, ox) = (ox, ox + f);
             let w = if stereo { 96.0 } else { 58.0 };
             // MUTE under the knobs; the frame's SPLIT beside it at the left, the two halves of
             // the row (as MIXER's keys)
@@ -1069,20 +1169,22 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
             let mx0 = ox + 7.0 + if first { kw + if muted { 2.0 } else { 0.0 } } else { 0.0 };
             let mute = if muted { [mx0, oy + 89.0, kw, 14.0] } else { [mx0, oy + 89.0, 0.0, 0.0] };
             geo.mix.push((gi, MixGeo {
-                x: ox,
+                x: fx,
                 y: oy,
-                w,
+                w: w + f,
                 input: g.mix.as_ref().is_some_and(|m| m.gain),
                 knob: (if stereo { ox + 33.0 } else { ox + w / 2.0 }, oy + 60.0),
                 bal: stereo.then_some((ox + 75.0, oy + 56.0)),
                 mute,
                 split: first.then_some([ox + 7.0, oy + 89.0, kw, 14.0]),
                 bare: g.part.as_deref() == Some(crate::graph::MASTER),
+                freq: g.tone.map(|_| (fx + FREQ_W / 2.0, oy + FREQ_Y)),
+                tone: g.tone,
             }));
         }
         // its meter: after its knobs, or (without) right of its jacks
         if metered_here {
-            let mx = if g.mix.is_some() { x + jw + if g.stereo { 96.0 } else { 58.0 } + 1.0 } else { x + jw - 2.0 };
+            let mx = if g.mix.is_some() { x + jw + mix_w(dev, gi) - STRIP_METER + 1.0 } else { x + jw - 2.0 };
             geo.meters.push((gi, mx, oy, cols));
         }
         geo.groups[gi] = (x, gw, jw, oy);
@@ -1214,16 +1316,30 @@ fn mix_panel(m: &MixGeo, print: &str, band: bool, edge: &str) -> String {
     // line in the frame's own colour, as its edge (`edge`; 2026-11-26: a groove pressed in)
     // (as far from the band, or the heading, as from the frame's bottom: RULE)
     let (ink, gy) = if band { (BAND_INK, RULE.0) } else { (print, 26.0) };
+    // (a test tone's VOLUME is after its FREQ block: its name over its own part)
+    let f = if m.freq.is_some() { FREQ_W } else { 0.0 };
     let mut s = if m.bare {
         String::new()
     } else {
         format!(
             r#"<path d="M{x},{gy} V{}" stroke="{edge}" stroke-width="1.2" stroke-opacity=".9"/>{}"#,
             RULE.1,
-            SECTION.text(m.x + m.w / 2.0, 31.0, ink, "middle", &if m.bal.is_some() { format!("{name} · BAL") } else { name.to_owned() }),
+            SECTION.text(m.x + f + (m.w - f) / 2.0, 31.0, ink, "middle", &if m.bal.is_some() { format!("{name} · BAL") } else { name.to_owned() }),
             x = m.x
         )
     };
+    // a test tone's FREQ (ADR 0029): its name over the knob, VOLUME's small ticks where no value
+    // is (the values' long ticks, their lines and names are drawn with the knob: the one it is at
+    // lit)
+    if let Some((cx, cy)) = m.freq {
+        s.push_str(&SECTION.text(cx, 31.0, ink, "middle", "FREQ"));
+        for i in 0..=12 {
+            let a = -135.0 + 22.5 * i as f64;
+            if !TONE_STOPS.iter().any(|t| (t.2 - a).abs() < 0.1) {
+                let _ = write!(s, r#"<path d="M{} L{}" stroke="{print}" stroke-width=".9" opacity=".6"/>"#, polar(cx, cy, a, 17.5), polar(cx, cy, a, 19.5));
+            }
+        }
+    }
     // VOLUME: silence to 150%, a long tick at 100% and red past it (louder than the app plays it:
     // it can clip)
     let (cx, cy) = m.knob;
@@ -1273,6 +1389,27 @@ pub fn mix_pic(m: &MixGeo, volume: f64, balance: f64, mute: bool, bal: BalKnob, 
     }
     if m.mute[2] > 0.0 {
         super::mixer::lit_key(&mut s, m.mute, "MUTE", "#ff4a32", mute, held == Some(RowKey::Mute));
+    }
+    // a test tone's FREQ: its knob, its values (the one it is at lit, the knob's amber) on level
+    // lines from their ticks
+    if let (Some((cx, cy)), Some(t)) = (m.freq, m.tone) {
+        s += &(knob_shadow(cx, cy, 14.0, 2.5) + &knob(cx, cy, 14.0, freq_angle(t.freq)));
+        let print = "#ebedd9";
+        for &(hz, label, a) in &TONE_STOPS {
+            let on = (t.freq / hz).ln().abs() < 0.01;
+            let ink = if on { "#ffb02e" } else { print };
+            let ((tx, ty), (bx, by), ex, side) = stop_line(cx, cy, a);
+            let _ = write!(
+                s,
+                r#"<path d="M{} L{}" stroke="{ink}" stroke-width="{}" opacity="{}"/><path d="M{tx:.2},{ty:.2} L{bx:.2},{by:.2} L{ex:.2},{by:.2}" fill="none" stroke="{ink}" stroke-width=".8" opacity="{}"/>"#,
+                polar(cx, cy, a, 17.5),
+                polar(cx, cy, a, 21.0),
+                if on { 1.4 } else { 0.9 },
+                if on { 1.0 } else { 0.6 },
+                if on { 1.0 } else { 0.6 }
+            );
+            s.push_str(&SMALL.text(ex + side * 2.0, by + 2.8, ink, if side < 0.0 { "end" } else { "start" }, label));
+        }
     }
     if let Some(r) = m.split {
         super::mixer::lit_key(&mut s, r, "SPLIT", "#ffb02e", split, held == Some(RowKey::Split));
@@ -1696,6 +1833,11 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], split: &[bool], rack
         )
     };
     let key = geo.profile.map_or(String::new(), |r| key_pic(r, "PROFILE")) + &geo.port.map_or(String::new(), |r| key_pic(r, "PORT"));
+    // REMOVE: as PROFILE's key, without the list's ▾ (it does at once)
+    let key = key
+        + &geo.remove.map_or(String::new(), |[kx, ky, kw, kh]| {
+            format!(r##"<rect x="{kx}" y="{ky}" width="{kw}" height="{kh}" rx="2.5" fill="#1b1c1e" stroke="rgba(255,255,255,.18)"/>{}"##, SWITCH.text(kx + kw / 2.0, ky + 9.8, "#e6e7e8", "middle", "REMOVE"))
+        });
     // in the rack the screws go through the face into the rails' holes, and are as big as those;
     // on the desk a face has none (nothing to screw it to; they sat over its name)
     let screws: String = if !rack {
@@ -1865,6 +2007,20 @@ mod tests {
         assert_eq!(from_above(&blocks, &fresh, &width, 1000.0, 1000.0), vec![vec![0], vec![1, 2]]);
         // first, it stays beside the name and screen
         assert_eq!(from_above(&blocks, &[true, false, false], &width, 1000.0, 1000.0), vec![vec![0, 1, 2]]);
+    }
+
+    /// The FREQ knob's way: the values where they stand, log between them, and back.
+    #[test]
+    fn the_freq_knob_goes_by_its_values() {
+        for (hz, _, a) in TONE_STOPS {
+            assert!((freq_angle(hz) - a).abs() < 1e-9, "{hz}");
+            assert!((freq_at(a) - hz).abs() < 1e-6, "{hz}");
+        }
+        // between 440 and 1k (two ticks, 90°): the middle is their geometric mean
+        assert!((freq_at(0.0) - (440.0f64 * 1000.0).sqrt()).abs() < 1e-6);
+        assert!((freq_at(freq_angle(2500.0)) - 2500.0).abs() < 1e-6);
+        assert_eq!((freq_angle(5.0), freq_angle(50_000.0)), (-135.0, 135.0));
+        assert_eq!((hz_text(440.0), hz_text(1250.0), hz_text(20000.0)), ("440 Hz".to_owned(), "1.25 kHz".to_owned(), "20 kHz".to_owned()));
     }
 
     /// A narrow free span keeps its vents when a wide one runs on from it in the unit over or

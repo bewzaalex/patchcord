@@ -34,3 +34,4 @@ General rules live in [principles](../principles.md). New ADRs start from [the t
 | 0026 | [Surround in MIXER: SPLIT on MASTER opens the parts](0026-surround-in-mixer.md) | 2026-11-28 |
 | 0027 | [SAVE REPORT asks where, in the desktop's own file dialog](0027-save-report-asks-where.md) | 2026-11-28 |
 | 0028 | [Hiding the top panel](0028-hiding-the-top-panel.md) | 2026-11-29 |
+| 0029 | [A test tone: the first device Patchcord makes](0029-a-test-tone-patchcord-makes.md) | 2026-11-30 |

@@ -203,6 +203,11 @@ pub enum Event {
     Mix { id: u32, volumes: Vec<f32>, mute: bool },
     /// A node's own volume (`volume`: one for all its channels, beside each channel's).
     NodeVolume { id: u32, volume: f32 },
+    /// A test tone's frequency (Hz), from its props (ADR 0029).
+    Tone { id: u32, freq: f32 },
+    /// PipeWire couldn't make a test tone: its message (most likely: no `audiotestsrc` in its
+    /// config, `TONE_LINE`).
+    ToneFailed(String),
     /// Peak level of each meter's channels since the last report, 0…1.
     Levels(Vec<(u32, Vec<f32>)>),
     /// A value of PipeWire's "settings" metadata (clock.rate, clock.quantum…).
@@ -252,6 +257,13 @@ pub enum Cmd {
     Profile(bool),
     /// Read a node's, port's or device's params (all it has) for ENGINE's inspector.
     Params(u32),
+    /// Make a test tone (ADR 0029): PipeWire's `audiotestsrc` as a source, made by the server
+    /// and lingering (it stays when Patchcord closes), marked as Patchcord's (`graph::MADE`).
+    MakeTone,
+    /// Set a test tone's frequency (Hz).
+    SetTone { node: u32, freq: f32 },
+    /// Take an object away (a test tone Patchcord made).
+    Destroy(u32),
     Quit,
 }
 
@@ -380,6 +392,9 @@ fn profile_param(index: u32) -> Option<Vec<u8>> {
 }
 
 // keys of a props object (spa/param/props.h)
+/// `audiotestsrc`'s frequency prop (spa/param/props.h). (Its `waveType`, 0x10001, is taken and
+/// kept but never used: it plays a sine only, ADR 0029.)
+const PROP_FREQUENCY: u32 = 0x10002;
 const PROP_VOLUME: u32 = 0x10003;
 const PROP_MUTE: u32 = 0x10004;
 const PROP_CHANNEL_VOLUMES: u32 = 0x10008;
@@ -463,6 +478,51 @@ fn volume_of(pod: &spa::pod::Pod) -> Option<f32> {
         _ => None,
     })
 }
+
+/// A test tone's frequency, from its props param (None: not an `audiotestsrc`'s).
+fn tone_of(pod: &spa::pod::Pod) -> Option<f32> {
+    use spa::pod::Value;
+    let (_, Value::Object(obj)) = spa::pod::deserialize::PodDeserializer::deserialize_any_from(pod.as_bytes()).ok()? else { return None };
+    obj.properties.into_iter().find_map(|p| match (p.key, p.value) {
+        (PROP_FREQUENCY, Value::Float(f)) => Some(f),
+        _ => None,
+    })
+}
+
+/// The props param that sets a test tone's frequency.
+fn tone_param(freq: f32) -> Option<Vec<u8>> {
+    use spa::pod::{Property, PropertyFlags, Value};
+    let properties = vec![Property { key: PROP_FREQUENCY, flags: PropertyFlags::empty(), value: Value::Float(freq) }];
+    let obj = spa::pod::Object { type_: spa::utils::SpaTypes::ObjectParamProps.as_raw(), id: spa::param::ParamType::Props.as_raw(), properties };
+    pod_bytes(obj)
+}
+
+/// A test tone (ADR 0029): PipeWire's own `audiotestsrc` in an adapter, made by PipeWire's server,
+/// lingering: it stays when Patchcord closes, until PipeWire restarts or REMOVE takes it away.
+/// The stock pipewire.conf has `audiotestsrc` commented out of `context.spa-libs`: until the user
+/// switches it on (a line in their own config, `TONE_LINE`), the server can't make it, and says
+/// so (`Event::ToneFailed`). Stereo, as PipeWire sets it up: one sine in both channels (its
+/// `audio.channels` is not taken by `audiotestsrc` in PipeWire 1.6; BAL and SPLIT test L and R);
+/// never made the default input (`priority.session` 0) nor a driver before a device; marked as
+/// Patchcord's.
+fn make_tone(core: &pw::core::CoreRc) -> Result<pw::node::Node, pw::Error> {
+    let name = format!("patchcord.test-tone.{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() % 100_000_000));
+    let props = pw::properties::properties! {
+        "factory.name" => "audiotestsrc",
+        "node.name" => name,
+        "node.description" => "Test Tone",
+        "media.class" => "Audio/Source",
+        "object.linger" => "true",
+        "priority.session" => "0",
+        "priority.driver" => "0",
+        crate::graph::MADE => crate::graph::TEST_TONE,
+    };
+    core.create_object::<pw::node::Node>("adapter", &props)
+}
+
+/// What the user adds to their PipeWire config to have test tones (ADR 0029): a file in
+/// `~/.config/pipewire/pipewire.conf.d/`, then PipeWire restarted.
+pub const TONE_LINE: &str = "context.spa-libs = { audiotestsrc = audiotestsrc/libspa-audiotestsrc }";
 
 fn mix_of(pod: &spa::pod::Pod) -> Option<(Vec<f32>, bool)> {
     use spa::pod::{Value, ValueArray};
@@ -595,6 +655,7 @@ impl Cue {
                 "media.category" => "Capture",
                 "node.name" => CUE_NODE,
                 "node.description" => "Patchcord cue in",
+                crate::graph::MADE => "cue",
                 // never moved by the session; not passive: a passive node makes every link into it
                 // passive, and what is listened to must wake (ADR 0009)
                 "stream.monitor" => "true",
@@ -633,6 +694,7 @@ impl Cue {
                 "media.category" => "Playback",
                 "node.name" => CUE_OUT,
                 "node.description" => "Patchcord cue out",
+                crate::graph::MADE => "cue",
             };
             let stream = pw::stream::StreamRc::new(core.clone(), CUE_OUT, props)?;
             let level = self.level.clone();
@@ -1005,6 +1067,13 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                             let l = node
                                 .add_listener_local()
                                 .param(move |_, kind, index, _, pod| {
+                                    // a test tone's frequency (its adapter gives its own props and
+                                    // its converter's: each as it comes)
+                                    if kind == spa::param::ParamType::Props
+                                        && let Some(freq) = pod.and_then(tone_of)
+                                    {
+                                        mev.send(Event::Tone { id, freq });
+                                    }
                                     if kind == spa::param::ParamType::Props
                                         && let Some((volumes, mute)) = pod.and_then(mix_of)
                                     {
@@ -1375,6 +1444,12 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                 // twice, and a meter of a stream not playing can't set its format until it plays.
                 // Harmless (they are made again, and set up once there is sound); shown only when
                 // debugging
+                // (a node is made only for a test tone: the server can't, most likely without
+                // `audiotestsrc` in its config)
+                if message.starts_with("can't create node") {
+                    events.send(Event::ToneFailed(message.to_owned()));
+                    return;
+                }
                 let noise = (res == -2 && message.starts_with("unknown resource")) || (res == -22 && (message.contains("format") || message.contains("negotiation")));
                 if !noise || std::env::var_os("PATCHCORD_DEBUG").is_some() {
                     events.send(Event::Error(format!("object {id}: {message} ({res})")));
@@ -1480,6 +1555,8 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
     // links we made, while the server makes them: with object.linger they stay once it has (and
     // after we quit), so a proxy is let go a while later
     let made: RefCell<Vec<(Instant, pw::link::Link)>> = Default::default();
+    // test tones made this session (lingering: their proxies kept only so nothing is cut short)
+    let tones: RefCell<Vec<pw::node::Node>> = Default::default();
     let _commands = cmds.attach(mainloop.loop_(), {
         let mainloop = mainloop.clone();
         move |cmd| match cmd {
@@ -1493,8 +1570,24 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                     Err(e) => events.send(Event::Error(format!("cannot create link: {e}"))),
                 }
             }
-            Cmd::Unlink(id) => {
+            Cmd::Unlink(id) | Cmd::Destroy(id) => {
                 registry.destroy_global(id);
+            }
+            Cmd::MakeTone => match make_tone(&core) {
+                Ok(tone) => tones.borrow_mut().push(tone),
+                Err(e) => events.send(Event::Error(format!("cannot make a test tone: {e}"))),
+            },
+            Cmd::SetTone { node, freq } => {
+                let b = bound.borrow();
+                let n = b.get(&node).and_then(|b| b.proxy.downcast_ref::<pw::node::Node>());
+                match (n, tone_param(freq)) {
+                    (Some(n), Some(bytes)) => {
+                        if let Some(pod) = spa::pod::Pod::from_bytes(&bytes) {
+                            n.set_param(spa::param::ParamType::Props, 0, pod);
+                        }
+                    }
+                    _ => events.send(Event::Error(format!("cannot set the test tone {node}"))),
+                }
             }
             Cmd::Meter { id, ports, channels } => match meter(&core, id, &channels) {
                 Ok((stream, listener, peaks)) => {
@@ -1915,6 +2008,7 @@ fn meter(core: &pw::core::CoreRc, id: u32, channels: &[String]) -> Result<MeterS
         "media.role" => "Production",
         "node.name" => format!("{METER_PREFIX}{id}"),
         "node.description" => "Patchcord signal meter",
+        crate::graph::MADE => "meter",
         // tells PipeWire (and desktop volume panels) it only watches, like their peak meters
         "stream.monitor" => "true",
         "node.passive" => "true",

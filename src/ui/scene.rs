@@ -2001,6 +2001,45 @@ impl Scene {
         self.mix_hit(x, y, |m, x, y| m.bal.is_some_and(|(bx, by)| (x - bx).hypot(y - by) <= BAL_R))
     }
 
+    /// A test tone's FREQ block's part under a world point (ADR 0029): its knob, a value.
+    pub fn tone_at(&self, x: f64, y: f64) -> Option<((usize, usize), face::ToneHit)> {
+        let di = self.device_at(x, y)?;
+        let d = &self.devs[di];
+        let (lx, ly) = (x - d.x, y - d.y);
+        d.geo.mix.iter().find_map(|(gi, m)| {
+            m.tone_hits().into_iter().find(|(h, [rx, ry, rw, rh])| match h {
+                face::ToneHit::Knob => (lx - (rx + rw / 2.0)).hypot(ly - (ry + rh / 2.0)) <= rw / 2.0,
+                _ => lx >= *rx && lx <= rx + rw && ly >= *ry && ly <= ry + rh,
+            }).map(|(h, _)| ((di, *gi), h))
+        })
+    }
+
+    /// The REMOVE key of a device Patchcord made under a world point.
+    pub fn remove_key_at(&self, x: f64, y: f64) -> Option<usize> {
+        let di = self.device_at(x, y)?;
+        let d = &self.devs[di];
+        d.geo.remove.filter(|[kx, ky, kw, kh]| x >= d.x + kx && x <= d.x + kx + kw && y >= d.y + ky && y <= d.y + ky + kh).map(|_| di)
+    }
+
+    /// A test tone's frequency set (ADR 0029): PipeWire is told, and it shows at once.
+    pub fn set_tone(&mut self, (di, gi): (usize, usize), freq: f64) {
+        let Some(g) = self.devs.get_mut(di).and_then(|d| d.dev.groups.get_mut(gi)) else { return };
+        let Some(t) = &mut g.tone else { return };
+        let freq = freq.clamp(face::TONE_STOPS[0].0, face::TONE_STOPS[face::TONE_STOPS.len() - 1].0);
+        t.freq = freq;
+        let node = g.node;
+        self.graph.set_tone(node, freq as f32);
+        self.outbox.push(Cmd::SetTone { node, freq: freq as f32 });
+    }
+
+    /// Takes away a device Patchcord made (a test tone): its node goes from PipeWire.
+    pub fn remove_unit(&mut self, di: usize) {
+        let Some(d) = self.devs.get(di) else { return };
+        for node in d.dev.groups.iter().filter(|g| g.tone.is_some()).map(|g| g.node) {
+            self.outbox.push(Cmd::Destroy(node));
+        }
+    }
+
     /// The MUTE key under a world point.
     pub fn mute_at(&self, x: f64, y: f64) -> Option<(usize, usize)> {
         self.mix_hit(x, y, |m, x, y| {
@@ -3092,7 +3131,10 @@ fn prepare_dev(d: &mut DevView, n: usize, c: &DevCtx, inbox: &mut painter::Inbox
     let mut pics = Vec::new();
     for (gi, m) in &d.geo.mix {
         let Some((vol, bal, mute)) = d.mix(*gi) else { continue };
+        // (a test tone's frequency as it is now: the face isn't drawn again for it)
+        let m = &face::MixGeo { tone: d.dev.groups.get(*gi).and_then(|g| g.tone), ..*m };
         let mut h = DefaultHasher::new();
+        m.tone.map(|t| t.freq.to_bits()).hash(&mut h);
         // (its shape too: a stream gone from stereo to mono has a narrower section, without BAL)
         // its SPLIT, in the row with MUTE, and which of the two is held down
         let split_on = d.split.get(*gi).copied().unwrap_or(false);
@@ -3157,8 +3199,13 @@ fn prepare_dev(d: &mut DevView, n: usize, c: &DevCtx, inbox: &mut painter::Inbox
     // (a JACK app's out1, out2)
     // (a surround node's: all its channels, not its parts', ADR 0025)
     let channels = d.dev.groups.iter().map(|g| g.ports.iter().filter(|p| p.media == Media::Audio).count().max(g.mix.as_ref().map_or(0, |m| m.all.len()))).max().unwrap_or(0);
+    // a test tone's: what it plays (ADR 0029)
+    let tone = d.dev.groups.iter().enumerate().find_map(|(gi, g)| g.tone.map(|t| (gi, t)));
     let carries = if let Some(a) = above {
         a
+    } else if let Some((gi, t)) = tone {
+        let vol = d.mix(gi).map_or(String::new(), |(v, _, mute)| if mute { " · MUTED".to_owned() } else { format!(" · {:.0}%", v * 100.0) });
+        format!("{}{vol}", face::hz_text(t.freq))
     } else {
         match &d.dev.card {
             Some(card) => face::marquee(&card.summary(), c.ms),
@@ -3415,6 +3462,7 @@ mod tests {
             stream: 0,
             node: ids[0],
             part: None,
+            tone: None,
         };
         let mut s = desk(&[(0.0, 0.0, 300.0), (400.0, 0.0, 300.0), (400.0, 200.0, 300.0)]);
         for (d, g) in s.devs.iter_mut().zip([group("OUTPUT", Dir::Out, [1, 2]), group("PLAYBACK", Dir::In, [3, 4]), group("PLAYBACK", Dir::In, [5, 6])]) {
@@ -3451,6 +3499,7 @@ mod tests {
             stream: 0,
             node: 1,
             part: None,
+            tone: None,
         };
         let mut s = desk(&[(0.0, 0.0, 300.0)]);
         s.devs[0].dev.groups = vec![group("PLAYBACK", Dir::In, [1, 2], true), group("MONITOR", Dir::Out, [3, 4], false)];
@@ -3481,6 +3530,7 @@ mod tests {
             stream: 0,
             node: ids[0],
             part: None,
+            tone: None,
         };
         let mut s = desk(&[(0.0, 0.0, 300.0), (500.0, 0.0, 300.0)]);
         for (d, g) in s.devs.iter_mut().zip([group("OUTPUT", Dir::Out, [1, 2]), group("PLAYBACK", Dir::In, [3, 4])]) {
@@ -3816,10 +3866,25 @@ mod tests {
         if std::env::var_os("PATCHCORD_PIC_SURROUND").is_some() {
             ev.extend(surround_events());
         }
+        // PATCHCORD_PIC_TONE: only a test tone's unit (ADR 0029), as the code draws it, for its
+        // mockup (docs/design/testtone): 440 Hz sine, stereo as PipeWire sets it up, VOLUME at 30%,
+        // its meter lit
+        let tone = std::env::var_os("PATCHCORD_PIC_TONE").is_some();
+        if tone {
+            ev = node_events(70, &[("node.name", "patchcord.test-tone.1"), ("node.description", "Test Tone"), ("media.class", "Audio/Source"), (crate::graph::MADE, crate::graph::TEST_TONE)], &[("out", "capture", "false")], &["FL", "FR"], vec![0.027, 0.027]);
+            ev.push(Event::Tone { id: 70, freq: 440.0 });
+            ev.push(Event::Synced);
+        }
         let mut s = Scene::new();
         s.apply(ev);
+        if tone {
+            for d in &mut s.devs {
+                d.glevel.insert(0, [5.0, 5.0]);
+            }
+        }
         s.set_rack(true);
-        s.set_rack_room(ww as f64, wh as f64 - 60.0 - 22.0);
+        // (the tone's unit at twice the size: a rack half the picture's width, scaled up)
+        s.set_rack_room(if tone { ww as f64 / 2.0 } else { ww as f64 }, wh as f64 - 60.0 - 22.0);
         let (l, r, _) = s.rack_extent().expect("in the rack");
         let sc = ww as f64 / (r - l);
         let top = 60.0;
@@ -3829,6 +3894,26 @@ mod tests {
         }
         s.prepare(sc, 0);
         s.finish();
+        // PATCHCORD_PIC_TONE=<folder>: the unit's face as SVG, its VOLUME block's place and picture,
+        // a jack's picture and the keys' glass, for the mockup to build on
+        if let Some(dir) = std::env::var_os("PATCHCORD_PIC_TONE").map(std::path::PathBuf::from).filter(|d| d.is_dir())
+            && let Some(d) = s.devs.first()
+        {
+            let rack_w = s.rack_room().0;
+            let (svg, geo, _) = face::face(&d.dev, &d.defs, &d.counts, &[false], Some(rack_w), true);
+            std::fs::write(dir.join("face.svg"), &svg).expect("written");
+            let m = geo.mix[0].1;
+            let mix = face::mix_pic(&m, 0.1, 0.0, false, face::BalKnob::Out, false, None);
+            std::fs::write(dir.join("mix.svg"), &mix).expect("written");
+            std::fs::write(dir.join("jack.svg"), face::jack_pic_ring(face::kind_colour(d.dev.groups[0].kind))).expect("written");
+            let (jx, jy) = geo.jacks[0];
+            let (mx, moy, cols) = (geo.meters[0].1, geo.meters[0].2, geo.meters[0].3);
+            let json = format!(
+                r#"{{"w":{},"h":{},"mix_x":{},"mix_y":{},"mix_w":{},"knob":[{},{}],"bal":[{},{}],"mute":[{},{},{},{}],"split":{:?},"jack":[{},{}],"meter":[{},{},{}],"glass":{:?}}}"#,
+                geo.w, geo.h, m.x, m.y, m.w, m.knob.0, m.knob.1, m.bal.map_or(0.0, |b| b.0), m.bal.map_or(0.0, |b| b.1), m.mute[0], m.mute[1], m.mute[2], m.mute[3], m.split.map(|r| r.to_vec()).unwrap_or_default(), jx, jy, mx, moy, cols, super::super::mixer::glass_defs()
+            );
+            std::fs::write(dir.join("geo.json"), json).expect("written");
+        }
         s.rail_numbers((wh as f64 - v.y) / sc);
         let mut pm = Pixmap::new(ww, wh).unwrap();
         pm.fill(resvg::tiny_skia::Color::from_rgba8(0x17, 0x18, 0x1a, 255));
@@ -3924,6 +4009,44 @@ mod tests {
         let mut s = Scene::new();
         s.apply(ev);
         s
+    }
+
+    /// A test tone Patchcord made (ADR 0029): known by its mark, PipeWire's own (olive, not a
+    /// program), TEST TONE, its frame TONE with VOLUME (not GAIN) and what it plays; its FREQ block
+    /// makes the frame wider; a value round the knob and REMOVE do what they say.
+    #[test]
+    fn a_test_tone_is_a_unit_of_its_own() {
+        let mut ev = node_events(70, &[("node.name", "patchcord.test-tone.1"), ("node.description", "Test Tone"), ("media.class", "Audio/Source"), (crate::graph::MADE, crate::graph::TEST_TONE)], &[("out", "output", "false")], &["MONO"], vec![0.001]);
+        ev.push(Event::Tone { id: 70, freq: 1000.0 });
+        ev.push(Event::Synced);
+        let mut s = Scene::new();
+        s.apply(ev);
+        let di = s.devs.iter().position(|d| d.dev.groups.iter().any(|g| g.node == 70)).expect("the tone");
+        let d = &s.devs[di];
+        assert_eq!((d.dev.kind, d.dev.finish), ("TEST TONE", crate::graph::Finish::Olive));
+        let g = &d.dev.groups[0];
+        assert_eq!(g.label, "TONE");
+        assert!(g.mix.as_ref().is_some_and(|m| !m.gain), "VOLUME, not GAIN");
+        assert_eq!(g.tone, Some(crate::graph::Tone { freq: 1000.0 }));
+        // its FREQ block before VOLUME, REMOVE under the screen
+        let geo = face::face_geometry(&d.dev, &d.defs, &d.counts, Some(1200.0), true);
+        let m = geo.mix[0].1;
+        assert!(m.freq.is_some() && m.w > face::FREQ_W);
+        assert!(geo.remove.is_some());
+        // a value round the knob, then REMOVE
+        let (x, y) = (s.devs[di].x, s.devs[di].y);
+        s.devs[di].geo = geo.clone();
+        let hits = m.tone_hits();
+        let at = |h: face::ToneHit| hits.iter().find(|(k, _)| *k == h).map(|(_, [rx, ry, rw, rh])| (x + rx + rw / 2.0, y + ry + rh / 2.0)).expect("there");
+        let p = at(face::ToneHit::Stop(440.0));
+        assert_eq!(s.tone_at(p.0, p.1).map(|t| t.1), Some(face::ToneHit::Stop(440.0)));
+        s.set_tone((di, 0), 440.0);
+        assert!(s.outbox.iter().any(|c| matches!(c, Cmd::SetTone { node: 70, freq } if (*freq - 440.0).abs() < 0.01)));
+        assert_eq!(s.devs[di].dev.groups[0].tone, Some(crate::graph::Tone { freq: 440.0 }));
+        let [rx, ry, rw, rh] = geo.remove.expect("REMOVE");
+        assert_eq!(s.remove_key_at(x + rx + rw / 2.0, y + ry + rh / 2.0), Some(di));
+        s.remove_unit(di);
+        assert!(s.outbox.iter().any(|c| matches!(c, Cmd::Destroy(70))));
     }
 
     /// A card in Pro Audio with two HDMI sinks of eight AUX channels: on the rack HDMI 0's frames

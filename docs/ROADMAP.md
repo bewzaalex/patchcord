@@ -23,7 +23,9 @@ ships; what was turned down goes under **Not now** with the ADR that says why.
 
 Features beyond what pavucontrol does, roughly in the order they fit "a rack of gear".
 
-- **Virtual devices from the rack**: a null sink (a bus apps play into, patched on) and a loopback
+- **Virtual devices from the rack**: the first, a test tone, is in (ADR 0029: one node, made by
+  PipeWire and lingering, marked `patchcord.made`; PipeWire needs `audiotestsrc` in the user's
+  config); next a null sink (a bus apps play into, patched on) and a loopback
   (one device into another, a mic into headphones) first. An "add unit" key drops a new device in.
   Patchcord would create nodes: that needs an ADR of its own (ADR 0015 turned it down for MIXER's
   groups).

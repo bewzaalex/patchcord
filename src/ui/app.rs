@@ -66,6 +66,8 @@ enum Drag {
     /// an app's VOLUME knob, turned by dragging up and down: the pointer's last height and the
     /// volume it has turned to (before resting at 100%)
     Knob { key: String, gi: usize, last: f64, raw: f64 },
+    /// a test tone's FREQ knob turned (ADR 0029): up is higher; `raw` its angle
+    Freq { key: String, gi: usize, last: f64, raw: f64 },
     /// an app's BAL knob, pressed: it turns once the pointer moves (if it was out), else the
     /// release pops it out or pushes it in
     Bal { key: String, gi: usize, y0: f64, last: f64, raw: f64, was: BalKnob, turned: bool },
@@ -170,6 +172,9 @@ pub struct App {
     bg_job: Option<std::sync::mpsc::Receiver<Pixmap>>,
     /// wakes the event loop from another thread (PipeWire's news, the file dialog's answer)
     wake: Arc<dyn Fn() + Send + Sync>,
+    /// a test tone asked for (ADR 0029): the tones there were then, and since when; the new one
+    /// is set to 30% when it comes
+    tone_wait: Option<(Instant, Vec<u32>)>,
     /// a report waiting for the desktop's file dialog: its text, its name, the answer to come
     report_job: Option<(String, String, std::sync::mpsc::Receiver<crate::portal::Saved>)>,
     /// one pixel of the alignment guides' colour, stretched into each line
@@ -246,6 +251,7 @@ impl App {
             bg: None,
             bg_job: None,
             wake,
+            tone_wait: None,
             report_job: None,
             guide: (next_id(), {
                 let mut pm = Pixmap::new(1, 1).unwrap();
@@ -909,6 +915,29 @@ impl App {
             if !self.cue.pins.contains(&k) {
                 self.cue.pins.push(k);
             }
+        }
+    }
+
+    /// A test tone made (ADR 0029), from ENGINE's ADD TEST TONE until ADD UNIT has a place: by
+    /// PipeWire's server, lingering; at 30% once it comes, linked nowhere.
+    fn add_tone(&mut self) {
+        let have = self.scene.devs.iter().flat_map(|d| d.dev.groups.iter().filter(|g| g.tone.is_some()).map(|g| g.node)).collect();
+        self.tone_wait = Some((Instant::now(), have));
+        self.conn.send(crate::pw::Cmd::MakeTone);
+        self.say("Test tone asked for: it comes on the desk and in the rack (REMOVE takes it away)");
+    }
+
+    /// A test tone asked for has come: it starts at 30%.
+    fn tone_came(&mut self) {
+        let Some((at, have)) = &self.tone_wait else { return };
+        if at.elapsed() > Duration::from_secs(10) {
+            self.tone_wait = None;
+            return;
+        }
+        let new = self.scene.devs.iter().enumerate().find_map(|(di, d)| d.dev.groups.iter().position(|g| g.tone.is_some() && g.mix.is_some() && !have.contains(&g.node)).map(|gi| (di, gi)));
+        if let Some(at) = new {
+            self.scene.set_volume(at, 0.3);
+            self.tone_wait = None;
         }
     }
 
@@ -1694,6 +1723,7 @@ impl App {
                 match self.engine.press(self.cursor, self.size, self.dpi()) {
                     Some(Action::Copy(text)) => self.copy(text),
                     Some(Action::Report) => self.save_report(),
+                    Some(Action::AddTone) => self.add_tone(),
                     Some(Action::Desk(key)) => {
                         self.set_engine(false);
                         if let Some(di) = self.scene.dev_index(&key) {
@@ -1877,6 +1907,25 @@ impl App {
                 self.scene.pull_out(ci, true);
                 return self.after_patch();
             }
+        }
+        // a test tone's FREQ block (ADR 0029): its knob turns (a double click: 440 Hz), a value
+        // round it goes there at once
+        if let Some(((di, gi), hit)) = self.scene.tone_at(w.0, w.1) {
+            match hit {
+                crate::ui::face::ToneHit::Knob if double => self.scene.set_tone((di, gi), 440.0),
+                crate::ui::face::ToneHit::Knob => {
+                    let raw = self.scene.devs[di].dev.groups[gi].tone.map_or(0.0, |t| crate::ui::face::freq_angle(t.freq));
+                    self.drag = Some(Drag::Freq { key: self.scene.devs[di].dev.key.clone(), gi, last: self.cursor.1, raw });
+                    return self.redraw();
+                }
+                crate::ui::face::ToneHit::Stop(hz) => self.scene.set_tone((di, gi), hz),
+            }
+            return self.after_patch();
+        }
+        // REMOVE on a device Patchcord made: it goes from PipeWire
+        if let Some(di) = self.scene.remove_key_at(w.0, w.1) {
+            self.scene.remove_unit(di);
+            return self.after_patch();
         }
         // an app's VOLUME controls (they work while devices are locked too)
         if let Some((di, gi)) = self.scene.knob_at(w.0, w.1) {
@@ -2079,6 +2128,18 @@ impl App {
                 self.cue.level = (v * 100.0).round() / 100.0;
                 self.hint = format!("cue level {:.0}%", self.cue.level * 100.0);
                 self.redraw();
+            }
+            Some(Drag::Freq { key, gi, last, raw }) => {
+                // up is higher; Shift turns it finely; it rests on a value round it for a moment
+                let fine = if self.mods.shift_key() { 0.2 } else { 1.0 };
+                let raw = (raw + (last - self.cursor.1) / self.dpi() * 270.0 / KNOB_TRAVEL * fine).clamp(-135.0, 135.0);
+                let (key, gi) = (key.clone(), *gi);
+                self.drag = Some(Drag::Freq { key: key.clone(), gi, last: self.cursor.1, raw });
+                let at = crate::ui::face::TONE_STOPS.iter().find(|t| (t.2 - raw).abs() < 3.0).map_or(raw, |t| t.2);
+                if let Some(di) = self.scene.dev_index(&key) {
+                    self.scene.set_tone((di, gi), crate::ui::face::freq_at(at));
+                }
+                self.after_patch();
             }
             Some(Drag::Knob { key, gi, last, raw }) => {
                 // up is louder; Shift turns it finely; it rests at 100% for a moment on the way
@@ -2384,9 +2445,9 @@ impl App {
             CursorIcon::Grab
         } else if self.scene.free_jack_at(w.0, w.1).is_some() {
             CursorIcon::Crosshair
-        } else if self.scene.knob_at(w.0, w.1).is_some() || self.scene.bal_at(w.0, w.1).is_some_and(|(di, gi)| self.scene.devs[di].bal(gi) == BalKnob::Out) {
+        } else if self.scene.knob_at(w.0, w.1).is_some() || matches!(self.scene.tone_at(w.0, w.1), Some((_, crate::ui::face::ToneHit::Knob))) || self.scene.bal_at(w.0, w.1).is_some_and(|(di, gi)| self.scene.devs[di].bal(gi) == BalKnob::Out) {
             CursorIcon::NsResize
-        } else if self.scene.switch_at(w.0, w.1).is_some() || self.scene.hide_key_at(w.0, w.1).is_some() || self.scene.graph_key_at(w.0, w.1).is_some() || self.scene.profile_key_at(w.0, w.1).is_some() || self.scene.port_key_at(w.0, w.1).is_some() || self.scene.mix_control_at(w.0, w.1) {
+        } else if self.scene.tone_at(w.0, w.1).is_some() || self.scene.remove_key_at(w.0, w.1).is_some() || self.scene.switch_at(w.0, w.1).is_some() || self.scene.hide_key_at(w.0, w.1).is_some() || self.scene.graph_key_at(w.0, w.1).is_some() || self.scene.profile_key_at(w.0, w.1).is_some() || self.scene.port_key_at(w.0, w.1).is_some() || self.scene.mix_control_at(w.0, w.1) {
             CursorIcon::Pointer
         } else if self.scene.device_at(w.0, w.1).is_some() && !self.panel.state.locked {
             CursorIcon::Move
@@ -2531,12 +2592,19 @@ impl App {
     /// PipeWire has news: what it changed, into the scene and ENGINE.
     fn news(&mut self) {
         let events: Vec<_> = self.conn.events.try_iter().collect();
+        // PipeWire couldn't make a test tone: what the user's config needs (ADR 0029)
+        if let Some(why) = events.iter().find_map(|e| if let crate::pw::Event::ToneFailed(m) = e { Some(m.clone()) } else { None }) {
+            eprintln!("patchcord: no test tone ({why}): PipeWire needs `audiotestsrc` in its config, a file in ~/.config/pipewire/pipewire.conf.d/ with\n    {}\nthen `systemctl --user restart pipewire`", crate::pw::TONE_LINE);
+            self.tone_wait = None;
+            self.say("No test tone: PipeWire needs audiotestsrc in its config (see the README: Test tone)");
+        }
         let mut engine = false;
         for e in &events {
             engine |= self.engine.apply(e);
         }
         let rev = self.scene.rev;
         let changed = self.scene.apply(events);
+        self.tone_came();
         // ENGINE is built again only when the graph changed: not for the meters' levels (every
         // 40 ms while sound plays) or the profiler's timings, which `engine.apply` takes itself
         let graph = self.scene.rev != rev;
@@ -2664,6 +2732,15 @@ impl App {
                     let scrolling = self.in_rack() && self.scrolled.is_some_and(|t| t.elapsed() < SCROLL_LATCH);
                     if scrolling {
                         self.scroll_rack(delta);
+                    } else if let Some(((di, gi), crate::ui::face::ToneHit::Knob)) = self.scene.tone_at(w.0, w.1) {
+                        // a test tone's FREQ: a click a fifth of a tick (4.5°; Shift: 1°)
+                        if clicks != 0
+                            && let Some(t) = self.scene.devs[di].dev.groups[gi].tone
+                        {
+                            let a = crate::ui::face::freq_angle(t.freq) + up * if fine { 1.0 } else { 4.5 };
+                            self.scene.set_tone((di, gi), crate::ui::face::freq_at(a));
+                            self.after_patch();
+                        }
                     } else if let Some((di, gi)) = self.scene.knob_at(w.0, w.1) {
                         if clicks != 0 {
                             let v = self.scene.devs[di].mix(gi).map_or(1.0, |m| m.0);
