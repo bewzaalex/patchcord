@@ -13,6 +13,8 @@
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 use std::time::{Duration, Instant};
 
+use crate::dsp::{FS, Lp, RATE, Rng};
+
 /// Its modes, as its switch names them (top to bottom): heard always; heard while its key is held
 /// (push to talk); heard but while it is held (push to mute).
 pub const MODES: [&str; 3] = ["OPEN", "PTT", "PTM"];
@@ -113,10 +115,6 @@ impl Gate {
     }
 }
 
-/// The rate its NOTICE plays at.
-pub const RATE: u32 = 48_000;
-const FS: f32 = RATE as f32;
-
 /// NOTICE's sounds, as its switch names them (top to bottom), each going on air and off it:
 /// CLICK, a radio's key, up on and down off; SQUELCH, a radio's harsh rush of noise, short on and
 /// longer off (its squelch's tail); ROGER, a beep on and a two-tone beep at the end; QUINDAR,
@@ -164,17 +162,17 @@ pub struct Click {
     /// a try's off, this many samples on
     then_shut: Option<u32>,
     phase: f32,
-    rng: u32,
+    rng: Rng,
     /// SQUELCH's filters (a radio's band: two poles down from 3 kHz, one up from 300 Hz) and its
     /// flutter (a level held a few ms, then another)
-    lp: [f32; 2],
-    hp: f32,
+    lp: [Lp; 2],
+    hp: Lp,
     flutter: f32,
 }
 
 impl Default for Click {
     fn default() -> Self {
-        Click { opens: 0, shuts: 0, tries: 0, at: None, then_shut: None, phase: 0.0, rng: 0x1234_5678, lp: [0.0; 2], hp: 0.0, flutter: 1.0 }
+        Click { opens: 0, shuts: 0, tries: 0, at: None, then_shut: None, phase: 0.0, rng: Rng(0x1234_5678), lp: [Lp::default(); 2], hp: Lp::default(), flutter: 1.0 }
     }
 }
 
@@ -234,13 +232,6 @@ impl Click {
         }
     }
 
-    fn noise(&mut self) -> f32 {
-        self.rng ^= self.rng << 13;
-        self.rng ^= self.rng >> 17;
-        self.rng ^= self.rng << 5;
-        (self.rng >> 8) as f32 / (1u32 << 23) as f32 - 1.0
-    }
-
     /// A sine at `hz`, its phase going on.
     fn sine(&mut self, hz: f32) -> f32 {
         self.phase = (self.phase + hz / FS).fract();
@@ -265,21 +256,20 @@ impl Click {
             0 => {
                 let hz = if open { 1400.0 + 500.0 * p } else { 1200.0 - 400.0 * p };
                 let ring = self.sine(hz) * (-x * 90.0).exp();
-                let burst = self.noise() * (-x * 900.0).exp();
+                let burst = self.rng.white() * (-x * 900.0).exp();
                 ring * 0.25 + burst * 0.15
             }
             // SQUELCH: a radio's rush of noise, in a radio's band (300 Hz … 3 kHz), its level
             // fluttering, a little overdriven, held and then cut (a squelch's tail): short on air,
             // longer off it
             1 => {
-                let n = self.noise();
+                let n = self.rng.white();
                 // (3 kHz: 1 − e^(−2π·3000/48000) ≈ 0.32; 300 Hz: ≈ 0.039)
-                self.lp[0] += 0.32 * (n - self.lp[0]);
-                self.lp[1] += 0.32 * (self.lp[0] - self.lp[1]);
-                self.hp += 0.039 * (self.lp[1] - self.hp);
-                let band = (self.lp[1] - self.hp) * 3.0;
+                let lo = self.lp[0].lp(n, 0.32);
+                let lo = self.lp[1].lp(lo, 0.32);
+                let band = self.hp.hp(lo, 0.039) * 3.0;
                 if t % (RATE / 400) == 0 {
-                    self.flutter = 0.6 + 0.4 * (self.noise() * 0.5 + 0.5);
+                    self.flutter = 0.6 + 0.4 * (self.rng.white() * 0.5 + 0.5);
                 }
                 let driven = (band * 2.2).tanh();
                 let hold = (x / 0.004).min(1.0) * ((len - t) as f32 / FS / 0.004).min(1.0);

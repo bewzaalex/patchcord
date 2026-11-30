@@ -332,6 +332,11 @@ fn props_of(d: &spa::utils::dict::DictRef) -> Props {
     d.iter().map(|(k, v)| (k.to_owned(), v.to_owned())).collect()
 }
 
+/// An object's properties from its info or the registry (none: empty).
+fn info_props(d: Option<&spa::utils::dict::DictRef>) -> Props {
+    d.map(props_of).unwrap_or_default()
+}
+
 /// A change mask as pw-dump writes it: its flags' names (input-ports, state, params…).
 fn mask_names(m: &dyn std::fmt::Debug) -> PVal {
     let d = format!("{m:?}");
@@ -376,10 +381,28 @@ const PROFILE_PRIORITY: u32 = 4;
 const PROFILE_AVAILABLE: u32 = 5;
 const PROFILE_SAVE: u32 = 8;
 
+/// A param's object, as PipeWire sends it (None: it is no object).
+fn object_of(pod: &spa::pod::Pod) -> Option<spa::pod::Object> {
+    match spa::pod::deserialize::PodDeserializer::deserialize_any_from(pod.as_bytes()).ok()?.1 {
+        spa::pod::Value::Object(obj) => Some(obj),
+        _ => None,
+    }
+}
+
+/// An object's property, no flags.
+fn prop(key: u32, value: spa::pod::Value) -> spa::pod::Property {
+    spa::pod::Property { key, flags: spa::pod::PropertyFlags::empty(), value }
+}
+
+/// A profile's or route's availability (spa/param/param.h: unknown, no, yes).
+fn avail_of(id: u32) -> Avail {
+    [Avail::Unknown, Avail::No, Avail::Yes].get(id as usize).copied().unwrap_or(Avail::Unknown)
+}
+
 /// A profile param, as PipeWire sends it.
 fn profile_of(pod: &spa::pod::Pod) -> Option<Profile> {
     use spa::pod::Value;
-    let (_, Value::Object(obj)) = spa::pod::deserialize::PodDeserializer::deserialize_any_from(pod.as_bytes()).ok()? else { return None };
+    let obj = object_of(pod)?;
     let mut p = Profile { index: u32::MAX, name: String::new(), description: String::new(), available: Avail::Unknown, priority: 0 };
     for prop in obj.properties {
         match (prop.key, prop.value) {
@@ -387,7 +410,7 @@ fn profile_of(pod: &spa::pod::Pod) -> Option<Profile> {
             (PROFILE_NAME, Value::String(v)) => p.name = v,
             (PROFILE_DESCRIPTION, Value::String(v)) => p.description = v,
             (PROFILE_PRIORITY, Value::Int(v)) => p.priority = v,
-            (PROFILE_AVAILABLE, Value::Id(id)) => p.available = [Avail::Unknown, Avail::No, Avail::Yes].get(id.0 as usize).copied().unwrap_or(Avail::Unknown),
+            (PROFILE_AVAILABLE, Value::Id(id)) => p.available = avail_of(id.0),
             _ => {}
         }
     }
@@ -396,8 +419,7 @@ fn profile_of(pod: &spa::pod::Pod) -> Option<Profile> {
 
 /// The profile param that switches a card to profile `index`, and has PipeWire remember it.
 fn profile_param(index: u32) -> Option<Vec<u8>> {
-    use spa::pod::{Property, PropertyFlags, Value};
-    let prop = |key, value| Property { key, flags: PropertyFlags::empty(), value };
+    use spa::pod::Value;
     let obj = spa::pod::Object {
         type_: spa::utils::SpaTypes::ObjectParamProfile.as_raw(),
         id: spa::param::ParamType::Profile.as_raw(),
@@ -407,8 +429,6 @@ fn profile_param(index: u32) -> Option<Vec<u8>> {
 }
 
 // keys of a props object (spa/param/props.h)
-/// `audiotestsrc`'s frequency prop (spa/param/props.h). (Its `waveType`, 0x10001, is taken and
-/// kept but never used: it plays a sine only, ADR 0029.)
 const PROP_VOLUME: u32 = 0x10003;
 const PROP_MUTE: u32 = 0x10004;
 const PROP_CHANNEL_VOLUMES: u32 = 0x10008;
@@ -429,7 +449,7 @@ const ROUTE_SAVE: u32 = 13;
 /// A route param, as PipeWire sends it.
 fn route_of(pod: &spa::pod::Pod) -> Option<Route> {
     use spa::pod::{Value, ValueArray};
-    let (_, Value::Object(obj)) = spa::pod::deserialize::PodDeserializer::deserialize_any_from(pod.as_bytes()).ok()? else { return None };
+    let obj = object_of(pod)?;
     let mut r = Route { index: u32::MAX, output: false, device: None, name: String::new(), description: String::new(), available: Avail::Unknown, devices: Vec::new(), profiles: Vec::new(), volumes: None, mute: false, latency_ns: 0 };
     for prop in obj.properties {
         match (prop.key, prop.value) {
@@ -439,7 +459,7 @@ fn route_of(pod: &spa::pod::Pod) -> Option<Route> {
             (ROUTE_DEVICE, Value::Int(v)) => r.device = Some(v),
             (ROUTE_NAME, Value::String(v)) => r.name = v,
             (ROUTE_DESCRIPTION, Value::String(v)) => r.description = v,
-            (ROUTE_AVAILABLE, Value::Id(id)) => r.available = [Avail::Unknown, Avail::No, Avail::Yes].get(id.0 as usize).copied().unwrap_or(Avail::Unknown),
+            (ROUTE_AVAILABLE, Value::Id(id)) => r.available = avail_of(id.0),
             (ROUTE_PROFILES, Value::ValueArray(ValueArray::Int(v))) => r.profiles = v,
             (ROUTE_DEVICES, Value::ValueArray(ValueArray::Int(v))) => r.devices = v,
             (ROUTE_PROPS, Value::Object(props)) => {
@@ -461,8 +481,7 @@ fn route_of(pod: &spa::pod::Pod) -> Option<Route> {
 /// The route param that switches a card's sink or source to a port, or sets its volume, mute or
 /// latency offset, and has PipeWire remember it.
 fn route_param(index: u32, device: i32, volumes: Option<Vec<f32>>, mute: Option<bool>, latency_ns: Option<i64>) -> Option<Vec<u8>> {
-    use spa::pod::{Property, PropertyFlags, Value, ValueArray};
-    let prop = |key, value| Property { key, flags: PropertyFlags::empty(), value };
+    use spa::pod::{Value, ValueArray};
     let mut props = Vec::new();
     if let Some(v) = volumes {
         props.push(prop(PROP_CHANNEL_VOLUMES, Value::ValueArray(ValueArray::Float(v))));
@@ -482,36 +501,31 @@ fn route_param(index: u32, device: i32, volumes: Option<Vec<f32>>, mute: Option<
     pod_bytes(obj)
 }
 
-/// A node's volumes and mute, from its props param (None when it has no channel volumes).
-/// A node's own volume (`volume`, one for all its channels), from its props param.
-fn volume_of(pod: &spa::pod::Pod) -> Option<f32> {
-    use spa::pod::Value;
-    let (_, Value::Object(obj)) = spa::pod::deserialize::PodDeserializer::deserialize_any_from(pod.as_bytes()).ok()? else { return None };
-    obj.properties.into_iter().find_map(|p| match (p.key, p.value) {
-        (PROP_VOLUME, Value::Float(v)) => Some(v),
-        _ => None,
-    })
-}
-
-fn mix_of(pod: &spa::pod::Pod) -> Option<(Vec<f32>, bool)> {
+/// A node's volumes and mute, and its own volume (`volume`, one for all its channels), from its
+/// props param, read once (None when it has no channel volumes).
+fn mix_of(pod: &spa::pod::Pod) -> Option<(Vec<f32>, bool, Option<f32>)> {
     use spa::pod::{Value, ValueArray};
-    let (_, Value::Object(obj)) = spa::pod::deserialize::PodDeserializer::deserialize_any_from(pod.as_bytes()).ok()? else { return None };
-    let (mut vols, mut mute) = (None, false);
-    for prop in obj.properties {
+    let (mut vols, mut mute, mut volume) = (None, false, None);
+    for prop in object_of(pod)?.properties {
         match (prop.key, prop.value) {
             (PROP_CHANNEL_VOLUMES, Value::ValueArray(ValueArray::Float(v))) if !v.is_empty() => vols = Some(v),
             (PROP_MUTE, Value::Bool(m)) => mute = m,
+            (PROP_VOLUME, Value::Float(v)) if volume.is_none() => volume = Some(v),
             _ => {}
         }
     }
-    Some((vols?, mute))
+    Some((vols?, mute, volume))
+}
+
+/// A props param of these properties, to set on a node.
+fn props_param(properties: Vec<spa::pod::Property>) -> Option<Vec<u8>> {
+    pod_bytes(spa::pod::Object { type_: spa::utils::SpaTypes::ObjectParamProps.as_raw(), id: spa::param::ParamType::Props.as_raw(), properties })
 }
 
 /// The props param that sets a node's channel volumes (none: left as they are), its mute, and
 /// its own volume (`master`, when given).
 fn mix_param(volumes: Vec<f32>, mute: bool, master: Option<f32>) -> Option<Vec<u8>> {
-    use spa::pod::{Property, PropertyFlags, Value, ValueArray};
-    let prop = |key, value| Property { key, flags: PropertyFlags::empty(), value };
+    use spa::pod::{Value, ValueArray};
     let mut properties = vec![prop(PROP_MUTE, Value::Bool(mute))];
     if !volumes.is_empty() {
         properties.push(prop(PROP_CHANNEL_VOLUMES, Value::ValueArray(ValueArray::Float(volumes))));
@@ -519,8 +533,7 @@ fn mix_param(volumes: Vec<f32>, mute: bool, master: Option<f32>) -> Option<Vec<u
     if let Some(v) = master {
         properties.push(prop(PROP_VOLUME, Value::Float(v)));
     }
-    let obj = spa::pod::Object { type_: spa::utils::SpaTypes::ObjectParamProps.as_raw(), id: spa::param::ParamType::Props.as_raw(), properties };
-    pod_bytes(obj)
+    props_param(properties)
 }
 
 /// The cue: two streams of Patchcord's, made while something is listened to. The recording
@@ -557,18 +570,19 @@ struct Cue {
 
 /// The cue's two streams, alive together.
 struct CueStreams {
-    _capture: CueSide,
-    _playback: CueSide,
+    _capture: OwnStream,
+    _playback: OwnStream,
 }
 
-/// One of the cue's streams and its listener: the listener goes first (see `Bound`), also when
-/// the other side fails to start and this one is dropped on its own.
-struct CueSide {
+/// A stream of Patchcord's own and its listener (a side of the cue, a `Player`'s): the listener
+/// goes first (see `Bound`), also when the cue's other side fails to start and this one is
+/// dropped on its own.
+struct OwnStream {
     listener: Option<pw::stream::StreamListener<()>>,
     stream: pw::stream::StreamRc,
 }
 
-impl Drop for CueSide {
+impl Drop for OwnStream {
     /// Off the real-time thread first (its process callback can't run while it goes), then the
     /// listener, then the stream.
     fn drop(&mut self) {
@@ -654,7 +668,7 @@ impl Cue {
                 .register()?;
             let pod = stereo_format()?;
             let mut params = [spa::pod::Pod::from_bytes(&pod).ok_or(pw::Error::CreationFailed)?];
-            let side = CueSide { listener: Some(listener), stream };
+            let side = OwnStream { listener: Some(listener), stream };
             side.stream.connect(spa::utils::Direction::Input, None, pw::stream::StreamFlags::MAP_BUFFERS | pw::stream::StreamFlags::RT_PROCESS, &mut params)?;
             side
         };
@@ -721,7 +735,7 @@ impl Cue {
                 .register()?;
             let pod = stereo_format()?;
             let mut params = [spa::pod::Pod::from_bytes(&pod).ok_or(pw::Error::CreationFailed)?];
-            let side = CueSide { listener: Some(listener), stream };
+            let side = OwnStream { listener: Some(listener), stream };
             side.stream.connect(spa::utils::Direction::Output, None, pw::stream::StreamFlags::AUTOCONNECT | pw::stream::StreamFlags::MAP_BUFFERS | pw::stream::StreamFlags::RT_PROCESS, &mut params)?;
             side
         };
@@ -765,8 +779,7 @@ impl Cue {
 /// moves it with it), at 50% and MUTE on, so nothing sounds until it is unmuted. It goes when
 /// Patchcord does.
 struct Player {
-    listener: Option<pw::stream::StreamListener<()>>,
-    stream: pw::stream::StreamRc,
+    own: OwnStream,
     /// its node's id, once PipeWire has given it
     id: Rc<std::cell::Cell<Option<u32>>>,
     /// what it is (its mark, `patchcord.made`) and its number among those (Wavemaker 2)
@@ -774,19 +787,25 @@ struct Player {
     n: u32,
 }
 
-impl Drop for Player {
-    /// Off the real-time thread first, then the listener, then the stream (as the cue's).
-    fn drop(&mut self) {
-        let _ = self.stream.disconnect();
-        self.listener.take();
-    }
-}
-
 /// The lowest number from 1 that isn't one of `used`: a new unit's, among those of its kind there
 /// are (a number freed by REMOVE is taken again).
 fn lowest_free(used: impl IntoIterator<Item = u32>) -> u32 {
     let used: Vec<u32> = used.into_iter().collect();
-    (1..).find(|n| !used.contains(n)).unwrap_or(1)
+    let mut n = 1;
+    while used.contains(&n) {
+        n += 1;
+    }
+    n
+}
+
+/// Drops the first of `list` that `is`; false when none is.
+fn take<T>(list: &mut Vec<T>, is: impl Fn(&T) -> bool) -> bool {
+    list.iter().position(is).map(|i| drop(list.remove(i))).is_some()
+}
+
+/// A unit's name by its number: the first plain (Wavemaker), the rest numbered (Wavemaker 2).
+fn numbered(base: &str, n: u32) -> String {
+    if n > 1 { format!("{base} {n}") } else { base.to_owned() }
 }
 
 /// Sets a stream of ours' channels' volumes (linear, as PipeWire keeps them) and mute, on the
@@ -904,32 +923,20 @@ impl Player {
             })
             .register()?;
         let names: Vec<String> = p.channels.iter().map(|c| (*c).to_owned()).collect();
-        let pod = audio_format(&names, Some(48_000))?;
+        let pod = audio_format(&names, Some(crate::dsp::RATE))?;
         let mut params = [spa::pod::Pod::from_bytes(&pod).ok_or(pw::Error::CreationFailed)?];
         stream.connect(spa::utils::Direction::Output, None, pw::stream::StreamFlags::AUTOCONNECT | pw::stream::StreamFlags::MAP_BUFFERS | pw::stream::StreamFlags::RT_PROCESS, &mut params)?;
-        Ok(Player { listener: Some(listener), stream, id, made: p.made, n: p.n })
+        Ok(Player { own: OwnStream { listener: Some(listener), stream }, id, made: p.made, n: p.n })
     }
 
-    /// A WAVEMAKER, the `n`th made this session (ADR 0032).
-    fn wavemaker(core: &pw::core::CoreRc, n: u32, events: &Sender) -> Result<Player, pw::Error> {
-        let description = if n > 1 { format!("Wavemaker {n}") } else { "Wavemaker".to_owned() };
-        let shared = Arc::new(crate::wave::Shared::default());
-        let mut g = crate::wave::Gen::default();
-        let sh = shared.clone();
-        let events = events.clone();
-        let p = Plays { name: format!("patchcord.wavemaker.{n}"), description, made: crate::graph::WAVEMAKER, n, channels: &["FL", "FR"], unit: None, muted: true, volume: crate::wave::START_VOLUME };
-        Player::make(core, p, move |out| g.run(&sh, out), move |id| events.send(Event::Wave { id, shared: shared.clone() }))
-    }
-
-    /// An AMBIENCE, the `n`th made this session (ADR 0034).
-    fn ambience(core: &pw::core::CoreRc, n: u32, events: &Sender) -> Result<Player, pw::Error> {
-        let description = if n > 1 { format!("Ambience {n}") } else { "Ambience".to_owned() };
-        let shared = Arc::new(crate::ambience::Shared::default());
-        let mut g = crate::ambience::Gen::default();
-        let sh = shared.clone();
-        let events = events.clone();
-        let p = Plays { name: format!("patchcord.ambience.{n}"), description, made: crate::graph::AMBIENCE, n, channels: &["FL", "FR"], unit: None, muted: true, volume: crate::wave::START_VOLUME };
-        Player::make(core, p, move |out| g.run(&sh, out), move |id| events.send(Event::Ambience { id, shared: shared.clone() }))
+    /// A generator of Patchcord's own, the `n`th of its kind (`made`, named `base`): a WAVEMAKER
+    /// (ADR 0032) or an AMBIENCE (ADR 0034). Its sound `G` plays what its face sets in `S`
+    /// (`run`); `event` tells the app of it once it has its node.
+    fn generator<S: Default + 'static, G: Default + 'static>(core: &pw::core::CoreRc, n: u32, events: &Sender, made: &'static str, base: &str, run: fn(&mut G, &S, &mut [f32]), event: fn(u32, Arc<S>) -> Event) -> Result<Player, pw::Error> {
+        let shared = Arc::new(S::default());
+        let (mut g, sh, events) = (G::default(), shared.clone(), events.clone());
+        let p = Plays { name: format!("patchcord.{made}.{n}"), description: numbered(base, n), made, n, channels: &["FL", "FR"], unit: None, muted: true, volume: crate::wave::START_VOLUME };
+        Player::make(core, p, move |out| run(&mut g, &sh, out), move |id| events.send(event(id, shared.clone())))
     }
 }
 
@@ -955,8 +962,8 @@ impl OnAir {
     fn make(core: &pw::core::CoreRc, n: u32, events: &Sender) -> Result<OnAir, pw::Error> {
         // (as other programs' device lists show it, with no program's name before it: Patchcord's
         // own, so it is plain whose it is)
-        let description = if n > 1 { format!("Patchcord On Air {n}") } else { "Patchcord On Air".to_owned() };
-        let short = if n > 1 { format!("On Air {n}") } else { "On Air".to_owned() };
+        let description = numbered("Patchcord On Air", n);
+        let short = numbered("On Air", n);
         let unit = format!("onair.{n}");
         let name = format!("patchcord.onair.{n}");
         let props = pw::properties::properties! {
@@ -985,11 +992,7 @@ impl OnAir {
             })
             .register();
         // shut as it comes: its gate is opened by its key, its mode
-        if let Some(bytes) = monitor_mute_param(true)
-            && let Some(pod) = spa::pod::Pod::from_bytes(&bytes)
-        {
-            tx.set_param(spa::param::ParamType::Props, 0, pod);
-        }
+        with_pod(monitor_mute_param(true), |pod| tx.set_param(spa::param::ParamType::Props, 0, pod));
         let clicks = Arc::new(crate::onair::ClickShared::default());
         let mut g = crate::onair::Click::default();
         let sh = clicks.clone();
@@ -998,13 +1001,14 @@ impl OnAir {
         Ok(OnAir { _tx_listener: tx_listener, tx, id, n, click, clicks })
     }
 
+    /// The ON AIR whose input is `node`.
+    fn find(list: &[OnAir], node: u32) -> Option<&OnAir> {
+        list.iter().find(|o| o.id.get() == Some(node))
+    }
+
     /// Its gate opened or shut (and its NOTICE sounds, if it is to).
     fn gate(&self, open: bool, click: bool) {
-        if let Some(bytes) = monitor_mute_param(!open)
-            && let Some(pod) = spa::pod::Pod::from_bytes(&bytes)
-        {
-            self.tx.set_param(spa::param::ParamType::Props, 0, pod);
-        }
+        with_pod(monitor_mute_param(!open), |pod| self.tx.set_param(spa::param::ParamType::Props, 0, pod));
         if click {
             self.clicks.click(open);
         }
@@ -1013,9 +1017,7 @@ impl OnAir {
 
 /// The props param that mutes a node's monitor (an ON AIR's gate).
 fn monitor_mute_param(mute: bool) -> Option<Vec<u8>> {
-    use spa::pod::{Property, PropertyFlags, Value};
-    let obj = spa::pod::Object { type_: spa::utils::SpaTypes::ObjectParamProps.as_raw(), id: spa::param::ParamType::Props.as_raw(), properties: vec![Property { key: spa::sys::SPA_PROP_monitorMute, flags: PropertyFlags::empty(), value: Value::Bool(mute) }] };
-    pod_bytes(obj)
+    props_param(vec![prop(spa::sys::SPA_PROP_monitorMute, spa::pod::Value::Bool(mute))])
 }
 
 /// DENOISE (ADR 0030): a node of Patchcord's own, made with `pw_filter` (pipewire-rs has no
@@ -1121,7 +1123,7 @@ impl Denoiser {
     /// (`Event::Denoise`).
     fn make(core: &pw::core::CoreRc, n: u32, events: &Sender) -> Result<Denoiser, String> {
         let name = format!("patchcord.denoise.{n}");
-        let description = if n > 1 { format!("Denoise {n}") } else { "Denoise".to_owned() };
+        let description = numbered("Denoise", n);
         // a recording stream to WirePlumber, so it switches a Bluetooth headset to its
         // microphone's profile when a DENOISE takes its MIC (it does so only for
         // Stream/Input/Audio); linked by nobody but the user (ADR 0030)
@@ -1258,7 +1260,7 @@ fn failed(flag: &Rc<std::cell::Cell<bool>>) -> impl Fn(&pw::stream::Stream, &mut
 
 /// The format of the cue's streams: 32-bit float stereo (left, right) at 48 kHz.
 fn stereo_format() -> Result<Vec<u8>, pw::Error> {
-    audio_format(&["FL".into(), "FR".into()], Some(48_000))
+    audio_format(&["FL".into(), "FR".into()], Some(crate::dsp::RATE))
 }
 
 /// 32-bit float audio of these channels (by name: MONO, FL, FR…; AUX for the rest), at a rate
@@ -1348,6 +1350,33 @@ impl Meter {
     }
 }
 
+/// Keeps a bound object's proxy and its listener, so its info keeps coming.
+fn keep(bound: &RefCell<HashMap<u32, Bound>>, id: u32, proxy: impl Any, listener: impl Any) {
+    bound.borrow_mut().insert(id, Bound { _listener: Box::new(listener), proxy: Box::new(proxy) });
+}
+
+/// A param of a node's, port's or device's, to the inspector if it asked for that object's.
+fn send_param(events: &Sender, inspect: &RefCell<std::collections::HashSet<u32>>, id: u32, kind: spa::param::ParamType, index: u32, pod: Option<&spa::pod::Pod>) {
+    if let Some(pod) = pod
+        && inspect.borrow().contains(&id)
+    {
+        events.send(Event::Param { id, kind: param_name(kind), index, value: pod_value(pod) });
+    }
+}
+
+/// An object whose params changed, to be asked for them again on the next tick.
+fn mark_stale(stale: &RefCell<Vec<u32>>, id: u32) {
+    let mut s = stale.borrow_mut();
+    if !s.contains(&id) {
+        s.push(id);
+    }
+}
+
+/// A param's bytes as a pod, given to `f`; false when there are none to give.
+fn with_pod(bytes: Option<Vec<u8>>, f: impl FnOnce(&spa::pod::Pod)) -> bool {
+    bytes.as_deref().and_then(spa::pod::Pod::from_bytes).map(f).is_some()
+}
+
 fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
     pw::init();
     let mainloop = pw::main_loop::MainLoopRc::new(None).expect("PipeWire main loop");
@@ -1435,7 +1464,7 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                             0
                         })
                         .register();
-                    bound.borrow_mut().insert(g.id, Bound { _listener: Box::new(l), proxy: Box::new(md) });
+                    keep(&bound, g.id, md, l);
                 }
                 if g.type_ == ObjectType::Profiler {
                     profiler_id.set(Some(g.id));
@@ -1451,7 +1480,7 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                     ObjectType::Client => Kind::Client,
                     _ => Kind::Other,
                 };
-                let mut props = g.props.map(props_of).unwrap_or_default();
+                let mut props = info_props(g.props);
                 if kind == Kind::Other {
                     props.insert("object.type".into(), g.type_.to_str().to_owned());
                 }
@@ -1481,26 +1510,19 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                                 .add_listener_local()
                                 .param(move |_, kind, index, _, pod| {
                                     if kind == spa::param::ParamType::Props
-                                        && let Some((volumes, mute)) = pod.and_then(mix_of)
+                                        && let Some((volumes, mute, volume)) = pod.and_then(mix_of)
                                     {
                                         mev.send(Event::Mix { id, volumes, mute });
-                                        if let Some(volume) = pod.and_then(volume_of) {
+                                        if let Some(volume) = volume {
                                             mev.send(Event::NodeVolume { id, volume });
                                         }
                                     }
                                     // the inspector asked for this node's params
-                                    if let Some(pod) = pod
-                                        && inspect.borrow().contains(&id)
-                                    {
-                                        mev.send(Event::Param { id, kind: param_name(kind), index, value: pod_value(pod) });
-                                    }
+                                    send_param(&mev, &inspect, id, kind, index, pod);
                                 })
                                 .info(move |info| {
                                     if app && info.change_mask().contains(pw::node::NodeChangeMask::PARAMS) && info.params().iter().any(|p| p.id() == spa::param::ParamType::Props) {
-                                        let mut s = stale.borrow_mut();
-                                        if !s.contains(&id) {
-                                            s.push(id);
-                                        }
+                                        mark_stale(&stale, id);
                                     }
                                     let state = match info.state() {
                                         pw::node::NodeState::Running => "running",
@@ -1509,7 +1531,7 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                                         pw::node::NodeState::Creating => "creating",
                                         pw::node::NodeState::Error(_) => "error",
                                     };
-                                    ev.send(Event::Info { id, props: info.props().map(props_of).unwrap_or_default(), state: Some(state) });
+                                    ev.send(Event::Info { id, props: info_props(info.props()), state: Some(state) });
                                     let error = match info.state() {
                                         pw::node::NodeState::Error(why) => {
                                             ev.send(Event::Failed { id, why: why.to_owned() });
@@ -1536,7 +1558,7 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                             if app {
                                 node.subscribe_params(&[spa::param::ParamType::Props]);
                             }
-                            bound.borrow_mut().insert(id, Bound { _listener: Box::new(l), proxy: Box::new(node) });
+                            keep(&bound, id, node, l);
                         }
                     }
                     Kind::Device => {
@@ -1557,22 +1579,15 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                                     // next tick (a listener can't reach its own device)
                                     let profile = |p: &spa::param::ParamInfo| matches!(p.id(), spa::param::ParamType::Profile | spa::param::ParamType::EnumProfile | spa::param::ParamType::Route | spa::param::ParamType::EnumRoute);
                                     if info.change_mask().contains(pw::device::DeviceChangeMask::PARAMS) && info.params().iter().any(profile) {
-                                        let mut s = stale.borrow_mut();
-                                        if !s.contains(&id) {
-                                            s.push(id);
-                                        }
+                                        mark_stale(&stale, id);
                                     }
-                                    ev.send(Event::Info { id, props: info.props().map(props_of).unwrap_or_default(), state: None });
+                                    ev.send(Event::Info { id, props: info_props(info.props()), state: None });
                                     dparam_ids.borrow_mut().insert(id, readable(info.params()));
                                     ev.send(Event::Fields { id, fields: vec![("change-mask".into(), mask_names(&info.change_mask())), ("params".into(), params_list(info.params()))] });
                                 })
                                 .param(move |_, kind, index, _, pod| {
                                     // the inspector asked for this device's params
-                                    if let Some(pod) = pod
-                                        && dinspect.borrow().contains(&id)
-                                    {
-                                        pev.send(Event::Param { id, kind: param_name(kind), index, value: pod_value(pod) });
-                                    }
+                                    send_param(&pev, &dinspect, id, kind, index, pod);
                                     if matches!(kind, spa::param::ParamType::EnumRoute | spa::param::ParamType::Route) {
                                         let Some(r) = pod.and_then(route_of) else { return };
                                         let mut s = routes.borrow_mut();
@@ -1607,7 +1622,7 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                                 })
                                 .register();
                             dev.subscribe_params(&[spa::param::ParamType::EnumProfile, spa::param::ParamType::Profile, spa::param::ParamType::EnumRoute, spa::param::ParamType::Route]);
-                            bound.borrow_mut().insert(id, Bound { _listener: Box::new(l), proxy: Box::new(dev) });
+                            keep(&bound, id, dev, l);
                         }
                     }
                     Kind::Port => {
@@ -1641,20 +1656,14 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                             let l = port
                                 .add_listener_local()
                                 .info(move |info| {
-                                    ev.send(Event::Info { id, props: info.props().map(props_of).unwrap_or_default(), state: None });
+                                    ev.send(Event::Info { id, props: info_props(info.props()), state: None });
                                     let dir = if info.direction() == spa::utils::Direction::Input { "input" } else { "output" };
                                     pparam_ids.borrow_mut().insert(id, readable(info.params()));
                                     ev.send(Event::Fields { id, fields: vec![("direction".into(), quoted(dir)), ("change-mask".into(), mask_names(&info.change_mask())), ("params".into(), params_list(info.params()))] });
                                 })
-                                .param(move |_, kind, index, _, pod| {
-                                    if let Some(pod) = pod
-                                        && inspect.borrow().contains(&id)
-                                    {
-                                        pev.send(Event::Param { id, kind: param_name(kind), index, value: pod_value(pod) });
-                                    }
-                                })
+                                .param(move |_, kind, index, _, pod| send_param(&pev, &inspect, id, kind, index, pod))
                                 .register();
-                            bound.borrow_mut().insert(id, Bound { _listener: Box::new(l), proxy: Box::new(port) });
+                            keep(&bound, id, port, l);
                         }
                     }
                     Kind::Link => {
@@ -1677,7 +1686,7 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                                         pw::link::LinkState::Unlinked => "unlinked",
                                         pw::link::LinkState::Error(_) => "error",
                                     };
-                                    ev.send(Event::Info { id, props: info.props().map(props_of).unwrap_or_default(), state: Some(state) });
+                                    ev.send(Event::Info { id, props: info_props(info.props()), state: Some(state) });
                                     let error = match info.state() {
                                         pw::link::LinkState::Error(why) => {
                                             ev.send(Event::Failed { id, why: why.to_owned() });
@@ -1700,7 +1709,7 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                                     });
                                 })
                                 .register();
-                            bound.borrow_mut().insert(id, Bound { _listener: Box::new(l), proxy: Box::new(link) });
+                            keep(&bound, id, link, l);
                         }
                     }
                     Kind::Client => {
@@ -1712,11 +1721,11 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                             let l = client
                                 .add_listener_local()
                                 .info(move |info| {
-                                    ev.send(Event::Info { id, props: info.props().map(props_of).unwrap_or_default(), state: None });
+                                    ev.send(Event::Info { id, props: info_props(info.props()), state: None });
                                     ev.send(Event::Fields { id, fields: vec![("change-mask".into(), mask_names(&info.change_mask()))] });
                                 })
                                 .register();
-                            bound.borrow_mut().insert(id, Bound { _listener: Box::new(l), proxy: Box::new(client) });
+                            keep(&bound, id, client, l);
                         }
                     }
                     Kind::Other => {
@@ -1729,14 +1738,14 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                             let l = module
                                 .add_listener_local()
                                 .info(move |info| {
-                                    ev.send(Event::Info { id, props: info.props().map(props_of).unwrap_or_default(), state: None });
+                                    ev.send(Event::Info { id, props: info_props(info.props()), state: None });
                                     ev.send(Event::Fields {
                                         id,
                                         fields: vec![("name".into(), quoted(info.name())), ("filename".into(), quoted(info.filename())), ("args".into(), info.args().map_or(num("null"), quoted)), ("change-mask".into(), mask_names(&info.change_mask()))],
                                     });
                                 })
                                 .register();
-                            bound.borrow_mut().insert(id, Bound { _listener: Box::new(l), proxy: Box::new(module) });
+                            keep(&bound, id, module, l);
                         }
                         if g.type_ == ObjectType::Factory
                             && let Ok(factory) = registry.bind::<pw::factory::Factory, _>(g)
@@ -1745,7 +1754,7 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                             let l = factory
                                 .add_listener_local()
                                 .info(move |info| {
-                                    ev.send(Event::Info { id, props: info.props().map(props_of).unwrap_or_default(), state: None });
+                                    ev.send(Event::Info { id, props: info_props(info.props()), state: None });
                                     // SAFETY: the info's own name, a C string while the info lives
                                     let name = unsafe { std::ffi::CStr::from_ptr(info.as_raw().name).to_string_lossy().into_owned() };
                                     ev.send(Event::Fields {
@@ -1754,7 +1763,7 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                                     });
                                 })
                                 .register();
-                            bound.borrow_mut().insert(id, Bound { _listener: Box::new(l), proxy: Box::new(factory) });
+                            keep(&bound, id, factory, l);
                         }
                     }
                 }
@@ -1935,17 +1944,14 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                     node.enum_params(0, Some(spa::param::ParamType::Props), 0, u32::MAX);
                 }
             }
-            let mut out = Vec::new();
-            let mut loud = false;
-            for (id, m) in meters.borrow().iter() {
-                let mut p = m.peaks.borrow_mut();
-                loud |= p.iter().any(|v| *v > 0.0005);
-                out.push((*id, p.clone()));
-                p.iter_mut().for_each(|v| *v = 0.0);
-            }
+            let meters = meters.borrow();
+            let loud = meters.values().any(|m| m.peaks.borrow().iter().any(|v| *v > 0.0005));
             // one report of silence after the sound stops, then nothing until it comes back
             if loud || !*quiet.borrow() {
-                events.send(Event::Levels(out));
+                events.send(Event::Levels(meters.iter().map(|(id, m)| (*id, m.peaks.borrow().clone())).collect()));
+            }
+            for m in meters.values() {
+                m.peaks.borrow_mut().fill(0.0);
             }
             *quiet.borrow_mut() = !loud;
         }
@@ -1980,28 +1986,24 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
             Cmd::Destroy(id) => {
                 // a DENOISE is ours: its filter goes (and its node with it); anything else the
                 // server takes away
-                let mut d = denoisers.borrow_mut();
-                let mut w = players.borrow_mut();
-                let mut o = onairs.borrow_mut();
-                if let Some(i) = d.iter().position(|x| x.id() == Some(id)) {
-                    drop(d.remove(i));
-                } else if let Some(i) = w.iter().position(|x| x.id.get() == Some(id)) {
-                    drop(w.remove(i));
-                } else if let Some(i) = o.iter().position(|x| x.id.get() == Some(id) || x.click.id.get() == Some(id)) {
-                    // (its input and its NOTICE together)
-                    drop(o.remove(i));
-                } else {
+                // (an ON AIR's input and its NOTICE together)
+                let ours = take(&mut denoisers.borrow_mut(), |x| x.id() == Some(id))
+                    || take(&mut players.borrow_mut(), |x| x.id.get() == Some(id))
+                    || take(&mut onairs.borrow_mut(), |x| x.id.get() == Some(id) || x.click.id.get() == Some(id));
+                if !ours {
                     registry.destroy_global(id);
                 }
             }
             Cmd::MakeWave => {
-                match Player::wavemaker(&core, free_player(&players, crate::graph::WAVEMAKER), &events) {
+                let n = free_player(&players, crate::graph::WAVEMAKER);
+                match Player::generator(&core, n, &events, crate::graph::WAVEMAKER, "Wavemaker", crate::wave::Gen::run, |id, shared| Event::Wave { id, shared }) {
                     Ok(w) => players.borrow_mut().push(w),
                     Err(e) => events.send(Event::Error(format!("cannot make a WAVEMAKER: {e}"))),
                 }
             }
             Cmd::MakeAmbience => {
-                match Player::ambience(&core, free_player(&players, crate::graph::AMBIENCE), &events) {
+                let n = free_player(&players, crate::graph::AMBIENCE);
+                match Player::generator(&core, n, &events, crate::graph::AMBIENCE, "Ambience", crate::ambience::Gen::run, |id, shared| Event::Ambience { id, shared }) {
                     Ok(a) => players.borrow_mut().push(a),
                     Err(e) => events.send(Event::Error(format!("cannot make an AMBIENCE: {e}"))),
                 }
@@ -2014,12 +2016,12 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                 }
             }
             Cmd::OnAirGate { node, open, click } => {
-                if let Some(o) = onairs.borrow().iter().find(|o| o.id.get() == Some(node)) {
+                if let Some(o) = OnAir::find(&onairs.borrow(), node) {
                     o.gate(open, click);
                 }
             }
             Cmd::OnAirSound { node, sound } => {
-                if let Some(o) = onairs.borrow().iter().find(|o| o.id.get() == Some(node)) {
+                if let Some(o) = OnAir::find(&onairs.borrow(), node) {
                     o.clicks.choose(sound);
                 }
             }
@@ -2042,25 +2044,15 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
             Cmd::SetProfile { device, index } => {
                 let b = bound.borrow();
                 let dev = b.get(&device).and_then(|b| b.proxy.downcast_ref::<pw::device::Device>());
-                match (dev, profile_param(index)) {
-                    (Some(dev), Some(bytes)) => {
-                        if let Some(pod) = spa::pod::Pod::from_bytes(&bytes) {
-                            dev.set_param(spa::param::ParamType::Profile, 0, pod);
-                        }
-                    }
-                    _ => events.send(Event::Error(format!("cannot switch the profile of device {device}"))),
+                if !dev.is_some_and(|dev| with_pod(profile_param(index), |pod| dev.set_param(spa::param::ParamType::Profile, 0, pod))) {
+                    events.send(Event::Error(format!("cannot switch the profile of device {device}")));
                 }
             }
             Cmd::SetRoute { device, index, route_device, volumes, mute, latency_ns } => {
                 let b = bound.borrow();
                 let dev = b.get(&device).and_then(|b| b.proxy.downcast_ref::<pw::device::Device>());
-                match (dev, route_param(index, route_device, volumes, mute, latency_ns)) {
-                    (Some(dev), Some(bytes)) => {
-                        if let Some(pod) = spa::pod::Pod::from_bytes(&bytes) {
-                            dev.set_param(spa::param::ParamType::Route, 0, pod);
-                        }
-                    }
-                    _ => events.send(Event::Error(format!("cannot set the port of device {device}"))),
+                if !dev.is_some_and(|dev| with_pod(route_param(index, route_device, volumes, mute, latency_ns), |pod| dev.set_param(spa::param::ParamType::Route, 0, pod))) {
+                    events.send(Event::Error(format!("cannot set the port of device {device}")));
                 }
             }
             Cmd::SetDefault { key, node_name } => {
@@ -2077,24 +2069,19 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                 // a WAVEMAKER or an AMBIENCE of ours: on its stream (a set_param from our own proxy to our own
                 // node isn't applied, and just after it is made it hung this thread)
                 if let Some(w) = players.borrow().iter().find(|w| w.id.get() == Some(node)) {
-                    set_stream_mix(&w.stream, &volumes, mute);
+                    set_stream_mix(&w.own.stream, &volumes, mute);
                     return;
                 }
                 // (an ON AIR's CLICK too: a stream of ours, ADR 0036; it went the proxy's way, and
                 // hung this thread)
                 if let Some(o) = onairs.borrow().iter().find(|o| o.click.id.get() == Some(node)) {
-                    set_stream_mix(&o.click.stream, &volumes, mute);
+                    set_stream_mix(&o.click.own.stream, &volumes, mute);
                     return;
                 }
                 let b = bound.borrow();
                 let n = b.get(&node).and_then(|b| b.proxy.downcast_ref::<pw::node::Node>());
-                match (n, mix_param(volumes, mute, master)) {
-                    (Some(n), Some(bytes)) => {
-                        if let Some(pod) = spa::pod::Pod::from_bytes(&bytes) {
-                            n.set_param(spa::param::ParamType::Props, 0, pod);
-                        }
-                    }
-                    _ => events.send(Event::Error(format!("cannot set the volume of node {node}"))),
+                if !n.is_some_and(|n| with_pod(mix_param(volumes, mute, master), |pod| n.set_param(spa::param::ParamType::Props, 0, pod))) {
+                    events.send(Event::Error(format!("cannot set the volume of node {node}")));
                 }
             }
             Cmd::Cue { sources, level } => {
@@ -2529,6 +2516,6 @@ mod tests {
     fn a_volume_sent_reads_back_the_same() {
         let bytes = mix_param(vec![0.6141, 0.1327], true, None).expect("serialized");
         let pod = spa::pod::Pod::from_bytes(&bytes).expect("a pod");
-        assert_eq!(mix_of(pod), Some((vec![0.6141, 0.1327], true)));
+        assert_eq!(mix_of(pod), Some((vec![0.6141, 0.1327], true, None)));
     }
 }

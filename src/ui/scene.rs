@@ -241,7 +241,7 @@ pub struct DevView {
     /// the LCD, and what it was drawn from (its text, place and scale)
     pub lcd: Option<(u64, Layer)>,
     /// an LCD, and knobs by group, being drawn: what from, where
-    lcd_want: Option<(u64, f64, f64)>,
+    lcd_want: Option<(u64, f64)>,
     mix_want: HashMap<usize, (u64, f64, f64, f64)>,
     /// each app stream's volume, balance and mute as last set here (by group), shown until
     /// PipeWire has caught up
@@ -264,6 +264,9 @@ pub struct DevView {
     /// input's group, what they show
     fx_pics: Vec<(usize, u64, Layer)>,
     scopes: Vec<(usize, u64, Layer)>,
+    /// the lamp each DENOISE lit (by its input's group), and the scope's head and threshold it
+    /// was found for
+    fx_lamps: HashMap<usize, (usize, u32, Option<usize>)>,
     /// a WAVEMAKER's block (`face::gen_pic`): by its output's group, what it shows
     gen_pics: Vec<(usize, u64, Layer)>,
     /// an AMBIENCE's block (`face::amb_pic`): by its output's group, what it shows
@@ -294,7 +297,7 @@ impl DevView {
 
     /// A device as first seen: at `at`, nothing drawn yet.
     fn new(dev: Device, split: Vec<bool>, geo: Geometry, (x, y): (f64, f64)) -> Self {
-        DevView { dev, split, defs: Vec::new(), counts: Vec::new(), geo, x, y, tx: x, ty: y, dx: x, dy: y, face: None, shade: None, face_sig: 0, face_scale: 0.0, face_want: None, spare: None, shade_want: None, lcd: None, lcd_want: None, mix_want: HashMap::new(), mix_local: HashMap::new(), mix_note: None, bal: HashMap::new(), mix_pics: Vec::new(), key_pics: Vec::new(), glevel: HashMap::new(), pressed: None, gmeters: Vec::new(), fx_pics: Vec::new(), scopes: Vec::new(), gen_pics: Vec::new(), amb_pics: Vec::new(), air_pics: Vec::new(), hotkey_pic: None, note_pics: Vec::new() }
+        DevView { dev, split, defs: Vec::new(), counts: Vec::new(), geo, x, y, tx: x, ty: y, dx: x, dy: y, face: None, shade: None, face_sig: 0, face_scale: 0.0, face_want: None, spare: None, shade_want: None, lcd: None, lcd_want: None, mix_want: HashMap::new(), mix_local: HashMap::new(), mix_note: None, bal: HashMap::new(), mix_pics: Vec::new(), key_pics: Vec::new(), glevel: HashMap::new(), pressed: None, gmeters: Vec::new(), fx_pics: Vec::new(), scopes: Vec::new(), fx_lamps: HashMap::new(), gen_pics: Vec::new(), amb_pics: Vec::new(), air_pics: Vec::new(), hotkey_pic: None, note_pics: Vec::new() }
     }
 
     /// How high the face is: a unit for each row of frames (one before it is first drawn).
@@ -404,7 +407,7 @@ fn bal_text(volume: f64, balance: f64) -> String {
 /// A note on a device's screen while something on it is turned or set (ADR 0005, its rules): its
 /// second line what (a frame's name and the control: HEADPHONES · VOLUME), its third the value.
 fn lcd_note(what: &str, value: &str) -> String {
-    let fit = |t: &str| if t.chars().count() > face::LCD_CH { format!("{}…", t.chars().take(face::LCD_CH - 1).collect::<String>()) } else { t.to_owned() };
+    let fit = |t: &str| text::cut(t, face::LCD_CH);
     format!("{}\n{}", fit(what), fit(value))
 }
 
@@ -1050,7 +1053,7 @@ impl Scene {
     }
 
     pub fn slot_key_at(&self, x: f64, y: f64) -> bool {
-        self.slot_key().is_some_and(|[kx, ky, kw, kh]| x >= kx && x <= kx + kw && y >= ky && y <= ky + kh)
+        self.slot_key().is_some_and(|k| super::inside(k, x, y))
     }
 
     /// The ids of the pictures laid over the faces now and then (the spare devices', the jacks'
@@ -1769,15 +1772,12 @@ impl Scene {
 
     /// The HIDE key under (x, y): its device.
     pub fn hide_key_at(&self, x: f64, y: f64) -> Option<usize> {
-        self.devs.iter().enumerate().rev().find_map(|(di, d)| {
-            let [kx, ky, kw, kh] = d.geo.hide;
-            (kw > 0.0 && x >= d.x + kx && x <= d.x + kx + kw && y >= d.y + ky && y <= d.y + ky + kh).then_some(di)
-        })
+        self.key_at(x, y, |d| Some(d.geo.hide).filter(|k| k[2] > 0.0))
     }
 
     /// The GRAPH key under (x, y): the node whose frame it is on (ADR 0014).
     pub fn graph_key_at(&self, x: f64, y: f64) -> Option<u32> {
-        self.devs.iter().rev().find_map(|d| d.geo.graph.iter().find(|(_, [kx, ky, kw, kh])| x >= d.x + kx && x <= d.x + kx + kw && y >= d.y + ky && y <= d.y + ky + kh).map(|(n, _)| *n))
+        self.devs.iter().rev().find_map(|d| d.geo.graph.iter().find(|(_, [kx, ky, kw, kh])| super::inside([d.x + kx, d.y + ky, *kw, *kh], x, y)).map(|(n, _)| *n))
     }
 
     /// Devices that appeared later go below everything else.
@@ -1985,11 +1985,11 @@ impl Scene {
                 d.shade_want = None;
                 return;
             }
-            if let Some((want, x, h)) = d.lcd_want
+            if let Some((want, x)) = d.lcd_want
                 && want == done.sig
                 && done.key == painter::key("lcd", &d.dev.key)
             {
-                d.lcd = Some((want, Layer { id: next_id(), pm: done.pm, x, y: LCD_Y, w: LCD_W, h }));
+                d.lcd = Some((want, Layer { id: next_id(), pm: done.pm, x, y: LCD_Y, w: LCD_W, h: LCD_H }));
                 d.lcd_want = None;
                 return;
             }
@@ -2140,7 +2140,7 @@ impl Scene {
             let node = d.dev.groups.get(*gi)?.node;
             let (sy0, ky0) = (ly - f.y, ly - f.ky);
             let [sx, sy, sw, sh] = f.scope;
-            let inside = |[kx, ky, kw, kh]: [f64; 4]| lx >= kx && lx <= kx + kw && sy0 >= ky && sy0 <= ky + kh;
+            let inside = |k: [f64; 4]| super::inside(k, lx, sy0);
             // (the handle stands out at the scope's right)
             let hit = if lx >= sx && lx <= sx + sw + 8.0 && sy0 >= sy - 2.0 && sy0 <= sy + sh + 2.0 {
                 FxHit::Scope((((sy + sh - 2.0) - sy0) / (sh - 4.0)).clamp(0.0, 1.0) as f32)
@@ -2149,7 +2149,7 @@ impl Scene {
             } else if inside(f.bypass) {
                 FxHit::Bypass
             } else {
-                let k = f.knobs.iter().position(|(cx, cy)| (lx - cx).hypot(ky0 - cy) <= face::FX_KNOB + 4.0)?;
+                let k = f.knobs.iter().position(|(cx, cy)| (lx - cx).hypot(ky0 - cy) <= face::KNOB_BIG + 4.0)?;
                 FxHit::Knob(k)
             };
             Some((node, (di, *gi), hit))
@@ -2187,9 +2187,39 @@ impl Scene {
 
     /// A note on a DENOISE's screen: what is set, and to what.
     fn fx_note(&mut self, node: u32, what: &str, value: &str) {
-        if let Some(d) = self.devs.iter_mut().find(|d| d.dev.groups.iter().any(|g| g.node == node && g.denoise)) {
-            d.mix_note = Some((Instant::now() + MIX_NOTE, lcd_note(what, value)));
+        self.unit_note(node, |g| g.denoise, false, what, value);
+    }
+
+    /// A note on the screen of a device Patchcord made, whose frame `is` is `node`'s: what is
+    /// set, and to what; after that frame's name when `named`.
+    fn unit_note(&mut self, node: u32, is: fn(&crate::graph::Group) -> bool, named: bool, what: &str, value: &str) {
+        if let Some(d) = self.devs.iter_mut().find(|d| d.dev.groups.iter().any(|g| g.node == node && is(g))) {
+            let what = if named {
+                let gi = d.dev.groups.iter().position(is).unwrap_or(0);
+                format!("{} · {what}", face::name(&d.dev, gi))
+            } else {
+                what.to_owned()
+            };
+            d.mix_note = Some((Instant::now() + MIX_NOTE, lcd_note(&what, value)));
         }
+    }
+
+    /// A block of the topmost device under a world point (`blocks`: its blocks by group) and
+    /// what of it is there (`hit`, from the point on the block's unit): the group's node, the
+    /// device's index and group, and what.
+    fn block_at<B, H>(&self, x: f64, y: f64, blocks: impl Fn(&Geometry) -> &[(usize, B)], hit: impl Fn(u32, &B, f64, f64) -> Option<H>) -> Option<(u32, (usize, usize), H)> {
+        let di = self.device_at(x, y)?;
+        let d = &self.devs[di];
+        blocks(&d.geo).iter().find_map(|(gi, b)| {
+            let node = d.dev.groups.get(*gi)?.node;
+            hit(node, b, x - d.x, y - d.y).map(|h| (node, (di, *gi), h))
+        })
+    }
+
+    /// A key of a device under a world point (`key`: where it is on its face, if it has it): the
+    /// device. Devices never overlap (on the desk they are kept `apart`), so one at most.
+    fn key_at(&self, x: f64, y: f64, key: impl Fn(&DevView) -> Option<[f64; 4]>) -> Option<usize> {
+        self.devs.iter().rposition(|d| key(d).is_some_and(|[kx, ky, kw, kh]| super::inside([d.x + kx, d.y + ky, kw, kh], x, y)))
     }
 
     /// A DENOISE's knob `k`, 0…1 of its way.
@@ -2225,22 +2255,14 @@ impl Scene {
 
     /// The REMOVE key of a device Patchcord made under a world point.
     pub fn remove_key_at(&self, x: f64, y: f64) -> Option<usize> {
-        let di = self.device_at(x, y)?;
-        let d = &self.devs[di];
-        d.geo.remove.filter(|[kx, ky, kw, kh]| x >= d.x + kx && x <= d.x + kx + kw && y >= d.y + ky && y <= d.y + ky + kh).map(|_| di)
+        self.key_at(x, y, |d| d.geo.remove)
     }
 
 
     /// A WAVEMAKER's part under a world point (ADR 0032): its node, the device's index and group,
     /// and what (its knob, a value round it, a RANGE or a WAVE position).
     pub fn gen_at(&self, x: f64, y: f64) -> Option<(u32, (usize, usize), face::GenHit)> {
-        let di = self.device_at(x, y)?;
-        let d = &self.devs[di];
-        d.geo.gens.iter().find_map(|(gi, g)| {
-            let node = d.dev.groups.get(*gi)?.node;
-            let range = self.waves.get(&node).map_or(1, |sh| sh.range());
-            g.hit(x - d.x, y - d.y - g.y, range).map(|h| (node, (di, *gi), h))
-        })
+        self.block_at(x, y, |g| &g.gens, |node, g, lx, ly| g.hit(lx, ly - g.y, self.waves.get(&node).map_or(1, |sh| sh.range())))
     }
 
     /// A WAVEMAKER's FREQ set: its knob (0…1 across its decade) or a frequency; RANGE; WAVE. Its
@@ -2268,21 +2290,13 @@ impl Scene {
 
     /// A note on a WAVEMAKER's screen: its frame and what is set, and to what.
     fn wave_note(&mut self, node: u32, what: &str, value: &str) {
-        if let Some(d) = self.devs.iter_mut().find(|d| d.dev.groups.iter().any(|g| g.node == node && g.wave)) {
-            let gi = d.dev.groups.iter().position(|g| g.wave).unwrap_or(0);
-            d.mix_note = Some((Instant::now() + MIX_NOTE, lcd_note(&format!("{} · {what}", face::name(&d.dev, gi)), value)));
-        }
+        self.unit_note(node, |g| g.wave, true, what, value);
     }
 
     /// An AMBIENCE's part under a world point (ADR 0034): its node, the device's index and group,
     /// and what (a scene's position, a knob).
     pub fn amb_at(&self, x: f64, y: f64) -> Option<(u32, (usize, usize), face::AmbHit)> {
-        let di = self.device_at(x, y)?;
-        let d = &self.devs[di];
-        d.geo.ambs.iter().find_map(|(gi, a)| {
-            let node = d.dev.groups.get(*gi)?.node;
-            a.hit(x - d.x, y - d.y - a.y).map(|h| (node, (di, *gi), h))
-        })
+        self.block_at(x, y, |g| &g.ambs, |_, a, lx, ly| a.hit(lx, ly - a.y))
     }
 
     /// An AMBIENCE's scene, and its knobs (0…1). Its screen says it.
@@ -2302,30 +2316,19 @@ impl Scene {
 
     /// A note on an AMBIENCE's screen: its frame and what is set, and to what.
     fn amb_note(&mut self, node: u32, what: &str, value: &str) {
-        if let Some(d) = self.devs.iter_mut().find(|d| d.dev.groups.iter().any(|g| g.node == node && g.ambience)) {
-            let gi = d.dev.groups.iter().position(|g| g.ambience).unwrap_or(0);
-            d.mix_note = Some((Instant::now() + MIX_NOTE, lcd_note(&format!("{} · {what}", face::name(&d.dev, gi)), value)));
-        }
+        self.unit_note(node, |g| g.ambience, true, what, value);
     }
 
     /// An ON AIR's part under a world point (ADR 0036): its input's node, the device's index and
     /// group, and what (TALK, TAIL, a MODE position).
     pub fn air_at(&self, x: f64, y: f64) -> Option<(u32, (usize, usize), face::AirHit)> {
-        let di = self.device_at(x, y)?;
-        let d = &self.devs[di];
-        d.geo.airs.iter().find_map(|(gi, a)| {
-            let node = d.dev.groups.get(*gi)?.node;
-            a.hit(x - d.x, y - d.y - a.y).map(|h| (node, (di, *gi), h))
-        })
+        self.block_at(x, y, |g| &g.airs, |_, a, lx, ly| a.hit(lx, ly - a.y))
     }
 
     /// An ON AIR's key under its screen, under a world point: its input's node.
     pub fn hotkey_at(&self, x: f64, y: f64) -> Option<u32> {
-        let di = self.device_at(x, y)?;
-        let d = &self.devs[di];
-        let [kx, ky, kw, kh] = d.geo.hotkey?;
-        (x >= d.x + kx && x <= d.x + kx + kw && y >= d.y + ky && y <= d.y + ky + kh).then_some(())?;
-        d.dev.groups.iter().find(|g| g.onair).map(|g| g.node)
+        let di = self.key_at(x, y, |d| d.geo.hotkey)?;
+        self.devs[di].dev.groups.iter().find(|g| g.onair).map(|g| g.node)
     }
 
     /// The ON AIR of number `n` (its key's), by its input's node.
@@ -2403,10 +2406,7 @@ impl Scene {
 
     /// A note on an ON AIR's screen: its frame and what is set, and to what.
     fn air_note(&mut self, node: u32, what: &str, value: &str) {
-        if let Some(d) = self.devs.iter_mut().find(|d| d.dev.groups.iter().any(|g| g.node == node && g.onair)) {
-            let gi = d.dev.groups.iter().position(|g| g.onair).unwrap_or(0);
-            d.mix_note = Some((Instant::now() + MIX_NOTE, lcd_note(&format!("{} · {what}", face::name(&d.dev, gi)), value)));
-        }
+        self.unit_note(node, |g| g.onair, true, what, value);
     }
 
     /// Takes away a device Patchcord made (a WAVEMAKER, an AMBIENCE, a DENOISE, an ON AIR): its
@@ -2424,8 +2424,7 @@ impl Scene {
     /// The MUTE key under a world point.
     pub fn mute_at(&self, x: f64, y: f64) -> Option<(usize, usize)> {
         self.mix_hit(x, y, |m, x, y| {
-            let [kx, ky, kw, kh] = m.mute;
-            x >= kx && x <= kx + kw && y >= ky && y <= ky + kh
+            super::inside(m.mute, x, y)
         })
     }
 
@@ -2781,18 +2780,18 @@ impl Scene {
 
     /// The device whose PORT key is under a world point.
     pub fn port_key_at(&self, x: f64, y: f64) -> Option<usize> {
-        self.devs.iter().enumerate().rev().find_map(|(di, d)| d.geo.port.filter(|[kx, ky, kw, kh]| x >= d.x + kx && x <= d.x + kx + kw && y >= d.y + ky && y <= d.y + ky + kh).map(|_| di))
+        self.key_at(x, y, |d| d.geo.port)
     }
 
     /// The device whose PROFILE key is under a world point.
     pub fn profile_key_at(&self, x: f64, y: f64) -> Option<usize> {
-        self.devs.iter().enumerate().rev().find_map(|(di, d)| d.geo.profile.filter(|[kx, ky, kw, kh]| x >= d.x + kx && x <= d.x + kx + kw && y >= d.y + ky && y <= d.y + ky + kh).map(|_| di))
+        self.key_at(x, y, |d| d.geo.profile)
     }
 
     /// The SPLIT key under a world point: (device, group).
     pub fn switch_at(&self, x: f64, y: f64) -> Option<(usize, usize)> {
         self.devs.iter().enumerate().rev().find_map(|(di, d)| {
-            d.geo.switches.iter().find_map(|(g, [bx, by, bw, bh])| (x >= d.x + bx && x <= d.x + bx + bw && y >= d.y + by && y <= d.y + by + bh).then_some((di, *g)))
+            d.geo.switches.iter().find_map(|(g, [bx, by, bw, bh])| super::inside([d.x + bx, d.y + by, *bw, *bh], x, y).then_some((di, *g)))
         })
     }
 
@@ -3238,7 +3237,7 @@ impl Scene {
     pub fn device_at(&self, x: f64, y: f64) -> Option<usize> {
         (0..self.devs.len()).rev().find(|&i| {
             let d = &self.devs[i];
-            x >= d.x && x <= d.x + d.geo.w && y >= d.y && y <= d.y + d.h()
+            super::inside([d.x, d.y, d.geo.w, d.h()], x, y)
         })
     }
 
@@ -3639,13 +3638,11 @@ fn prepare_dev(d: &mut DevView, n: usize, c: &DevCtx, inbox: &mut painter::Inbox
     let mut pics = Vec::new();
     for (gi, m) in &d.geo.mix {
         let Some((vol, bal, mute)) = d.mix(*gi) else { continue };
-        let mut h = DefaultHasher::new();
         // (its shape too: a stream gone from stereo to mono has a narrower section, without BAL)
         // its SPLIT, in the row with MUTE, and which of the two is held down
         let split_on = d.split.get(*gi).copied().unwrap_or(false);
         let held = d.pressed.filter(|(g, _)| g == gi).map(|(_, k)| k);
-        (vol.to_bits(), bal.to_bits(), mute, d.bal(*gi), c.scale.to_bits(), m.x.to_bits(), m.y.to_bits(), m.w.to_bits(), m.bal.is_some(), m.split.is_some(), split_on, held).hash(&mut h);
-        let sig = h.finish();
+        let sig = painter::sig((vol.to_bits(), bal.to_bits(), mute, d.bal(*gi), m.x.to_bits(), m.y.to_bits(), m.w.to_bits(), m.bal.is_some(), m.split.is_some(), split_on, held), c.scale);
         match (d.mix_pics.iter().position(|(g, s, _)| g == gi && *s == sig), d.mix_pics.iter().position(|(g, _, _)| g == gi)) {
             (Some(i), _) => pics.push(d.mix_pics.swap_remove(i)),
             // the knobs as they were show until they are drawn as they are now, where they are now
@@ -3671,87 +3668,82 @@ fn prepare_dev(d: &mut DevView, n: usize, c: &DevCtx, inbox: &mut painter::Inbox
         }
     }
     d.mix_pics = pics;
+    let print = face::print_of(d.dev.finish);
+    // the device's ON AIR, by its input: its node, and it
+    let air = d.dev.groups.iter().find(|g| g.onair).and_then(|g| c.onair.get(&g.node).map(|o| (g.node, o)));
     // each band SPLIT's key, drawn again (small: here, at once) as it is lit or held
     let mut keys = Vec::new();
     for &(gi, r) in d.geo.switches.iter().filter(|(gi, _)| face::band_split(&d.dev, *gi)) {
         let on = face::sections(&d.dev, gi).iter().find(|s| d.dev.groups[**s].stereo).and_then(|s| d.split.get(*s)).copied().unwrap_or(false);
         let held = d.pressed == Some((gi, face::RowKey::Split));
-        let mut h = DefaultHasher::new();
-        (on, held, c.scale.to_bits(), r.map(f64::to_bits)).hash(&mut h);
-        let sig = h.finish();
-        if let Some(i) = d.key_pics.iter().position(|(g, s, _)| *g == gi && *s == sig) {
-            keys.push(d.key_pics.swap_remove(i));
-        } else {
+        let sig = painter::sig((on, held, r.map(f64::to_bits)), c.scale);
+        keys.push(keep_or_draw(&mut d.key_pics, gi, sig, || {
             let pm = rasterize(c.opt, &face::band_key_pic(r, on, held), c.scale);
-            keys.push((gi, sig, Layer { id: next_id(), pm, x: r[0], y: r[1], w: r[2], h: r[3] }));
-        }
+            Layer { id: next_id(), pm, x: r[0], y: r[1], w: r[2], h: r[3] }
+        }));
     }
     d.key_pics = keys;
     // a DENOISE's keys and lamps, its knobs, and its scope (ADR 0030)
-    let (mut fx_pics, mut scopes) = (Vec::new(), Vec::new());
+    let (mut fx_pics, mut scopes, mut lamps) = (Vec::new(), Vec::new(), HashMap::new());
     for &(gi, f) in &d.geo.fx {
         let Some(sh) = d.dev.groups.get(gi).and_then(|g| c.fx.get(&g.node)) else { continue };
         let learn = c.learning.get(&d.dev.groups[gi].node).map(|from| sh.head().saturating_sub(*from));
-        let lit = fx_lamp(sh, learn.is_some());
+        let (head, threshold) = (sh.head(), sh.threshold());
+        // the scope's points, read once, and only when its lamp or its trace is found again
+        let mut pts = None;
+        // (its lamp kept while the scope and the threshold stay; none while it learns)
+        let lit = match d.fx_lamps.get(&gi) {
+            _ if learn.is_some() => None,
+            Some(&(h, t, lit)) if h == head && t == threshold.to_bits() => lit,
+            _ => fx_lamp(pts.get_or_insert_with(|| sh.scope()), threshold),
+        };
+        if learn.is_none() {
+            lamps.insert(gi, (head, threshold.to_bits(), lit));
+        }
         let held = d.pressed.filter(|(g, _)| *g == gi).map(|(_, k)| k);
         let bypass = sh.bypass();
         let at = [0, 1, 2].map(|k| sh.knob(k) as f64);
-        let text = [0, 1, 2].map(|k| sh.knob_text(k));
         // (the keys' picture is part 0, the knobs' part 1: `gi * 2 + part`)
-        let mut h = DefaultHasher::new();
-        let thr = learn.is_none().then(|| sh.threshold());
-        (bypass, learn.is_some(), held, lit, thr.map(f32::to_bits), c.scale.to_bits(), f.x.to_bits(), f.y.to_bits()).hash(&mut h);
-        let keys = (gi * 2, h.finish());
-        let mut h = DefaultHasher::new();
-        (at.map(f64::to_bits), &text, c.scale.to_bits(), f.kx.to_bits(), f.ky.to_bits()).hash(&mut h);
-        let knobs = (gi * 2 + 1, h.finish());
-        for (key, sig) in [keys, knobs] {
-            match d.fx_pics.iter().position(|(g, s, _)| *g == key && *s == sig) {
-                Some(i) => fx_pics.push(d.fx_pics.swap_remove(i)),
-                None => {
-                    let t0 = Instant::now();
-                    let (svg, x, y, w) = if key % 2 == 0 {
-                        (face::fx_keys_pic(&f, bypass, learn.is_some(), held, lit, thr), f.x, f.y, face::fx_w())
-                    } else {
-                        (face::fx_knobs_pic(&f, at, &text, face::print_of(d.dev.finish)), f.kx, f.ky, face::FX_KNOBS_W)
-                    };
-                    let pm = rasterize(c.opt, &svg, c.scale);
-                    t.knobs += t0.elapsed();
-                    fx_pics.push((key, sig, Layer { id: next_id(), pm, x, y: y + MIX_Y, w, h: MIX_H }));
-                }
-            }
-        }
-        let mut h = DefaultHasher::new();
-        (sh.head(), sh.threshold().to_bits(), learn, c.scale.to_bits(), f.x.to_bits(), f.y.to_bits()).hash(&mut h);
-        let sig = h.finish();
-        match d.scopes.iter().position(|(g, s, _)| *g == gi && *s == sig) {
-            Some(i) => scopes.push(d.scopes.swap_remove(i)),
-            None => {
-                let t0 = Instant::now();
-                scopes.push((gi, sig, scope_layer(&f, &sh.scope(), sh.threshold(), learn, c.scale)));
-                t.meters += t0.elapsed();
-            }
-        }
+        let thr = learn.is_none().then_some(threshold);
+        let sig = painter::sig((bypass, learn.is_some(), held, lit, thr.map(f32::to_bits), f.x.to_bits(), f.y.to_bits()), c.scale);
+        fx_pics.push(keep_or_draw(&mut d.fx_pics, gi * 2, sig, || {
+            let t0 = Instant::now();
+            let pm = rasterize(c.opt, &face::fx_keys_pic(&f, bypass, learn.is_some(), held, lit, thr), c.scale);
+            t.knobs += t0.elapsed();
+            Layer { id: next_id(), pm, x: f.x, y: f.y + MIX_Y, w: face::fx_w(), h: MIX_H }
+        }));
+        // (what they are at follows from where they are: written only when drawn)
+        let sig = painter::sig((at.map(f64::to_bits), f.kx.to_bits(), f.ky.to_bits()), c.scale);
+        fx_pics.push(keep_or_draw(&mut d.fx_pics, gi * 2 + 1, sig, || {
+            let t0 = Instant::now();
+            let text = [0, 1, 2].map(|k| sh.knob_text(k));
+            let pm = rasterize(c.opt, &face::fx_knobs_pic(&f, at, &text, print), c.scale);
+            t.knobs += t0.elapsed();
+            Layer { id: next_id(), pm, x: f.kx, y: f.ky + MIX_Y, w: face::FX_KNOBS_W, h: MIX_H }
+        }));
+        let sig = painter::sig((head, threshold.to_bits(), learn, f.x.to_bits(), f.y.to_bits()), c.scale);
+        scopes.push(keep_or_draw(&mut d.scopes, gi, sig, || {
+            let t0 = Instant::now();
+            let l = scope_layer(&f, pts.get_or_insert_with(|| sh.scope()), threshold, learn, c.scale);
+            t.meters += t0.elapsed();
+            l
+        }));
     }
     d.fx_pics = fx_pics;
     d.scopes = scopes;
+    d.fx_lamps = lamps;
     // a WAVEMAKER's knob, values and switches (ADR 0032)
     let mut gen_pics = Vec::new();
     for &(gi, g) in &d.geo.gens {
         let Some(sh) = d.dev.groups.get(gi).and_then(|gr| c.waves.get(&gr.node)) else { continue };
         let (at, hz, range, wave) = (sh.knob() as f64, sh.freq(), sh.range(), sh.wave());
-        let mut h = DefaultHasher::new();
-        (at.to_bits(), hz.to_bits(), range, wave, c.scale.to_bits(), g.x.to_bits(), g.y.to_bits()).hash(&mut h);
-        let sig = h.finish();
-        match d.gen_pics.iter().position(|(k, s, _)| *k == gi && *s == sig) {
-            Some(i) => gen_pics.push(d.gen_pics.swap_remove(i)),
-            None => {
-                let t0 = Instant::now();
-                let pm = rasterize(c.opt, &face::gen_pic(&g, at, hz, range, wave, face::print_of(d.dev.finish)), c.scale);
-                t.knobs += t0.elapsed();
-                gen_pics.push((gi, sig, Layer { id: next_id(), pm, x: g.x, y: g.y + MIX_Y, w: face::GEN_W, h: MIX_H }));
-            }
-        }
+        let sig = painter::sig((at.to_bits(), hz.to_bits(), range, wave, g.x.to_bits(), g.y.to_bits()), c.scale);
+        gen_pics.push(keep_or_draw(&mut d.gen_pics, gi, sig, || {
+            let t0 = Instant::now();
+            let pm = rasterize(c.opt, &face::gen_pic(&g, at, hz, range, wave, print), c.scale);
+            t.knobs += t0.elapsed();
+            Layer { id: next_id(), pm, x: g.x, y: g.y + MIX_Y, w: face::GEN_W, h: MIX_H }
+        }));
     }
     d.gen_pics = gen_pics;
     // an AMBIENCE's switch and knobs (ADR 0034)
@@ -3759,19 +3751,14 @@ fn prepare_dev(d: &mut DevView, n: usize, c: &DevCtx, inbox: &mut painter::Inbox
     for &(gi, a) in &d.geo.ambs {
         let Some(sh) = d.dev.groups.get(gi).and_then(|gr| c.ambiences.get(&gr.node)) else { continue };
         let (scene, at) = (sh.scene(), [0, 1, 2].map(|k| sh.knob(k) as f64));
-        let mut h = DefaultHasher::new();
-        (scene, at.map(f64::to_bits), c.scale.to_bits(), a.x.to_bits(), a.y.to_bits()).hash(&mut h);
-        let sig = h.finish();
-        match d.amb_pics.iter().position(|(k, s, _)| *k == gi && *s == sig) {
-            Some(i) => amb_pics.push(d.amb_pics.swap_remove(i)),
-            None => {
-                let t0 = Instant::now();
-                let text = [0, 1, 2].map(|k| sh.knob_text(k));
-                let pm = rasterize(c.opt, &face::amb_pic(&a, scene, at, &text, face::print_of(d.dev.finish)), c.scale);
-                t.knobs += t0.elapsed();
-                amb_pics.push((gi, sig, Layer { id: next_id(), pm, x: a.x, y: a.y + MIX_Y, w: face::AMB_W, h: MIX_H }));
-            }
-        }
+        let sig = painter::sig((scene, at.map(f64::to_bits), a.x.to_bits(), a.y.to_bits()), c.scale);
+        amb_pics.push(keep_or_draw(&mut d.amb_pics, gi, sig, || {
+            let t0 = Instant::now();
+            let text = [0, 1, 2].map(|k| sh.knob_text(k));
+            let pm = rasterize(c.opt, &face::amb_pic(&a, scene, at, &text, print), c.scale);
+            t.knobs += t0.elapsed();
+            Layer { id: next_id(), pm, x: a.x, y: a.y + MIX_Y, w: face::AMB_W, h: MIX_H }
+        }));
     }
     d.amb_pics = amb_pics;
     // an ON AIR's sign, TALK, TAIL and MODE, and its key (ADR 0036)
@@ -3779,31 +3766,24 @@ fn prepare_dev(d: &mut DevView, n: usize, c: &DevCtx, inbox: &mut painter::Inbox
     for &(gi, a) in &d.geo.airs {
         let Some(gr) = d.dev.groups.get(gi) else { continue };
         let Some(o) = c.onair.get(&gr.node) else { continue };
-        let heard = o.gate.open && !d.dev.groups.iter().any(|g| g.node == gr.node && g.mix.as_ref().is_some_and(|m| m.mute));
+        let heard = heard(&d.dev, gr.node, o);
         let lit = o.gate.held();
         let held = d.pressed.is_some_and(|(g, k)| g == gi && k == face::RowKey::Talk);
         let tail = o.gate.tail as f64;
-        let mut h = DefaultHasher::new();
-        (heard, lit, held, tail.to_bits(), o.gate.mode, c.scale.to_bits(), a.x.to_bits(), a.y.to_bits()).hash(&mut h);
-        let sig = h.finish();
-        match d.air_pics.iter().position(|(k, s, _)| *k == gi && *s == sig) {
-            Some(i) => air_pics.push(d.air_pics.swap_remove(i)),
-            None => {
-                let t0 = Instant::now();
-                let tail_text = o.gate.tail_text();
-                let shows = face::AirShows { heard, talk_lit: lit, held, tail, tail_text: &tail_text, mode: o.gate.mode };
-                let pm = rasterize(c.opt, &face::air_pic(&a, &shows, face::print_of(d.dev.finish)), c.scale);
-                t.knobs += t0.elapsed();
-                air_pics.push((gi, sig, Layer { id: next_id(), pm, x: a.x, y: a.y + MIX_Y, w: face::AIR_W, h: MIX_H }));
-            }
-        }
+        let sig = painter::sig((heard, lit, held, tail.to_bits(), o.gate.mode, a.x.to_bits(), a.y.to_bits()), c.scale);
+        air_pics.push(keep_or_draw(&mut d.air_pics, gi, sig, || {
+            let t0 = Instant::now();
+            let tail_text = o.gate.tail_text();
+            let shows = face::AirShows { heard, talk_lit: lit, held, tail, tail_text: &tail_text, mode: o.gate.mode };
+            let pm = rasterize(c.opt, &face::air_pic(&a, &shows, print), c.scale);
+            t.knobs += t0.elapsed();
+            Layer { id: next_id(), pm, x: a.x, y: a.y + MIX_Y, w: face::AIR_W, h: MIX_H }
+        }));
     }
     d.air_pics = air_pics;
-    d.hotkey_pic = match (d.geo.hotkey, d.dev.groups.iter().find(|g| g.onair).and_then(|g| c.onair.get(&g.node))) {
-        (Some(r), Some(o)) => {
-            let mut h = DefaultHasher::new();
-            (&o.key, r.map(f64::to_bits), c.scale.to_bits()).hash(&mut h);
-            let sig = h.finish();
+    d.hotkey_pic = match (d.geo.hotkey, air) {
+        (Some(r), Some((_, o))) => {
+            let sig = painter::sig((&o.key, r.map(f64::to_bits)), c.scale);
             match d.hotkey_pic.take() {
                 Some((s, l)) if s == sig => Some((s, l)),
                 _ => {
@@ -3816,18 +3796,13 @@ fn prepare_dev(d: &mut DevView, n: usize, c: &DevCtx, inbox: &mut painter::Inbox
     };
     // its NOTICE's switch: the ON AIR is the device's, by its input
     let mut note_pics = Vec::new();
-    let sound = d.dev.groups.iter().find(|g| g.onair).and_then(|g| c.onair.get(&g.node)).map(|o| o.sound);
-    for &(gi, a) in &d.geo.notes {
-        let Some(sound) = sound else { continue };
-        let mut h = DefaultHasher::new();
-        (sound, c.scale.to_bits(), a.x.to_bits(), a.y.to_bits()).hash(&mut h);
-        let sig = h.finish();
-        match d.note_pics.iter().position(|(k, s, _)| *k == gi && *s == sig) {
-            Some(i) => note_pics.push(d.note_pics.swap_remove(i)),
-            None => {
-                let pm = rasterize(c.opt, &face::note_pic(&a, sound, face::print_of(d.dev.finish)), c.scale);
-                note_pics.push((gi, sig, Layer { id: next_id(), pm, x: a.x, y: a.y + MIX_Y, w: face::NOTE_W, h: MIX_H }));
-            }
+    if let Some((_, o)) = air {
+        for &(gi, a) in &d.geo.notes {
+            let sig = painter::sig((o.sound, a.x.to_bits(), a.y.to_bits()), c.scale);
+            note_pics.push(keep_or_draw(&mut d.note_pics, gi, sig, || {
+                let pm = rasterize(c.opt, &face::note_pic(&a, o.sound, print), c.scale);
+                Layer { id: next_id(), pm, x: a.x, y: a.y + MIX_Y, w: face::NOTE_W, h: MIX_H }
+            }));
         }
     }
     d.note_pics = note_pics;
@@ -3878,7 +3853,7 @@ fn prepare_dev(d: &mut DevView, n: usize, c: &DevCtx, inbox: &mut painter::Inbox
     } else if let Some(sh) = d.dev.groups.iter().find(|g| g.wave).and_then(|g| c.waves.get(&g.node)) {
         // (a WAVEMAKER: one channel, and its wave)
         format!("STEREO · {}", crate::wave::WAVES[sh.wave()])
-    } else if let Some(o) = d.dev.groups.iter().find(|g| g.onair).and_then(|g| c.onair.get(&g.node)) {
+    } else if let Some((_, o)) = air {
         // (an ON AIR: two channels, and its mode)
         format!("STEREO · {}", crate::onair::MODES[o.gate.mode.min(2)])
     } else if let Some(sh) = d.dev.groups.iter().find(|g| g.ambience).and_then(|g| c.ambiences.get(&g.node)) {
@@ -3896,9 +3871,8 @@ fn prepare_dev(d: &mut DevView, n: usize, c: &DevCtx, inbox: &mut painter::Inbox
     };
     // what it is, and its state against the right edge (the name is on the plate)
     // (an ON AIR's: whether it is heard, ADR 0036)
-    let air = d.dev.groups.iter().find(|g| g.onair).and_then(|g| c.onair.get(&g.node).map(|o| (g.node, o)));
     let state = match air {
-        Some((node, o)) if o.gate.open && !d.dev.groups.iter().any(|g| g.node == node && g.mix.as_ref().is_some_and(|m| m.mute)) => "ON AIR".to_owned(),
+        Some((node, o)) if heard(&d.dev, node, o) => "ON AIR".to_owned(),
         Some(_) => "MUTED".to_owned(),
         None => d.dev.state.to_uppercase(),
     };
@@ -3939,7 +3913,7 @@ fn prepare_dev(d: &mut DevView, n: usize, c: &DevCtx, inbox: &mut painter::Inbox
             d.lcd = Some((lsig, Layer { id: next_id(), pm, x, y: LCD_Y, w: LCD_W, h: LCD_H }));
         } else {
             // the old one shows until this one is drawn
-            d.lcd_want = Some((lsig, x, LCD_H));
+            d.lcd_want = Some((lsig, x));
             inbox.ask(painter::key("lcd", &d.dev.key), lsig, svg, c.scale);
         }
     }
@@ -3964,6 +3938,20 @@ fn prepare_dev(d: &mut DevView, n: usize, c: &DevCtx, inbox: &mut painter::Inbox
     d.gmeters = meters;
 }
 
+/// A picture kept from the last frame (in `old`, by its `key`) while it shows the same (`sig`),
+/// else drawn again.
+fn keep_or_draw(old: &mut Vec<(usize, u64, Layer)>, key: usize, sig: u64, draw: impl FnOnce() -> Layer) -> (usize, u64, Layer) {
+    match old.iter().position(|(k, s, _)| *k == key && *s == sig) {
+        Some(i) => old.swap_remove(i),
+        None => (key, sig, draw()),
+    }
+}
+
+/// Whether an ON AIR (by its input's `node`) is heard: its gate open, and the node not muted.
+fn heard(dev: &Device, node: u32, o: &OnAir) -> bool {
+    o.gate.open && !dev.groups.iter().any(|g| g.node == node && g.mix.as_ref().is_some_and(|m| m.mute))
+}
+
 /// A DENOISE's part (`Scene::fx_at`): the scope (the threshold at the pointer's height), LEARN,
 /// BYPASS, a knob (`denoise::KNOBS`: 0 HOLD, 1 RANGE, 2 MIX).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -3974,15 +3962,12 @@ pub enum FxHit {
     Knob(usize),
 }
 
-/// Which lamp a DENOISE lights (`face::FX_LAMPS`): none while it learns, or before it has heard a
-/// voice.
-fn fx_lamp(sh: &crate::denoise::Shared, learning: bool) -> Option<usize> {
+/// Which lamp a DENOISE lights (`face::FX_LAMPS`) from its scope's points: none before it has
+/// heard a voice (nor while it learns: `prepare_dev`).
+fn fx_lamp(scope: &[Option<crate::denoise::Point>], threshold: f32) -> Option<usize> {
     use crate::denoise::Verdict;
-    if learning {
-        return None;
-    }
-    let pts: Vec<crate::denoise::Point> = sh.scope().into_iter().flatten().collect();
-    crate::denoise::verdict(&pts, sh.threshold()).map(|v| match v {
+    let pts: Vec<crate::denoise::Point> = scope.iter().flatten().copied().collect();
+    crate::denoise::verdict(&pts, threshold).map(|v| match v {
         Verdict::CutsWords => 0,
         Verdict::Ok => 1,
         Verdict::NoiseLeaks => 2,
@@ -5103,7 +5088,7 @@ mod tests {
         let (x, y) = (s.devs[di].x, s.devs[di].y);
         s.devs[di].geo = geo.clone();
         // SQUELCH on NOTICE's switch: chosen, and tried
-        assert_eq!(s.note_at(x + note.sx + 30.0, y + note.y + note.sounds[1]), Some((92, 1)));
+        assert_eq!(s.note_at(x + note.sound.x + 30.0, y + note.y + note.sound.ys[1]), Some((92, 1)));
         s.set_air_sound(92, 1);
         assert!(matches!(s.outbox.last(), Some(Cmd::OnAirSound { node: 92, sound: 1 })));
         let [tx, ty, tw, th] = a.talk;
@@ -5151,7 +5136,7 @@ mod tests {
         let (x, y) = (s.devs[di].x, s.devs[di].y);
         s.devs[di].geo = geo.clone();
         // RAIN's position on the switch, then INTENSITY's knob
-        let (node, _, hit) = s.amb_at(x + a.scene_x + 30.0, y + a.y + a.scenes[2]).expect("a position");
+        let (node, _, hit) = s.amb_at(x + a.scene.x + 30.0, y + a.y + a.scene.ys[2]).expect("a position");
         assert_eq!(hit, face::AmbHit::Scene(2));
         s.set_amb_scene(node, 2);
         assert_eq!(s.ambiences[&91].scene(), 2);

@@ -9,8 +9,9 @@ use std::path::{Path, PathBuf};
 use zbus::blocking::{Connection, Proxy};
 use zbus::zvariant::{OwnedObjectPath, OwnedValue, Value};
 
-const DESKTOP: &str = "org.freedesktop.portal.Desktop";
-const PATH: &str = "/org/freedesktop/portal/desktop";
+/// The portal's bus name and object (the file dialog's, the global keys', `shortcuts.rs`).
+pub(crate) const DESKTOP: &str = "org.freedesktop.portal.Desktop";
+pub(crate) const PATH: &str = "/org/freedesktop/portal/desktop";
 
 /// What the dialog answered.
 #[derive(Debug, PartialEq)]
@@ -34,13 +35,7 @@ pub fn save_file(parent: &str, title: &str, name: &str, folder: &Path) -> Saved 
 
 fn ask(parent: &str, title: &str, name: &str, folder: &Path) -> zbus::Result<Saved> {
     let conn = Connection::session()?;
-    // the answer comes as a signal on a request object whose path the portal makes from our name
-    // and a token of ours: listen on it before asking, so the answer can't come first
     let token = format!("patchcord{}", std::process::id());
-    let sender = conn.unique_name().map(|n| n.trim_start_matches(':').replace('.', "_")).unwrap_or_default();
-    let path = format!("{PATH}/request/{sender}/{token}");
-    let request = Proxy::new(&conn, DESKTOP, path.as_str(), "org.freedesktop.portal.Request")?;
-    let mut answers = request.receive_signal("Response")?;
     let chooser = Proxy::new(&conn, DESKTOP, PATH, "org.freedesktop.portal.FileChooser")?;
     // (the folder as bytes, NUL-ended: a path need not be UTF-8)
     let mut dir = folder.as_os_str().as_encoded_bytes().to_vec();
@@ -51,16 +46,7 @@ fn ask(parent: &str, title: &str, name: &str, folder: &Path) -> zbus::Result<Sav
     options.insert("current_folder", Value::from(dir));
     options.insert("modal", Value::from(true));
     options.insert("filters", Value::from(vec![("Text files", vec![(0u32, "*.txt")])]));
-    let made: OwnedObjectPath = chooser.call("SaveFile", &(parent, title, options))?;
-    // (an old portal makes its own path: listen there instead)
-    let msg = if made.as_str() == path {
-        answers.next()
-    } else {
-        let request = Proxy::new(&conn, DESKTOP, made.as_str(), "org.freedesktop.portal.Request")?;
-        request.receive_signal("Response")?.next()
-    };
-    let Some(msg) = msg else { return Ok(Saved::Failed("the portal didn't answer".into())) };
-    let (code, results): (u32, HashMap<String, OwnedValue>) = msg.body().deserialize()?;
+    let (code, results) = request(&conn, &token, || chooser.call("SaveFile", &(parent, title, options)))?;
     Ok(match code {
         0 => {
             let uri = results.get("uris").and_then(|v| Vec::<String>::try_from(v.try_clone().ok()?).ok()).and_then(|u| u.into_iter().next());
@@ -72,6 +58,26 @@ fn ask(parent: &str, title: &str, name: &str, folder: &Path) -> zbus::Result<Sav
         1 => Saved::Cancelled,
         _ => Saved::Failed("the dialog failed".into()),
     })
+}
+
+/// A portal request's answer (its code, its results). The answer comes as a signal on a request
+/// object whose path the portal makes from our name and a token of ours: it is listened on before
+/// asking (`call`), so the answer can't come first.
+pub(crate) fn request(conn: &Connection, token: &str, call: impl FnOnce() -> zbus::Result<OwnedObjectPath>) -> zbus::Result<(u32, HashMap<String, OwnedValue>)> {
+    let sender = conn.unique_name().map(|n| n.trim_start_matches(':').replace('.', "_")).unwrap_or_default();
+    let path = format!("{PATH}/request/{sender}/{token}");
+    let req = Proxy::new(conn, DESKTOP, path.as_str(), "org.freedesktop.portal.Request")?;
+    let mut answers = req.receive_signal("Response")?;
+    let made = call()?;
+    // (an old portal makes its own path: listen there instead)
+    let msg = if made.as_str() == path {
+        answers.next()
+    } else {
+        let req = Proxy::new(conn, DESKTOP, made.as_str(), "org.freedesktop.portal.Request")?;
+        req.receive_signal("Response")?.next()
+    };
+    let Some(msg) = msg else { return Err(zbus::Error::Failure("the portal didn't answer".into())) };
+    msg.body().deserialize()
 }
 
 /// A `file://` URI as a path: percent-escapes undone (a space, a letter of any language).

@@ -58,7 +58,7 @@ out. A background sound wants two sides apart: a mono rain sounds like a radio.
   a LOOPER of its own, patched with AMBIENCE into the same input): not decided yet (ROADMAP).
 
 ## Links
-Code: `ambience.rs` (`Shared`, `Gen`, `SCENES`, `KNOBS`), `pw.rs` (`Player::ambience`,
+Code: `ambience.rs` (`Shared`, `Gen`, `SCENES`, `KNOBS`), `pw.rs` (`Player::generator`,
 `Cmd::MakeAmbience`, `Event::Ambience`, `set_stream_mix`), `graph::is_ambience`, `Group.ambience`,
 `face::AmbGeo`, `amb_panel`, `amb_pic`, `scene.rs` (`amb_at`, `set_amb_scene`, `set_amb_knob`),
 `panel::Unit::Ambience`; tests in `ambience.rs`, `an_ambience_is_a_unit_of_its_own`; the rack's

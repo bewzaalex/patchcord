@@ -51,17 +51,23 @@ PipeWire ──(pw.rs thread)── Event ──► Graph (graph.rs) ──devic
   triangles, and **`ui/paint.rs`** draws them on the CPU for pictures only.
 - **`ui/painter.rs`** draws pictures on threads, so a frame never waits. **`ui/gpu.rs`** puts
   textures and meshes on screen.
+- Small helpers shared by the UI: `ui::inside` (a point in a rectangle), `ui::pixel`;
+  `text::cut` (a text cut to n characters with "…"), `text::rgb` and `text::hex` (colours).
 - WAVEMAKER, Patchcord's signal generator (ADR 0032): **`wave.rs`** is its sound (`Gen`: sine,
   square, saw, white and pink noise) and settings (`Shared`: FREQ, RANGE, WAVE as atomics),
-  testable without PipeWire. `pw.rs` plays it in a `pw_stream` of its own (`Player::wavemaker`,
+  testable without PipeWire. `pw.rs` plays it in a `pw_stream` of its own (`Player::generator`,
   `Event::Wave` with the shared settings once its node has an id; its VOLUME and MUTE, from
   `Cmd::SetMix`, on the stream with `set_stream_mix`); `graph.rs` knows it by
   `patchcord.made` (`graph::is_wave`, `Group.wave`), `face.rs` lays out its block before its OUT
   (`GenGeo`, `gen_panel`, `gen_pic`), `scene.rs` sets it (`gen_at`, `set_wave_*`).
+- **`dsp.rs`** is what the sounds Patchcord makes have in common (WAVEMAKER, AMBIENCE, NOTICE):
+  their rate, a noise (`Rng`), pink noise (`Pink`), a one-pole filter (`Lp`).
+- The vertical switches on the units' faces (RANGE, WAVE, SCENE, MODE, SOUND) are one
+  `face::Lever`, each drawn its way by a `LeverLook`.
 - AMBIENCE, Patchcord's background sounds (ADR 0034): **`ambience.rs`** is its sound (`Gen`: wind,
   sea, rain, a stream, fire, crickets, worked out from noise and random events, stereo) and
   settings (`Shared`: the scene, INTENSITY, TONE, WIDTH as atomics), testable without PipeWire.
-  `pw.rs` plays it in a `Player` as WAVEMAKER's (`Player::ambience`, `Event::Ambience`);
+  `pw.rs` plays it in a `Player` as WAVEMAKER's (`Player::generator`, `Event::Ambience`);
   `graph.rs` knows it by `patchcord.made` (`graph::is_ambience`, `Group.ambience`), `face.rs`
   lays out its block before its OUT (`AmbGeo`, `amb_panel`, `amb_pic`), `scene.rs` sets it
   (`amb_at`, `set_amb_scene`, `set_amb_knob`).
@@ -91,7 +97,8 @@ PipeWire ──(pw.rs thread)── Event ──► Graph (graph.rs) ──devic
   ADR 0031).
 - **`config.rs`** holds settings and presets as text files in `~/.config/patchcord`.
 - **`portal.rs`** asks the desktop's own file dialog where to save (the XDG Desktop Portal over
-  D-Bus, `zbus`): SAVE REPORT, on a thread of its own (ADR 0027).
+  D-Bus, `zbus`): SAVE REPORT, on a thread of its own (ADR 0027). Its `request` (a portal's call
+  and its answer) serves `shortcuts.rs` too.
 - **`shot.rs`** makes pictures without a window (`--render`, `--record`).
 - **`report.rs`** reads a SAVE REPORT file back as PipeWire's events; `shot::from_report` draws
   its rack and MIXER (`--report`). **`tools/report_graph.py`** draws one as a schematic (ADR

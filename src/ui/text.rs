@@ -15,6 +15,22 @@ pub fn esc(t: &str) -> String {
     t.chars().filter(|c| !c.is_control()).collect::<String>().replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 
+/// `t` in at most `n` characters: a longer one cut, ending in "…" (just "…" when `n` is 0).
+pub fn cut(t: &str, n: usize) -> String {
+    if t.chars().count() > n { format!("{}…", t.chars().take(n.saturating_sub(1)).collect::<String>()) } else { t.to_owned() }
+}
+
+/// "#rrggbb" as bytes (0 for what isn't a hex pair).
+pub fn rgb(c: &str) -> [u8; 3] {
+    let b = |i: usize| u8::from_str_radix(c.get(i..i + 2).unwrap_or("00"), 16).unwrap_or(0);
+    [b(1), b(3), b(5)]
+}
+
+/// Bytes as "#rrggbb".
+pub fn hex(c: [u8; 3]) -> String {
+    format!("#{:02x}{:02x}{:02x}", c[0], c[1], c[2])
+}
+
 /// SVG options with our fonts, read in place from the program's data.
 pub fn svg_options() -> Arc<usvg::Options<'static>> {
     static OPT: OnceLock<Arc<usvg::Options<'static>>> = OnceLock::new();

@@ -21,6 +21,18 @@ pub fn ease(k: f32, dt: f32) -> f32 {
     1.0 - (1.0 - k).powf(dt * 60.0)
 }
 
+/// Whether the point (`px`, `py`) is in the rectangle (x, y, w, h), its edges too.
+pub fn inside([x, y, w, h]: [f64; 4], px: f64, py: f64) -> bool {
+    px >= x && px <= x + w && py >= y && py <= y + h
+}
+
+/// A layer of one pixel of `rgba`, stretched where it is drawn.
+fn pixel(rgba: [u8; 4]) -> scene::Layer {
+    let mut pm = resvg::tiny_skia::Pixmap::new(1, 1).expect("1×1");
+    pm.data_mut().copy_from_slice(&rgba);
+    scene::Layer { id: scene::next_id(), pm: Some(pm), x: 0.0, y: 0.0, w: 1.0, h: 1.0 }
+}
+
 /// A device's jacks as (direction, label), for tests elsewhere.
 #[cfg(test)]
 pub fn face_jacks(dev: &crate::graph::Device) -> Vec<(crate::graph::Dir, String)> {

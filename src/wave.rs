@@ -13,8 +13,8 @@
 
 use std::sync::atomic::{AtomicU8, AtomicU32, Ordering::Relaxed};
 
-/// The rate it plays at.
-pub const RATE: u32 = 48_000;
+use crate::dsp::{Pink, RATE, Rng};
+
 /// How loud a wave is before PipeWire's VOLUME: −6 dBFS peak, so a square at 100% doesn't clip.
 const LEVEL: f32 = 0.5;
 
@@ -114,14 +114,13 @@ pub fn stop_text(hz: f32) -> String {
 /// The sound.
 pub struct Gen {
     phase: f32,
-    rng: u32,
-    /// pink noise's filter (Paul Kellet's): white through seven poles
-    pink: [f32; 7],
+    rng: Rng,
+    pink: Pink,
 }
 
 impl Default for Gen {
     fn default() -> Self {
-        Gen { phase: 0.0, rng: 0x9e37_79b9, pink: [0.0; 7] }
+        Gen { phase: 0.0, rng: Rng(0x9e37_79b9), pink: Pink::default() }
     }
 }
 
@@ -140,13 +139,6 @@ fn blep(t: f32, dt: f32) -> f32 {
 }
 
 impl Gen {
-    fn white(&mut self) -> f32 {
-        self.rng ^= self.rng << 13;
-        self.rng ^= self.rng >> 17;
-        self.rng ^= self.rng << 5;
-        (self.rng as f32 / u32::MAX as f32) * 2.0 - 1.0
-    }
-
     /// One cycle's worth into `out`, its two sides interleaved (L R L R …), the same in both, at
     /// `RATE`. Real-time safe.
     pub fn run(&mut self, s: &Shared, out: &mut [f32]) {
@@ -161,19 +153,10 @@ impl Gen {
                     sq + blep(t, dt) - blep((t + 0.5) % 1.0, dt)
                 }
                 2 => 2.0 * t - 1.0 - blep(t, dt),
-                3 => self.white(),
+                3 => self.rng.white(),
                 _ => {
-                    let w = self.white();
-                    let p = &mut self.pink;
-                    p[0] = 0.99886 * p[0] + w * 0.0555179;
-                    p[1] = 0.99332 * p[1] + w * 0.0750759;
-                    p[2] = 0.96900 * p[2] + w * 0.153_852;
-                    p[3] = 0.86650 * p[3] + w * 0.3104856;
-                    p[4] = 0.55000 * p[4] + w * 0.5329522;
-                    p[5] = -0.7616 * p[5] - w * 0.0168980;
-                    let v = p[0] + p[1] + p[2] + p[3] + p[4] + p[5] + p[6] + w * 0.5362;
-                    p[6] = w * 0.115926;
-                    v * 0.11
+                    let w = self.rng.white();
+                    self.pink.next(w) * 0.11
                 }
             };
             f[0] = v * LEVEL;

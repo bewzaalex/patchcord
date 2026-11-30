@@ -14,8 +14,8 @@ use std::sync::Arc;
 use zbus::blocking::{Connection, Proxy};
 use zbus::zvariant::{OwnedObjectPath, OwnedValue, Value};
 
-const DESKTOP: &str = "org.freedesktop.portal.Desktop";
-const PATH: &str = "/org/freedesktop/portal/desktop";
+use crate::portal::{DESKTOP, PATH, request};
+
 const IFACE: &str = "org.freedesktop.portal.GlobalShortcuts";
 /// Patchcord's app id, as its desktop file's: the desktop keeps its keys by it
 const APP_ID: &str = "io.github.bewzaalex.patchcord";
@@ -90,34 +90,16 @@ pub fn talk_of(id: &str) -> Option<u32> {
     id.strip_prefix("talk-")?.parse().ok()
 }
 
-/// A portal request's answer: listened for before asking (its path made from our name and a token
-/// of ours), as the file dialog's (`portal.rs`).
-fn request(conn: &Connection, token: &str, call: impl FnOnce() -> zbus::Result<OwnedObjectPath>) -> zbus::Result<(u32, HashMap<String, OwnedValue>)> {
-    let sender = conn.unique_name().map(|n| n.trim_start_matches(':').replace('.', "_")).unwrap_or_default();
-    let path = format!("{PATH}/request/{sender}/{token}");
-    let req = Proxy::new(conn, DESKTOP, path.as_str(), "org.freedesktop.portal.Request")?;
-    let mut answers = req.receive_signal("Response")?;
-    let made = call()?;
-    let msg = if made.as_str() == path {
-        answers.next()
-    } else {
-        let req = Proxy::new(conn, DESKTOP, made.as_str(), "org.freedesktop.portal.Request")?;
-        req.receive_signal("Response")?.next()
-    };
-    let Some(msg) = msg else { return Err(zbus::Error::Failure("the portal didn't answer".into())) };
-    msg.body().deserialize()
-}
-
 /// Each key's id and its trigger, from a portal's list of shortcuts.
 fn keys_of(v: Option<&OwnedValue>) -> Vec<(String, String)> {
     let Some(v) = v.and_then(|v| v.try_clone().ok()) else { return Vec::new() };
     let Ok(list) = Vec::<(String, HashMap<String, OwnedValue>)>::try_from(v) else { return Vec::new() };
-    list.into_iter()
-        .map(|(id, d)| {
-            let t = d.get("trigger_description").and_then(|v| String::try_from(v.try_clone().ok()?).ok()).unwrap_or_default();
-            (id, t)
-        })
-        .collect()
+    keys_from(list)
+}
+
+/// Each key's id and what the desktop calls its key (`trigger_description`; empty: none chosen).
+fn keys_from(list: Vec<(String, HashMap<String, OwnedValue>)>) -> Vec<(String, String)> {
+    list.into_iter().map(|(id, d)| (id, d.get("trigger_description").and_then(|v| String::try_from(v.try_clone().ok()?).ok()).unwrap_or_default())).collect()
 }
 
 fn run(asks: &mpsc::Receiver<Ask>, tell: &Tell) -> zbus::Result<()> {
@@ -146,8 +128,7 @@ fn run(asks: &mpsc::Receiver<Ask>, tell: &Tell) -> zbus::Result<()> {
                 }
                 "ShortcutsChanged" => {
                     if let Ok((_, list)) = msg.body().deserialize::<(OwnedObjectPath, Vec<(String, HashMap<String, OwnedValue>)>)>() {
-                        let keys = list.into_iter().map(|(id, d)| (id, d.get("trigger_description").and_then(|v| String::try_from(v.try_clone().ok()?).ok()).unwrap_or_default())).collect();
-                        heard.send(Said::Keys(keys));
+                        heard.send(Said::Keys(keys_from(list)));
                     }
                 }
                 _ => {}

@@ -180,6 +180,26 @@ pub struct Geometry {
     pub graph: Vec<(u32, [f64; 4])>,
 }
 
+impl Geometry {
+    /// Where group `gi`'s blocks are (from, to, how far down their unit): a DENOISE's two pieces,
+    /// a WAVEMAKER's, an AMBIENCE's, an ON AIR's, its NOTICE's.
+    fn block_spans(&self, gi: usize) -> Vec<(f64, f64, f64)> {
+        fn of<T: Copy>(v: &[(usize, T)], gi: usize) -> Option<T> {
+            v.iter().find(|(g, _)| *g == gi).map(|(_, b)| *b)
+        }
+        let mut out = Vec::new();
+        if let Some(f) = of(&self.fx, gi) {
+            out.push((f.x, f.x + fx_w(), f.y));
+            out.push((f.kx, f.kx + FX_KNOBS_W, f.ky));
+        }
+        out.extend(of(&self.gens, gi).map(|b| (b.x, b.x + GEN_W, b.y)));
+        out.extend(of(&self.ambs, gi).map(|b| (b.x, b.x + AMB_W, b.y)));
+        out.extend(of(&self.airs, gi).map(|b| (b.x, b.x + AIR_W, b.y)));
+        out.extend(of(&self.notes, gi).map(|b| (b.x, b.x + NOTE_W, b.y)));
+        out
+    }
+}
+
 /// An app stream's controls, right of its jacks inside its group's frame: a VOLUME knob (GAIN
 /// on an input), a BAL knob for stereo, a MUTE key under them (its meter is in `meters`).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -321,13 +341,18 @@ pub fn band_ink(kind: &str) -> &'static str {
     if kind_colour(kind) == "#cba553" { "#1d1e20" } else { BAND_INK }
 }
 
+/// The width of a volume's knobs: VOLUME and BAL side by side for a stereo pair, else VOLUME.
+fn knobs_w(stereo: bool) -> f64 {
+    if stereo { 96.0 } else { 58.0 }
+}
+
 /// The width of a group's controls, its meter included.
 fn mix_w(dev: &Device, gi: usize) -> f64 {
     // a BAL knob only for a stereo pair of jacks with a volume each (a stream may report two volumes
     // for one port, or one for two)
     let g = &dev.groups[gi];
     let knobs = match &g.mix {
-        Some(_) => if g.stereo { 96.0 } else { 58.0 },
+        Some(_) => knobs_w(g.stereo),
         None => 0.0,
     };
     knobs + if metered(g) && host(dev, gi).is_none() { STRIP_METER } else { 0.0 }
@@ -785,7 +810,7 @@ fn jacks_w(dev: &Device, gi: usize, jd: &[JackDef], counts: &[usize]) -> f64 {
     // heading) to SIG; only what it needs beyond that before the knob
     let g = &dev.groups[gi];
     if g.part.as_deref() == Some(crate::graph::MASTER) {
-        let knobs = if g.stereo { 96.0 } else { 58.0 };
+        let knobs = knobs_w(g.stereo);
         return (label_w(&name(dev, gi)) + 21.0 - knobs).max(4.0).ceil();
     }
     // the name spans the MON too: room for it is found over both
@@ -804,7 +829,7 @@ fn jacks_w(dev: &Device, gi: usize, jd: &[JackDef], counts: &[usize]) -> f64 {
     if n == 1.0
         && let Some(m) = &g.mix
     {
-        let knobs = if g.stereo { 96.0 } else { 58.0 };
+        let knobs = knobs_w(g.stereo);
         let heading = format!("{}{}", if m.gain { "GAIN" } else { "VOLUME" }, if g.balanced() { " · BAL" } else { "" });
         named -= ((knobs - label_w(&heading)) / 2.0 - 6.0).max(0.0);
     }
@@ -1272,7 +1297,7 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
             // (a stereo pair's width, for SPLIT and MUTE side by side; its BAL only with a volume
             // a side: without, VOLUME alone in the middle)
             let (ox, stereo, bal) = (x + jw, g.stereo, g.balanced());
-            let w = if stereo { 96.0 } else { 58.0 };
+            let w = knobs_w(stereo);
             // MUTE under the knobs; the frame's SPLIT beside it at the left, the two halves of
             // the row (as MIXER's keys)
             let first = split_holder(dev, gi) == Some(gi);
@@ -1435,7 +1460,6 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
     geo
 }
 
-/// A point `r` from (x, y) at angle `a` (degrees, 0 straight up, clockwise).
 /// A knob's shadow on the panel, the same for every knob (the rack's, MIXER's): lit from the top
 /// left, down and a little right of it, as far as it stands out (`lift`).
 pub(crate) fn knob_shadow(x: f64, y: f64, r: f64, lift: f64) -> String {
@@ -1446,7 +1470,7 @@ pub(crate) fn knob_shadow(x: f64, y: f64, r: f64, lift: f64) -> String {
 /// MIXER's alike (its gradient `gVol`).
 pub(crate) fn knob(x: f64, y: f64, r: f64, a: f64) -> String {
     format!(
-        r##"<circle cx="{x}" cy="{y}" r="{r}" fill="url(#gVol)" stroke="#0c0c0d"/><circle cx="{x}" cy="{y}" r="{}" fill="none" stroke="rgba(255,255,255,.08)"/><path d="M{} L{}" stroke="#ffb02e" stroke-width="{}" stroke-linecap="round"/>"##,
+        r##"<circle cx="{x}" cy="{y}" r="{r}" fill="url(#gVol)" stroke="#0c0c0d"/><circle cx="{x}" cy="{y}" r="{}" fill="none" stroke="rgba(255,255,255,.08)"/><path d="M{} L{}" stroke="{AMBER}" stroke-width="{}" stroke-linecap="round"/>"##,
         r * 0.75,
         polar(x, y, a, r * 0.29),
         polar(x, y, a, r * 0.86),
@@ -1454,6 +1478,7 @@ pub(crate) fn knob(x: f64, y: f64, r: f64, a: f64) -> String {
     )
 }
 
+/// A point `r` from (x, y) at angle `a` (degrees, 0 straight up, clockwise).
 pub(crate) fn polar(x: f64, y: f64, a: f64, r: f64) -> String {
     let a = a.to_radians();
     format!("{:.2},{:.2}", x + r * a.sin(), y - r * a.cos())
@@ -1527,13 +1552,14 @@ pub fn free_unit(w: f64, rail: f64) -> String {
     let (x0, x1) = (rail + 4.0, w - rail - 4.0);
     let [kx, ky, kw, kh] = free_unit_key(w);
     format!(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}"><rect x="{x0}" y="4" width="{}" height="{}" rx="4" fill="none" stroke="#4a4c50" stroke-width="1.2" stroke-dasharray="6 5"/><path d="M{},14 v{} M{},14 v{}" stroke="#3a3c40" stroke-dasharray="2 4"/><rect x="{kx}" y="{ky}" width="{kw}" height="{kh}" rx="2.5" fill="#1b1c1e" stroke="rgba(255,255,255,.18)"/>{}</svg>"##,
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}"><rect x="{x0}" y="4" width="{}" height="{}" rx="4" fill="none" stroke="#4a4c50" stroke-width="1.2" stroke-dasharray="6 5"/><path d="M{},14 v{} M{},14 v{}" stroke="#3a3c40" stroke-dasharray="2 4"/>{}{}</svg>"##,
         x1 - x0,
         h - 8.0,
         x0 + 40.0,
         h - 28.0,
         x1 - 40.0,
         h - 28.0,
+        key_cap([kx, ky, kw, kh]),
         SMALL.text(kx + kw / 2.0, ky + kh / 2.0 + 2.8, "#e6e7e8", "middle", "ADD DEVICE ▾")
     )
 }
@@ -1542,6 +1568,144 @@ pub fn free_unit(w: f64, rail: f64) -> String {
 pub fn free_unit_key(w: f64) -> [f64; 4] {
     let (kw, kh) = (150.0, 20.0);
     [(w - kw) / 2.0, (RACK_U - RACK_GAP - kh) / 2.0, kw, kh]
+}
+
+/// The amber of what is lit: a knob's pointer, a switch's position, a value.
+const AMBER: &str = "#ffb02e";
+
+/// A knob's gradient (`knob`'s `gVol`), for a picture's defs.
+const GVOL: &str = r##"<radialGradient id="gVol" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#5a5b5f"/><stop offset="1" stop-color="#151618"/></radialGradient>"##;
+
+/// A block's picture as an SVG document, from `x` `w` wide, `MIX_Y` down and `MIX_H` high: the
+/// knobs' gradient in its defs, and the keys' glass with `glass`.
+fn block_svg(x: f64, w: f64, body: &str, glass: bool) -> String {
+    format!(r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{MIX_H}" viewBox="{x} {MIX_Y} {w} {MIX_H}"><defs>{GVOL}{}</defs>{body}</svg>"##, if glass { super::mixer::glass_defs() } else { "" })
+}
+
+/// A rule down a frame at `x`, in the frame's own colour (`edge`), as far from the band as from
+/// its bottom (`RULE`).
+fn rule(x: f64, edge: &str) -> String {
+    format!(r#"<path d="M{x},{} V{}" stroke="{edge}" stroke-width="1.2" stroke-opacity=".9"/>"#, RULE.0, RULE.1)
+}
+
+/// What is drawn as on the top unit, moved down to its own (`oy` down).
+fn on_unit(s: String, oy: f64) -> String {
+    if oy != 0.0 { format!(r#"<g transform="translate(0,{oy})">{s}</g>"#) } else { s }
+}
+
+/// A big or small knob (`r`) at its centre with its shadow (`lift`), its pointer 0…1 of its way
+/// (`at`), and what it is at under it.
+fn knob_pic(s: &mut String, (cx, cy): (f64, f64), r: f64, lift: f64, at: f64, value: &str, print: &str) {
+    s.push_str(&knob_shadow(cx, cy, r, lift));
+    s.push_str(&knob(cx, cy, r, -135.0 + 270.0 * at.clamp(0.0, 1.0)));
+    s.push_str(&SMALL.text(cx, KEY_ROW + 2.8, print, "middle", value));
+}
+
+/// A big knob's printed scale round its centre (its ends longer), its ends' words (`ends`) by
+/// them, and its name on the band.
+fn knob_scale(s: &mut String, (cx, cy): (f64, f64), (lo, hi): (&str, &str), name: &str, print: &str, band: &str) {
+    for i in 0..=12 {
+        let a = -135.0 + 22.5 * i as f64;
+        let end = i == 0 || i == 12;
+        let _ = write!(s, r#"<path d="M{} L{}" stroke="{print}" stroke-width="{}" opacity="{}"/>"#, polar(cx, cy, a, KNOB_BIG + 3.5), polar(cx, cy, a, KNOB_BIG + if end { 7.0 } else { 5.5 }), if end { 1.4 } else { 0.9 }, if end { 1.0 } else { 0.6 });
+    }
+    let (lx, ly) = polar_xy(cx, cy, -135.0, KNOB_BIG + 9.0);
+    let (hx, hy) = polar_xy(cx, cy, 135.0, KNOB_BIG + 9.0);
+    s.push_str(&SMALL.text(lx + 1.0, ly + 7.0, print, "end", lo));
+    s.push_str(&SMALL.text(hx - 1.0, hy + 7.0, print, "start", hi));
+    s.push_str(&SECTION.text(cx, 31.0, band, "middle", name));
+}
+
+/// A dark key's cap (HIDE, PROFILE, REMOVE, an ON AIR's key, ADD DEVICE).
+fn key_cap([x, y, w, h]: [f64; 4]) -> String {
+    format!(r##"<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="2.5" fill="#1b1c1e" stroke="rgba(255,255,255,.18)"/>"##)
+}
+
+/// A dark key saying `label` in its middle (REMOVE, an ON AIR's key).
+fn dark_key(r: [f64; 4], label: &str) -> String {
+    key_cap(r) + &SWITCH.text(r[0] + r[2] / 2.0, r[1] + 9.8, "#e6e7e8", "middle", label)
+}
+
+/// A vertical lever switch (a WAVEMAKER's RANGE and WAVE, an AMBIENCE's scene, an ON AIR's MODE,
+/// its NOTICE's sound): its slot's x, and its positions' heights, top to bottom.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Lever<const N: usize> {
+    pub x: f64,
+    pub ys: [f64; N],
+}
+
+/// A position's little picture: its index, its left and middle, its ink and opacity.
+type Glyph = fn(usize, f64, f64, &str, f64) -> String;
+
+/// How a lever switch's positions are printed and found: the tick's length, the name's x from the
+/// slot and its baseline from the position, a little picture after it (its x from the slot), and
+/// how far right of the slot and above or below a position a click finds it.
+struct LeverLook {
+    tick: f64,
+    name_dx: f64,
+    name_dy: f64,
+    glyph: Option<(f64, Glyph)>,
+    reach: f64,
+    half: f64,
+}
+
+const RANGE_LOOK: LeverLook = LeverLook { tick: 5.0, name_dx: 16.0, name_dy: 2.8, glyph: None, reach: 58.0, half: 9.0 };
+const WAVE_LOOK: LeverLook = LeverLook { tick: 6.0, name_dx: 18.0, name_dy: 2.8, glyph: Some((62.0, wave_glyph)), reach: 82.0, half: 6.5 };
+const SCENE_LOOK: LeverLook = LeverLook { tick: 5.0, name_dx: 16.0, name_dy: 2.6, glyph: Some((66.0, scene_glyph)), reach: 84.0, half: 5.25 };
+const MODE_LOOK: LeverLook = LeverLook { tick: 5.0, name_dx: 16.0, name_dy: 2.8, glyph: None, reach: 52.0, half: 10.0 };
+const SOUND_LOOK: LeverLook = LeverLook { tick: 5.0, name_dx: 16.0, name_dy: 2.6, glyph: Some((70.0, sound_glyph)), reach: 90.0, half: 5.5 };
+
+impl<const N: usize> Lever<N> {
+    /// Its slot, printed on the face.
+    fn slot(&self) -> String {
+        let (x, top, bottom) = (self.x, self.ys[0], self.ys[N - 1]);
+        format!(
+            r##"<rect x="{}" y="{}" width="8" height="{}" rx="4" fill="#0b0c0d"/><path d="M{},{} v{}" stroke="#000" stroke-opacity=".5"/><path d="M{},{} v{}" stroke="#fff" stroke-opacity=".12"/>"##,
+            x - 4.0,
+            top - 5.0,
+            bottom - top + 10.0,
+            x - 2.5,
+            top - 3.0,
+            bottom - top + 6.0,
+            x + 3.5,
+            top - 3.0,
+            bottom - top + 6.0
+        )
+    }
+
+    /// Its positions, each named (`names`), the one it is at (`at`) lit, and its lever there.
+    fn pic(&self, at: usize, names: [&str; N], print: &str, look: &LeverLook) -> String {
+        let mut s = String::new();
+        for (k, &y) in self.ys.iter().enumerate() {
+            let on = k == at;
+            let ink = if on { AMBER } else { print };
+            let op = if on { 1.0 } else { 0.7 };
+            let _ = write!(s, r#"<path d="M{},{y} h{}" stroke="{ink}" stroke-width="{}" opacity="{op}"/>"#, self.x + 8.0, look.tick, if on { 1.4 } else { 0.9 });
+            s.push_str(&SMALL.text(self.x + look.name_dx, y + look.name_dy, ink, "start", names[k]));
+            if let Some((dx, glyph)) = look.glyph {
+                s.push_str(&glyph(k, self.x + dx, y, ink, op));
+            }
+        }
+        let (x, ly) = (self.x, self.ys[at.min(N - 1)]);
+        let _ = write!(
+            s,
+            r##"<rect x="{}" y="{}" width="18" height="10" rx="2" fill="#000" opacity=".5"/><rect x="{}" y="{}" width="18" height="10" rx="2" fill="url(#gVol)" stroke="#0c0c0d"/><path d="M{},{ly} h12" stroke="{AMBER}" stroke-width="1.4"/>"##,
+            x - 8.2,
+            ly - 3.4,
+            x - 9.0,
+            ly - 5.0,
+            x - 6.0
+        );
+        s
+    }
+
+    /// The position at (lx, ly) on its unit.
+    fn hit(&self, lx: f64, ly: f64, look: &LeverLook) -> Option<usize> {
+        if lx < self.x - 10.0 || lx > self.x + look.reach {
+            return None;
+        }
+        self.ys.iter().position(|y| (ly - y).abs() <= look.half)
+    }
 }
 
 /// A WAVEMAKER's block (ADR 0032, docs/design/testtone, freq-3.png), before its OUT: FREQ (its
@@ -1556,12 +1720,9 @@ pub struct GenGeo {
     pub y: f64,
     /// FREQ's knob's centre
     pub knob: (f64, f64),
-    /// RANGE's switch: its slot's x, and its positions' heights (`wave::RANGES`' order)
-    pub range_x: f64,
-    pub ranges: [f64; 3],
-    /// WAVE's switch: its slot's x, and its positions' heights (`wave::WAVES`' order)
-    pub wave_x: f64,
-    pub waves: [f64; 5],
+    /// RANGE's switch (`wave::RANGES`' order), WAVE's (`wave::WAVES`' order)
+    pub range: Lever<3>,
+    pub wave: Lever<5>,
 }
 
 /// What of a WAVEMAKER's block is where: its knob, a value round it (`wave::stops`' index), a
@@ -1576,15 +1737,7 @@ pub enum GenHit {
 
 impl GenGeo {
     fn at(x: f64, y: f64) -> GenGeo {
-        GenGeo {
-            x,
-            y,
-            knob: (x + 66.0, 64.0),
-            range_x: x + 136.0,
-            ranges: [54.0, 72.0, 90.0],
-            wave_x: x + 220.0,
-            waves: [48.0, 61.0, 74.0, 87.0, 100.0],
-        }
+        GenGeo { x, y, knob: (x + 66.0, 64.0), range: Lever { x: x + 136.0, ys: [54.0, 72.0, 90.0] }, wave: Lever { x: x + 220.0, ys: [48.0, 61.0, 74.0, 87.0, 100.0] } }
     }
 
     /// What is at (lx, ly) on its unit, with the knob's values for the decade `range`.
@@ -1601,17 +1754,10 @@ impl GenGeo {
                 return Some(GenHit::Stop(k));
             }
         }
-        if lx >= self.range_x - 10.0 && lx <= self.range_x + 58.0 {
-            if let Some(k) = self.ranges.iter().position(|ry| (ly - ry).abs() <= 9.0) {
-                return Some(GenHit::Range(k));
-            }
+        if let Some(k) = self.range.hit(lx, ly, &RANGE_LOOK) {
+            return Some(GenHit::Range(k));
         }
-        if lx >= self.wave_x - 10.0 && lx <= self.wave_x + 82.0 {
-            if let Some(k) = self.waves.iter().position(|wy| (ly - wy).abs() <= 6.5) {
-                return Some(GenHit::Wave(k));
-            }
-        }
-        None
+        self.wave.hit(lx, ly, &WAVE_LOOK).map(GenHit::Wave)
     }
 }
 
@@ -1620,29 +1766,14 @@ impl GenGeo {
 /// knob, its values, what it is at, and where the switches are, are a picture of their own,
 /// `gen_pic`.)
 fn gen_panel(g: &GenGeo, name: &str, edge: &str, band: &str) -> String {
-    let rule = |x: f64| format!(r#"<path d="M{x},{} V{}" stroke="{edge}" stroke-width="1.2" stroke-opacity=".9"/>"#, RULE.0, RULE.1);
     let mut s = SECTION.text(g.x + 9.0, 31.0, band, "start", name);
     s.push_str(&SECTION.text(g.knob.0, 31.0, band, "middle", "FREQ"));
-    s.push_str(&SECTION.text(g.range_x + 22.0, 31.0, band, "middle", "RANGE"));
-    s.push_str(&SECTION.text(g.wave_x + 34.0, 31.0, band, "middle", "WAVE"));
-    s += &(rule(g.x + 118.0) + &rule(g.x + 198.0) + &rule(g.x + GEN_W));
-    let slot = |x: f64, top: f64, bottom: f64| {
-        format!(
-            r##"<rect x="{}" y="{}" width="8" height="{}" rx="4" fill="#0b0c0d"/><path d="M{},{} v{}" stroke="#000" stroke-opacity=".5"/><path d="M{},{} v{}" stroke="#fff" stroke-opacity=".12"/>"##,
-            x - 4.0,
-            top - 5.0,
-            bottom - top + 10.0,
-            x - 2.5,
-            top - 3.0,
-            bottom - top + 6.0,
-            x + 3.5,
-            top - 3.0,
-            bottom - top + 6.0
-        )
-    };
-    s += &slot(g.range_x, g.ranges[0], g.ranges[2]);
-    s += &slot(g.wave_x, g.waves[0], g.waves[4]);
-    if g.y != 0.0 { format!(r#"<g transform="translate(0,{})">{s}</g>"#, g.y) } else { s }
+    s.push_str(&SECTION.text(g.range.x + 22.0, 31.0, band, "middle", "RANGE"));
+    s.push_str(&SECTION.text(g.wave.x + 34.0, 31.0, band, "middle", "WAVE"));
+    s += &(rule(g.x + 118.0, edge) + &rule(g.x + 198.0, edge) + &rule(g.x + GEN_W, edge));
+    s += &g.range.slot();
+    s += &g.wave.slot();
+    on_unit(s, g.y)
 }
 
 /// A wave's little picture, 16 wide and 5 high, its middle at (x, y): a period and a half of it.
@@ -1665,7 +1796,6 @@ fn wave_glyph(w: usize, x: f64, y: f64, ink: &str, op: f64) -> String {
 /// (their position lit), as an SVG document covering its block (`MIX_Y` down, `MIX_H` high):
 /// drawn again as they change, without the face. FREQ dimmed for a noise (no pitch).
 pub fn gen_pic(g: &GenGeo, at: f64, hz: f32, range: usize, wave: usize, print: &str) -> String {
-    let amber = "#ffb02e";
     let mut f = String::new();
     let (cx, cy) = g.knob;
     let stops = crate::wave::stops(range);
@@ -1678,7 +1808,7 @@ pub fn gen_pic(g: &GenGeo, at: f64, hz: f32, range: usize, wave: usize, print: &
             r#"<path d="M{} L{}" stroke="{}" stroke-width="{}" opacity="{}"/>"#,
             polar(cx, cy, a, 17.5),
             polar(cx, cy, a, if stop.is_some() { 21.0 } else { 19.5 }),
-            if on { amber } else { print },
+            if on { AMBER } else { print },
             if on { 1.4 } else { 0.9 },
             if on { 1.0 } else { 0.6 }
         );
@@ -1687,42 +1817,13 @@ pub fn gen_pic(g: &GenGeo, at: f64, hz: f32, range: usize, wave: usize, print: &
         let on = (shz - hz).abs() < 0.5;
         let (lx, ly) = polar_xy(cx, cy, a, 26.0);
         let anchor = if a < -5.0 { "end" } else if a > 5.0 { "start" } else { "middle" };
-        f.push_str(&SMALL.text(lx, ly + 2.8, if on { amber } else { print }, anchor, &crate::wave::stop_text(shz)));
+        f.push_str(&SMALL.text(lx, ly + 2.8, if on { AMBER } else { print }, anchor, &crate::wave::stop_text(shz)));
     }
-    f.push_str(&knob_shadow(cx, cy, KNOB_BIG, 2.5));
-    f.push_str(&knob(cx, cy, KNOB_BIG, -135.0 + 270.0 * at.clamp(0.0, 1.0)));
-    f.push_str(&SMALL.text(cx, KEY_ROW + 2.8, print, "middle", &crate::wave::hz_text(hz)));
+    knob_pic(&mut f, g.knob, KNOB_BIG, 2.5, at, &crate::wave::hz_text(hz), print);
     let mut s = if wave >= 3 { format!(r#"<g opacity=".35">{f}</g>"#) } else { f };
-    // a switch's positions, the one it is at lit, its lever there
-    let lever = |x: f64, y: f64| {
-        format!(
-            r##"<rect x="{}" y="{}" width="18" height="10" rx="2" fill="#000" opacity=".5"/><rect x="{}" y="{}" width="18" height="10" rx="2" fill="url(#gVol)" stroke="#0c0c0d"/><path d="M{},{y} h12" stroke="{amber}" stroke-width="1.4"/>"##,
-            x - 8.2,
-            y - 3.4,
-            x - 9.0,
-            y - 5.0,
-            x - 6.0
-        )
-    };
-    for (k, &ry) in g.ranges.iter().enumerate() {
-        let on = k == range;
-        let ink = if on { amber } else { print };
-        let _ = write!(s, r#"<path d="M{},{ry} h5" stroke="{ink}" stroke-width="{}" opacity="{}"/>"#, g.range_x + 8.0, if on { 1.4 } else { 0.9 }, if on { 1.0 } else { 0.7 });
-        s.push_str(&SMALL.text(g.range_x + 16.0, ry + 2.8, ink, "start", crate::wave::RANGES[k].2));
-    }
-    s += &lever(g.range_x, g.ranges[range.min(2)]);
-    for (k, &wy) in g.waves.iter().enumerate() {
-        let on = k == wave;
-        let ink = if on { amber } else { print };
-        let _ = write!(s, r#"<path d="M{},{wy} h6" stroke="{ink}" stroke-width="{}" opacity="{}"/>"#, g.wave_x + 8.0, if on { 1.4 } else { 0.9 }, if on { 1.0 } else { 0.7 });
-        s.push_str(&SMALL.text(g.wave_x + 18.0, wy + 2.8, ink, "start", crate::wave::WAVES[k]));
-        s.push_str(&wave_glyph(k, g.wave_x + 62.0, wy, ink, if on { 1.0 } else { 0.7 }));
-    }
-    s += &lever(g.wave_x, g.waves[wave.min(4)]);
-    format!(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{GEN_W}" height="{MIX_H}" viewBox="{} {MIX_Y} {GEN_W} {MIX_H}"><defs><radialGradient id="gVol" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#5a5b5f"/><stop offset="1" stop-color="#151618"/></radialGradient></defs>{s}</svg>"##,
-        g.x
-    )
+    s += &g.range.pic(range, crate::wave::RANGES.map(|r| r.2), print, &RANGE_LOOK);
+    s += &g.wave.pic(wave, crate::wave::WAVES, print, &WAVE_LOOK);
+    block_svg(g.x, GEN_W, &s, false)
 }
 
 /// An AMBIENCE's block (ADR 0034, docs/design/ambience, a.png), before its OUT: the scene on a
@@ -1735,9 +1836,8 @@ pub const AMB_W: f64 = 112.0 + 3.0 * 90.0;
 pub struct AmbGeo {
     pub x: f64,
     pub y: f64,
-    /// the scene switch: its slot's x, and its positions' heights (`ambience::SCENES`' order)
-    pub scene_x: f64,
-    pub scenes: [f64; 6],
+    /// the scene switch (`ambience::SCENES`' order)
+    pub scene: Lever<6>,
     /// INTENSITY, TONE, WIDTH: their centres
     pub knobs: [(f64, f64); 3],
 }
@@ -1751,13 +1851,7 @@ pub enum AmbHit {
 
 impl AmbGeo {
     fn at(x: f64, y: f64) -> AmbGeo {
-        AmbGeo {
-            x,
-            y,
-            scene_x: x + 20.0,
-            scenes: std::array::from_fn(|k| 46.0 + 10.5 * k as f64),
-            knobs: std::array::from_fn(|k| (x + 157.0 + 90.0 * k as f64, 60.0)),
-        }
+        AmbGeo { x, y, scene: Lever { x: x + 20.0, ys: std::array::from_fn(|k| 46.0 + 10.5 * k as f64) }, knobs: std::array::from_fn(|k| (x + 157.0 + 90.0 * k as f64, 60.0)) }
     }
 
     /// What is at (lx, ly) on its unit.
@@ -1765,12 +1859,7 @@ impl AmbGeo {
         if let Some(k) = self.knobs.iter().position(|(cx, cy)| (lx - cx).hypot(ly - cy) <= KNOB_R) {
             return Some(AmbHit::Knob(k));
         }
-        if lx >= self.scene_x - 10.0 && lx <= self.scene_x + 84.0 {
-            if let Some(k) = self.scenes.iter().position(|sy| (ly - sy).abs() <= 5.25) {
-                return Some(AmbHit::Scene(k));
-            }
-        }
-        None
+        self.scene.hit(lx, ly, &SCENE_LOOK).map(AmbHit::Scene)
     }
 }
 
@@ -1779,38 +1868,13 @@ impl AmbGeo {
 /// switch's positions and lever, the knobs and what they are at, are a picture of their own,
 /// `amb_pic`.)
 fn amb_panel(a: &AmbGeo, name: &str, print: &str, edge: &str, band: &str) -> String {
-    let rule = |x: f64| format!(r#"<path d="M{x},{} V{}" stroke="{edge}" stroke-width="1.2" stroke-opacity=".9"/>"#, RULE.0, RULE.1);
     let mut s = SECTION.text(a.x + 9.0, 31.0, band, "start", name);
-    s += &(rule(a.x + 112.0) + &rule(a.x + AMB_W));
-    let (top, bottom) = (a.scenes[0], a.scenes[5]);
-    let x = a.scene_x;
-    let _ = write!(
-        s,
-        r##"<rect x="{}" y="{}" width="8" height="{}" rx="4" fill="#0b0c0d"/><path d="M{},{} v{}" stroke="#000" stroke-opacity=".5"/><path d="M{},{} v{}" stroke="#fff" stroke-opacity=".12"/>"##,
-        x - 4.0,
-        top - 5.0,
-        bottom - top + 10.0,
-        x - 2.5,
-        top - 3.0,
-        bottom - top + 6.0,
-        x + 3.5,
-        top - 3.0,
-        bottom - top + 6.0
-    );
-    for (n, &(cx, cy)) in a.knobs.iter().enumerate() {
-        for i in 0..=12 {
-            let ang = -135.0 + 22.5 * i as f64;
-            let end = i == 0 || i == 12;
-            let _ = write!(s, r#"<path d="M{} L{}" stroke="{print}" stroke-width="{}" opacity="{}"/>"#, polar(cx, cy, ang, KNOB_BIG + 3.5), polar(cx, cy, ang, KNOB_BIG + if end { 7.0 } else { 5.5 }), if end { 1.4 } else { 0.9 }, if end { 1.0 } else { 0.6 });
-        }
-        let (lo, hi) = crate::ambience::KNOB_ENDS[n];
-        let (lx, ly) = polar_xy(cx, cy, -135.0, KNOB_BIG + 9.0);
-        let (hx, hy) = polar_xy(cx, cy, 135.0, KNOB_BIG + 9.0);
-        s.push_str(&SMALL.text(lx + 1.0, ly + 7.0, print, "end", lo));
-        s.push_str(&SMALL.text(hx - 1.0, hy + 7.0, print, "start", hi));
-        s.push_str(&SECTION.text(cx, 31.0, band, "middle", crate::ambience::KNOBS[n]));
+    s += &(rule(a.x + 112.0, edge) + &rule(a.x + AMB_W, edge));
+    s += &a.scene.slot();
+    for (n, &c) in a.knobs.iter().enumerate() {
+        knob_scale(&mut s, c, crate::ambience::KNOB_ENDS[n], crate::ambience::KNOBS[n], print, band);
     }
-    if a.y != 0.0 { format!(r#"<g transform="translate(0,{})">{s}</g>"#, a.y) } else { s }
+    on_unit(s, a.y)
 }
 
 /// A scene's little picture, 16 wide and about 6 high, its middle at y (`ambience::SCENES`' order).
@@ -1839,36 +1903,11 @@ fn scene_glyph(k: usize, x: f64, y: f64, ink: &str, op: f64) -> String {
 /// their way) with what they are at under them, as an SVG document covering its block (`MIX_Y`
 /// down, `MIX_H` high): drawn again as they change, without the face.
 pub fn amb_pic(a: &AmbGeo, scene: usize, at: [f64; 3], text: &[String; 3], print: &str) -> String {
-    let amber = "#ffb02e";
-    let mut s = String::new();
-    for (k, &sy) in a.scenes.iter().enumerate() {
-        let on = k == scene;
-        let ink = if on { amber } else { print };
-        let op = if on { 1.0 } else { 0.7 };
-        let _ = write!(s, r#"<path d="M{},{sy} h5" stroke="{ink}" stroke-width="{}" opacity="{op}"/>"#, a.scene_x + 8.0, if on { 1.4 } else { 0.9 });
-        s.push_str(&SMALL.text(a.scene_x + 16.0, sy + 2.6, ink, "start", crate::ambience::SCENES[k]));
-        s.push_str(&scene_glyph(k, a.scene_x + 66.0, sy, ink, op));
-    }
-    let ly = a.scenes[scene.min(5)];
-    let _ = write!(
-        s,
-        r##"<rect x="{}" y="{}" width="18" height="10" rx="2" fill="#000" opacity=".5"/><rect x="{}" y="{}" width="18" height="10" rx="2" fill="url(#gVol)" stroke="#0c0c0d"/><path d="M{},{ly} h12" stroke="{amber}" stroke-width="1.4"/>"##,
-        a.scene_x - 8.2,
-        ly - 3.4,
-        a.scene_x - 9.0,
-        ly - 5.0,
-        a.scene_x - 6.0
-    );
+    let mut s = a.scene.pic(scene, crate::ambience::SCENES, print, &SCENE_LOOK);
     for (k, v) in at.into_iter().enumerate() {
-        let (cx, cy) = a.knobs[k];
-        s.push_str(&knob_shadow(cx, cy, KNOB_BIG, 2.5));
-        s.push_str(&knob(cx, cy, KNOB_BIG, -135.0 + 270.0 * v.clamp(0.0, 1.0)));
-        s.push_str(&SMALL.text(cx, KEY_ROW + 2.8, print, "middle", &text[k]));
+        knob_pic(&mut s, a.knobs[k], KNOB_BIG, 2.5, v, &text[k], print);
     }
-    format!(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{AMB_W}" height="{MIX_H}" viewBox="{} {MIX_Y} {AMB_W} {MIX_H}"><defs><radialGradient id="gVol" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#5a5b5f"/><stop offset="1" stop-color="#151618"/></radialGradient></defs>{s}</svg>"##,
-        a.x
-    )
+    block_svg(a.x, AMB_W, &s, false)
 }
 
 /// REMOVE before an ON AIR's key.
@@ -1888,9 +1927,8 @@ pub struct AirGeo {
     pub talk: [f64; 4],
     /// TAIL's knob's centre
     pub tail: (f64, f64),
-    /// MODE's switch: its slot's x, and its positions' heights (`onair::MODES`' order)
-    pub mode_x: f64,
-    pub modes: [f64; 3],
+    /// MODE's switch (`onair::MODES`' order)
+    pub mode: Lever<3>,
 }
 
 /// What of an ON AIR's block is where.
@@ -1903,24 +1941,18 @@ pub enum AirHit {
 
 impl AirGeo {
     fn at(x: f64, y: f64) -> AirGeo {
-        AirGeo { x, y, sign: [x + 12.0, 46.0, 100.0, 26.0], talk: [x + 32.0, 89.0, 60.0, KEY_H], tail: (x + 156.0, 64.0), mode_x: x + 214.0, modes: [52.0, 72.0, 92.0] }
+        AirGeo { x, y, sign: [x + 12.0, 46.0, 100.0, 26.0], talk: [x + 32.0, 89.0, 60.0, KEY_H], tail: (x + 156.0, 64.0), mode: Lever { x: x + 214.0, ys: [52.0, 72.0, 92.0] } }
     }
 
     /// What is at (lx, ly) on its unit.
     pub fn hit(&self, lx: f64, ly: f64) -> Option<AirHit> {
-        let [tx, ty, tw, th] = self.talk;
-        if lx >= tx && lx <= tx + tw && ly >= ty && ly <= ty + th {
+        if super::inside(self.talk, lx, ly) {
             return Some(AirHit::Talk);
         }
         if (lx - self.tail.0).hypot(ly - self.tail.1) <= KNOB_R {
             return Some(AirHit::Tail);
         }
-        if lx >= self.mode_x - 10.0 && lx <= self.mode_x + 52.0 {
-            if let Some(k) = self.modes.iter().position(|my| (ly - my).abs() <= 10.0) {
-                return Some(AirHit::Mode(k));
-            }
-        }
-        None
+        self.mode.hit(lx, ly, &MODE_LOOK).map(AirHit::Mode)
     }
 }
 
@@ -1929,9 +1961,8 @@ impl AirGeo {
 /// its name on the band, MODE's slot and its name. (The sign's letters, TALK, TAIL's knob and what
 /// it is at, MODE's positions and lever are a picture of their own, `air_pic`.)
 fn air_panel(a: &AirGeo, print: &str, edge: &str, band: &str, first_rule: bool) -> String {
-    let rule = |x: f64| format!(r#"<path d="M{x},{} V{}" stroke="{edge}" stroke-width="1.2" stroke-opacity=".9"/>"#, RULE.0, RULE.1);
-    let mut s = if first_rule { rule(a.x + 1.0) } else { String::new() };
-    s += &(rule(a.x + 124.0) + &rule(a.x + 188.0));
+    let mut s = if first_rule { rule(a.x + 1.0, edge) } else { String::new() };
+    s += &(rule(a.x + 124.0, edge) + &rule(a.x + 188.0, edge));
     let [x, y, w, h] = a.sign;
     let _ = write!(s, r##"<rect x="{}" y="{}" width="{}" height="{}" rx="4" fill="#0b0c0d"/><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="3" fill="#160707"/><path d="M{},{} h{}" stroke="#fff" stroke-opacity=".08"/>"##, x - 2.0, y - 2.0, w + 4.0, h + 4.0, x + 2.0, y + 1.5, w - 4.0);
     super::mixer::key_hole(&mut s, a.talk);
@@ -1946,22 +1977,9 @@ fn air_panel(a: &AirGeo, print: &str, edge: &str, band: &str, first_rule: bool) 
     s.push_str(&SWITCH.text(lx, ly + 6.0, print, "end", "0"));
     s.push_str(&SWITCH.text(hx, hy + 6.0, print, "start", "1 s"));
     s.push_str(&SECTION.text(cx, 31.0, band, "middle", "TAIL"));
-    let (mx, top, bottom) = (a.mode_x, a.modes[0], a.modes[2]);
-    let _ = write!(
-        s,
-        r##"<rect x="{}" y="{}" width="8" height="{}" rx="4" fill="#0b0c0d"/><path d="M{},{} v{}" stroke="#000" stroke-opacity=".5"/><path d="M{},{} v{}" stroke="#fff" stroke-opacity=".12"/>"##,
-        mx - 4.0,
-        top - 5.0,
-        bottom - top + 10.0,
-        mx - 2.5,
-        top - 3.0,
-        bottom - top + 6.0,
-        mx + 3.5,
-        top - 3.0,
-        bottom - top + 6.0
-    );
+    s += &a.mode.slot();
     s.push_str(&SECTION.text(a.x + 228.0, 31.0, band, "middle", "MODE"));
-    if a.y != 0.0 { format!(r#"<g transform="translate(0,{})">{s}</g>"#, a.y) } else { s }
+    on_unit(s, a.y)
 }
 
 /// What an ON AIR's block shows: whether it is heard, TALK lit (its key or TALK held) and down
@@ -1980,38 +1998,13 @@ pub struct AirShows<'a> {
 /// position lit and its lever, as an SVG document covering its block (`MIX_Y` down, `MIX_H` high):
 /// drawn again as they change, without the face.
 pub fn air_pic(a: &AirGeo, on: &AirShows, print: &str) -> String {
-    let AirShows { heard, talk_lit, held, tail, tail_text, mode } = on;
-    let (heard, talk_lit, held, tail, mode) = (*heard, *talk_lit, *held, *tail, *mode);
-    let amber = "#ffb02e";
     let mut s = String::new();
     let [x, y, w, h] = a.sign;
-    s.push_str(&Style { size: 15.0, spacing: 2.4 }.text(x + w / 2.0, y + h / 2.0 + 5.4, if heard { "#ff3b2f" } else { "#3a1513" }, "middle", "ON AIR"));
-    super::mixer::lit_key(&mut s, a.talk, "TALK", "#5fd4ff", talk_lit, held);
-    let (cx, cy) = a.tail;
-    s.push_str(&knob_shadow(cx, cy, KNOB_SMALL, 2.0));
-    s.push_str(&knob(cx, cy, KNOB_SMALL, -135.0 + 270.0 * tail.clamp(0.0, 1.0)));
-    s.push_str(&SMALL.text(cx, KEY_ROW + 2.8, print, "middle", tail_text));
-    for (k, &my) in a.modes.iter().enumerate() {
-        let on = k == mode;
-        let ink = if on { amber } else { print };
-        let _ = write!(s, r#"<path d="M{},{my} h5" stroke="{ink}" stroke-width="{}" opacity="{}"/>"#, a.mode_x + 8.0, if on { 1.4 } else { 0.9 }, if on { 1.0 } else { 0.7 });
-        s.push_str(&SMALL.text(a.mode_x + 16.0, my + 2.8, ink, "start", crate::onair::MODES[k]));
-    }
-    let ly = a.modes[mode.min(2)];
-    let _ = write!(
-        s,
-        r##"<rect x="{}" y="{}" width="18" height="10" rx="2" fill="#000" opacity=".5"/><rect x="{}" y="{}" width="18" height="10" rx="2" fill="url(#gVol)" stroke="#0c0c0d"/><path d="M{},{ly} h12" stroke="{amber}" stroke-width="1.4"/>"##,
-        a.mode_x - 8.2,
-        ly - 3.4,
-        a.mode_x - 9.0,
-        ly - 5.0,
-        a.mode_x - 6.0
-    );
-    format!(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{AIR_W}" height="{MIX_H}" viewBox="{} {MIX_Y} {AIR_W} {MIX_H}"><defs><radialGradient id="gVol" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#5a5b5f"/><stop offset="1" stop-color="#151618"/></radialGradient>{}</defs>{s}</svg>"##,
-        a.x,
-        super::mixer::glass_defs()
-    )
+    s.push_str(&Style { size: 15.0, spacing: 2.4 }.text(x + w / 2.0, y + h / 2.0 + 5.4, if on.heard { "#ff3b2f" } else { "#3a1513" }, "middle", "ON AIR"));
+    super::mixer::lit_key(&mut s, a.talk, "TALK", "#5fd4ff", on.talk_lit, on.held);
+    knob_pic(&mut s, a.tail, KNOB_SMALL, 2.0, on.tail, on.tail_text, print);
+    s += &a.mode.pic(on.mode, crate::onair::MODES, print, &MODE_LOOK);
+    block_svg(a.x, AIR_W, &s, true)
 }
 
 /// An ON AIR's NOTICE's block (ADR 0036, docs/design/on-air, a.png), before its OUT: its SOUND on
@@ -2023,22 +2016,18 @@ pub const NOTE_W: f64 = 112.0;
 pub struct NoteGeo {
     pub x: f64,
     pub y: f64,
-    /// its slot's x, and its positions' heights (`onair::SOUNDS`' order)
-    pub sx: f64,
-    pub sounds: [f64; 5],
+    /// its switch (`onair::SOUNDS`' order)
+    pub sound: Lever<5>,
 }
 
 impl NoteGeo {
     fn at(x: f64, y: f64) -> NoteGeo {
-        NoteGeo { x, y, sx: x + 20.0, sounds: std::array::from_fn(|k| 50.0 + 11.0 * k as f64) }
+        NoteGeo { x, y, sound: Lever { x: x + 20.0, ys: std::array::from_fn(|k| 50.0 + 11.0 * k as f64) } }
     }
 
     /// The sound's position at (lx, ly) on its unit.
     pub fn hit(&self, lx: f64, ly: f64) -> Option<usize> {
-        if lx < self.sx - 10.0 || lx > self.sx + 90.0 {
-            return None;
-        }
-        self.sounds.iter().position(|sy| (ly - sy).abs() <= 5.5)
+        self.sound.hit(lx, ly, &SOUND_LOOK)
     }
 }
 
@@ -2046,22 +2035,9 @@ impl NoteGeo {
 /// before its OUT. (Its positions and lever: `note_pic`.)
 fn note_panel(a: &NoteGeo, name: &str, edge: &str, band: &str) -> String {
     let mut s = SECTION.text(a.x + 9.0, 31.0, band, "start", name);
-    let _ = write!(s, r#"<path d="M{},{} V{}" stroke="{edge}" stroke-width="1.2" stroke-opacity=".9"/>"#, a.x + NOTE_W, RULE.0, RULE.1);
-    let (x, top, bottom) = (a.sx, a.sounds[0], a.sounds[4]);
-    let _ = write!(
-        s,
-        r##"<rect x="{}" y="{}" width="8" height="{}" rx="4" fill="#0b0c0d"/><path d="M{},{} v{}" stroke="#000" stroke-opacity=".5"/><path d="M{},{} v{}" stroke="#fff" stroke-opacity=".12"/>"##,
-        x - 4.0,
-        top - 5.0,
-        bottom - top + 10.0,
-        x - 2.5,
-        top - 3.0,
-        bottom - top + 6.0,
-        x + 3.5,
-        top - 3.0,
-        bottom - top + 6.0
-    );
-    if a.y != 0.0 { format!(r#"<g transform="translate(0,{})">{s}</g>"#, a.y) } else { s }
+    s += &rule(a.x + NOTE_W, edge);
+    s += &a.sound.slot();
+    on_unit(s, a.y)
 }
 
 /// A NOTICE sound's little picture, 16 wide and about 6 high, its middle at y: what it does in time.
@@ -2088,30 +2064,7 @@ fn sound_glyph(k: usize, x: f64, y: f64, ink: &str, op: f64) -> String {
 /// A NOTICE's switch where it is: its sound lit, its lever there, as an SVG document covering its
 /// block (`MIX_Y` down, `MIX_H` high): drawn again as it changes, without the face.
 pub fn note_pic(a: &NoteGeo, sound: usize, print: &str) -> String {
-    let amber = "#ffb02e";
-    let mut s = String::new();
-    for (k, &sy) in a.sounds.iter().enumerate() {
-        let on = k == sound;
-        let ink = if on { amber } else { print };
-        let op = if on { 1.0 } else { 0.7 };
-        let _ = write!(s, r#"<path d="M{},{sy} h5" stroke="{ink}" stroke-width="{}" opacity="{op}"/>"#, a.sx + 8.0, if on { 1.4 } else { 0.9 });
-        s.push_str(&SMALL.text(a.sx + 16.0, sy + 2.6, ink, "start", crate::onair::SOUNDS[k]));
-        s.push_str(&sound_glyph(k, a.sx + 70.0, sy, ink, op));
-    }
-    let ly = a.sounds[sound.min(4)];
-    let _ = write!(
-        s,
-        r##"<rect x="{}" y="{}" width="18" height="10" rx="2" fill="#000" opacity=".5"/><rect x="{}" y="{}" width="18" height="10" rx="2" fill="url(#gVol)" stroke="#0c0c0d"/><path d="M{},{ly} h12" stroke="{amber}" stroke-width="1.4"/>"##,
-        a.sx - 8.2,
-        ly - 3.4,
-        a.sx - 9.0,
-        ly - 5.0,
-        a.sx - 6.0
-    );
-    format!(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{NOTE_W}" height="{MIX_H}" viewBox="{} {MIX_Y} {NOTE_W} {MIX_H}"><defs><radialGradient id="gVol" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#5a5b5f"/><stop offset="1" stop-color="#151618"/></radialGradient></defs>{s}</svg>"##,
-        a.x
-    )
+    block_svg(a.x, NOTE_W, &a.sound.pic(sound, crate::onair::SOUNDS, print, &SOUND_LOOK), false)
 }
 
 /// An ON AIR's key under its screen: a dark key, as REMOVE, saying KEY: and the key's name (SET
@@ -2125,10 +2078,7 @@ pub fn hotkey_pic(r: [f64; 4], key: &str) -> String {
         c.pop();
         t = c.into_iter().collect::<String>() + "…";
     }
-    format!(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="{x} {y} {w} {h}"><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="2.5" fill="#1b1c1e" stroke="rgba(255,255,255,.18)"/>{}</svg>"##,
-        SWITCH.text(x + w / 2.0, y + 9.8, "#e6e7e8", "middle", &t)
-    )
+    format!(r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="{x} {y} {w} {h}">{}</svg>"##, dark_key(r, &t))
 }
 
 /// A DENOISE's block (ADR 0030, docs/design/denoise, variant G as drawn in
@@ -2150,11 +2100,12 @@ fn fx_scope_w() -> f64 {
 }
 
 /// The lamps under the scope, left to right: what each says, and its colour lit.
-pub const FX_LAMPS: [(&str, &str); 3] = [("CUTS WORDS", "#ff4a32"), ("OK", "#5cff7a"), ("NOISE LEAKS", "#ffb02e")];
+pub const FX_LAMPS: [(&str, &str); 3] = [("CUTS WORDS", "#ff4a32"), ("OK", "#5cff7a"), ("NOISE LEAKS", AMBER)];
 
 /// Where a DENOISE's block has its parts. The scope's piece is on the unit `y` down, its knobs'
 /// on the unit `ky` down (the same, or the next when the frame is torn between them); the points
-/// are on their unit (add its offset for the face).
+/// are on their unit (add its offset for the face). Its knobs are the big ones, as VOLUME (they
+/// had a size of their own, 12, for a day).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FxGeo {
     pub x: f64,
@@ -2171,10 +2122,6 @@ pub struct FxGeo {
     pub ky: f64,
     pub knobs: [(f64, f64); 3],
 }
-
-/// The knobs' radius on a DENOISE: the big one, as VOLUME (it had a size of its own, 12, for a
-/// day).
-pub const FX_KNOB: f64 = KNOB_BIG;
 
 impl FxGeo {
     /// The scope's piece at `x` on the unit `y` down (its knobs beside it until `knobs_at`).
@@ -2205,8 +2152,7 @@ impl FxGeo {
 /// their scales and ends. (The keys, the lit lamps, the knobs and what they are at are pictures of
 /// their own, `fx_keys_pic` and `fx_knobs_pic`; the scope's trace another, drawn as it runs.)
 fn fx_panel(f: &FxGeo, print: &str, edge: &str, band: &str, rules: [bool; 2]) -> String {
-    let rule = |x: f64| format!(r#"<path d="M{x},{} V{}" stroke="{edge}" stroke-width="1.2" stroke-opacity=".9"/>"#, RULE.0, RULE.1);
-    let mut s = if rules[0] { rule(f.x + 1.0) } else { String::new() };
+    let mut s = if rules[0] { rule(f.x + 1.0, edge) } else { String::new() };
     let [x, y, w, h] = f.scope;
     let _ = write!(s, r##"<rect x="{}" y="{}" width="{}" height="{}" rx="3" fill="#0b0c0d"/><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="2" fill="#07110a"/>"##, x - 2.0, y - 2.0, w + 4.0, h + 4.0);
     for k in 1..4 {
@@ -2227,27 +2173,11 @@ fn fx_panel(f: &FxGeo, print: &str, edge: &str, band: &str, rules: [bool; 2]) ->
         let _ = write!(s, r##"<circle cx="{lx}" cy="{ly}" r="4.4" fill="#0b0c0d"/><circle cx="{lx}" cy="{ly}" r="3.2" fill="#1c2a1f"/>"##);
         s.push_str(&SMALL.text(lx + 7.0, ly + 2.8, print, "start", name));
     }
-    if f.y != 0.0 {
-        s = format!(r#"<g transform="translate(0,{})">{s}</g>"#, f.y);
+    let mut k = if rules[1] { rule(f.kx, edge) } else { String::new() };
+    for (n, &c) in f.knobs.iter().enumerate() {
+        knob_scale(&mut k, c, crate::denoise::KNOB_ENDS[n], crate::denoise::KNOBS[n], print, band);
     }
-    let mut k = if rules[1] { rule(f.kx) } else { String::new() };
-    for (n, &(cx, cy)) in f.knobs.iter().enumerate() {
-        for i in 0..=12 {
-            let a = -135.0 + 22.5 * i as f64;
-            let end = i == 0 || i == 12;
-            let _ = write!(k, r#"<path d="M{} L{}" stroke="{print}" stroke-width="{}" opacity="{}"/>"#, polar(cx, cy, a, FX_KNOB + 3.5), polar(cx, cy, a, FX_KNOB + if end { 7.0 } else { 5.5 }), if end { 1.4 } else { 0.9 }, if end { 1.0 } else { 0.6 });
-        }
-        let (lo, hi) = crate::denoise::KNOB_ENDS[n];
-        let (lx, ly) = polar_xy(cx, cy, -135.0, FX_KNOB + 9.0);
-        let (hx, hy) = polar_xy(cx, cy, 135.0, FX_KNOB + 9.0);
-        k.push_str(&SMALL.text(lx + 1.0, ly + 7.0, print, "end", lo));
-        k.push_str(&SMALL.text(hx - 1.0, hy + 7.0, print, "start", hi));
-        k.push_str(&SECTION.text(cx, 31.0, band, "middle", crate::denoise::KNOBS[n]));
-    }
-    if f.ky != 0.0 {
-        k = format!(r#"<g transform="translate(0,{})">{k}</g>"#, f.ky);
-    }
-    s + &k
+    on_unit(s, f.y) + &on_unit(k, f.ky)
 }
 
 /// `polar` as numbers.
@@ -2267,10 +2197,10 @@ pub fn fx_keys_pic(f: &FxGeo, bypass: bool, learning: bool, held: Option<RowKey>
         let [sx, sy, sw, sh] = f.scope;
         let ty = sy + sh - 2.0 - t as f64 * (sh - 4.0);
         let y = if ty > sy + 12.0 { ty - 3.0 } else { ty + 9.0 };
-        s.push_str(&SMALL.text(sx + sw - 4.0, y, "#ffb02e", "end", &format!("{:.0}%", t * 100.0)));
+        s.push_str(&SMALL.text(sx + sw - 4.0, y, AMBER, "end", &format!("{:.0}%", t * 100.0)));
     }
     super::mixer::lit_key(&mut s, f.bypass, "BYPASS", "#ff4a32", bypass, held == Some(RowKey::Bypass));
-    super::mixer::lit_key(&mut s, f.learn, "LEARN", "#ffb02e", learning, held == Some(RowKey::Learn));
+    super::mixer::lit_key(&mut s, f.learn, "LEARN", AMBER, learning, held == Some(RowKey::Learn));
     if let Some(k) = lit
         && let Some((lx, ly)) = f.lamps.get(k)
     {
@@ -2285,15 +2215,9 @@ pub fn fx_keys_pic(f: &FxGeo, bypass: bool, learning: bool, held: Option<RowKey>
 pub fn fx_knobs_pic(f: &FxGeo, at: [f64; 3], text: &[String; 3], print: &str) -> String {
     let mut s = String::new();
     for (k, v) in at.into_iter().enumerate() {
-        let (cx, cy) = f.knobs[k];
-        s.push_str(&knob_shadow(cx, cy, FX_KNOB, 2.5));
-        s.push_str(&knob(cx, cy, FX_KNOB, -135.0 + 270.0 * v.clamp(0.0, 1.0)));
-        s.push_str(&SMALL.text(cx, KEY_ROW + 2.8, print, "middle", &text[k]));
+        knob_pic(&mut s, f.knobs[k], KNOB_BIG, 2.5, v, &text[k], print);
     }
-    format!(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{FX_KNOBS_W}" height="{MIX_H}" viewBox="{} {MIX_Y} {FX_KNOBS_W} {MIX_H}"><defs><radialGradient id="gVol" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#5a5b5f"/><stop offset="1" stop-color="#151618"/></radialGradient></defs>{s}</svg>"##,
-        f.kx
-    )
+    block_svg(f.kx, FX_KNOBS_W, &s, false)
 }
 
 /// The printed part of a stream's controls, inside its group's frame after a rule: the scales,
@@ -2343,7 +2267,7 @@ fn mix_panel(m: &MixGeo, print: &str, band: bool, edge: &str) -> String {
     if row[2] > 0.0 {
         super::mixer::key_hole(&mut s, row);
     }
-    if oy != 0.0 { format!(r#"<g transform="translate(0,{oy})">{s}</g>"#) } else { s }
+    on_unit(s, oy)
 }
 
 /// Whether a frame's SPLIT (`geo.switches`) is on its band, drawn by `band_key_pic`.
@@ -2355,7 +2279,7 @@ pub fn band_split(dev: &Device, gi: usize) -> bool {
 /// lit while the frame is split, down while held. Drawn again as it changes, without the face.
 pub fn band_key_pic([x, y, w, h]: [f64; 4], on: bool, held: bool) -> String {
     let mut s = String::new();
-    super::mixer::lit_key(&mut s, [x, y, w, h], "SPLIT", "#ffb02e", on, held);
+    super::mixer::lit_key(&mut s, [x, y, w, h], "SPLIT", AMBER, on, held);
     format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="{x} {y} {w} {h}"><defs>{}</defs>{s}</svg>"#, super::mixer::glass_defs())
 }
 
@@ -2382,14 +2306,9 @@ pub fn mix_pic(m: &MixGeo, volume: f64, balance: f64, mute: bool, bal: BalKnob, 
         super::mixer::lit_key(&mut s, m.mute, "MUTE", "#ff4a32", mute, held == Some(RowKey::Mute));
     }
     if let Some(r) = m.split {
-        super::mixer::lit_key(&mut s, r, "SPLIT", "#ffb02e", split, held == Some(RowKey::Split));
+        super::mixer::lit_key(&mut s, r, "SPLIT", AMBER, split, held == Some(RowKey::Split));
     }
-    format!(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{MIX_H}" viewBox="{x} {MIX_Y} {w} {MIX_H}"><defs><radialGradient id="gVol" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#5a5b5f"/><stop offset="1" stop-color="#151618"/></radialGradient>{}</defs>{s}</svg>"##,
-        super::mixer::glass_defs(),
-        x = m.x,
-        w = m.w
-    )
+    block_svg(m.x, m.w, &s, true)
 }
 
 /// Where the VOLUME section's picture starts, down from the top of its unit, and how high it is.
@@ -2642,22 +2561,7 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
         for s in sections(dev, gi) {
             let (x, gw, _, oy) = geo.groups[s];
             spans.push((x, x + gw, oy));
-            if let Some((_, fx)) = geo.fx.iter().find(|(g, _)| *g == s) {
-                spans.push((fx.x, fx.x + fx_w(), fx.y));
-                spans.push((fx.kx, fx.kx + FX_KNOBS_W, fx.ky));
-            }
-            if let Some((_, g)) = geo.gens.iter().find(|(g, _)| *g == s) {
-                spans.push((g.x, g.x + GEN_W, g.y));
-            }
-            if let Some((_, a)) = geo.ambs.iter().find(|(g, _)| *g == s) {
-                spans.push((a.x, a.x + AMB_W, a.y));
-            }
-            if let Some((_, a)) = geo.airs.iter().find(|(g, _)| *g == s) {
-                spans.push((a.x, a.x + AIR_W, a.y));
-            }
-            if let Some((_, a)) = geo.notes.iter().find(|(g, _)| *g == s) {
-                spans.push((a.x, a.x + NOTE_W, a.y));
-            }
+            spans.extend(geo.block_spans(s));
         }
         let mut parts: Vec<(f64, f64, f64)> = Vec::new();
         for (a, b, oy) in spans {
@@ -2711,10 +2615,7 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
                 let cx = jx + (k - 1) as f64 * JP / 2.0;
                 s.push_str(&port_tag(cx, KEY_ROW, &jack_tag(dev, gi, jd, i), &f));
             }
-            if oy != 0.0 {
-                s = format!(r#"<g transform="translate(0,{oy})">{s}</g>"#);
-            }
-            body.push_str(&s);
+            body.push_str(&on_unit(s, oy));
             continue;
         }
         // drawn as in the top unit, then moved down to its own
@@ -2734,7 +2635,7 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
         } else if !starts.contains(&(x, oy)) {
             // (between its sections, IN and OUT: in the frame's own colour, as its edge and the
             // rule before its knobs; none where a torn frame's part starts its unit)
-            let _ = write!(body, r#"<path d="M{x},{} V{}" stroke="{}" stroke-width="1.2" stroke-opacity=".9"/>"#, RULE.0, RULE.1, acc.unwrap_or(f.print));
+            body.push_str(&rule(x, acc.unwrap_or(f.print)));
         }
         // under its jacks, what each port is: IN, OUT, outlined (ADR 0014); a split group's
         // rows IN L, IN R at their left; a MIDI client's name, or a channel, under the tag
@@ -2784,29 +2685,30 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
         let edge = if accents { kind_colour(dev.groups[*gi].kind) } else { f.print };
         body.push_str(&mix_panel(m, f.print, accents, edge));
     }
+    // a block's rules in its frame's own colour, its names on the band in the band's lettering
+    // (the print without bands)
+    let tones = |gi: usize| {
+        let kind = dev.groups[gi].kind;
+        if accents { (kind_colour(kind), band_ink(kind)) } else { (f.print, f.print) }
+    };
     for (gi, x) in &geo.gens {
-        let g = &dev.groups[*gi];
-        let (edge, band) = if accents { (kind_colour(g.kind), band_ink(g.kind)) } else { (f.print, f.print) };
+        let (edge, band) = tones(*gi);
         body.push_str(&gen_panel(x, &name(dev, *gi), edge, band));
     }
     for (gi, a) in &geo.ambs {
-        let g = &dev.groups[*gi];
-        let (edge, band) = if accents { (kind_colour(g.kind), band_ink(g.kind)) } else { (f.print, f.print) };
+        let (edge, band) = tones(*gi);
         body.push_str(&amb_panel(a, &name(dev, *gi), f.print, edge, band));
     }
     for (gi, a) in &geo.airs {
-        let g = &dev.groups[*gi];
-        let (edge, band) = if accents { (kind_colour(g.kind), band_ink(g.kind)) } else { (f.print, f.print) };
+        let (edge, band) = tones(*gi);
         body.push_str(&air_panel(a, f.print, edge, band, !starts.contains(&(a.x, a.y))));
     }
     for (gi, a) in &geo.notes {
-        let g = &dev.groups[*gi];
-        let (edge, band) = if accents { (kind_colour(g.kind), band_ink(g.kind)) } else { (f.print, f.print) };
+        let (edge, band) = tones(*gi);
         body.push_str(&note_panel(a, &name(dev, *gi), edge, band));
     }
     for (gi, x) in &geo.fx {
-        let g = &dev.groups[*gi];
-        let (edge, band) = if accents { (kind_colour(g.kind), band_ink(g.kind)) } else { (f.print, f.print) };
+        let (edge, band) = tones(*gi);
         body.push_str(&fx_panel(x, f.print, edge, band, [!starts.contains(&(x.x, x.y)), !starts.contains(&(x.kx, x.ky))]));
     }
     // every audio frame's meter: SIG on its heading, the dark LEDs (lit ones are layers of their own)
@@ -2830,7 +2732,8 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
         let [hx, hy, hw, hh] = geo.hide;
         let (ex, ey) = (hx + hw / 2.0, hy + hh / 2.0);
         format!(
-            r##"<rect x="{hx}" y="{hy}" width="{hw}" height="{hh}" rx="2.5" fill="#1b1c1e" stroke="rgba(255,255,255,.18)"/><path d="M{},{ey} q6,-6 12,0 q-6,6 -12,0z" fill="none" stroke="#e6e7e8" stroke-width="1.1"/><circle cx="{ex}" cy="{ey}" r="1.7" fill="#e6e7e8"/><path d="M{},{} L{},{}" stroke="#1b1c1e" stroke-width="2.6"/><path d="M{},{} L{},{}" stroke="#e6e7e8" stroke-width="1.1"/>"##,
+            r##"{}<path d="M{},{ey} q6,-6 12,0 q-6,6 -12,0z" fill="none" stroke="#e6e7e8" stroke-width="1.1"/><circle cx="{ex}" cy="{ey}" r="1.7" fill="#e6e7e8"/><path d="M{},{} L{},{}" stroke="#1b1c1e" stroke-width="2.6"/><path d="M{},{} L{},{}" stroke="#e6e7e8" stroke-width="1.1"/>"##,
+            key_cap(geo.hide),
             ex - 6.0,
             ex - 5.5, ey + 4.5, ex + 5.5, ey - 4.5,
             ex - 5.5, ey + 4.5, ex + 5.5, ey - 4.5
@@ -2841,7 +2744,8 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
         let tw = SWITCH.width(name);
         let tx = kx + kw / 2.0 - 3.0;
         format!(
-            r##"<rect x="{kx}" y="{ky}" width="{kw}" height="{kh}" rx="2.5" fill="#1b1c1e" stroke="rgba(255,255,255,.18)"/>{}<path d="M{},{} l3.2,0 l-1.6,2.2 z" fill="#e6e7e8"/>"##,
+            r##"{}{}<path d="M{},{} l3.2,0 l-1.6,2.2 z" fill="#e6e7e8"/>"##,
+            key_cap([kx, ky, kw, kh]),
             SWITCH.text(tx, ky + 9.8, "#e6e7e8", "middle", name),
             tx + tw / 2.0 + 3.0,
             ky + 6.0
@@ -2850,9 +2754,7 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
     let key = geo.profile.map_or(String::new(), |r| key_pic(r, "PROFILE")) + &geo.port.map_or(String::new(), |r| key_pic(r, "PORT"));
     // REMOVE: as PROFILE's key, without the list's ▾ (it does at once)
     let key = key
-        + &geo.remove.map_or(String::new(), |[kx, ky, kw, kh]| {
-            format!(r##"<rect x="{kx}" y="{ky}" width="{kw}" height="{kh}" rx="2.5" fill="#1b1c1e" stroke="rgba(255,255,255,.18)"/>{}"##, SWITCH.text(kx + kw / 2.0, ky + 9.8, "#e6e7e8", "middle", "REMOVE"))
-        });
+        + &geo.remove.map_or(String::new(), |r| dark_key(r, "REMOVE"));
     // in the rack the screws go through the face into the rails' holes, and are as big as those;
     // on the desk a face has none (nothing to screw it to; they sat over its name)
     let screws: String = if !rack {
@@ -2977,7 +2879,7 @@ fn defs() -> &'static str {
 /// each picture would parse again).
 fn jack_defs() -> &'static str {
     static DEFS: OnceLock<String> = OnceLock::new();
-    DEFS.get_or_init(|| format!("<defs>\n{}</defs>", jack_parts()))
+    DEFS.get_or_init(|| format!("<defs>\n{JACK_PARTS}</defs>"))
 }
 
 /// The dark of a hole (BAL's well).
@@ -2985,14 +2887,11 @@ const HOLE: &str = r##"<radialGradient id="gHole" cx=".5" cy=".62" r=".6"><stop 
 
 /// What is inside a jack's coloured bushing (`jack_pic_ring`): a black bezel, the jack's nickel and
 /// the deep hole.
-fn jack_parts() -> String {
-    r##"<linearGradient id="gNickel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#b9bcc1"/><stop offset="1" stop-color="#55585d"/></linearGradient>
+const JACK_PARTS: &str = r##"<linearGradient id="gNickel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#b9bcc1"/><stop offset="1" stop-color="#55585d"/></linearGradient>
 <radialGradient id="gBezel" cx=".45" cy=".35" r=".8"><stop offset="0" stop-color="#2c2d30"/><stop offset="1" stop-color="#0c0c0d"/></radialGradient>
 <radialGradient id="gDeep" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#000"/><stop offset=".8" stop-color="#050506"/><stop offset="1" stop-color="#262729"/></radialGradient>
 <g id="jack"><circle r="10.4" fill="url(#gBezel)"/><circle r="8.2" fill="url(#gNickel)"/><circle r="6.2" fill="url(#gDeep)"/></g>
-"##
-    .to_owned()
-}
+"##;
 
 fn base64(data: &[u8]) -> String {
     const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";

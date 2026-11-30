@@ -15,9 +15,9 @@ use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::fmt::Write;
 use std::time::{Duration, Instant, SystemTime};
 
-use super::{face, painter, panel};
+use super::{face, inside, painter, panel, pixel};
 use super::scene::{Layer, View, next_id, rasterize};
-use super::text::{self, esc};
+use super::text::{self, cut, esc, hex, rgb};
 use crate::graph::{Device, Dir, Graph, Media, block_kind, port_role};
 use crate::pw::{CUE_NODE, Cmd, DriverTiming, Event, Kind, METER_PREFIX, NodeTiming, PVal, Props};
 
@@ -364,20 +364,6 @@ const LEGEND_SVG: &str = include_str!("legend.svg");
 
 const SHOW: [(&str, &str); 4] = [("PATCHCORD", "Patchcord's own signal meters"), ("MIDI", "MIDI nodes"), ("NOT RUNNING", "nodes no driver clocks now: suspended devices, idle streams"), ("INTERNAL", "Dummy-Driver and Freewheel-Driver: PipeWire's own clocks, idle")];
 const OBJECT_TYPES: [&str; 12] = ["Core", "Module", "Factory", "Client", "Device", "Node", "Port", "Link", "Metadata", "Profiler", "SecurityContext", "Other"];
-
-fn cut(t: &str, n: usize) -> String {
-    if t.chars().count() > n { format!("{}…", t.chars().take(n.saturating_sub(1)).collect::<String>()) } else { t.to_owned() }
-}
-
-/// "#rrggbb" as bytes.
-fn rgb(c: &str) -> [u8; 3] {
-    let b = |i: usize| u8::from_str_radix(c.get(i..i + 2).unwrap_or("00"), 16).unwrap_or(0);
-    [b(1), b(3), b(5)]
-}
-
-fn hex(c: [u8; 3]) -> String {
-    format!("#{:02x}{:02x}{:02x}", c[0], c[1], c[2])
-}
 
 fn ms(q: u64, r: u32) -> String {
     if r == 0 { "—".into() } else { format!("{:.1} ms", q as f64 * 1000.0 / r as f64) }
@@ -2329,13 +2315,7 @@ impl Engine {
         {
             let gw = graph_a[2].max(1.0);
             let sh = keys_h.min(graph_a[3].max(1.0));
-            let sig = painter::sig(&ov, dpi);
-            if self.overlay.as_ref().is_none_or(|(s, _)| *s != sig) {
-                self.overlay = Some((sig, Layer { id: next_id(), pm: rasterize(&text::svg_options(), &ov, dpi), x: graph_a[0], y: graph_a[1], w: gw, h: sh }));
-            }
-            if let Some((_, l)) = &mut self.overlay {
-                (l.x, l.y) = (graph_a[0], graph_a[1]);
-            }
+            keep_layer(&mut self.overlay, painter::sig(&ov, dpi), [graph_a[0], graph_a[1], gw, sh], || rasterize(&text::svg_options(), &ov, dpi));
         }
         self.hits.extend(ov_hits.iter().cloned());
         // the legend under its key, made smaller to fit a small window; FIND · SHOW's card under
@@ -2348,13 +2328,7 @@ impl Engine {
             let s = ((graph_a[0] + graph_a[2] - legend_x - 6.0) / lw).min((graph_a[3] - keys_h - 12.0) / lh).clamp(0.2, 1.0);
             let (w, h) = (lw * s, lh * s);
             let (x, y) = (legend_x, below);
-            let sig = painter::sig(LEGEND_SVG, dpi * s);
-            if self.legend.as_ref().is_none_or(|(sg, _)| *sg != sig) {
-                self.legend = Some((sig, Layer { id: next_id(), pm: rasterize(&text::svg_options(), LEGEND_SVG, dpi * s), x, y, w, h }));
-            }
-            if let Some((_, l)) = &mut self.legend {
-                (l.x, l.y) = (x, y);
-            }
+            keep_layer(&mut self.legend, painter::sig(LEGEND_SVG, dpi * s), [x, y, w, h], || rasterize(&text::svg_options(), LEGEND_SVG, dpi * s));
             // its cross, then the rest of it
             self.hits.push((Hit::Legend, [x + w - 32.0 * s, y + 2.0 * s, 28.0 * s, 28.0 * s]));
             self.hits.push((Hit::LegendWin, [x, y, w, h]));
@@ -2365,13 +2339,7 @@ impl Engine {
         if self.find_open {
             let (svg, w, h, hs) = self.find_svg();
             let (x, y) = (find_x, below);
-            let sig = painter::sig(&svg, dpi);
-            if self.find_card.as_ref().is_none_or(|(sg, _)| *sg != sig) {
-                self.find_card = Some((sig, Layer { id: next_id(), pm: rasterize(&text::svg_options(), &svg, dpi), x, y, w, h }));
-            }
-            if let Some((_, l)) = &mut self.find_card {
-                (l.x, l.y) = (x, y);
-            }
+            keep_layer(&mut self.find_card, painter::sig(&svg, dpi), [x, y, w, h], || rasterize(&text::svg_options(), &svg, dpi));
             card_hits.extend(hs.into_iter().map(|(k, [hx, hy, hw, hh])| (k, [x + hx, y + hy, hw, hh])));
             card_hits.push((Hit::LegendWin, [x, y, w, h]));
         } else {
@@ -2386,14 +2354,7 @@ impl Engine {
             let (isvg, mut ihits, ibody) = self.insp_svg(insp_a);
             self.body_slice(0, &ibody, dpi);
             self.bar(0, &ibody, insp_a, &mut ihits);
-            let sig = painter::sig(&isvg, dpi);
-            // the first at once, then on the painter's threads (the old one shows meanwhile)
-            if self.insp.is_none() {
-                self.insp = Some((sig, Layer { id: next_id(), pm: rasterize(&text::svg_options(), &isvg, dpi), x: insp_a[0], y: insp_a[1], w: insp_a[2], h: insp_a[3] }));
-            } else if self.insp.as_ref().is_some_and(|(s, _)| *s != sig) && self.insp_want.map(|w| w.0) != Some(sig) {
-                self.insp_want = Some((sig, insp_a));
-                self.inbox.ask(painter::key("details", 0u8), sig, isvg, dpi);
-            }
+            paint_panel(&mut self.insp, &mut self.insp_want, &mut self.inbox, "details", isvg, insp_a, dpi);
             // before the graph's own: in a narrow window the details lie over it
             self.hits.splice(0..0, ihits.into_iter().chain([(Hit::LegendWin, insp_a)]));
         }
@@ -2406,13 +2367,7 @@ impl Engine {
             let (bsvg, mut bhits, bbody) = self.bottom_svg(bottom_a);
             self.body_slice(1, &bbody, dpi);
             self.bar(1, &bbody, bottom_a, &mut bhits);
-            let sig = painter::sig(&bsvg, dpi);
-            if self.bottom.is_none() {
-                self.bottom = Some((sig, Layer { id: next_id(), pm: rasterize(&text::svg_options(), &bsvg, dpi), x: bottom_a[0], y: bottom_a[1], w: bottom_a[2], h: bottom_a[3] }));
-            } else if self.bottom.as_ref().is_some_and(|(s, _)| *s != sig) && self.bottom_want.map(|w| w.0) != Some(sig) {
-                self.bottom_want = Some((sig, bottom_a));
-                self.inbox.ask(painter::key("tables", 0u8), sig, bsvg, dpi);
-            }
+            paint_panel(&mut self.bottom, &mut self.bottom_want, &mut self.inbox, "tables", bsvg, bottom_a, dpi);
             self.hits.extend(bhits);
         }
         lap(&mut self.spent, "engine.tables");
@@ -3442,7 +3397,7 @@ impl Engine {
     /// graph it may become a pan.
     pub fn press(&mut self, p: (f64, f64), size: (u32, u32), dpi: f64) -> Option<Action> {
         let (lx, ly) = (p.0 / dpi, p.1 / dpi);
-        let hit = self.hits.iter().find(|(_, [x, y, w, h])| lx >= *x && lx <= x + w && ly >= *y && ly <= y + h).cloned();
+        let hit = self.hits.iter().find(|(_, r)| inside(*r, lx, ly)).cloned();
         // a click anywhere else leaves the inspector's search
         if !matches!(hit, Some((Hit::ISearch, _))) {
             self.isearch_on = false;
@@ -3832,7 +3787,7 @@ impl Engine {
     /// Whether window pixel `p` is over the graph itself (not over a panel, key or card on it).
     pub fn over_graph(&self, p: (f64, f64), size: (u32, u32), dpi: f64) -> bool {
         let (lx, ly) = (p.0 / dpi, p.1 / dpi);
-        self.in_graph(p, (size.0 as f64, size.1 as f64), dpi) && !self.hits.iter().any(|(_, [x, y, w, h])| lx >= *x && lx <= x + w && ly >= *y && ly <= y + h)
+        self.in_graph(p, (size.0 as f64, size.1 as f64), dpi) && !self.hits.iter().any(|(_, r)| inside(*r, lx, ly))
     }
 
     /// The port under window pixel `p`, on the graph (not under a panel over it).
@@ -4075,7 +4030,7 @@ impl Engine {
     /// What a chip or button under window pixel `p` does, for the status bar.
     pub fn hover(&self, p: (f64, f64), dpi: f64) -> Option<String> {
         let (lx, ly) = (p.0 / dpi, p.1 / dpi);
-        let (hit, _) = self.hits.iter().find(|(_, [x, y, w, h])| lx >= *x && lx <= x + w && ly >= *y && ly <= y + h)?;
+        let (hit, _) = self.hits.iter().find(|(_, r)| inside(*r, lx, ly))?;
         Some(match hit {
             Hit::Show(i) => format!("{}: {}", SHOW[*i].0, SHOW[*i].1),
             Hit::Bottom => if self.bottom_shut { "show the diagnostics: SERVER, TOP, ISSUES, OBJECTS, METADATA, EVENTS (D)" } else { "put the diagnostics away (D)" }.into(),
@@ -4126,7 +4081,7 @@ impl Engine {
     /// status bar's left.
     pub fn tab_hint_at(&self, p: (f64, f64), dpi: f64) -> Option<&'static str> {
         let (lx, ly) = (p.0 / dpi, p.1 / dpi);
-        match self.hits.iter().find(|(_, [x, y, w, h])| lx >= *x && lx <= x + w && ly >= *y && ly <= y + h)? {
+        match self.hits.iter().find(|(_, r)| inside(*r, lx, ly))? {
             (Hit::Tab(t), _) => Some(tab_hint(t)),
             _ => None,
         }
@@ -4268,13 +4223,29 @@ fn legend_size() -> (f64, f64) {
     (num(" width=\""), num(" height=\""))
 }
 
-/// A layer of one pixel of `rgba`, stretched where it is drawn.
-fn pixel(rgba: [u8; 4]) -> Layer {
-    let mut pm = resvg::tiny_skia::Pixmap::new(1, 1).expect("1×1");
-    pm.data_mut().copy_from_slice(&rgba);
-    Layer { id: next_id(), pm: Some(pm), x: 0.0, y: 0.0, w: 1.0, h: 1.0 }
+/// A picture kept in `slot` while its `sig` stays: drawn again (`make`) when it changes, put at
+/// `at`'s x and y either way (its size is the one it was drawn at).
+fn keep_layer(slot: &mut Option<(u64, Layer)>, sig: u64, [x, y, w, h]: [f64; 4], make: impl FnOnce() -> Option<resvg::tiny_skia::Pixmap>) {
+    if slot.as_ref().is_none_or(|(s, _)| *s != sig) {
+        *slot = Some((sig, Layer { id: next_id(), pm: make(), x, y, w, h }));
+    }
+    if let Some((_, l)) = slot {
+        (l.x, l.y) = (x, y);
+    }
 }
 
+/// The details' or the tables' picture (`slot`) from `svg`, for the area `at`: the first at once,
+/// then on the painter's threads under `kind` (`want`: the one asked for), the old one showing
+/// meanwhile.
+fn paint_panel(slot: &mut Option<(u64, Layer)>, want: &mut Option<(u64, [f64; 4])>, inbox: &mut painter::Inbox, kind: &str, svg: String, at: [f64; 4], dpi: f64) {
+    let sig = painter::sig(&svg, dpi);
+    if slot.is_none() {
+        *slot = Some((sig, Layer { id: next_id(), pm: rasterize(&text::svg_options(), &svg, dpi), x: at[0], y: at[1], w: at[2], h: at[3] }));
+    } else if slot.as_ref().is_some_and(|(s, _)| *s != sig) && want.map(|w| w.0) != Some(sig) {
+        *want = Some((sig, at));
+        inbox.ask(painter::key(kind, 0u8), sig, svg, dpi);
+    }
+}
 
 fn port_name(n: &ENode, port: u32) -> String {
     n.ins.iter().chain(&n.outs).find(|p| p.id == port).map_or_else(|| port.to_string(), |p| p.name.clone())

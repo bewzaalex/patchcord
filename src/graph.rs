@@ -111,33 +111,88 @@ pub const ONAIR_CLICK: &str = "onair-click";
 /// `onair.1`), as a card's `device.id` does its nodes.
 pub const UNIT: &str = "patchcord.unit";
 
+/// A unit Patchcord made, by what `MADE` says on its node.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Made {
+    Wave,
+    Ambience,
+    Denoise,
+    OnAir,
+    /// an ON AIR's NOTICE
+    Notice,
+}
+
+/// Which unit Patchcord made a node is, if it is one.
+fn made(p: &Props) -> Option<Made> {
+    match p.get(MADE)?.as_str() {
+        WAVEMAKER => Some(Made::Wave),
+        AMBIENCE => Some(Made::Ambience),
+        DENOISE => Some(Made::Denoise),
+        ONAIR => Some(Made::OnAir),
+        ONAIR_CLICK => Some(Made::Notice),
+        _ => None,
+    }
+}
+
+impl Made {
+    /// Its frame's label: what does its work, not the unit's name again, which is over its screen
+    /// (DENOISE: rnnoise, ADR 0030; WAVEMAKER: TONE, ADR 0032; AMBIENCE: what its scenes are, ADR
+    /// 0034; ON AIR: TX, its input, and NOTICE, ADR 0036).
+    fn label(self) -> &'static str {
+        match self {
+            Made::Wave => "TONE",
+            Made::Ambience => "NATURE",
+            Made::Denoise => "RNNOISE",
+            Made::OnAir => "TX",
+            Made::Notice => "NOTICE",
+        }
+    }
+    /// What it is, its screen's top line.
+    fn kind(self) -> &'static str {
+        match self {
+            Made::Wave | Made::Ambience => "GENERATOR",
+            Made::OnAir | Made::Notice => "VIRTUAL INPUT",
+            Made::Denoise => "EFFECT",
+        }
+    }
+    /// Its paint (ADR 0037).
+    fn finish(self) -> Finish {
+        match self {
+            Made::Wave => Finish::Wavemaker,
+            Made::Ambience => Finish::Ambience,
+            Made::Denoise => Finish::Denoise,
+            Made::OnAir | Made::Notice => Finish::OnAir,
+        }
+    }
+}
+
 /// Whether a node's properties say it is an ON AIR's virtual input (ADR 0036), or its NOTICE.
 pub fn is_onair(p: &Props) -> bool {
-    p.get(MADE).is_some_and(|v| v == ONAIR)
+    made(p) == Some(Made::OnAir)
 }
 pub fn is_onair_click(p: &Props) -> bool {
-    p.get(MADE).is_some_and(|v| v == ONAIR_CLICK)
+    made(p) == Some(Made::Notice)
 }
 
 /// Whether a node is a unit Patchcord made (a WAVEMAKER, an AMBIENCE, a DENOISE, an ON AIR and
 /// its NOTICE): a device of its own, not Patchcord's streams, shown at once.
 pub fn is_unit(p: &Props) -> bool {
-    is_wave(p) || is_ambience(p) || is_denoise(p) || is_onair(p) || is_onair_click(p)
+    made(p).is_some()
 }
 
 /// Whether a node's properties say it is an AMBIENCE Patchcord made (ADR 0034).
 pub fn is_ambience(p: &Props) -> bool {
-    p.get(MADE).is_some_and(|v| v == AMBIENCE)
+    made(p) == Some(Made::Ambience)
 }
 
 /// Whether a node's properties say it is a WAVEMAKER Patchcord made.
 pub fn is_wave(p: &Props) -> bool {
-    p.get(MADE).is_some_and(|v| v == WAVEMAKER)
+    made(p) == Some(Made::Wave)
 }
 
 /// Whether a node's properties say it is a DENOISE Patchcord made (ADR 0030).
 pub fn is_denoise(p: &Props) -> bool {
-    p.get(MADE).is_some_and(|v| v == DENOISE)
+    made(p) == Some(Made::Denoise)
 }
 
 impl Group {
@@ -920,33 +975,17 @@ impl Graph {
                         model(dev, first)
                     },
                     // (what it is, not its name again, which is over the screen: 2026-11-30)
-                    kind: if is_wave(first) || is_ambience(first) {
-                        "GENERATOR"
-                    } else if is_onair(first) || is_onair_click(first) {
-                        "VIRTUAL INPUT"
-                    } else if is_denoise(first) {
-                        "EFFECT"
-                    } else if program.is_some() {
-                        "APP"
-                    } else {
-                        kind(dev, card_id.and_then(|id| self.profiles.get(&id)).map(|(l, _)| l.as_slice()), first)
+                    kind: match made(first) {
+                        Some(m) => m.kind(),
+                        None if program.is_some() => "APP",
+                        None => kind(dev, card_id.and_then(|id| self.profiles.get(&id)).map(|(l, _)| l.as_slice()), first),
                     },
-                    // (a DENOISE, a WAVEMAKER and an AMBIENCE are Patchcord's, a program's nodes:
-                    // black, ADR 0030, 0032, 0034)
-                    finish: if is_wave(first) {
-                        Finish::Wavemaker
-                    } else if is_ambience(first) {
-                        Finish::Ambience
-                    } else if is_denoise(first) {
-                        Finish::Denoise
-                    } else if is_onair(first) || is_onair_click(first) {
-                        Finish::OnAir
-                    } else if program.is_some() {
-                        Finish::Black
-                    } else if dev.is_some() {
-                        Finish::Aluminium
-                    } else {
-                        Finish::Olive
+                    // (a unit Patchcord made has a paint of its own, ADR 0037)
+                    finish: match made(first) {
+                        Some(m) => m.finish(),
+                        None if program.is_some() => Finish::Black,
+                        None if dev.is_some() => Finish::Aluminium,
+                        None => Finish::Olive,
                     },
                     color: PALETTE[(h.finish() % PALETTE.len() as u64) as usize],
                     key,
@@ -1110,24 +1149,24 @@ impl Graph {
     /// card's profile.
     fn ports_to(&self, r: RouteRef, dir: Dir) -> Vec<PortChoice> {
         let profile = self.profiles.get(&r.card).and_then(|(_, cur)| *cur).map(|p| p as i32);
-        let Some((all, _)) = self.routes.get(&r.card) else { return Vec::new() };
-        all.iter()
-            .filter(|x| x.output == (dir == Dir::In) && x.devices.contains(&r.device) && profile.is_none_or(|p| x.profiles.contains(&p)))
-            .map(|x| PortChoice { index: x.index, name: x.name.clone(), description: x.description.clone(), unplugged: x.available == Avail::No })
-            .collect()
+        self.card_ports(r.card, r.device, dir, profile)
     }
 
     /// A card's ports for its output or input `np` when none is in use: of its direction, for its
     /// device.
     fn ports_of(&self, np: &Props, dir: Dir) -> Vec<PortChoice> {
         let (Some(card), Some(device)) = (np.get("device.id").and_then(|v| v.parse::<u32>().ok()), np.get("card.profile.device").and_then(|v| v.parse::<i32>().ok())) else { return Vec::new() };
+        self.card_ports(card, device, dir, None)
+    }
+
+    /// A card's ports of a direction, for its `device`, in `profile` if one is given.
+    fn card_ports(&self, card: u32, device: i32, dir: Dir, profile: Option<i32>) -> Vec<PortChoice> {
         let Some((all, _)) = self.routes.get(&card) else { return Vec::new() };
         all.iter()
-            .filter(|x| x.output == (dir == Dir::In) && x.devices.contains(&device))
+            .filter(|x| x.output == (dir == Dir::In) && x.devices.contains(&device) && profile.is_none_or(|p| x.profiles.contains(&p)))
             .map(|x| PortChoice { index: x.index, name: x.name.clone(), description: x.description.clone(), unplugged: x.available == Avail::No })
             .collect()
     }
-
 
     /// Nodes still too young to show.
     pub fn young(&self) -> usize {
@@ -1193,25 +1232,8 @@ impl Graph {
         };
         let nick = some(np.get("node.nick")).cloned();
         let mut g = Group { label, client, nick, role, kind: block_kind(class), dir, ports: ps, stereo, meter, mix, ports_to, stream: 0, node, part: None, wave: dir == Dir::Out && is_wave(np), ambience: dir == Dir::Out && is_ambience(np), onair: dir == Dir::In && is_onair(np), notice: dir == Dir::Out && is_onair_click(np), denoise: dir == Dir::In && is_denoise(np) };
-        // a DENOISE's frame (ADR 0030): named for what does its work, rnnoise (not DENOISE again,
-        // the unit's name over its screen)
-        if is_denoise(np) {
-            g.label = "RNNOISE".into();
-        }
-        // a WAVEMAKER's frame (ADR 0032): TONE (not WAVEMAKER again, the unit's name)
-        if is_wave(np) {
-            g.label = "TONE".into();
-        }
-        // an AMBIENCE's frame (ADR 0034): NATURE (what its scenes are, not AMBIENCE again)
-        if is_ambience(np) {
-            g.label = "NATURE".into();
-        }
-        // an ON AIR's (ADR 0036): TX, its input (not ON AIR again), and CLICK
-        if is_onair(np) {
-            g.label = "TX".into();
-        }
-        if is_onair_click(np) {
-            g.label = "NOTICE".into();
+        if let Some(m) = made(np) {
+            g.label = m.label().into();
         }
         g
     }

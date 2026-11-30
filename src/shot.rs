@@ -167,6 +167,55 @@ fn compose(scene: &Scene, view: View, size: (u32, u32), dpi: f64, held: Option<(
     }
     panel.layer(w as f64 / dpi, dpi);
     panel.menu_layer(w as f64 / dpi, dpi);
+    draw_chrome(&mut out, panel, status, h, dpi);
+    out
+}
+
+fn new_panel(scene: &Scene) -> Panel {
+    Panel::new(panel::State { rack: scene.rack, engine: false, mixer: false, locked: false, align: scene.align, cables: 0, defaults: [scene.default_shown(true), scene.default_shown(false)], cue_led: false, cue_level: 70, lcd: ["NO PRESET".into(), "48 kHz · 1024 · 21.3 ms".into()], hidden: scene.hidden_devs.len(), flow: scene.flow, pressed: None, more: false })
+}
+
+/// The status bar: the graph in short, and `hint`.
+fn status(scene: &Scene, width: f64, hint: &str, dpi: f64) -> Layer {
+    panel::status(width, &format!("PipeWire {} · {} devices", scene.version.as_deref().unwrap_or("?"), scene.devs.len()), hint, dpi)
+}
+
+/// The value of option `name=VALUE`.
+fn opt<'a>(opts: &'a [String], name: &str) -> Option<&'a str> {
+    opts.iter().find_map(|o| o.strip_prefix(name)?.strip_prefix('='))
+}
+
+/// `size=WxH`, in pixels.
+fn size_opt(opts: &[String]) -> Option<(u32, u32)> {
+    opt(opts, "size").and_then(|v| v.split_once('x')).and_then(|(w, h)| Some((w.parse::<u32>().ok()?, h.parse::<u32>().ok()?)))
+}
+
+/// PATCHCORD_SCALE, else `default`.
+fn scale_env(default: f64) -> f64 {
+    std::env::var("PATCHCORD_SCALE").ok().and_then(|v| v.parse().ok()).unwrap_or(default)
+}
+
+/// ENGINE's or MIXER's pictures into a window `w`×`h` pixels, each stretched to its place and cut
+/// to its clip, as the GPU draws them.
+fn draw_pics(out: &mut Pixmap, pics: Vec<ui::engine::Pic>, (w, h): (u32, u32)) {
+    for (l, x, y, lw, lh, clip, alpha) in pics {
+        let Some(pm) = &l.pm else { continue };
+        let (sx, sy) = (lw as f32 / pm.width() as f32, lh as f32 / pm.height() as f32);
+        let paint = PixmapPaint { quality: FilterQuality::Bilinear, opacity: alpha, ..Default::default() };
+        // a body cut to its view
+        let mask = clip.and_then(|[cx, cy, cw, ch]| {
+            let mut m = resvg::tiny_skia::Mask::new(w, h)?;
+            let r = Rect::from_xywh(cx as f32, cy as f32, cw as f32, ch as f32)?;
+            m.fill_path(&resvg::tiny_skia::PathBuilder::from_rect(r), resvg::tiny_skia::FillRule::Winding, false, Transform::identity());
+            Some(m)
+        });
+        out.draw_pixmap(0, 0, pm.as_ref(), &paint, Transform::from_row(sx, 0.0, 0.0, sy, x.round() as f32, y.round() as f32), mask.as_ref());
+    }
+}
+
+/// The top panel's pictures (made already) and the status bar, at the bottom of a window `h`
+/// pixels high.
+fn draw_chrome(out: &mut Pixmap, panel: &Panel, status: &Layer, h: u32, dpi: f64) {
     for l in panel.layers() {
         if let Some(pm) = &l.pm {
             out.draw_pixmap((l.x * dpi).round() as i32, (l.y * dpi).round() as i32, pm.as_ref(), &PixmapPaint::default(), Transform::identity(), None);
@@ -175,15 +224,6 @@ fn compose(scene: &Scene, view: View, size: (u32, u32), dpi: f64, held: Option<(
     if let Some(pm) = &status.pm {
         out.draw_pixmap(0, (h as f64 - panel::STATUS_H * dpi).round() as i32, pm.as_ref(), &PixmapPaint::default(), Transform::identity(), None);
     }
-    out
-}
-
-fn new_panel(scene: &Scene) -> Panel {
-    Panel::new(panel::State { rack: scene.rack, engine: false, mixer: false, locked: false, align: scene.align, cables: 0, defaults: [scene.default_shown(true), scene.default_shown(false)], cue_led: false, cue_level: 70, lcd: ["NO PRESET".into(), "48 kHz · 1024 · 21.3 ms".into()], hidden: scene.hidden_devs.len(), flow: scene.flow, pressed: None, more: false })
-}
-
-fn status(scene: &Scene, width: f64, dpi: f64) -> Layer {
-    panel::status(width, &format!("PipeWire {} · {} devices", scene.version.as_deref().unwrap_or("?"), scene.devs.len()), "", dpi)
 }
 
 /// `patchcord --render out.png [rack] [demo] [split] [hover | held] [save | presets | defaults |
@@ -206,7 +246,7 @@ pub fn render(path: &str, opts: &[String]) -> Result<(), String> {
         return render_mixer(path, opts);
     }
     let menu = opts.iter().map(String::as_str).find(|o| matches!(*o, "save" | "presets" | "defaults" | "hidden"));
-    let opt = |name: &str| opts.iter().find_map(|o| o.strip_prefix(name)?.strip_prefix('='));
+    let opt = |name: &str| opt(opts, name);
     let (mut scene, conn, synced) = live_scene()?;
     start_meters(&mut scene, &conn);
     if let Some(names) = opt("only") {
@@ -274,15 +314,14 @@ pub fn render(path: &str, opts: &[String]) -> Result<(), String> {
     }
     // let the cords settle, and the meters show what plays
     settle(&mut scene, &conn, 6.0, held);
-    let s: f64 = std::env::var("PATCHCORD_SCALE").ok().and_then(|v| v.parse().ok()).unwrap_or(1.5);
+    let s = scale_env(1.5);
     let (x0, y0, x1, y1) = scene.bounds().ok_or("no devices")?;
     // room for the cords that hang below the devices
     let y1 = scene.cords.iter().flat_map(|c| c.pts.iter()).map(|p| p.y as f64 + 10.0).fold(y1, f64::max);
     let m = 60.0;
     // the field between the top panel and the status bar, as in the window
     let top = panel::H * s;
-    let size = opt("size").and_then(|v| v.split_once('x')).and_then(|(w, h)| Some((w.parse::<u32>().ok()?, h.parse::<u32>().ok()?)));
-    let ((w, h), view) = match size {
+    let ((w, h), view) = match size_opt(opts) {
         // the devices fitted between the panel and the status bar
         Some((w, h)) => ((w, h), scene.fit(w as f64, h as f64 - top - panel::STATUS_H * s, top, 2.0 * s, ui::scene::EDGE * s)),
         None => (
@@ -305,7 +344,7 @@ pub fn render(path: &str, opts: &[String]) -> Result<(), String> {
         Some("hidden") => Some(ui::app::hidden_menu(&scene)),
         _ => None,
     };
-    let status = status(&scene, w as f64 / s, s);
+    let status = status(&scene, w as f64 / s, "", s);
     let mut out = compose(&scene, view, (w, h), s, held.map(|(seq, _)| (seq, None)), &mut panel, &status);
     // a card's profile list, open under its PROFILE key (a Bluetooth one first: it has codecs)
     if let Some(name) = opt("profile").or(opts.iter().any(|o| o == "profile").then_some(""))
@@ -623,7 +662,7 @@ pub fn record(dir: &str) -> Result<(), String> {
     settle(&mut scene, &conn, 6.0, None);
     let cursor = r##"<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><path d="M3 2 L3 19.5 L7.6 15.2 L10.7 22 L13.6 20.7 L10.6 14 L16.8 14 Z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>"##;
     let cursor = rasterize(&usvg::Options::default(), cursor, DPI).ok_or("cursor")?;
-    let status = status(&scene, SIZE.0 as f64 / DPI, DPI);
+    let status = status(&scene, SIZE.0 as f64 / DPI, "", DPI);
     let panel = new_panel(&scene);
     let mut rec = Rec { scene, conn, view: View { x: 0.0, y: 0.0, s: 1.0 }, view_to: View { x: 0.0, y: 0.0, s: 1.0 }, raster: 0.0, panel, status, cursor, ptr: (SIZE.0 as f64 * 0.55, SIZE.1 as f64 * 0.7), down: false, held: None, dragged: None, dir: Path::new(dir).to_owned(), frame: 0, eng, mixer: ui::mixer::Mixer::new(false), version };
     rec.view = rec.fit();
@@ -671,29 +710,10 @@ pub fn record(dir: &str) -> Result<(), String> {
 fn compose_engine(eng: &mut ui::engine::Engine, (w, h): (u32, u32), dpi: f64, version: &str, panel: &mut Panel) -> Pixmap {
     let mut out = ui::app::background(w, h);
     eng.finish((w, h), dpi, version);
-    for (l, x, y, lw, lh, clip, alpha) in eng.sprites((w, h), dpi, version).0 {
-        let Some(pm) = &l.pm else { continue };
-        let (sx, sy) = (lw as f32 / pm.width() as f32, lh as f32 / pm.height() as f32);
-        let paint = PixmapPaint { quality: FilterQuality::Bilinear, opacity: alpha, ..Default::default() };
-        // a body cut to its view
-        let mask = clip.and_then(|[cx, cy, cw, ch]| {
-            let mut m = resvg::tiny_skia::Mask::new(w, h)?;
-            let r = Rect::from_xywh(cx as f32, cy as f32, cw as f32, ch as f32)?;
-            m.fill_path(&resvg::tiny_skia::PathBuilder::from_rect(r), resvg::tiny_skia::FillRule::Winding, false, Transform::identity());
-            Some(m)
-        });
-        out.draw_pixmap(0, 0, pm.as_ref(), &paint, Transform::from_row(sx, 0.0, 0.0, sy, x.round() as f32, y.round() as f32), mask.as_ref());
-    }
+    draw_pics(&mut out, eng.sprites((w, h), dpi, version).0, (w, h));
     panel.layer(w as f64 / dpi, dpi);
-    for l in panel.layers() {
-        if let Some(pm) = &l.pm {
-            out.draw_pixmap((l.x * dpi).round() as i32, (l.y * dpi).round() as i32, pm.as_ref(), &PixmapPaint::default(), Transform::identity(), None);
-        }
-    }
     let st = panel::status(w as f64 / dpi, &eng.summary(), "click: inspect · drag: pan · wheel: zoom · F: fit · E: back to the desk", dpi);
-    if let Some(pm) = &st.pm {
-        out.draw_pixmap(0, (h as f64 - panel::STATUS_H * dpi).round() as i32, pm.as_ref(), &PixmapPaint::default(), Transform::identity(), None);
-    }
+    draw_chrome(&mut out, panel, &st, h, dpi);
     out
 }
 
@@ -703,7 +723,7 @@ fn compose_engine(eng: &mut ui::engine::Engine, (w, h): (u32, u32), dpi: f64, ve
 /// PipeWire changes); `report` also writes what SAVE REPORT would.
 fn render_engine(path: &str, opts: &[String]) -> Result<(), String> {
     use crate::ui::engine::Engine;
-    let opt = |name: &str| opts.iter().find_map(|o| o.strip_prefix(name)?.strip_prefix('='));
+    let opt = |name: &str| opt(opts, name);
     let conn = Connection::start(Arc::new(|| {}));
     let mut scene = Scene::new();
     let mut eng = Engine::new();
@@ -722,8 +742,8 @@ fn render_engine(path: &str, opts: &[String]) -> Result<(), String> {
             }
         }
     }
-    let s: f64 = std::env::var("PATCHCORD_SCALE").ok().and_then(|v| v.parse().ok()).unwrap_or(1.0);
-    let (w, h) = opt("size").and_then(|v| v.split_once('x')).and_then(|(w, h)| Some((w.parse::<u32>().ok()?, h.parse::<u32>().ok()?))).unwrap_or((1700, 1000));
+    let s = scale_env(1.0);
+    let (w, h) = size_opt(opts).unwrap_or((1700, 1000));
     let devices: Vec<&crate::graph::Device> = scene.devs.iter().map(|d| &d.dev).chain(scene.hidden_devs.iter()).collect();
     eng.build(&scene.graph, &devices, &Default::default(), &scene.settings);
     eng.demo(opt("select"), opt("tab"), opt("itab"), opt("shut"));
@@ -757,18 +777,7 @@ fn render_engine(path: &str, opts: &[String]) -> Result<(), String> {
 pub fn compose_mixer(mixer: &mut ui::mixer::Mixer, scene: &Scene, (w, h): (u32, u32), dpi: f64, panel: &mut Panel) -> Pixmap {
     let mut out = ui::app::background(w, h);
     mixer.finish(scene, (w, h), dpi);
-    for (l, x, y, lw, lh, clip, alpha) in mixer.sprites(scene, &[], (w, h), dpi) {
-        let Some(pm) = &l.pm else { continue };
-        let (sx, sy) = (lw as f32 / pm.width() as f32, lh as f32 / pm.height() as f32);
-        let paint = PixmapPaint { quality: FilterQuality::Bilinear, opacity: alpha, ..Default::default() };
-        let mask = clip.and_then(|[cx, cy, cw, ch]| {
-            let mut m = resvg::tiny_skia::Mask::new(w, h)?;
-            let r = Rect::from_xywh(cx as f32, cy as f32, cw as f32, ch as f32)?;
-            m.fill_path(&resvg::tiny_skia::PathBuilder::from_rect(r), resvg::tiny_skia::FillRule::Winding, false, Transform::identity());
-            Some(m)
-        });
-        out.draw_pixmap(0, 0, pm.as_ref(), &paint, Transform::from_row(sx, 0.0, 0.0, sy, x.round() as f32, y.round() as f32), mask.as_ref());
-    }
+    draw_pics(&mut out, mixer.sprites(scene, &[], (w, h), dpi), (w, h));
     // its scroll bars, as the window draws them (`app::bar_px`)
     for (i, [x, y, bw, bh]) in mixer.bars((w, h), dpi) {
         let mut p = resvg::tiny_skia::Paint::default();
@@ -780,27 +789,19 @@ pub fn compose_mixer(mixer: &mut ui::mixer::Mixer, scene: &Scene, (w, h): (u32, 
     }
     panel.state.mixer = true;
     panel.layer(w as f64 / dpi, dpi);
-    for l in panel.layers() {
-        if let Some(pm) = &l.pm {
-            out.draw_pixmap((l.x * dpi).round() as i32, (l.y * dpi).round() as i32, pm.as_ref(), &PixmapPaint::default(), Transform::identity(), None);
-        }
-    }
-    let st = panel::status(w as f64 / dpi, &format!("PipeWire {} · {} devices", scene.version.as_deref().unwrap_or("?"), scene.devs.len()), "drag: scroll · wheel over a fader: volume · R: rack · E: ENGINE", dpi);
-    if let Some(pm) = &st.pm {
-        out.draw_pixmap(0, (h as f64 - panel::STATUS_H * dpi).round() as i32, pm.as_ref(), &PixmapPaint::default(), Transform::identity(), None);
-    }
+    let st = status(scene, w as f64 / dpi, "drag: scroll · wheel over a fader: volume · R: rack · E: ENGINE", dpi);
+    draw_chrome(&mut out, panel, &st, h, dpi);
     out
 }
 
 /// `patchcord --render out.png mixer [size=WxH]`: the MIXER screen of the live graph, its meters
 /// measuring for a second (they are Patchcord's own streams; nothing else in PipeWire changes).
 fn render_mixer(path: &str, opts: &[String]) -> Result<(), String> {
-    let opt = |name: &str| opts.iter().find_map(|o| o.strip_prefix(name)?.strip_prefix('='));
     let (mut scene, conn, _) = live_scene()?;
     start_meters(&mut scene, &conn);
     settle(&mut scene, &conn, 1.0, None);
-    let s: f64 = std::env::var("PATCHCORD_SCALE").ok().and_then(|v| v.parse().ok()).unwrap_or(1.0);
-    let (w, h) = opt("size").and_then(|v| v.split_once('x')).and_then(|(w, h)| Some((w.parse::<u32>().ok()?, h.parse::<u32>().ok()?))).unwrap_or((1700, 640));
+    let s = scale_env(1.0);
+    let (w, h) = size_opt(opts).unwrap_or((1700, 640));
     let mut mixer = ui::mixer::Mixer::new(true);
     let mut panel = new_panel(&scene);
     let out = compose_mixer(&mut mixer, &scene, (w, h), s, &mut panel);
@@ -819,7 +820,7 @@ pub fn from_report(src: &str) -> Result<(), String> {
         scene
     };
     let stem = src.strip_suffix(".txt").unwrap_or(src);
-    let s: f64 = std::env::var("PATCHCORD_SCALE").ok().and_then(|v| v.parse().ok()).unwrap_or(1.5);
+    let s = scale_env(1.5);
     // the LCD says what this is: a report, and its clock
     let panel_of = |scene: &Scene| {
         let mut p = new_panel(scene);
@@ -1002,7 +1003,7 @@ fn render_specimen(path: &str) -> Result<(), String> {
     if path.ends_with(".svg") {
         return std::fs::write(path, svg).map_err(|e| e.to_string());
     }
-    let s: f64 = std::env::var("PATCHCORD_SCALE").ok().and_then(|v| v.parse().ok()).unwrap_or(1.5);
+    let s = scale_env(1.5);
     let pm = Engine::picture(&svg, s).ok_or("cannot draw the specimen")?;
     pm.save_png(path).map_err(|e| e.to_string())
 }

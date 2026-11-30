@@ -6,7 +6,7 @@
 //! (see `mesh`), drawn every frame among the pictures: sharp at any zoom, and nothing to
 //! rasterize when they move.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use winit::event_loop::OwnedDisplayHandle;
@@ -15,6 +15,7 @@ use winit::window::Window;
 use resvg::tiny_skia::Pixmap;
 
 use super::mesh::{self, Mesh};
+use super::scene::{Layer, View};
 
 /// A picture to draw, and where: (x, y, w, h) in window pixels.
 pub struct Sprite<'a> {
@@ -29,6 +30,19 @@ pub struct Sprite<'a> {
     pub alpha: f32,
     /// only what lies inside this rectangle (window pixels: x, y, w, h) is drawn
     pub clip: Option<[f64; 4]>,
+}
+
+impl<'a> Sprite<'a> {
+    /// A layer of a device's (or a jack's), the device (or the jack) at `at` in the world, drawn
+    /// through the view `v`.
+    pub fn world(l: &'a Layer, at: (f64, f64), v: View) -> Self {
+        Sprite { id: l.id, pm: l.pm.as_ref(), x: (at.0 + l.x) * v.s + v.x, y: (at.1 + l.y) * v.s + v.y, w: l.w * v.s, h: l.h * v.s, alpha: 1.0, clip: None }
+    }
+
+    /// A layer in logical pixels (the panel's, a notice's), its top left at window pixels `x`, `y`.
+    pub fn logical(l: &'a Layer, x: f64, y: f64, dpi: f64) -> Self {
+        Sprite { id: l.id, pm: l.pm.as_ref(), x, y, w: l.w * dpi, h: l.h * dpi, alpha: 1.0, clip: None }
+    }
 }
 
 /// Behind everything.
@@ -83,6 +97,12 @@ pub struct Gpu {
     textures: HashMap<u64, Texture>,
     clear: wgpu::Color,
     pub info: String,
+    /// a frame's working lists, kept so that no frame allocates them again: the layers shown and
+    /// kept, the sprites drawn (their places in the order), the sprites' and the cords' vertices
+    shown: HashSet<u64>,
+    drawn: Vec<usize>,
+    v: Vec<f32>,
+    mv: Vec<f32>,
 }
 
 impl Gpu {
@@ -209,6 +229,10 @@ impl Gpu {
             textures: HashMap::new(),
             clear: BG,
             info,
+            shown: HashSet::new(),
+            drawn: Vec::new(),
+            v: Vec::new(),
+            mv: Vec::new(),
         })
     }
 
@@ -220,7 +244,7 @@ impl Gpu {
     /// Draws the sprites in order, and the cords (`mesh`, in window pixels) just before the
     /// sprite at index `at`. Textures of layers not among them, nor in `keep`, are freed.
     /// Returns how long it waited for the frame, uploaded pictures, and drew (for `prof`).
-    pub fn draw(&mut self, sprites: &[Sprite], mesh: Option<(usize, &Mesh)>, keep: &std::collections::HashSet<u64>) -> [std::time::Duration; 3] {
+    pub fn draw(&mut self, sprites: &[Sprite], mesh: Option<(usize, &Mesh)>, keep: impl IntoIterator<Item = u64>) -> [std::time::Duration; 3] {
         let t0 = std::time::Instant::now();
         // the frame first: with no frame to draw into (the window hidden, minimized or on another
         // desktop) nothing is uploaded, since only a submit lets the GPU take uploads in and free
@@ -238,8 +262,10 @@ impl Gpu {
             }
         };
         let t1 = std::time::Instant::now();
-        let shown: std::collections::HashSet<u64> = sprites.iter().map(|s| s.id).collect();
-        self.textures.retain(|id, _| keep.contains(id) || shown.contains(id));
+        self.shown.clear();
+        self.shown.extend(sprites.iter().map(|s| s.id).chain(keep));
+        let shown = &self.shown;
+        self.textures.retain(|id, _| shown.contains(id));
         for s in sprites {
             if let (false, Some(pm)) = (self.textures.contains_key(&s.id), s.pm) {
                 let t = self.upload(pm);
@@ -251,9 +277,12 @@ impl Gpu {
         // can't be drawn); `drawn` keeps each one's place in the order
         let (w, h) = (self.config.width as f64, self.config.height as f64);
         let clip = |x: f64, y: f64| [(x / w * 2.0 - 1.0) as f32, (1.0 - y / h * 2.0) as f32];
-        let drawn: Vec<(usize, &Sprite)> = sprites.iter().enumerate().filter(|(_, s)| self.textures.contains_key(&s.id)).collect();
-        let mut v: Vec<f32> = Vec::with_capacity(drawn.len() * 6 * VERTEX);
-        for (_, s) in &drawn {
+        self.drawn.clear();
+        self.drawn.extend(sprites.iter().enumerate().filter(|(_, s)| self.textures.contains_key(&s.id)).map(|(i, _)| i));
+        let v = &mut self.v;
+        v.clear();
+        for &si in &self.drawn {
+            let s = &sprites[si];
             // cut to its clip rectangle, the texture with it (nothing left: an empty quad)
             let (mut x0, mut y0, mut x1, mut y1) = (s.x, s.y, s.x + s.w, s.y + s.h);
             if let Some([cx, cy, cw, ch]) = s.clip {
@@ -267,14 +296,15 @@ impl Gpu {
                 v.extend_from_slice(&[c[i][0], c[i][1], uv[i][0], uv[i][1], s.alpha]);
             }
         }
-        if self.vertices.size() < (v.len() * 4) as u64 {
-            self.vertices = vertex_buffer(&self.device, drawn.len() * 2);
+        if self.vertices.size() < (self.v.len() * 4) as u64 {
+            self.vertices = vertex_buffer(&self.device, self.drawn.len() * 2);
         }
-        self.queue.write_buffer(&self.vertices, 0, floats(&v));
+        self.queue.write_buffer(&self.vertices, 0, floats(&self.v));
         // the cords: their places to clip space, normal ones first, then the lights
         let (at, counts) = match mesh.filter(|(_, m)| !m.is_empty()) {
             Some((at, m)) => {
-                let mut mv: Vec<f32> = Vec::with_capacity(m.normal.len() + m.glow.len());
+                let mv = &mut self.mv;
+                mv.clear();
                 for src in [&m.normal, &m.glow] {
                     for vx in src.chunks_exact(mesh::VERTEX) {
                         let c = clip(vx[0] as f64, vx[1] as f64);
@@ -282,10 +312,10 @@ impl Gpu {
                         mv.extend_from_slice(&vx[2..]);
                     }
                 }
-                if self.mesh_vertices.size() < (mv.len() * 4) as u64 {
-                    self.mesh_vertices = buffer(&self.device, (mv.len() * 4).next_power_of_two());
+                if self.mesh_vertices.size() < (self.mv.len() * 4) as u64 {
+                    self.mesh_vertices = buffer(&self.device, (self.mv.len() * 4).next_power_of_two());
                 }
-                self.queue.write_buffer(&self.mesh_vertices, 0, floats(&mv));
+                self.queue.write_buffer(&self.mesh_vertices, 0, floats(&self.mv));
                 (at, Some(((m.normal.len() / mesh::VERTEX) as u32, (m.glow.len() / mesh::VERTEX) as u32)))
             }
             None => (usize::MAX, None),
@@ -304,14 +334,20 @@ impl Gpu {
                 ..Default::default()
             });
             let mut cords_done = counts.is_none();
-            for (i, (si, s)) in drawn.iter().enumerate() {
-                if !cords_done && *si >= at {
+            // (the sprites' pipeline and vertices set once, and again after the cords)
+            let mut bound = false;
+            for (i, &si) in self.drawn.iter().enumerate() {
+                if !cords_done && si >= at {
                     cords_done = true;
                     self.draw_mesh(&mut pass, counts);
+                    bound = false;
                 }
-                pass.set_pipeline(&self.pipeline);
-                pass.set_vertex_buffer(0, self.vertices.slice(..));
-                pass.set_bind_group(0, &self.textures[&s.id].bind, &[]);
+                if !bound {
+                    pass.set_pipeline(&self.pipeline);
+                    pass.set_vertex_buffer(0, self.vertices.slice(..));
+                    bound = true;
+                }
+                pass.set_bind_group(0, &self.textures[&sprites[si].id].bind, &[]);
                 pass.draw(i as u32 * 6..i as u32 * 6 + 6, 0..1);
             }
             if !cords_done {

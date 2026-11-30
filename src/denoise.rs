@@ -26,7 +26,7 @@ use nnnoiseless::DenoiseState;
 /// rnnoise's frame: 10 ms at 48 kHz.
 pub const FRAME: usize = DenoiseState::FRAME_SIZE;
 /// The only rate rnnoise works at; at any other the sound goes through as it is.
-pub const RATE: u32 = 48_000;
+pub const RATE: u32 = crate::dsp::RATE;
 /// A point of the scope: four frames, 40 ms.
 const PER_POINT: usize = 4;
 /// The scope's points: 8 s.
@@ -62,10 +62,8 @@ impl Point {
 /// What the face and the real-time side share: the knobs (in), the points and the rate (out).
 pub struct Shared {
     threshold: AtomicU32,
-    /// HOLD (s), RANGE (0…1 of its knob: 0 is −∞), MIX (0…1)
-    hold: AtomicU32,
-    range: AtomicU32,
-    mix: AtomicU32,
+    /// HOLD, RANGE (0 is −∞), MIX, 0…1 of their way (`KNOBS`)
+    knobs: [AtomicU32; 3],
     bypass: AtomicBool,
     ring: [AtomicU32; RING],
     /// points written so far
@@ -78,9 +76,7 @@ impl Default for Shared {
     fn default() -> Self {
         Shared {
             threshold: AtomicU32::new(DEFAULT_THRESHOLD.to_bits()),
-            hold: AtomicU32::new(KNOB_DEFAULTS[0].to_bits()),
-            range: AtomicU32::new(KNOB_DEFAULTS[1].to_bits()),
-            mix: AtomicU32::new(KNOB_DEFAULTS[2].to_bits()),
+            knobs: KNOB_DEFAULTS.map(|v| AtomicU32::new(v.to_bits())),
             bypass: AtomicBool::new(false),
             ring: std::array::from_fn(|_| AtomicU32::new(0)),
             head: AtomicUsize::new(0),
@@ -111,20 +107,10 @@ impl Shared {
     }
     /// Knob `k` (`KNOBS`), 0…1 of its way.
     pub fn knob(&self, k: usize) -> f32 {
-        let a = match k {
-            0 => return f32::from_bits(self.hold.load(Relaxed)) / HOLD_MAX,
-            1 => &self.range,
-            _ => &self.mix,
-        };
-        f32::from_bits(a.load(Relaxed))
+        f32::from_bits(self.knobs[k.min(2)].load(Relaxed))
     }
     pub fn set_knob(&self, k: usize, v: f32) {
-        let v = v.clamp(0.0, 1.0);
-        match k {
-            0 => self.hold.store((v * HOLD_MAX).to_bits(), Relaxed),
-            1 => self.range.store(v.to_bits(), Relaxed),
-            _ => self.mix.store(v.to_bits(), Relaxed),
-        }
+        self.knobs[k.min(2)].store(v.clamp(0.0, 1.0).to_bits(), Relaxed);
     }
     /// What knob `k` is at, as its value under it says it: 200 ms, −∞ dB, −20 dB, 100%.
     pub fn knob_text(&self, k: usize) -> String {
@@ -139,10 +125,10 @@ impl Shared {
     }
     /// HOLD in seconds.
     pub fn hold(&self) -> f32 {
-        f32::from_bits(self.hold.load(Relaxed))
+        self.knob(0) * HOLD_MAX
     }
     pub fn mix(&self) -> f32 {
-        f32::from_bits(self.mix.load(Relaxed))
+        self.knob(2)
     }
     /// What the shut gate leaves of the sound (RANGE: 0 at −∞).
     pub fn floor(&self) -> f32 {

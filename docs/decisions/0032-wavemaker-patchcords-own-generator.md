@@ -68,7 +68,7 @@ With DENOISE Patchcord makes sound itself; the generator can too, the same way, 
 - Its frame named WAVEMAKER (its name again) or nothing.
 
 ## Links
-Code: `wave.rs` (`Shared`, `Gen`, `stops`, `hz_text`), `pw.rs` (`Wavemaker`, `Cmd::MakeWave`,
+Code: `wave.rs` (`Shared`, `Gen`, `stops`, `hz_text`), `pw.rs` (`Player::generator`, `Cmd::MakeWave`,
 `Event::Wave`, `set_stream_mix`), `graph::is_wave`, `Group.wave`, `face::GenGeo`, `gen_panel`, `gen_pic`,
 `scene.rs` (`gen_at`, `set_wave_*`), `engine::Unit::Wavemaker`; tests in `wave.rs`,
 `a_wavemaker_is_a_unit_of_its_own`; the rack's picture with `PATCHCORD_PIC_WAVE=1`.

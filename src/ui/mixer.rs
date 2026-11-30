@@ -20,7 +20,8 @@ use super::painter;
 use super::panel;
 use super::print::{SECTION, SMALL};
 use super::scene::{Layer, Scene, next_id, rasterize};
-use super::text::{esc, svg_options};
+use super::inside;
+use super::text::{cut, esc, hex, rgb, svg_options};
 use crate::graph::{Device, Finish, VOL_MAX};
 
 /// A picture to draw (see `engine::Pic`).
@@ -836,7 +837,7 @@ impl Mixer {
         let (x, y) = self.at(p, dpi);
         self.hits
             .iter()
-            .find(|(_, [hx, hy, hw, hh])| x >= *hx && x <= hx + hw && y >= *hy && y <= hy + hh)
+            .find(|(_, r)| inside(*r, x, y))
             .map(|(h, _)| h.clone())
     }
 
@@ -1582,8 +1583,7 @@ fn lcd(o: &mut String, [x, y, w, h]: [f64; 4], label: &str, value: &str, print: 
         h + 5.0
     );
     let chars = ((w - 20.0) / 5.75) as usize;
-    let v = if value.chars().count() > chars { format!("{}…", value.chars().take(chars.saturating_sub(1)).collect::<String>()) } else { value.to_owned() };
-    let _ = write!(o, r##"<text x="{}" y="{}" font-family="Noto Sans Mono" font-weight="400" font-size="9.5" fill="#3a2408" xml:space="preserve">{}</text><path d="M{},{} l3,3.5 l3,-3.5 z" fill="#3a2408"/>"##, x + 6.0, y + h / 2.0 + 3.4, esc(&v), x + w - 11.0, y + h / 2.0 - 1.5);
+    let _ = write!(o, r##"<text x="{}" y="{}" font-family="Noto Sans Mono" font-weight="400" font-size="9.5" fill="#3a2408" xml:space="preserve">{}</text><path d="M{},{} l3,3.5 l3,-3.5 z" fill="#3a2408"/>"##, x + 6.0, y + h / 2.0 + 3.4, esc(&cut(value, chars)), x + w - 11.0, y + h / 2.0 - 1.5);
 }
 
 /// A key with a LED (PLAY ON, RECORD FROM): it doesn't latch, down only while held; its red LED
@@ -1599,9 +1599,8 @@ const GLASS: [(&str, &str); 3] = [("#5fd4ff", "gC"), ("#ff4a32", "gM"), ("#ffb02
 
 /// `a` toward `b` by `t` (colours #rrggbb).
 fn mix(a: &str, b: &str, t: f64) -> String {
-    let p = |c: &str, i: usize| u8::from_str_radix(&c[1 + 2 * i..3 + 2 * i], 16).unwrap_or(0) as f64;
-    let c = |i| (p(a, i) + (p(b, i) - p(a, i)) * t).round() as u8;
-    format!("#{:02x}{:02x}{:02x}", c(0), c(1), c(2))
+    let (a, b) = (rgb(a), rgb(b));
+    hex([0, 1, 2].map(|i| (a[i] as f64 + (b[i] as f64 - a[i] as f64) * t).round() as u8))
 }
 
 /// The keys' gradients: lit, a lamp behind frosted plastic in the key's colour (brightest a little

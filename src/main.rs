@@ -4,6 +4,7 @@ mod ambience;
 mod config;
 mod denoise;
 mod dirs;
+mod dsp;
 mod graph;
 mod mem;
 mod onair;

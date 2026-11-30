@@ -23,9 +23,7 @@
 
 use std::sync::atomic::{AtomicU8, AtomicU32, Ordering::Relaxed};
 
-/// The rate it plays at.
-pub const RATE: u32 = 48_000;
-const FS: f32 = RATE as f32;
+use crate::dsp::{FS, Lp, Pink, Rng};
 
 /// The scenes, as its switch names them (top to bottom).
 pub const SCENES: [&str; 6] = ["WIND", "SEA", "RAIN", "STREAM", "FIRE", "CRICKETS"];
@@ -65,52 +63,6 @@ impl Shared {
     /// What a knob is at, as under it and on the screen: 60%.
     pub fn knob_text(&self, k: usize) -> String {
         format!("{:.0}%", self.knob(k) * 100.0)
-    }
-}
-
-/// xorshift: the noise, and when and how things happen.
-#[derive(Clone, Copy)]
-struct Rng(u32);
-
-impl Rng {
-    fn next(&mut self) -> u32 {
-        self.0 ^= self.0 << 13;
-        self.0 ^= self.0 >> 17;
-        self.0 ^= self.0 << 5;
-        self.0
-    }
-    /// 0 … 1
-    fn uni(&mut self) -> f32 {
-        (self.next() >> 8) as f32 / (1u32 << 24) as f32
-    }
-    /// −1 … 1
-    fn white(&mut self) -> f32 {
-        self.uni() * 2.0 - 1.0
-    }
-    /// between `lo` and `hi`, evenly on a log scale (a frequency)
-    fn log(&mut self, lo: f32, hi: f32) -> f32 {
-        lo * (hi / lo).powf(self.uni())
-    }
-    /// samples until the next of events coming `per_s` a second at random
-    fn wait(&mut self, per_s: f32) -> f32 {
-        -(1.0 - self.uni()).max(1e-6).ln() / per_s.max(1e-3) * FS
-    }
-}
-
-/// A one-pole low-pass (as a high-pass: what it takes away).
-#[derive(Clone, Copy, Default)]
-struct Lp(f32);
-
-impl Lp {
-    fn coef(hz: f32) -> f32 {
-        1.0 - (-std::f32::consts::TAU * hz / FS).exp()
-    }
-    fn lp(&mut self, x: f32, a: f32) -> f32 {
-        self.0 += a * (x - self.0);
-        self.0
-    }
-    fn hp(&mut self, x: f32, a: f32) -> f32 {
-        x - self.lp(x, a)
     }
 }
 
@@ -205,7 +157,7 @@ struct Burst {
     /// what its centre is multiplied by each sample (a drop into water falls)
     glide: f32,
     f: Svf,
-    noise: u32,
+    noise: Rng,
 }
 
 impl Burst {
@@ -213,10 +165,7 @@ impl Burst {
         if !self.on {
             return 0.0;
         }
-        self.noise ^= self.noise << 13;
-        self.noise ^= self.noise >> 17;
-        self.noise ^= self.noise << 5;
-        let n = (self.noise >> 8) as f32 / (1u32 << 23) as f32 - 1.0;
+        let n = self.noise.white();
         let v = self.f.bp(n, self.hz, self.q) * self.amp;
         self.amp *= self.decay;
         self.hz *= self.glide;
@@ -254,7 +203,7 @@ impl Wave {
 #[derive(Clone, Copy)]
 struct Side {
     rng: Rng,
-    pink: [f32; 7],
+    pink: Pink,
     brown: f32,
     f: [Lp; 4],
     bp: Svf,
@@ -276,7 +225,7 @@ impl Side {
     fn new(seed: u32) -> Side {
         Side {
             rng: Rng(seed),
-            pink: [0.0; 7],
+            pink: Pink::default(),
             brown: 0.0,
             f: [Lp::default(); 4],
             bp: Svf::default(),
@@ -298,16 +247,7 @@ impl Side {
     /// Pink noise (Paul Kellet's filter), about as loud as white
     fn pink(&mut self) -> f32 {
         let w = self.rng.white();
-        let p = &mut self.pink;
-        p[0] = 0.99886 * p[0] + w * 0.0555179;
-        p[1] = 0.99332 * p[1] + w * 0.0750759;
-        p[2] = 0.96900 * p[2] + w * 0.153_852;
-        p[3] = 0.86650 * p[3] + w * 0.3104856;
-        p[4] = 0.55000 * p[4] + w * 0.5329522;
-        p[5] = -0.7616 * p[5] - w * 0.0168980;
-        let v = p[0] + p[1] + p[2] + p[3] + p[4] + p[5] + p[6] + w * 0.5362;
-        p[6] = w * 0.115926;
-        v * 0.2
+        self.pink.next(w) * 0.2
     }
     /// Brown noise: white summed, leaking back to 0
     fn brown(&mut self) -> f32 {
@@ -351,7 +291,7 @@ impl Side {
         let seed = self.rng.next() | 1;
         if let Some(b) = self.bursts.iter_mut().find(|b| !b.on) {
             let n = (tau_s * FS).max(1.0);
-            *b = Burst { on: true, amp, decay: (-1.0 / n).exp(), hz, q, glide: glide_to.powf(1.0 / n), f: Svf::default(), noise: seed };
+            *b = Burst { on: true, amp, decay: (-1.0 / n).exp(), hz, q, glide: glide_to.powf(1.0 / n), f: Svf::default(), noise: Rng(seed) };
         }
     }
     fn reset(&mut self) {
@@ -647,7 +587,7 @@ impl Gen {
         out
     }
 
-    /// One cycle's worth into `out`, its two sides interleaved (L R L R …), at `RATE`. Real-time
+    /// One cycle's worth into `out`, its two sides interleaved (L R L R …), at `dsp::RATE`. Real-time
     /// safe.
     pub fn run(&mut self, s: &Shared, out: &mut [f32]) {
         let want = s.scene();

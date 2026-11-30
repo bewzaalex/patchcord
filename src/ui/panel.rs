@@ -6,7 +6,8 @@ use std::fmt::Write;
 use super::face::paint_uri;
 use super::print::{SECTION, SMALL};
 use super::scene::{Layer, next_id, rasterize};
-use super::text::{self, esc};
+use super::{inside, painter};
+use super::text::{self, cut, esc};
 use crate::graph::{Card, PortChoice};
 
 /// height of the top panel; its shadow falls a little below
@@ -261,7 +262,7 @@ pub fn profile_menu(card: &Card, dpi: f64) -> (Layer, Vec<(ProfileHit, [f64; 4])
             let _ = write!(o, r#"<rect x="7" y="{}" width="{}" height="22" rx="3" fill="{INK}"/>"#, y + 1.0, w - 14.0);
         }
         let room = if f.unplugged { 37 } else { 47 };
-        let name: String = if f.name.chars().count() > room { format!("{}…", f.name.chars().take(room - 1).collect::<String>()) } else { f.name.clone() };
+        let name = cut(&f.name, room);
         let _ = write!(o, r#"<text x="12" y="{}" font-size="11.5" fill="{ink}" opacity="{}" xml:space="preserve">{}</text>"#, y + 16.0, if f.unplugged && !cur { 0.55 } else { 1.0 }, esc(&name));
         if f.unplugged {
             let tw = 70.0;
@@ -345,6 +346,28 @@ impl Unit {
             Unit::OnAir => "push-to-talk mic for calls and games; mix in anything",
         }
     }
+
+    /// What makes it: a WAVEMAKER and an AMBIENCE are streams in the default output, at 50% and
+    /// muted (ADR 0035, `pw::Player`); an ON AIR a virtual input and its NOTICE, shut until its
+    /// key is held; a DENOISE a node on a mic.
+    pub fn make(self) -> crate::pw::Cmd {
+        match self {
+            Unit::Wavemaker => crate::pw::Cmd::MakeWave,
+            Unit::Ambience => crate::pw::Cmd::MakeAmbience,
+            Unit::Denoise => crate::pw::Cmd::MakeDenoise,
+            Unit::OnAir => crate::pw::Cmd::MakeOnAir,
+        }
+    }
+
+    /// The notice once it is made.
+    pub fn made(self) -> &'static str {
+        match self {
+            Unit::Wavemaker => "WAVEMAKER made: in the default output, muted: press MUTE to hear it (it goes when Patchcord closes; REMOVE takes it away)",
+            Unit::Ambience => "AMBIENCE made: in the default output, muted: press MUTE to hear it (it goes when Patchcord closes; REMOVE takes it away)",
+            Unit::Denoise => "DENOISE made: patch the mic into its IN, and its OUT where the voice goes (it goes when Patchcord closes)",
+            Unit::OnAir => "ON AIR made: patch what it sends into its IN, choose it as the microphone in an app, and its KEY under its screen (TALK works with the mouse)",
+        }
+    }
 }
 
 /// ADD DEVICE ▾'s list's hit areas: a row's unit (none: the rest of it), and where (list units).
@@ -425,7 +448,7 @@ pub fn port_menu(sections: &[PortSection], dpi: f64) -> (Layer, Vec<(ProfileHit,
                 let _ = write!(o, r#"<rect x="7" y="{}" width="{}" height="22" rx="3" fill="{INK}"/>"#, y + 1.0, w - 14.0);
             }
             let room = if p.unplugged { 37 } else { 47 };
-            let shown: String = if p.description.chars().count() > room { format!("{}…", p.description.chars().take(room - 1).collect::<String>()) } else { p.description.clone() };
+            let shown = cut(&p.description, room);
             let _ = write!(o, r#"<text x="12" y="{}" font-size="11.5" fill="{ink}" opacity="{}" xml:space="preserve">{}</text>"#, y + 16.0, if p.unplugged && !cur { 0.55 } else { 1.0 }, esc(&shown));
             if p.unplugged {
                 let tw = 70.0;
@@ -513,7 +536,7 @@ impl Panel {
 
     /// The key under a point in logical pixels.
     pub fn hit(&self, x: f64, y: f64) -> Option<Key> {
-        self.keys().find(|(_, [rx, ry, rw, rh])| x >= *rx && x <= rx + rw && y >= *ry && y <= ry + rh).map(|(k, _)| *k)
+        self.keys().find(|(_, r)| inside(*r, x, y)).map(|(k, _)| *k)
     }
 
     /// A point in logical pixels is on MORE's open drop-down.
@@ -544,9 +567,7 @@ impl Panel {
                 self.more_want = None;
             }
         }
-        let mut h = std::hash::DefaultHasher::new();
-        std::hash::Hash::hash(&(&self.state, width.to_bits(), dpi.to_bits()), &mut h);
-        let sig = std::hash::Hasher::finish(&h);
+        let sig = painter::sig((&self.state, width.to_bits()), dpi);
         if self.layer.as_ref().is_none_or(|(s, _)| *s != sig) && self.want.map(|w| w.0) != Some(sig) {
             // where the keys are, at once; their picture on the painter's threads (the first one
             // here: there is nothing to show meanwhile; a window grown meanwhile shows the bare
@@ -559,7 +580,7 @@ impl Panel {
                 self.layer = Some((sig, Layer { id: next_id(), pm, x: 0.0, y: 0.0, w: width, h: H + SHADOW }));
             } else {
                 self.want = Some((sig, width));
-                self.inbox.ask(super::painter::key("panel", 0u8), sig, svg, dpi);
+                self.inbox.ask(painter::key("panel", 0u8), sig, svg, dpi);
             }
         }
         if self.tile.as_ref().is_none_or(|(d, _)| *d != dpi.to_bits()) {
@@ -574,14 +595,12 @@ impl Panel {
         if !self.state.more {
             (self.more_layer, self.more_want) = (None, None);
         } else {
-            let mut h = std::hash::DefaultHasher::new();
-            std::hash::Hash::hash(&(&self.state, &self.folded, width.to_bits(), dpi.to_bits()), &mut h);
-            let sig = std::hash::Hasher::finish(&h);
+            let sig = painter::sig((&self.state, &self.folded, width.to_bits()), dpi);
             if self.more_layer.as_ref().is_none_or(|(s, _)| *s != sig) && self.more_want.map(|w| w.0) != Some(sig) {
                 let (svg, rects, at) = self.more_svg(width);
                 self.more_rects = rects;
                 self.more_want = Some((sig, at));
-                self.inbox.ask(super::painter::key("panel", 1u8), sig, svg, dpi);
+                self.inbox.ask(painter::key("panel", 1u8), sig, svg, dpi);
             }
         }
         &self.layer.as_ref().unwrap().1
@@ -626,9 +645,8 @@ impl Panel {
     /// What of the drop-down is under a point in logical pixels; None when it is outside it.
     pub fn menu_hit(&self, x: f64, y: f64) -> Option<MenuHit> {
         self.menu.as_ref()?;
-        let inside = |[rx, ry, rw, rh]: [f64; 4]| x >= rx && x <= rx + rw && y >= ry && y <= ry + rh;
-        let hit = self.menu_rects.iter().skip(1).find(|(_, r)| inside(*r)).map(|(h, _)| *h);
-        hit.or_else(|| self.menu_rects.first().filter(|(_, r)| inside(*r)).map(|_| MenuHit::Inside))
+        let hit = self.menu_rects.iter().skip(1).find(|(_, r)| inside(*r, x, y)).map(|(h, _)| *h);
+        hit.or_else(|| self.menu_rects.first().filter(|(_, r)| inside(*r, x, y)).map(|_| MenuHit::Inside))
     }
 
     /// The drop-down as a layer, placed under the LCD of a panel `width` logical pixels wide.
@@ -648,9 +666,7 @@ impl Panel {
         };
         let more_bottom = self.more_want.map(|(_, at)| at).or_else(|| self.more_layer.as_ref().map(|(_, l)| [l.x, l.y, l.w, l.h])).filter(|_| self.state.more).map(|[_, y, _, h]| y + h - SHADOW);
         let y = more_bottom.unwrap_or(H) + 4.0;
-        let mut h = std::hash::DefaultHasher::new();
-        std::hash::Hash::hash(&(menu, width.to_bits(), dpi.to_bits(), x.to_bits(), y.to_bits()), &mut h);
-        let sig = std::hash::Hasher::finish(&h);
+        let sig = painter::sig((menu, width.to_bits(), x.to_bits(), y.to_bits()), dpi);
         if self.menu_layer.as_ref().is_none_or(|(s, _)| *s != sig) {
             let (svg, mh, rects) = menu_svg(menu);
             self.menu_rects = std::iter::once((MenuHit::Inside, [x, y, mw, mh])).chain(rects.into_iter().map(|(h, [rx, ry, rw, rh])| (h, [x + rx, y + ry, rw, rh]))).collect();
@@ -1005,10 +1021,7 @@ fn screen(o: &mut String, rects: &mut Vec<(Key, [f64; 4])>, sx: f64, sw: f64, ha
             let _ = write!(o, r##"<path d="M{hx},16 V44" stroke="#3a2408" stroke-opacity=".35" stroke-width="1.5"/>"##);
         }
         let chars = ((hw - 24.0) / 6.95) as usize;
-        let line = |t: &str| {
-            let n = t.chars().count();
-            esc(&if n > chars { format!("{}…", t.chars().take(chars.saturating_sub(1)).collect::<String>()) } else { t.to_owned() })
-        };
+        let line = |t: &str| esc(&cut(t, chars));
         let _ = write!(
             o,
             r##"<g font-family="Noto Sans Mono" font-size="11.5" fill="#3a2408" xml:space="preserve"><text x="{}" y="26">{}</text><text x="{}" y="43" font-weight="{}">{}</text></g>"##,
@@ -1117,7 +1130,7 @@ fn menu_svg(menu: &Menu) -> (String, f64, Vec<(MenuHit, [f64; 4])>) {
                     if on {
                         let _ = write!(o, r#"<rect x="7" y="{}" width="{}" height="22" rx="3" fill="{INK}"/>"#, y + 1.0, w - 14.0);
                     }
-                    let shown: String = if name.chars().count() > 42 { format!("{}…", name.chars().take(41).collect::<String>()) } else { name.clone() };
+                    let shown = cut(name, 42);
                     let _ = write!(o, r#"<text x="12" y="{}" font-size="12" fill="{ink}" xml:space="preserve">{}</text>"#, y + 16.5, esc(&shown));
                     // find it on the desk: a crosshair
                     let (cx, cy) = (w - 20.0, y + 12.0);
@@ -1138,7 +1151,6 @@ fn menu_svg(menu: &Menu) -> (String, f64, Vec<(MenuHit, [f64; 4])>) {
             h = y + 2.0;
         }
         Menu::Hidden { mine, system } => {
-            let cut = |s: &str, n: usize| if s.chars().count() > n { format!("{}…", s.chars().take(n - 1).collect::<String>()) } else { s.to_owned() };
             let mut y = 8.0;
             o += &section("HIDDEN BY YOU", y, w);
             y += 22.0;
@@ -1194,7 +1206,7 @@ fn menu_svg(menu: &Menu) -> (String, f64, Vec<(MenuHit, [f64; 4])>) {
                     let _ = write!(o, r#"<rect x="7" y="{}" width="{}" height="22" rx="3" fill="{INK}"/>"#, y + 1.0, w - 14.0);
                 }
                 // long names end in "…" before the delete button
-                let shown: String = if name.chars().count() > 26 { format!("{}…", name.chars().take(25).collect::<String>()) } else { name.clone() };
+                let shown = cut(name, 26);
                 let _ = write!(o, r#"<text x="12" y="{}" font-size="12" fill="{ink}" xml:space="preserve">{:02}  {}</text>"#, y + 16.5, i + 1, esc(&shown));
                 if *confirm == Some(i) {
                     let _ = write!(o, r#"<text x="{}" y="{}" font-size="12" fill="{ink}" text-anchor="end">DEL?</text>"#, w - 12.0, y + 16.5);
