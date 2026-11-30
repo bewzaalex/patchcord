@@ -933,9 +933,9 @@ impl App {
     }
 
     /// A WAVEMAKER made (ADR 0032), from ADD DEVICE ▾ on the rack's free unit (ADR 0033): by
-    /// PipeWire's server, lingering; at 30% once it comes, linked nowhere.
+    /// PipeWire's server, lingering; at 50% once it comes, linked nowhere.
     fn add_tone(&mut self) {
-        // (it starts at 30% itself, `pw::Wavemaker`)
+        // (it starts at 50% itself, `pw::Wavemaker`)
         self.conn.send(crate::pw::Cmd::MakeWave);
         self.say("WAVEMAKER made: patch its OUT where it should play (it goes when Patchcord closes; REMOVE takes it away)");
     }

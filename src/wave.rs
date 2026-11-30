@@ -1,8 +1,7 @@
 //! WAVEMAKER, a signal generator Patchcord makes itself (ADR 0032): its sound and its settings,
 //! apart from PipeWire so `cargo test` can play it. It plays in a `pw_stream` of Patchcord's own
-//! (`pw.rs`), mono, at 48 kHz (PipeWire resamples it to the graph's rate). Its VOLUME and MUTE are
-//! its own, applied here: PipeWire's volume on the stream's node didn't take (2026-11-30: its
-//! Props stayed at 1.0, even set from pw-cli).
+//! (`pw.rs`), mono, at 48 kHz (PipeWire resamples it to the graph's rate); PipeWire's own volume
+//! and mute on its node are its VOLUME and MUTE, as any stream's.
 //!
 //! Its settings, set on its face (docs/design/testtone, freq-3.png):
 //! - RANGE: a decade, 20–200 Hz, 200 Hz–2 kHz or 2–20 kHz;
@@ -12,7 +11,7 @@
 //! The real-time side (`Gen::run`) never allocates, locks or waits: the settings come in as
 //! atomics.
 
-use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, Ordering::Relaxed};
+use std::sync::atomic::{AtomicU8, AtomicU32, Ordering::Relaxed};
 
 /// The rate it plays at.
 pub const RATE: u32 = 48_000;
@@ -30,33 +29,19 @@ pub struct Shared {
     freq: AtomicU32,
     wave: AtomicU8,
     range: AtomicU8,
-    /// VOLUME as PipeWire keeps a volume (linear: the knob's 30% is 0.3³), and MUTE
-    volume: AtomicU32,
-    mute: AtomicBool,
 }
 
-/// VOLUME as it starts: 30% of the knob's way.
-pub const START_VOLUME: f32 = 0.3 * 0.3 * 0.3;
+/// VOLUME as it starts: 50% of the knob's way, as PipeWire keeps a volume (linear: 0.5³).
+pub const START_VOLUME: f32 = 0.5 * 0.5 * 0.5;
 
 impl Default for Shared {
-    /// 440 Hz, a sine, the decade 200 Hz–2 kHz, at 30%.
+    /// 440 Hz, a sine, the decade 200 Hz–2 kHz.
     fn default() -> Self {
-        Shared { freq: AtomicU32::new(440f32.to_bits()), wave: AtomicU8::new(0), range: AtomicU8::new(1), volume: AtomicU32::new(START_VOLUME.to_bits()), mute: AtomicBool::new(false) }
+        Shared { freq: AtomicU32::new(440f32.to_bits()), wave: AtomicU8::new(0), range: AtomicU8::new(1) }
     }
 }
 
 impl Shared {
-    /// VOLUME (linear, as PipeWire keeps a volume) and MUTE.
-    pub fn volume(&self) -> f32 {
-        f32::from_bits(self.volume.load(Relaxed))
-    }
-    pub fn mute(&self) -> bool {
-        self.mute.load(Relaxed)
-    }
-    pub fn set_mix(&self, volume: f32, mute: bool) {
-        self.volume.store(volume.clamp(0.0, 4.0).to_bits(), Relaxed);
-        self.mute.store(mute, Relaxed);
-    }
     pub fn freq(&self) -> f32 {
         f32::from_bits(self.freq.load(Relaxed))
     }
@@ -129,8 +114,6 @@ pub fn stop_text(hz: f32) -> String {
 /// The sound.
 pub struct Gen {
     phase: f32,
-    /// the gain it played at last: a change goes over a cycle, not at once (a step clicks)
-    gain: f32,
     rng: u32,
     /// pink noise's filter (Paul Kellet's): white through seven poles
     pink: [f32; 7],
@@ -138,7 +121,7 @@ pub struct Gen {
 
 impl Default for Gen {
     fn default() -> Self {
-        Gen { phase: 0.0, gain: 0.0, rng: 0x9e37_79b9, pink: [0.0; 7] }
+        Gen { phase: 0.0, rng: 0x9e37_79b9, pink: [0.0; 7] }
     }
 }
 
@@ -168,10 +151,7 @@ impl Gen {
     pub fn run(&mut self, s: &Shared, out: &mut [f32]) {
         let (wave, hz) = (s.wave(), s.freq());
         let dt = hz / RATE as f32;
-        let (from, to) = (self.gain, if s.mute() { 0.0 } else { s.volume() });
-        let n = out.len().max(1) as f32;
-        for (i, o) in out.iter_mut().enumerate() {
-            let g = from + (to - from) * (i + 1) as f32 / n;
+        for o in out.iter_mut() {
             let t = self.phase;
             let v = match wave {
                 0 => (t * std::f32::consts::TAU).sin(),
@@ -195,10 +175,9 @@ impl Gen {
                     v * 0.11
                 }
             };
-            *o = v * LEVEL * g;
+            *o = v * LEVEL;
             self.phase = (t + dt) % 1.0;
         }
-        self.gain = to;
     }
 }
 
@@ -207,9 +186,7 @@ mod tests {
     use super::*;
 
     fn play(s: &Shared, n: usize) -> Vec<f32> {
-        // (at 100%: the wave as it is)
-        s.set_mix(1.0, false);
-        let mut g = Gen { gain: 1.0, ..Gen::default() };
+        let mut g = Gen::default();
         let mut out = vec![0.0; n];
         g.run(s, &mut out);
         out
@@ -241,19 +218,6 @@ mod tests {
         assert!(!s.pitched(), "noise has no pitch");
         s.set_wave(0);
         assert!(s.pitched());
-    }
-
-    /// VOLUME and MUTE are its own: 30% to start, MUTE silent.
-    #[test]
-    fn volume_and_mute() {
-        let s = Shared::default();
-        assert!((s.volume() - 0.027).abs() < 1e-6);
-        s.set_mix(0.125, true);
-        let mut g = Gen::default();
-        let mut out = vec![1.0; 4800];
-        g.run(&s, &mut out);
-        g.run(&s, &mut out);
-        assert!(out.iter().all(|v| *v == 0.0), "muted");
     }
 
     /// The decade bounds the frequency: switched to another, it goes to its nearer end; the knob

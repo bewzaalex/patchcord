@@ -54,7 +54,8 @@ PipeWire ──(pw.rs thread)── Event ──► Graph (graph.rs) ──devic
 - WAVEMAKER, Patchcord's signal generator (ADR 0032): **`wave.rs`** is its sound (`Gen`: sine,
   square, saw, white and pink noise) and settings (`Shared`: FREQ, RANGE, WAVE as atomics),
   testable without PipeWire. `pw.rs` plays it in a `pw_stream` of its own (`Wavemaker`,
-  `Event::Wave` with the shared settings once its node has an id); `graph.rs` knows it by
+  `Event::Wave` with the shared settings once its node has an id; its VOLUME and MUTE, from
+  `Cmd::SetMix`, on the stream with `set_stream_mix`); `graph.rs` knows it by
   `patchcord.made` (`graph::is_wave`, `Group.wave`), `face.rs` lays out its block before its OUT
   (`GenGeo`, `gen_panel`, `gen_pic`), `scene.rs` sets it (`gen_at`, `set_wave_*`).
 - DENOISE, an effect Patchcord runs (ADR 0030): **`denoise.rs`** is its sound (rnnoise through

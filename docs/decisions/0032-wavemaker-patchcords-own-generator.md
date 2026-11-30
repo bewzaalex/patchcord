@@ -19,10 +19,15 @@ With DENOISE Patchcord makes sound itself; the generator can too, the same way, 
   (Wavemaker 2…), marked `patchcord.made` = wavemaker, not autoconnected, WirePlumber not giving
   it back a volume or a target it remembers (`state.restore-props`, `state.restore-target`
   false). Nothing in PipeWire's config.
-- **Its VOLUME and MUTE are its own**, applied in its sound (a change over a cycle, no click),
-  starting at 30%: PipeWire's volume on the stream's node didn't take (its Props stayed at 1.0,
-  even set from pw-cli, which hung), so the face sets the generator's own and shows it, and what
-  PipeWire says of the node's volume is left aside (2026-11-30).
+- **Its VOLUME and MUTE are PipeWire's**, on its node, as any stream's: other programs' volume
+  panels show and set them too. Patchcord sets them on the stream itself (`pw_stream_set_control`,
+  channelVolumes and mute), not with a set_param from its proxy of the node: a set_param from
+  Patchcord's own proxy to its own node isn't applied, and sent just after the node came it hung
+  Patchcord's PipeWire thread (WirePlumber then waited on the node, and the WAVEMAKER never came
+  on the rack). It starts at 50%, set when the stream first says it has a volume control (set
+  before, it is lost). `pw_stream_set_control` is called directly: pipewire-rs's
+  `Stream::set_control` leaves out the 0 that ends its arguments. For a day VOLUME and MUTE were
+  its own, applied in its sound, on the belief that PipeWire's volume didn't take (2026-11-30).
 - **Its name: WAVEMAKER** (it plays noise too, not a tone only); its kind on the screen GENERATOR,
   its frame TONE (not its name again). ADD DEVICE ▾ on the rack's free unit makes one (ADR 0033;
   ENGINE's ADD ▾ before).
@@ -50,6 +55,8 @@ With DENOISE Patchcord makes sound itself; the generator can too, the same way, 
   all of them).
 
 ## Rejected
+- VOLUME and MUTE of its own, applied in its sound: hidden from other programs, whose panels
+  showed it at 100% whatever it played at.
 - Keeping `audiotestsrc`: a line in the user's config, a sine only, a path of its own.
 - The waves as keys (four keys, the last two noises in turn), as a WAVE ▾ list, as a knob with
   five positions; the frequency set exactly with a readout of digits, COARSE and FINE, notes,
@@ -59,7 +66,7 @@ With DENOISE Patchcord makes sound itself; the generator can too, the same way, 
 
 ## Links
 Code: `wave.rs` (`Shared`, `Gen`, `stops`, `hz_text`), `pw.rs` (`Wavemaker`, `Cmd::MakeWave`,
-`Event::Wave`), `graph::is_wave`, `Group.wave`, `face::GenGeo`, `gen_panel`, `gen_pic`,
+`Event::Wave`, `set_stream_mix`), `graph::is_wave`, `Group.wave`, `face::GenGeo`, `gen_panel`, `gen_pic`,
 `scene.rs` (`gen_at`, `set_wave_*`), `engine::Unit::Wavemaker`; tests in `wave.rs`,
 `a_wavemaker_is_a_unit_of_its_own`; the rack's picture with `PATCHCORD_PIC_WAVE=1`.
 docs/design/testtone, ADR 0029, ADR 0030, ADR 0005.

@@ -666,12 +666,8 @@ impl Scene {
                 }
                 Event::Wave { id, shared } => {
                     self.waves.insert(*id, shared.clone());
-                    // its VOLUME and MUTE are its own: as they are, whatever PipeWire said
-                    graph |= self.graph.apply(&Event::Mix { id: *id, volumes: vec![shared.volume()], mute: shared.mute() });
                     changed = true;
                 }
-                // (PipeWire's volume on a WAVEMAKER's node: not what it plays at, ADR 0032)
-                Event::Mix { id, .. } if self.waves.contains_key(id) => continue,
                 Event::Removed(id) => {
                     self.fx.remove(id);
                     self.waves.remove(id);
@@ -2305,16 +2301,6 @@ impl Scene {
                 Some(r) => route(Some(whole), None, r),
                 None => Cmd::SetMix { node: m.node, volumes: whole, mute: node_mute, master: None },
             });
-        } else if let Some(sh) = self.waves.get(&m.node) {
-            // a WAVEMAKER's VOLUME and MUTE are its own (ADR 0032): set there, and so in the graph
-            let v = volumes.iter().copied().fold(0.0f32, f32::max);
-            sh.set_mix(v, mute);
-            let node = m.node;
-            self.graph.apply(&Event::Mix { id: node, volumes: vec![v], mute });
-            // (and on its face now: no PipeWire event follows to rebuild it)
-            if let Some(m) = d.dev.groups.get_mut(gi).and_then(|g| g.mix.as_mut()) {
-                (m.volumes, m.mute) = (vec![v], mute);
-            }
         } else {
             // a card keeps it on its port in use (as pavucontrol sets it); an app or a virtual
             // device on its node
@@ -4512,7 +4498,7 @@ mod tests {
         if std::env::var_os("PATCHCORD_PIC_SURROUND").is_some() {
             ev.extend(surround_events());
         }
-        // PATCHCORD_PIC_WAVE: a WAVEMAKER too (ADR 0032), at 30%
+        // PATCHCORD_PIC_WAVE: a WAVEMAKER too (ADR 0032), at 50%
         if std::env::var_os("PATCHCORD_PIC_WAVE").is_some() {
             ev.extend(wave_events());
             ev.push(Event::Synced);
@@ -4646,9 +4632,9 @@ mod tests {
         s
     }
 
-    /// A WAVEMAKER, node 90 (ADR 0032): a playing stream of Patchcord's, mono, at 30%.
+    /// A WAVEMAKER, node 90 (ADR 0032): a playing stream of Patchcord's, mono, at 50%.
     fn wave_events() -> Vec<Event> {
-        let mut ev = node_events(90, &[("node.name", "patchcord.wavemaker.1"), ("node.description", "Wavemaker"), ("media.class", "Stream/Output/Audio"), (crate::graph::MADE, crate::graph::WAVEMAKER)], &[("out", "output", "false")], &["MONO"], vec![0.027]);
+        let mut ev = node_events(90, &[("node.name", "patchcord.wavemaker.1"), ("node.description", "Wavemaker"), ("media.class", "Stream/Output/Audio"), (crate::graph::MADE, crate::graph::WAVEMAKER)], &[("out", "output", "false")], &["MONO"], vec![0.125]);
         ev.push(Event::Wave { id: 90, shared: Arc::new(crate::wave::Shared::default()) });
         ev
     }
@@ -4685,10 +4671,9 @@ mod tests {
         assert_eq!(s.waves[&90].freq(), 200.0, "the decade below: its top");
         s.set_wave_wave(node, 4);
         assert!(!s.waves[&90].pitched());
-        // its VOLUME is its own: set there, not asked of PipeWire
+        // its VOLUME is PipeWire's, as any stream's
         s.set_volume((di, 0), 0.5);
-        assert!((s.waves[&90].volume() - 0.125).abs() < 1e-6);
-        assert!(!s.outbox.iter().any(|c| matches!(c, Cmd::SetMix { node: 90, .. })));
+        assert!(s.outbox.iter().any(|c| matches!(c, Cmd::SetMix { node: 90, volumes, .. } if volumes == &[0.125])));
         s.remove_unit(di);
         assert!(s.outbox.iter().any(|c| matches!(c, Cmd::Destroy(90))));
     }

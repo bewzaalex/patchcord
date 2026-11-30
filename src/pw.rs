@@ -745,8 +745,9 @@ impl Cue {
 }
 
 /// WAVEMAKER (ADR 0032): a playing stream of Patchcord's own (`Stream/Output/Audio`), mono at
-/// 48 kHz, its sound `wave::Gen`'s on PipeWire's real-time thread, its VOLUME and MUTE its own
-/// (`wave::Shared`). Linked by nobody but the user. It goes when Patchcord does.
+/// 48 kHz, its sound `wave::Gen`'s on PipeWire's real-time thread, its settings `wave::Shared`;
+/// its VOLUME and MUTE PipeWire's own on its node, set on the stream (50% to start).
+/// Linked by nobody but the user. It goes when Patchcord does.
 struct Wavemaker {
     listener: Option<pw::stream::StreamListener<()>>,
     stream: pw::stream::StreamRc,
@@ -762,9 +763,27 @@ impl Drop for Wavemaker {
     }
 }
 
+/// Sets a stream of ours' volume (all its channels; linear, as PipeWire keeps it) and mute, on the
+/// stream itself. `pw_stream_set_control` is called here, not through pipewire-rs's
+/// `Stream::set_control`, which leaves out the 0 that ends its arguments (C varargs: PipeWire read
+/// on past them).
+fn set_stream_mix(stream: &pw::stream::Stream, volume: f32, mute: bool) {
+    let mut v = volume;
+    let mut m = if mute { 1.0f32 } else { 0.0 };
+    // SAFETY: a live stream; each control with one value, the list ended with 0
+    unsafe {
+        pw::sys::pw_stream_set_control(stream.as_raw_ptr(), spa::sys::SPA_PROP_channelVolumes, 1, &mut v, spa::sys::SPA_PROP_mute, 1u32, &mut m as *mut f32, 0u32);
+    }
+}
+
 impl Wavemaker {
+    /// The node name of the `n`th made this session.
+    fn name(n: u32) -> String {
+        format!("patchcord.wavemaker.{n}")
+    }
+
     fn make(core: &pw::core::CoreRc, n: u32, events: &Sender) -> Result<Wavemaker, pw::Error> {
-        let name = format!("patchcord.wavemaker.{n}");
+        let name = Wavemaker::name(n);
         let description = if n > 1 { format!("Wavemaker {n}") } else { "Wavemaker".to_owned() };
         let props = pw::properties::properties! {
             "media.type" => "Audio",
@@ -794,6 +813,17 @@ impl Wavemaker {
                             id.set(Some(n));
                             events.send(Event::Wave { id: n, shared: shared.clone() });
                         }
+                    }
+                }
+            })
+            .control_info({
+                // it starts at 50%: set once the stream knows it has a volume control (before
+                // that a control set is lost; it has no values yet, its channels not yet agreed)
+                let mut started = false;
+                move |stream, _, control, _| {
+                    if !started && control == spa::sys::SPA_PROP_channelVolumes {
+                        started = true;
+                        set_stream_mix(stream, crate::wave::START_VOLUME, false);
                     }
                 }
             })
@@ -1858,6 +1888,13 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                 }
             }
             Cmd::SetMix { node, volumes, mute, master } => {
+                // a WAVEMAKER of ours: on its stream (a set_param from our own proxy to our own
+                // node isn't applied, and just after it is made it hung this thread)
+                if let Some(w) = waves.borrow().iter().find(|w| w.id.get() == Some(node)) {
+                    let v = master.or_else(|| volumes.iter().copied().reduce(f32::max)).unwrap_or(1.0);
+                    set_stream_mix(&w.stream, v, mute);
+                    return;
+                }
                 let b = bound.borrow();
                 let n = b.get(&node).and_then(|b| b.proxy.downcast_ref::<pw::node::Node>());
                 match (n, mix_param(volumes, mute, master)) {
