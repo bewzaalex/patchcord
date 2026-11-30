@@ -3133,6 +3133,11 @@ impl App {
 }
 
 impl ApplicationHandler<()> for App {
+    /// The loop is about to end: the clipboard's thread is stopped while the display is still open.
+    fn exiting(&mut self, _event_loop: &ActiveEventLoop) {
+        self.clipboard = None;
+    }
+
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.win.is_some() {
             return;
@@ -3157,8 +3162,9 @@ impl ApplicationHandler<()> for App {
         if let Ok(h) = winit::raw_window_handle::HasDisplayHandle::display_handle(&*window)
             && let winit::raw_window_handle::RawDisplayHandle::Wayland(w) = h.as_raw()
         {
-            // SAFETY: winit's own Wayland display; the event loop that owns it outlives the app
-            // (main.rs), and so this clipboard
+            // SAFETY: winit's own Wayland display, alive while the event loop runs; the clipboard
+            // is let go in `exiting`, before the loop closes it (run_app consumes the loop, so the
+            // app outlives it: a clipboard dropped with the app tore down on a closed display)
             self.clipboard = Some(unsafe { smithay_clipboard::Clipboard::new(w.display.as_ptr()) });
         }
         self.win = Some(Surface { window, gpu });
