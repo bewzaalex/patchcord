@@ -2462,7 +2462,14 @@ impl Scene {
             let n = d.groups.iter().filter(|g| of(g)).count();
             for (gi, g) in d.groups.iter().enumerate().filter(|(_, g)| of(g)) {
                 let Some(name) = self.graph.node_name(g.node) else { continue };
-                let shown = if n > 1 { format!("{} · {}", d.name, face::name(d, gi)) } else { d.name.clone() };
+                // a program's device of several nodes (Easy Effects' sink and source): each by its
+                // node's own name, as the desktop's volume panel says it (not the program's)
+                let desc = self.graph.props_of(g.node).and_then(|p| p.get("node.description")).filter(|v| !v.is_empty());
+                let shown = match desc {
+                    Some(desc) if d.finish == crate::graph::Finish::Black && d.nodes > 1 => desc.clone(),
+                    _ if n > 1 => format!("{} · {}", d.name, face::name(d, gi)),
+                    _ => d.name.clone(),
+                };
                 v.push((di, gi, name.to_owned(), shown));
             }
         }
@@ -4734,6 +4741,22 @@ mod tests {
         let mut ev = node_events(90, &[("node.name", "patchcord.wavemaker.1"), ("node.description", "Wavemaker"), ("media.class", "Stream/Output/Audio"), (crate::graph::MADE, crate::graph::WAVEMAKER)], &[("out", "output", "false")], &["MONO"], vec![0.125]);
         ev.push(Event::Wave { id: 90, shared: Arc::new(crate::wave::Shared::default()) });
         ev
+    }
+
+    /// A program's virtual sink and virtual source (as Easy Effects makes them) are default
+    /// output and input to choose, each by its node's own name.
+    #[test]
+    fn a_programs_virtual_source_is_a_default_input() {
+        use crate::pw::{Kind, Props};
+        let mut ev = vec![Event::Added { id: 500, kind: Kind::Client, props: [("application.name", "easyeffects")].iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<Props>() }];
+        ev.extend(node_events(501, &[("node.name", "easyeffects_sink"), ("node.description", "Easy Effects Sink"), ("media.class", "Audio/Sink"), ("client.id", "500"), ("node.virtual", "true")], &[("in", "playback", "false"), ("out", "monitor", "true")], &["FL", "FR"], vec![1.0, 1.0]));
+        ev.extend(node_events(502, &[("node.name", "easyeffects_source"), ("node.description", "Easy Effects Source"), ("media.class", "Audio/Source/Virtual"), ("client.id", "500"), ("node.virtual", "true")], &[("in", "input", "false"), ("out", "capture", "true")], &["FL", "FR"], vec![1.0, 1.0]));
+        ev.push(Event::Synced);
+        let mut s = Scene::new();
+        s.apply(ev);
+        let shown = |output: bool| s.ends(output).into_iter().filter(|e| e.2.starts_with("easyeffects")).map(|e| (e.2, e.3)).collect::<Vec<_>>();
+        assert_eq!(shown(false), [("easyeffects_source".to_owned(), "Easy Effects Source".to_owned())]);
+        assert_eq!(shown(true), [("easyeffects_sink".to_owned(), "Easy Effects Sink".to_owned())]);
     }
 
     /// An AMBIENCE, node 91 (ADR 0034): a playing stream of Patchcord's, stereo, at 50%.

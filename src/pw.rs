@@ -1353,7 +1353,9 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                             let ev = events.clone();
                             // an app that plays or records, or a device's output or input: its volume and
                             // mute, now and whenever they change (a card's real ones are on its routes)
-                            let app = props.get("media.class").is_some_and(|c| matches!(c.as_str(), "Stream/Output/Audio" | "Stream/Input/Audio" | "Audio/Sink" | "Audio/Source"));
+                            // (a virtual source too, `Audio/Source/Virtual`: Easy Effects Source, ON AIR;
+                            // without its volume it was no default input to choose)
+                            let app = props.get("media.class").is_some_and(|c| matches!(c.as_str(), "Stream/Output/Audio" | "Stream/Input/Audio" | "Audio/Sink" | "Audio/Source" | "Audio/Source/Virtual"));
                             let mev = events.clone();
                             let stale = stale.clone();
                             let inspect = inspect.clone();

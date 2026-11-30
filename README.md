@@ -183,7 +183,7 @@ what goes out, after its volume or gain).
 | --- | --- |
 | PROFILE ▾ | which inputs and outputs the card has (analog or HDMI, Bluetooth hi-fi or headset) and, for Bluetooth, its codec; profiles with nothing plugged in are marked. The list stays open to try another; a click elsewhere, Esc or the wheel closes it. A card that is off shows too, so it can be switched on |
 | PORT ▾ | where an output plays (speakers, headphones) or an input records from (built-in or plugged-in microphone), unplugged ones marked, and each port's latency offset (− and +, 10 ms with Shift) |
-| OUT ▸ / IN ▸ | on the top panel's screen: the default output and input, where new apps play and record. Click for the list: click one to make it the default, or ⌖ to glide to it |
+| OUT ▸ / IN ▸ | on the top panel's screen: the default output and input, where new apps play and record. Click for the list (a virtual one too, as Easy Effects Sink and Source, each by its own name): click one to make it the default, or ⌖ to glide to it |
 
 ### Listening (cue)
 
