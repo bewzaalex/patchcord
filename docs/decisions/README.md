@@ -39,3 +39,5 @@ General rules live in [principles](../principles.md). New ADRs start from [the t
 | 0031 | [A frame goes on into the next unit](0031-a-frame-goes-on-into-the-next-unit.md) | 2026-11-30 |
 | 0032 | [WAVEMAKER: Patchcord's own signal generator](0032-wavemaker-patchcords-own-generator.md) | 2026-11-30 |
 | 0033 | [Add a device from the rack's free unit](0033-add-a-device-from-the-racks-free-unit.md) | 2026-11-30 |
+| 0034 | [AMBIENCE: background sounds Patchcord makes](0034-ambience-background-sounds-patchcord-makes.md) | 2026-11-30 |
+| 0035 | [What Patchcord makes to play comes linked and muted](0035-what-plays-comes-linked-and-muted.md) | 2026-11-30 |

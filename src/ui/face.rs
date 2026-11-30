@@ -164,6 +164,8 @@ pub struct Geometry {
     pub fx: Vec<(usize, FxGeo)>,
     /// a WAVEMAKER's block (ADR 0032), by its output's group
     pub gens: Vec<(usize, GenGeo)>,
+    /// an AMBIENCE's block (ADR 0034), by its output's group
+    pub ambs: Vec<(usize, AmbGeo)>,
     /// each audio frame's meter: its group, its left edge, how far down its unit starts, and
     /// its columns (two for stereo)
     pub meters: Vec<(usize, f64, f64, usize)>,
@@ -327,7 +329,7 @@ fn mix_w(dev: &Device, gi: usize) -> f64 {
 /// over to the next unit a piece at a time (docs/design/frame-break).
 const FX: usize = 1 << 24;
 const FX_KNOBS: usize = 1 << 25;
-/// (and a WAVEMAKER's block, before its output's group: `GEN`)
+/// (and a WAVEMAKER's or an AMBIENCE's block, before its output's group: `GEN`)
 const GEN: usize = 1 << 26;
 
 /// A frame's pieces: each group, a DENOISE's scope and knobs after its input, a WAVEMAKER's block
@@ -336,7 +338,7 @@ fn pieces(dev: &Device, gs: &[usize]) -> Vec<usize> {
     gs.iter()
         .flat_map(|&g| {
             let gr = &dev.groups[g];
-            let before = gr.wave.then_some(g | GEN);
+            let before = (gr.wave || gr.ambience).then_some(g | GEN);
             let after = if gr.denoise { vec![g | FX, g | FX_KNOBS] } else { Vec::new() };
             before.into_iter().chain(std::iter::once(g)).chain(after)
         })
@@ -350,7 +352,7 @@ fn piece_group(p: usize) -> usize {
 
 fn piece_w(dev: &Device, p: usize, jd: &[JackDef], counts: &[usize]) -> f64 {
     if p & GEN != 0 {
-        GEN_W
+        if dev.groups[piece_group(p)].ambience { AMB_W } else { GEN_W }
     } else if p & FX != 0 {
         fx_w()
     } else if p & FX_KNOBS != 0 {
@@ -1152,7 +1154,7 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
     } else {
         (dev.card.is_some().then_some([kx, KEY_Y, room, KEY_H]), None)
     };
-    let remove = dev.groups.iter().any(|g| g.wave || g.denoise).then_some([kx, KEY_Y, room, KEY_H]);
+    let remove = dev.groups.iter().any(|g| g.wave || g.ambience || g.denoise).then_some([kx, KEY_Y, room, KEY_H]);
     let rows_of = if rack {
         let (room, more) = rack_room(w);
         rack_rows(dev, jd, counts, room, more)
@@ -1162,7 +1164,7 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
     // (in the rack a face fills its units but for the gap to the next one)
     let units = rows_of.len().max(1) as f64;
     let h = if rack { RACK_U * units - RACK_GAP } else { DEV_H * units };
-    let mut geo = Geometry { w, h, jacks: vec![(0.0, 0.0); jd.len()], switches: Vec::new(), hide, left: ear, groups: vec![(0.0, 0.0, 0.0, 0.0); dev.groups.len()], grille: None, profile, remove, port, mix: Vec::new(), fx: Vec::new(), gens: Vec::new(), meters: Vec::new(), vents: Vec::new(), title_w: IDW, title: None, graph: Vec::new() };
+    let mut geo = Geometry { w, h, jacks: vec![(0.0, 0.0); jd.len()], switches: Vec::new(), hide, left: ear, groups: vec![(0.0, 0.0, 0.0, 0.0); dev.groups.len()], grille: None, profile, remove, port, mix: Vec::new(), fx: Vec::new(), gens: Vec::new(), ambs: Vec::new(), meters: Vec::new(), vents: Vec::new(), title_w: IDW, title: None, graph: Vec::new() };
     // in the rack, a first unit with no frames: the name on over it to the right edge
     if rack && rows_of.first().is_none_or(|r| r.left.is_empty() && r.right.is_empty()) {
         geo.title_w = w - 2.0 * (ear + PAD);
@@ -1255,7 +1257,7 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
         // a frame's first section: its name on the band (`graph`; a click on it opens ENGINE
         // with this block, it was a key, #180), and, on a frame without a volume, the frame's one
         // SPLIT before it (every stereo pair in the frame)
-        if sections(dev, gi).first() == Some(&gi) && !dev.groups[gi].wave {
+        if sections(dev, gi).first() == Some(&gi) && !dev.groups[gi].wave && !dev.groups[gi].ambience {
             let band = splits(dev, gi) && !split_below(dev, gi);
             let nx = x + 9.0 + if band { split_key_w() + 6.0 } else { 0.0 };
             geo.graph.push((dev.groups[gi].node, [nx - 3.0, oy + 20.0, label_w(&name(dev, gi)) + 6.0, 14.0]));
@@ -1270,9 +1272,13 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
     let put = |p: usize, x: f64, oy: f64, geo: &mut Geometry| -> f64 {
         let gi = piece_group(p);
         if p & GEN != 0 {
-            geo.gens.push((gi, GenGeo::at(x, oy)));
             // (the frame's name at its left, a click on it opens ENGINE: as a first section's)
             geo.graph.push((dev.groups[gi].node, [x + 6.0, oy + 20.0, label_w(&name(dev, gi)) + 6.0, 14.0]));
+            if dev.groups[gi].ambience {
+                geo.ambs.push((gi, AmbGeo::at(x, oy)));
+                return x + AMB_W;
+            }
+            geo.gens.push((gi, GenGeo::at(x, oy)));
             return x + GEN_W;
         }
         if p & FX != 0 {
@@ -1655,6 +1661,152 @@ pub fn gen_pic(g: &GenGeo, at: f64, hz: f32, range: usize, wave: usize, print: &
     format!(
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="{GEN_W}" height="{MIX_H}" viewBox="{} {MIX_Y} {GEN_W} {MIX_H}"><defs><radialGradient id="gVol" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#5a5b5f"/><stop offset="1" stop-color="#151618"/></radialGradient></defs>{s}</svg>"##,
         g.x
+    )
+}
+
+/// An AMBIENCE's block (ADR 0034, docs/design/ambience, a.png), before its OUT: the scene on a
+/// vertical switch (each named, its picture beside its name), then INTENSITY, TONE and WIDTH (their
+/// names on the band, their ends round them, what they are at under them).
+pub const AMB_W: f64 = 112.0 + 3.0 * 90.0;
+
+/// Where an AMBIENCE's block has its parts, on its unit (`y` down: add it for the face).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct AmbGeo {
+    pub x: f64,
+    pub y: f64,
+    /// the scene switch: its slot's x, and its positions' heights (`ambience::SCENES`' order)
+    pub scene_x: f64,
+    pub scenes: [f64; 6],
+    /// INTENSITY, TONE, WIDTH: their centres
+    pub knobs: [(f64, f64); 3],
+}
+
+/// What of an AMBIENCE's block is where: a scene's position, a knob (`ambience::KNOBS`' index).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum AmbHit {
+    Scene(usize),
+    Knob(usize),
+}
+
+impl AmbGeo {
+    fn at(x: f64, y: f64) -> AmbGeo {
+        AmbGeo {
+            x,
+            y,
+            scene_x: x + 20.0,
+            scenes: std::array::from_fn(|k| 46.0 + 10.5 * k as f64),
+            knobs: std::array::from_fn(|k| (x + 157.0 + 90.0 * k as f64, 60.0)),
+        }
+    }
+
+    /// What is at (lx, ly) on its unit.
+    pub fn hit(&self, lx: f64, ly: f64) -> Option<AmbHit> {
+        if let Some(k) = self.knobs.iter().position(|(cx, cy)| (lx - cx).hypot(ly - cy) <= KNOB_R) {
+            return Some(AmbHit::Knob(k));
+        }
+        if lx >= self.scene_x - 10.0 && lx <= self.scene_x + 84.0 {
+            if let Some(k) = self.scenes.iter().position(|sy| (ly - sy).abs() <= 5.25) {
+                return Some(AmbHit::Scene(k));
+            }
+        }
+        None
+    }
+}
+
+/// The printed part of an AMBIENCE's block: the frame's name and the knobs' names on the band, the
+/// rules before the knobs and before its OUT, the switch's slot, the knobs' scales and ends. (The
+/// switch's positions and lever, the knobs and what they are at, are a picture of their own,
+/// `amb_pic`.)
+fn amb_panel(a: &AmbGeo, name: &str, print: &str, edge: &str, band: &str) -> String {
+    let rule = |x: f64| format!(r#"<path d="M{x},{} V{}" stroke="{edge}" stroke-width="1.2" stroke-opacity=".9"/>"#, RULE.0, RULE.1);
+    let mut s = SECTION.text(a.x + 9.0, 31.0, band, "start", name);
+    s += &(rule(a.x + 112.0) + &rule(a.x + AMB_W));
+    let (top, bottom) = (a.scenes[0], a.scenes[5]);
+    let x = a.scene_x;
+    let _ = write!(
+        s,
+        r##"<rect x="{}" y="{}" width="8" height="{}" rx="4" fill="#0b0c0d"/><path d="M{},{} v{}" stroke="#000" stroke-opacity=".5"/><path d="M{},{} v{}" stroke="#fff" stroke-opacity=".12"/>"##,
+        x - 4.0,
+        top - 5.0,
+        bottom - top + 10.0,
+        x - 2.5,
+        top - 3.0,
+        bottom - top + 6.0,
+        x + 3.5,
+        top - 3.0,
+        bottom - top + 6.0
+    );
+    for (n, &(cx, cy)) in a.knobs.iter().enumerate() {
+        for i in 0..=12 {
+            let ang = -135.0 + 22.5 * i as f64;
+            let end = i == 0 || i == 12;
+            let _ = write!(s, r#"<path d="M{} L{}" stroke="{print}" stroke-width="{}" opacity="{}"/>"#, polar(cx, cy, ang, KNOB_BIG + 3.5), polar(cx, cy, ang, KNOB_BIG + if end { 7.0 } else { 5.5 }), if end { 1.4 } else { 0.9 }, if end { 1.0 } else { 0.6 });
+        }
+        let (lo, hi) = crate::ambience::KNOB_ENDS[n];
+        let (lx, ly) = polar_xy(cx, cy, -135.0, KNOB_BIG + 9.0);
+        let (hx, hy) = polar_xy(cx, cy, 135.0, KNOB_BIG + 9.0);
+        s.push_str(&SMALL.text(lx + 1.0, ly + 7.0, print, "end", lo));
+        s.push_str(&SMALL.text(hx - 1.0, hy + 7.0, print, "start", hi));
+        s.push_str(&SECTION.text(cx, 31.0, band, "middle", crate::ambience::KNOBS[n]));
+    }
+    if a.y != 0.0 { format!(r#"<g transform="translate(0,{})">{s}</g>"#, a.y) } else { s }
+}
+
+/// A scene's little picture, 16 wide and about 6 high, its middle at y (`ambience::SCENES`' order).
+fn scene_glyph(k: usize, x: f64, y: f64, ink: &str, op: f64) -> String {
+    let st = format!(r#"fill="none" stroke="{ink}" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="{op}""#);
+    match k {
+        // WIND: two gusts, lines curling at their ends
+        0 => format!(r#"<path d="M{x},{} h10 a2,2 0 1 0 -2,-2" {st}/><path d="M{},{} h11 a1.8,1.8 0 1 1 -1.8,1.8" {st}/>"#, y - 1.5, x + 2.0, y + 2.0),
+        // SEA: a wave rolling over the water
+        1 => {
+            let pts: Vec<String> = (0..=24).map(|i| format!("{:.2},{:.2}", x + 16.0 * i as f64 / 24.0, y + 1.2 - 2.2 * (i as f64 / 24.0 * std::f64::consts::TAU).sin())).collect();
+            format!(r#"<polyline points="{}" {st}/><path d="M{x},{} h16" {st} stroke-dasharray="2 2"/>"#, pts.join(" "), y + 3.5)
+        }
+        // RAIN: falling drops
+        2 => (0..4).map(|i| format!(r#"<path d="M{},{} l-1.5,3.5" {st}/>"#, x + 2.0 + 4.0 * i as f64, y - 3.0 + (i % 2) as f64 * 1.5)).collect(),
+        // STREAM: bubbles
+        3 => [(2.5, 1.0, 1.6), (7.5, -1.0, 2.2), (13.0, 1.2, 1.4)].iter().map(|(cx, cy, r)| format!(r#"<circle cx="{}" cy="{}" r="{r}" {st}/>"#, x + cx, y + cy)).collect(),
+        // FIRE: a flame
+        4 => format!(r#"<path d="M{},{} c-5,0 -5,-4 -1,-7 c0,2 1,3 2,3 c0,-2 1,-3 2,-4 c2,3 2,8 -3,8 Z" {st}/>"#, x + 8.0, y + 3.5),
+        // CRICKETS: chirps, short bursts of a pulse
+        _ => (0..3).map(|k| format!(r#"<path d="M{},{y} l.6,-2.5 l.6,2.5 l.6,-2.5 l.6,2.5 l.6,-2.5" {st}/>"#, x + 1.0 + 5.5 * k as f64)).collect(),
+    }
+}
+
+/// An AMBIENCE's switch where it is (its position lit, its lever there) and its knobs (0…1 of
+/// their way) with what they are at under them, as an SVG document covering its block (`MIX_Y`
+/// down, `MIX_H` high): drawn again as they change, without the face.
+pub fn amb_pic(a: &AmbGeo, scene: usize, at: [f64; 3], text: &[String; 3], print: &str) -> String {
+    let amber = "#ffb02e";
+    let mut s = String::new();
+    for (k, &sy) in a.scenes.iter().enumerate() {
+        let on = k == scene;
+        let ink = if on { amber } else { print };
+        let op = if on { 1.0 } else { 0.7 };
+        let _ = write!(s, r#"<path d="M{},{sy} h5" stroke="{ink}" stroke-width="{}" opacity="{op}"/>"#, a.scene_x + 8.0, if on { 1.4 } else { 0.9 });
+        s.push_str(&SMALL.text(a.scene_x + 16.0, sy + 2.6, ink, "start", crate::ambience::SCENES[k]));
+        s.push_str(&scene_glyph(k, a.scene_x + 66.0, sy, ink, op));
+    }
+    let ly = a.scenes[scene.min(5)];
+    let _ = write!(
+        s,
+        r##"<rect x="{}" y="{}" width="18" height="10" rx="2" fill="#000" opacity=".5"/><rect x="{}" y="{}" width="18" height="10" rx="2" fill="url(#gVol)" stroke="#0c0c0d"/><path d="M{},{ly} h12" stroke="{amber}" stroke-width="1.4"/>"##,
+        a.scene_x - 8.2,
+        ly - 3.4,
+        a.scene_x - 9.0,
+        ly - 5.0,
+        a.scene_x - 6.0
+    );
+    for (k, v) in at.into_iter().enumerate() {
+        let (cx, cy) = a.knobs[k];
+        s.push_str(&knob_shadow(cx, cy, KNOB_BIG, 2.5));
+        s.push_str(&knob(cx, cy, KNOB_BIG, -135.0 + 270.0 * v.clamp(0.0, 1.0)));
+        s.push_str(&SMALL.text(cx, KEY_ROW + 2.8, print, "middle", &text[k]));
+    }
+    format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{AMB_W}" height="{MIX_H}" viewBox="{} {MIX_Y} {AMB_W} {MIX_H}"><defs><radialGradient id="gVol" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#5a5b5f"/><stop offset="1" stop-color="#151618"/></radialGradient></defs>{s}</svg>"##,
+        a.x
     )
 }
 
@@ -2176,6 +2328,9 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
             if let Some((_, g)) = geo.gens.iter().find(|(g, _)| *g == s) {
                 spans.push((g.x, g.x + GEN_W, g.y));
             }
+            if let Some((_, a)) = geo.ambs.iter().find(|(g, _)| *g == s) {
+                spans.push((a.x, a.x + AMB_W, a.y));
+            }
         }
         let mut parts: Vec<(f64, f64, f64)> = Vec::new();
         for (a, b, oy) in spans {
@@ -2242,7 +2397,7 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
         // a frame is a node (ADR 0014): its first section draws the frame round them all, the band
         // in its block's colour, the name once; the others a dotted rule before them
         let secs = sections(dev, gi);
-        if secs.first() == Some(&gi) && !g.wave {
+        if secs.first() == Some(&gi) && !g.wave && !g.ambience {
             // (its outline and band: `frame_part`, above)
             let fx = x;
             // the name at the left, after SPLIT when that is on the band: a click on it opens ENGINE
@@ -2306,6 +2461,11 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
         let g = &dev.groups[*gi];
         let (edge, band) = if accents { (kind_colour(g.kind), band_ink(g.kind)) } else { (f.print, f.print) };
         body.push_str(&gen_panel(x, &name(dev, *gi), edge, band));
+    }
+    for (gi, a) in &geo.ambs {
+        let g = &dev.groups[*gi];
+        let (edge, band) = if accents { (kind_colour(g.kind), band_ink(g.kind)) } else { (f.print, f.print) };
+        body.push_str(&amb_panel(a, &name(dev, *gi), f.print, edge, band));
     }
     for (gi, x) in &geo.fx {
         let g = &dev.groups[*gi];

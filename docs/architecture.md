@@ -53,11 +53,18 @@ PipeWire ──(pw.rs thread)── Event ──► Graph (graph.rs) ──devic
   textures and meshes on screen.
 - WAVEMAKER, Patchcord's signal generator (ADR 0032): **`wave.rs`** is its sound (`Gen`: sine,
   square, saw, white and pink noise) and settings (`Shared`: FREQ, RANGE, WAVE as atomics),
-  testable without PipeWire. `pw.rs` plays it in a `pw_stream` of its own (`Wavemaker`,
+  testable without PipeWire. `pw.rs` plays it in a `pw_stream` of its own (`Player::wavemaker`,
   `Event::Wave` with the shared settings once its node has an id; its VOLUME and MUTE, from
   `Cmd::SetMix`, on the stream with `set_stream_mix`); `graph.rs` knows it by
   `patchcord.made` (`graph::is_wave`, `Group.wave`), `face.rs` lays out its block before its OUT
   (`GenGeo`, `gen_panel`, `gen_pic`), `scene.rs` sets it (`gen_at`, `set_wave_*`).
+- AMBIENCE, Patchcord's background sounds (ADR 0034): **`ambience.rs`** is its sound (`Gen`: wind,
+  sea, rain, a stream, fire, crickets, worked out from noise and random events, stereo) and
+  settings (`Shared`: the scene, INTENSITY, TONE, WIDTH as atomics), testable without PipeWire.
+  `pw.rs` plays it in a `Player` as WAVEMAKER's (`Player::ambience`, `Event::Ambience`);
+  `graph.rs` knows it by `patchcord.made` (`graph::is_ambience`, `Group.ambience`), `face.rs`
+  lays out its block before its OUT (`AmbGeo`, `amb_panel`, `amb_pic`), `scene.rs` sets it
+  (`amb_at`, `set_amb_scene`, `set_amb_knob`).
 - DENOISE, an effect Patchcord runs (ADR 0030): **`denoise.rs`** is its sound (rnnoise through
   `nnnoiseless`, the gate, MIX) and what its face shows (the scope's points in a ring of atomics,
   the lamps' `verdict`, `learn`), testable without PipeWire. `pw.rs` makes its node with

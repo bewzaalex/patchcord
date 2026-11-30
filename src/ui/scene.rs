@@ -264,6 +264,8 @@ pub struct DevView {
     scopes: Vec<(usize, u64, Layer)>,
     /// a WAVEMAKER's block (`face::gen_pic`): by its output's group, what it shows
     gen_pics: Vec<(usize, u64, Layer)>,
+    /// an AMBIENCE's block (`face::amb_pic`): by its output's group, what it shows
+    amb_pics: Vec<(usize, u64, Layer)>,
 }
 
 /// How long a volume set here is shown before PipeWire's own is, and the LCD shows it.
@@ -285,7 +287,7 @@ impl DevView {
 
     /// A device as first seen: at `at`, nothing drawn yet.
     fn new(dev: Device, split: Vec<bool>, geo: Geometry, (x, y): (f64, f64)) -> Self {
-        DevView { dev, split, defs: Vec::new(), counts: Vec::new(), geo, x, y, tx: x, ty: y, dx: x, dy: y, face: None, shade: None, face_sig: 0, face_scale: 0.0, face_want: None, spare: None, shade_want: None, lcd: None, lcd_want: None, mix_want: HashMap::new(), mix_local: HashMap::new(), mix_note: None, bal: HashMap::new(), mix_pics: Vec::new(), key_pics: Vec::new(), glevel: HashMap::new(), pressed: None, gmeters: Vec::new(), fx_pics: Vec::new(), scopes: Vec::new(), gen_pics: Vec::new() }
+        DevView { dev, split, defs: Vec::new(), counts: Vec::new(), geo, x, y, tx: x, ty: y, dx: x, dy: y, face: None, shade: None, face_sig: 0, face_scale: 0.0, face_want: None, spare: None, shade_want: None, lcd: None, lcd_want: None, mix_want: HashMap::new(), mix_local: HashMap::new(), mix_note: None, bal: HashMap::new(), mix_pics: Vec::new(), key_pics: Vec::new(), glevel: HashMap::new(), pressed: None, gmeters: Vec::new(), fx_pics: Vec::new(), scopes: Vec::new(), gen_pics: Vec::new(), amb_pics: Vec::new() }
     }
 
     /// How high the face is: a unit for each row of frames (one before it is first drawn).
@@ -324,6 +326,7 @@ impl DevView {
             .chain(self.scopes.iter().map(|(_, _, l)| l))
             .chain(self.fx_pics.iter().map(|(_, _, l)| l))
             .chain(self.gen_pics.iter().map(|(_, _, l)| l))
+            .chain(self.amb_pics.iter().map(|(_, _, l)| l))
             .chain(self.gmeters.iter().map(|(_, _, l)| l))
     }
 
@@ -336,6 +339,7 @@ impl DevView {
             .chain(self.scopes.iter_mut().map(|(_, _, l)| l))
             .chain(self.fx_pics.iter_mut().map(|(_, _, l)| l))
             .chain(self.gen_pics.iter_mut().map(|(_, _, l)| l))
+            .chain(self.amb_pics.iter_mut().map(|(_, _, l)| l))
             .chain(self.gmeters.iter_mut().map(|(_, _, l)| l))
     }
 }
@@ -426,6 +430,8 @@ pub struct Scene {
     pub fx: HashMap<u32, Arc<crate::denoise::Shared>>,
     /// each WAVEMAKER's settings, by its node (ADR 0032)
     pub waves: HashMap<u32, Arc<crate::wave::Shared>>,
+    /// each AMBIENCE's settings, by its node (ADR 0034)
+    pub ambiences: HashMap<u32, Arc<crate::ambience::Shared>>,
     /// the rack's free unit under its last device (x, y, w, h: ADR 0033), and its picture
     pub slot: Option<[f64; 4]>,
     slot_pic: Option<(u64, Layer)>,
@@ -575,6 +581,7 @@ impl Scene {
             graph: Graph::default(),
             fx: HashMap::new(),
             waves: HashMap::new(),
+            ambiences: HashMap::new(),
             slot: None,
             slot_pic: None,
             learning: HashMap::new(),
@@ -668,9 +675,14 @@ impl Scene {
                     self.waves.insert(*id, shared.clone());
                     changed = true;
                 }
+                Event::Ambience { id, shared } => {
+                    self.ambiences.insert(*id, shared.clone());
+                    changed = true;
+                }
                 Event::Removed(id) => {
                     self.fx.remove(id);
                     self.waves.remove(id);
+                    self.ambiences.remove(id);
                     self.learning.remove(id);
                 }
                 _ => {}
@@ -1892,7 +1904,7 @@ impl Scene {
             }
         }
         // each device's pictures: the faces and shadows asked of the painter's threads
-        let c = DevCtx { opt: &self.opt, fx: &self.fx, waves: &self.waves, learning: &self.learning, rack_w: self.rack_w, accents: self.accents, scale, ms };
+        let c = DevCtx { opt: &self.opt, fx: &self.fx, waves: &self.waves, ambiences: &self.ambiences, learning: &self.learning, rack_w: self.rack_w, accents: self.accents, scale, ms };
         let mut t = Times::default();
         for (di, d) in self.devs.iter_mut().enumerate() {
             prepare_dev(d, links.get(&di).copied().unwrap_or(0), &c, &mut self.inbox, &mut t);
@@ -2236,10 +2248,44 @@ impl Scene {
         }
     }
 
-    /// Takes away a device Patchcord made (a WAVEMAKER, a DENOISE): its node goes.
+    /// An AMBIENCE's part under a world point (ADR 0034): its node, the device's index and group,
+    /// and what (a scene's position, a knob).
+    pub fn amb_at(&self, x: f64, y: f64) -> Option<(u32, (usize, usize), face::AmbHit)> {
+        let di = self.device_at(x, y)?;
+        let d = &self.devs[di];
+        d.geo.ambs.iter().find_map(|(gi, a)| {
+            let node = d.dev.groups.get(*gi)?.node;
+            a.hit(x - d.x, y - d.y - a.y).map(|h| (node, (di, *gi), h))
+        })
+    }
+
+    /// An AMBIENCE's scene, and its knobs (0…1). Its screen says it.
+    pub fn set_amb_scene(&mut self, node: u32, k: usize) {
+        let Some(sh) = self.ambiences.get(&node).cloned() else { return };
+        sh.set_scene(k);
+        self.amb_note(node, "SCENE", crate::ambience::SCENES[sh.scene()]);
+    }
+    pub fn amb_knob(&self, node: u32, k: usize) -> f32 {
+        self.ambiences.get(&node).map_or(0.0, |sh| sh.knob(k))
+    }
+    pub fn set_amb_knob(&mut self, node: u32, k: usize, v: f32) {
+        let Some(sh) = self.ambiences.get(&node).cloned() else { return };
+        sh.set_knob(k, v);
+        self.amb_note(node, crate::ambience::KNOBS[k.min(2)], &sh.knob_text(k));
+    }
+
+    /// A note on an AMBIENCE's screen: its frame and what is set, and to what.
+    fn amb_note(&mut self, node: u32, what: &str, value: &str) {
+        if let Some(d) = self.devs.iter_mut().find(|d| d.dev.groups.iter().any(|g| g.node == node && g.ambience)) {
+            let gi = d.dev.groups.iter().position(|g| g.ambience).unwrap_or(0);
+            d.mix_note = Some((Instant::now() + MIX_NOTE, lcd_note(&format!("{} · {what}", face::name(&d.dev, gi)), value)));
+        }
+    }
+
+    /// Takes away a device Patchcord made (a WAVEMAKER, an AMBIENCE, a DENOISE): its node goes.
     pub fn remove_unit(&mut self, di: usize) {
         let Some(d) = self.devs.get(di) else { return };
-        let mut nodes: Vec<u32> = d.dev.groups.iter().filter(|g| g.wave || g.denoise).map(|g| g.node).collect();
+        let mut nodes: Vec<u32> = d.dev.groups.iter().filter(|g| g.wave || g.ambience || g.denoise).map(|g| g.node).collect();
         nodes.dedup();
         for node in nodes {
             self.outbox.push(Cmd::Destroy(node));
@@ -3179,7 +3225,7 @@ impl Scene {
         }
         // the rack's free unit (ADR 0033)
         if self.slot_key_at(x, y) {
-            return "ADD DEVICE: a WAVEMAKER (a tone or noise) or a DENOISE (a mic without its noise), made here  ·  click: choose".to_owned();
+            return "ADD DEVICE: a WAVEMAKER (a tone or noise), an AMBIENCE (wind, sea, rain…) or a DENOISE (a mic without its noise), made here  ·  click: choose".to_owned();
         }
         // a WAVEMAKER's (ADR 0032)
         if let Some((node, _, hit)) = self.gen_at(x, y)
@@ -3201,6 +3247,25 @@ impl Scene {
                     crate::wave::WAVES[k],
                     if k >= 3 { ": noise, no pitch (FREQ does nothing)" } else { "" }
                 ),
+            };
+        }
+        // an AMBIENCE's (ADR 0034)
+        if let Some((node, _, hit)) = self.amb_at(x, y)
+            && let Some(sh) = self.ambiences.get(&node)
+        {
+            return match hit {
+                face::AmbHit::Scene(k) => format!("{}: what it plays  ·  click or drag the lever, wheel", crate::ambience::SCENES[k]),
+                face::AmbHit::Knob(k) => {
+                    let (lo, hi) = crate::ambience::KNOB_ENDS[k];
+                    let what = ["how much of it", "how near it is: darker far, brighter near", "how far apart its left and right are"][k.min(2)];
+                    format!(
+                        "{} {}: {what}, {} … {}  ·  drag up/down (Shift: fine), wheel  ·  double-click: as it starts",
+                        crate::ambience::KNOBS[k],
+                        sh.knob_text(k),
+                        lo,
+                        hi
+                    )
+                }
             };
         }
         // a DENOISE's (ADR 0030)
@@ -3329,6 +3394,7 @@ struct DevCtx<'a> {
     opt: &'a usvg::Options<'static>,
     fx: &'a HashMap<u32, Arc<crate::denoise::Shared>>,
     waves: &'a HashMap<u32, Arc<crate::wave::Shared>>,
+    ambiences: &'a HashMap<u32, Arc<crate::ambience::Shared>>,
     learning: &'a HashMap<u32, usize>,
     rack_w: Option<f64>,
     accents: bool,
@@ -3497,6 +3563,26 @@ fn prepare_dev(d: &mut DevView, n: usize, c: &DevCtx, inbox: &mut painter::Inbox
         }
     }
     d.gen_pics = gen_pics;
+    // an AMBIENCE's switch and knobs (ADR 0034)
+    let mut amb_pics = Vec::new();
+    for &(gi, a) in &d.geo.ambs {
+        let Some(sh) = d.dev.groups.get(gi).and_then(|gr| c.ambiences.get(&gr.node)) else { continue };
+        let (scene, at) = (sh.scene(), [0, 1, 2].map(|k| sh.knob(k) as f64));
+        let mut h = DefaultHasher::new();
+        (scene, at.map(f64::to_bits), c.scale.to_bits(), a.x.to_bits(), a.y.to_bits()).hash(&mut h);
+        let sig = h.finish();
+        match d.amb_pics.iter().position(|(k, s, _)| *k == gi && *s == sig) {
+            Some(i) => amb_pics.push(d.amb_pics.swap_remove(i)),
+            None => {
+                let t0 = Instant::now();
+                let text = [0, 1, 2].map(|k| sh.knob_text(k));
+                let pm = rasterize(c.opt, &face::amb_pic(&a, scene, at, &text, face::print_of(d.dev.finish)), c.scale);
+                t.knobs += t0.elapsed();
+                amb_pics.push((gi, sig, Layer { id: next_id(), pm, x: a.x, y: a.y + MIX_Y, w: face::AMB_W, h: MIX_H }));
+            }
+        }
+    }
+    d.amb_pics = amb_pics;
     let wsig = d.geo.w.to_bits() ^ d.geo.h.to_bits().rotate_left(17) ^ c.rack_w.is_some() as u64;
     if d.shade.as_ref().is_none_or(|(s, _)| *s != wsig) && d.shade_want.map(|w| w.0) != Some(wsig) {
         // a blur: drawn at a small fixed scale and stretched, so zooming never redraws it
@@ -3544,6 +3630,9 @@ fn prepare_dev(d: &mut DevView, n: usize, c: &DevCtx, inbox: &mut painter::Inbox
     } else if let Some(sh) = d.dev.groups.iter().find(|g| g.wave).and_then(|g| c.waves.get(&g.node)) {
         // (a WAVEMAKER: one channel, and its wave)
         format!("MONO · {}", crate::wave::WAVES[sh.wave()])
+    } else if let Some(sh) = d.dev.groups.iter().find(|g| g.ambience).and_then(|g| c.ambiences.get(&g.node)) {
+        // (an AMBIENCE: two channels, and its scene)
+        format!("STEREO · {}", crate::ambience::SCENES[sh.scene()])
     } else {
         match &d.dev.card {
             Some(card) => face::marquee(&card.summary(), c.ms),
@@ -3964,6 +4053,7 @@ mod tests {
             node: ids[0],
             part: None,
             wave: false,
+            ambience: false,
             denoise: false,
         };
         let mut s = desk(&[(0.0, 0.0, 300.0), (400.0, 0.0, 300.0), (400.0, 200.0, 300.0)]);
@@ -4002,6 +4092,7 @@ mod tests {
             node: 1,
             part: None,
             wave: false,
+            ambience: false,
             denoise: false,
         };
         let mut s = desk(&[(0.0, 0.0, 300.0)]);
@@ -4034,6 +4125,7 @@ mod tests {
             node: ids[0],
             part: None,
             wave: false,
+            ambience: false,
             denoise: false,
         };
         let mut s = desk(&[(0.0, 0.0, 300.0), (500.0, 0.0, 300.0)]);
@@ -4503,6 +4595,11 @@ mod tests {
             ev.extend(wave_events());
             ev.push(Event::Synced);
         }
+        // PATCHCORD_PIC_AMBIENCE: an AMBIENCE too (ADR 0034), at 50%
+        if std::env::var_os("PATCHCORD_PIC_AMBIENCE").is_some() {
+            ev.extend(ambience_events());
+            ev.push(Event::Synced);
+        }
         // PATCHCORD_PIC_DENOISE: a DENOISE too (ADR 0030), its scope 8 s into a made-up mic
         if std::env::var_os("PATCHCORD_PIC_DENOISE").is_some() {
             ev.extend(denoise_events(200));
@@ -4637,6 +4734,50 @@ mod tests {
         let mut ev = node_events(90, &[("node.name", "patchcord.wavemaker.1"), ("node.description", "Wavemaker"), ("media.class", "Stream/Output/Audio"), (crate::graph::MADE, crate::graph::WAVEMAKER)], &[("out", "output", "false")], &["MONO"], vec![0.125]);
         ev.push(Event::Wave { id: 90, shared: Arc::new(crate::wave::Shared::default()) });
         ev
+    }
+
+    /// An AMBIENCE, node 91 (ADR 0034): a playing stream of Patchcord's, stereo, at 50%.
+    fn ambience_events() -> Vec<Event> {
+        let mut ev = node_events(91, &[("node.name", "patchcord.ambience.1"), ("node.description", "Ambience"), ("media.class", "Stream/Output/Audio"), (crate::graph::MADE, crate::graph::AMBIENCE)], &[("out", "output", "false")], &["FL", "FR"], vec![0.125, 0.125]);
+        ev.push(Event::Ambience { id: 91, shared: Arc::new(crate::ambience::Shared::default()) });
+        ev
+    }
+
+    /// An AMBIENCE (ADR 0034): known by its mark, a unit of its own (black, GENERATOR), its frame
+    /// NATURE, stereo with VOLUME and BAL, its block before its OUT; its lever and knobs do what
+    /// they say, its VOLUME is PipeWire's, REMOVE takes it away.
+    #[test]
+    fn an_ambience_is_a_unit_of_its_own() {
+        let mut ev = ambience_events();
+        ev.push(Event::Synced);
+        let mut s = Scene::new();
+        s.apply(ev);
+        let di = s.devs.iter().position(|d| d.dev.groups.iter().any(|g| g.node == 91)).expect("the AMBIENCE");
+        let d = &s.devs[di];
+        assert_eq!((d.dev.kind, d.dev.finish), ("GENERATOR", crate::graph::Finish::Black));
+        let g = &d.dev.groups[0];
+        assert_eq!(g.label, "NATURE");
+        assert!(g.ambience && g.stereo && g.mix.as_ref().is_some_and(|m| !m.gain), "stereo, VOLUME (not GAIN)");
+        let geo = face::face_geometry(&d.dev, &d.defs, &d.counts, Some(1600.0), true);
+        let (_, a) = geo.ambs[0];
+        assert!(a.x < geo.groups[0].0, "its block before its OUT");
+        assert!(geo.remove.is_some());
+        let (x, y) = (s.devs[di].x, s.devs[di].y);
+        s.devs[di].geo = geo.clone();
+        // RAIN's position on the switch, then INTENSITY's knob
+        let (node, _, hit) = s.amb_at(x + a.scene_x + 30.0, y + a.y + a.scenes[2]).expect("a position");
+        assert_eq!(hit, face::AmbHit::Scene(2));
+        s.set_amb_scene(node, 2);
+        assert_eq!(s.ambiences[&91].scene(), 2);
+        let (_, _, hit) = s.amb_at(x + a.knobs[0].0, y + a.y + a.knobs[0].1).expect("a knob");
+        assert_eq!(hit, face::AmbHit::Knob(0));
+        s.set_amb_knob(node, 0, 0.8);
+        assert_eq!(s.ambiences[&91].knob_text(0), "80%");
+        // its VOLUME is PipeWire's, as any stream's: both sides
+        s.set_volume((di, 0), 0.5);
+        assert!(s.outbox.iter().any(|c| matches!(c, Cmd::SetMix { node: 91, volumes, .. } if volumes.len() == 2)));
+        s.remove_unit(di);
+        assert!(s.outbox.iter().any(|c| matches!(c, Cmd::Destroy(91))));
     }
 
     /// A WAVEMAKER (ADR 0032): known by its mark, a unit of its own (black, GENERATOR), its frame

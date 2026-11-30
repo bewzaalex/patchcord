@@ -1,5 +1,6 @@
 //! Patchcord: a PipeWire patchbay drawn as a rack of gear, patched with cords.
 
+mod ambience;
 mod config;
 mod denoise;
 mod dirs;

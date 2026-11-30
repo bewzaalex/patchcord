@@ -205,6 +205,8 @@ pub enum Event {
     NodeVolume { id: u32, volume: f32 },
     /// A WAVEMAKER made (ADR 0032): its node, and what its face shares with its sound.
     Wave { id: u32, shared: Arc<crate::wave::Shared> },
+    /// An AMBIENCE made (ADR 0034): its node, and what its face shares with its sound.
+    Ambience { id: u32, shared: Arc<crate::ambience::Shared> },
     /// A DENOISE made (ADR 0030): its node, and what its face shares with its sound (the knobs,
     /// the scope's points).
     Denoise { id: u32, shared: Arc<crate::denoise::Shared> },
@@ -260,10 +262,14 @@ pub enum Cmd {
     Params(u32),
     /// Make a WAVEMAKER (ADR 0032): a playing stream of Patchcord's own, while Patchcord runs.
     MakeWave,
+    /// Make an AMBIENCE (ADR 0034): a playing stream of Patchcord's own, stereo, while Patchcord
+    /// runs.
+    MakeAmbience,
     /// Make a DENOISE (ADR 0030): a node of Patchcord's own, rnnoise on one channel, while
     /// Patchcord runs.
     MakeDenoise,
-    /// Take an object away (a WAVEMAKER's or DENOISE's node is Patchcord's own: let go here).
+    /// Take an object away (a WAVEMAKER's, AMBIENCE's or DENOISE's node is Patchcord's own: let go
+    /// here).
     Destroy(u32),
     Quit,
 }
@@ -744,18 +750,20 @@ impl Cue {
     }
 }
 
-/// WAVEMAKER (ADR 0032): a playing stream of Patchcord's own (`Stream/Output/Audio`), mono at
-/// 48 kHz, its sound `wave::Gen`'s on PipeWire's real-time thread, its settings `wave::Shared`;
-/// its VOLUME and MUTE PipeWire's own on its node, set on the stream (50% to start).
-/// Linked by nobody but the user. It goes when Patchcord does.
-struct Wavemaker {
+/// A playing stream of Patchcord's own (`Stream/Output/Audio`), at 48 kHz, its sound worked out on
+/// PipeWire's real-time thread: a WAVEMAKER (ADR 0032, mono, `wave::Gen`) or an AMBIENCE (ADR
+/// 0034, stereo, `ambience::Gen`). Its VOLUME and MUTE are PipeWire's own on its node, set on the
+/// stream. It comes linked and muted (ADR 0035): WirePlumber links it to the default output (and
+/// moves it with it), at 50% and MUTE on, so nothing sounds until it is unmuted. It goes when
+/// Patchcord does.
+struct Player {
     listener: Option<pw::stream::StreamListener<()>>,
     stream: pw::stream::StreamRc,
     /// its node's id, once PipeWire has given it
     id: Rc<std::cell::Cell<Option<u32>>>,
 }
 
-impl Drop for Wavemaker {
+impl Drop for Player {
     /// Off the real-time thread first, then the listener, then the stream (as the cue's).
     fn drop(&mut self) {
         let _ = self.stream.disconnect();
@@ -763,74 +771,84 @@ impl Drop for Wavemaker {
     }
 }
 
-/// Sets a stream of ours' volume (all its channels; linear, as PipeWire keeps it) and mute, on the
-/// stream itself. `pw_stream_set_control` is called here, not through pipewire-rs's
-/// `Stream::set_control`, which leaves out the 0 that ends its arguments (C varargs: PipeWire read
-/// on past them).
-fn set_stream_mix(stream: &pw::stream::Stream, volume: f32, mute: bool) {
-    let mut v = volume;
+/// Sets a stream of ours' channels' volumes (linear, as PipeWire keeps them) and mute, on the
+/// stream itself: a set_param from Patchcord's own proxy to its own node isn't applied (and just
+/// after the node came it hung this thread, ADR 0032). `pw_stream_set_control` is called here, not
+/// through pipewire-rs's `Stream::set_control`, which leaves out the 0 that ends its arguments (C
+/// varargs: PipeWire read on past them).
+fn set_stream_mix(stream: &pw::stream::Stream, volumes: &[f32], mute: bool) {
+    let mut v: Vec<f32> = volumes.to_vec();
     let mut m = if mute { 1.0f32 } else { 0.0 };
-    // SAFETY: a live stream; each control with one value, the list ended with 0
+    // SAFETY: a live stream; the volumes and the mute alive for the call, the list ended with 0
     unsafe {
-        pw::sys::pw_stream_set_control(stream.as_raw_ptr(), spa::sys::SPA_PROP_channelVolumes, 1, &mut v, spa::sys::SPA_PROP_mute, 1u32, &mut m as *mut f32, 0u32);
+        if v.is_empty() {
+            pw::sys::pw_stream_set_control(stream.as_raw_ptr(), spa::sys::SPA_PROP_mute, 1, &mut m, 0u32);
+        } else {
+            pw::sys::pw_stream_set_control(stream.as_raw_ptr(), spa::sys::SPA_PROP_channelVolumes, v.len() as u32, v.as_mut_ptr(), spa::sys::SPA_PROP_mute, 1u32, &mut m as *mut f32, 0u32);
+        }
     }
 }
 
-impl Wavemaker {
-    /// The node name of the `n`th made this session.
-    fn name(n: u32) -> String {
-        format!("patchcord.wavemaker.{n}")
-    }
+/// What a Player plays: its node's name and description, its mark (`patchcord.made`), its
+/// channels.
+struct Plays<'a> {
+    name: String,
+    description: String,
+    made: &'a str,
+    channels: &'a [&'a str],
+}
 
-    fn make(core: &pw::core::CoreRc, n: u32, events: &Sender) -> Result<Wavemaker, pw::Error> {
-        let name = Wavemaker::name(n);
-        let description = if n > 1 { format!("Wavemaker {n}") } else { "Wavemaker".to_owned() };
+impl Player {
+    /// A player `p`, `render` filling a cycle's samples (its channels interleaved) on the real-time
+    /// thread; `came` told its node's id once it has one.
+    fn make(core: &pw::core::CoreRc, p: Plays, mut render: impl FnMut(&mut [f32]) + 'static, came: impl Fn(u32) + 'static) -> Result<Player, pw::Error> {
         let props = pw::properties::properties! {
             "media.type" => "Audio",
             "media.category" => "Playback",
-            "node.name" => name.as_str(),
-            "node.description" => description.as_str(),
-            "media.name" => description.as_str(),
-            "node.autoconnect" => "false",
-            "node.dont-reconnect" => "true",
+            "node.name" => p.name.as_str(),
+            "node.description" => p.description.as_str(),
+            "media.name" => p.description.as_str(),
+            // linked by WirePlumber to the default output, as any app's stream (ADR 0035)
+            "node.autoconnect" => "true",
             // WirePlumber gives a stream back the volume, mute and target it had last time (by
-            // its app's name): a new WAVEMAKER came at 100%, or muted, as an old one was left
+            // its app's name): a new one came at 100%, or unmuted, or to where an old one was
+            // moved
             "state.restore-props" => "false",
             "state.restore-target" => "false",
-            crate::graph::MADE => crate::graph::WAVEMAKER,
+            crate::graph::MADE => p.made,
         };
-        let stream = pw::stream::StreamRc::new(core.clone(), &name, props)?;
-        let shared = Arc::new(crate::wave::Shared::default());
+        let stream = pw::stream::StreamRc::new(core.clone(), &p.name, props)?;
+        let ch = p.channels.len().max(1);
         let id: Rc<std::cell::Cell<Option<u32>>> = Default::default();
         let listener = stream
             .add_local_listener_with_user_data(())
             .state_changed({
-                let (id, events, shared) = (id.clone(), events.clone(), shared.clone());
+                let id = id.clone();
                 move |stream, _, _, new| {
                     if id.get().is_none() && matches!(new, pw::stream::StreamState::Paused | pw::stream::StreamState::Streaming) {
                         let n = stream.node_id();
                         if n != spa::sys::SPA_ID_INVALID {
                             id.set(Some(n));
-                            events.send(Event::Wave { id: n, shared: shared.clone() });
+                            came(n);
                         }
                     }
                 }
             })
             .control_info({
-                // it starts at 50%: set once the stream knows it has a volume control (before
-                // that a control set is lost; it has no values yet, its channels not yet agreed)
+                // it starts at 50% and muted (ADR 0035): set once the stream knows it has a volume
+                // control (before that a control set is lost; it has no values yet, its channels
+                // not yet agreed)
                 let mut started = false;
                 move |stream, _, control, _| {
                     if !started && control == spa::sys::SPA_PROP_channelVolumes {
                         started = true;
-                        set_stream_mix(stream, crate::wave::START_VOLUME, false);
+                        set_stream_mix(stream, &[crate::wave::START_VOLUME; 2][..ch.min(2)], true);
                     }
                 }
             })
             .process({
-                let mut g = crate::wave::Gen::default();
                 // (made here: the real-time thread never allocates)
-                let mut scratch = vec![0.0f32; 8192];
+                let mut scratch = vec![0.0f32; 8192 * ch];
                 move |stream, _| {
                     let Some(mut buffer) = stream.dequeue_buffer() else { return };
                     let asked = buffer.requested() as usize;
@@ -840,25 +858,48 @@ impl Wavemaker {
                             *d.chunk_mut().size_mut() = 0;
                             return;
                         };
-                        let room = (bytes.len() / 4).min(scratch.len());
+                        let room = (bytes.len() / 4 / ch).min(scratch.len() / ch);
                         let n = if asked > 0 { asked.min(room) } else { room.min(1024) };
-                        g.run(&shared, &mut scratch[..n]);
-                        for (i, v) in scratch[..n].iter().enumerate() {
+                        render(&mut scratch[..n * ch]);
+                        for (i, v) in scratch[..n * ch].iter().enumerate() {
                             bytes[i * 4..i * 4 + 4].copy_from_slice(&v.to_le_bytes());
                         }
                         n
                     };
                     let c = d.chunk_mut();
                     *c.offset_mut() = 0;
-                    *c.stride_mut() = 4;
-                    *c.size_mut() = (n * 4) as u32;
+                    *c.stride_mut() = (4 * ch) as i32;
+                    *c.size_mut() = (n * ch * 4) as u32;
                 }
             })
             .register()?;
-        let pod = audio_format(&["MONO".to_owned()], Some(crate::wave::RATE))?;
+        let names: Vec<String> = p.channels.iter().map(|c| (*c).to_owned()).collect();
+        let pod = audio_format(&names, Some(48_000))?;
         let mut params = [spa::pod::Pod::from_bytes(&pod).ok_or(pw::Error::CreationFailed)?];
-        stream.connect(spa::utils::Direction::Output, None, pw::stream::StreamFlags::MAP_BUFFERS | pw::stream::StreamFlags::RT_PROCESS, &mut params)?;
-        Ok(Wavemaker { listener: Some(listener), stream, id })
+        stream.connect(spa::utils::Direction::Output, None, pw::stream::StreamFlags::AUTOCONNECT | pw::stream::StreamFlags::MAP_BUFFERS | pw::stream::StreamFlags::RT_PROCESS, &mut params)?;
+        Ok(Player { listener: Some(listener), stream, id })
+    }
+
+    /// A WAVEMAKER, the `n`th made this session (ADR 0032).
+    fn wavemaker(core: &pw::core::CoreRc, n: u32, events: &Sender) -> Result<Player, pw::Error> {
+        let description = if n > 1 { format!("Wavemaker {n}") } else { "Wavemaker".to_owned() };
+        let shared = Arc::new(crate::wave::Shared::default());
+        let mut g = crate::wave::Gen::default();
+        let sh = shared.clone();
+        let events = events.clone();
+        let p = Plays { name: format!("patchcord.wavemaker.{n}"), description, made: crate::graph::WAVEMAKER, channels: &["MONO"] };
+        Player::make(core, p, move |out| g.run(&sh, out), move |id| events.send(Event::Wave { id, shared: shared.clone() }))
+    }
+
+    /// An AMBIENCE, the `n`th made this session (ADR 0034).
+    fn ambience(core: &pw::core::CoreRc, n: u32, events: &Sender) -> Result<Player, pw::Error> {
+        let description = if n > 1 { format!("Ambience {n}") } else { "Ambience".to_owned() };
+        let shared = Arc::new(crate::ambience::Shared::default());
+        let mut g = crate::ambience::Gen::default();
+        let sh = shared.clone();
+        let events = events.clone();
+        let p = Plays { name: format!("patchcord.ambience.{n}"), description, made: crate::graph::AMBIENCE, channels: &["FL", "FR"] };
+        Player::make(core, p, move |out| g.run(&sh, out), move |id| events.send(Event::Ambience { id, shared: shared.clone() }))
     }
 }
 
@@ -1796,8 +1837,11 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
     // after we quit), so a proxy is let go a while later
     let made: RefCell<Vec<(Instant, pw::link::Link)>> = Default::default();
     // WAVEMAKERs made this session (ADR 0032), and how many so far (their names' numbers)
-    let waves: RefCell<Vec<Wavemaker>> = Default::default();
+    // WAVEMAKERs and AMBIENCEs made this session (ADR 0032, 0034), and how many of each so far
+    // (their names' numbers)
+    let players: RefCell<Vec<Player>> = Default::default();
     let waved: std::cell::Cell<u32> = Default::default();
+    let ambienced: std::cell::Cell<u32> = Default::default();
     // DENOISEs made this session (ADR 0030), and how many so far (their names' numbers)
     let denoisers: RefCell<Vec<Denoiser>> = Default::default();
     let denoised: std::cell::Cell<u32> = Default::default();
@@ -1821,7 +1865,7 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                 // a DENOISE is ours: its filter goes (and its node with it); anything else the
                 // server takes away
                 let mut d = denoisers.borrow_mut();
-                let mut w = waves.borrow_mut();
+                let mut w = players.borrow_mut();
                 if let Some(i) = d.iter().position(|x| x.id() == Some(id)) {
                     drop(d.remove(i));
                 } else if let Some(i) = w.iter().position(|x| x.id.get() == Some(id)) {
@@ -1832,9 +1876,16 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
             }
             Cmd::MakeWave => {
                 waved.set(waved.get() + 1);
-                match Wavemaker::make(&core, waved.get(), &events) {
-                    Ok(w) => waves.borrow_mut().push(w),
+                match Player::wavemaker(&core, waved.get(), &events) {
+                    Ok(w) => players.borrow_mut().push(w),
                     Err(e) => events.send(Event::Error(format!("cannot make a WAVEMAKER: {e}"))),
+                }
+            }
+            Cmd::MakeAmbience => {
+                ambienced.set(ambienced.get() + 1);
+                match Player::ambience(&core, ambienced.get(), &events) {
+                    Ok(a) => players.borrow_mut().push(a),
+                    Err(e) => events.send(Event::Error(format!("cannot make an AMBIENCE: {e}"))),
                 }
             }
             Cmd::MakeDenoise => {
@@ -1888,11 +1939,10 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                 }
             }
             Cmd::SetMix { node, volumes, mute, master } => {
-                // a WAVEMAKER of ours: on its stream (a set_param from our own proxy to our own
+                // a WAVEMAKER or an AMBIENCE of ours: on its stream (a set_param from our own proxy to our own
                 // node isn't applied, and just after it is made it hung this thread)
-                if let Some(w) = waves.borrow().iter().find(|w| w.id.get() == Some(node)) {
-                    let v = master.or_else(|| volumes.iter().copied().reduce(f32::max)).unwrap_or(1.0);
-                    set_stream_mix(&w.stream, v, mute);
+                if let Some(w) = players.borrow().iter().find(|w| w.id.get() == Some(node)) {
+                    set_stream_mix(&w.stream, &volumes, mute);
                     return;
                 }
                 let b = bound.borrow();

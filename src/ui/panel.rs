@@ -316,16 +316,19 @@ pub fn profile_menu(card: &Card, dpi: f64) -> (Layer, Vec<(ProfileHit, [f64; 4])
 pub enum Unit {
     /// Patchcord's signal generator (ADR 0032)
     Wavemaker,
+    /// Patchcord's background sounds (ADR 0034)
+    Ambience,
     /// rnnoise on a mic (ADR 0030)
     Denoise,
 }
 
 impl Unit {
-    pub const ALL: [Unit; 2] = [Unit::Wavemaker, Unit::Denoise];
+    pub const ALL: [Unit; 3] = [Unit::Wavemaker, Unit::Ambience, Unit::Denoise];
 
     pub fn name(self) -> &'static str {
         match self {
             Unit::Wavemaker => "WAVEMAKER",
+            Unit::Ambience => "AMBIENCE",
             Unit::Denoise => "DENOISE",
         }
     }
@@ -334,6 +337,7 @@ impl Unit {
     pub fn what(self) -> &'static str {
         match self {
             Unit::Wavemaker => "a sine, square or saw, or noise: to test where sound goes",
+            Unit::Ambience => "wind, sea, rain, a stream, a fire or crickets, in stereo",
             Unit::Denoise => "takes the noise out of a microphone (rnnoise)",
         }
     }

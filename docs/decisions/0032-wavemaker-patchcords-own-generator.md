@@ -16,7 +16,8 @@ With DENOISE Patchcord makes sound itself; the generator can too, the same way, 
 ## Decision
 - **Its own sound, in Patchcord's process**: a `pw_stream` of its own (`Stream/Output/Audio`),
   mono, 48 kHz (PipeWire resamples it to the graph's rate), `patchcord.wavemaker.N`, Wavemaker
-  (Wavemaker 2…), marked `patchcord.made` = wavemaker, not autoconnected, WirePlumber not giving
+  (Wavemaker 2…), marked `patchcord.made` = wavemaker, linked by WirePlumber to the default output and muted
+  as it comes (ADR 0035; it came linked nowhere before), WirePlumber not giving
   it back a volume or a target it remembers (`state.restore-props`, `state.restore-target`
   false). Nothing in PipeWire's config.
 - **Its VOLUME and MUTE are PipeWire's**, on its node, as any stream's: other programs' volume
@@ -24,7 +25,7 @@ With DENOISE Patchcord makes sound itself; the generator can too, the same way, 
   channelVolumes and mute), not with a set_param from its proxy of the node: a set_param from
   Patchcord's own proxy to its own node isn't applied, and sent just after the node came it hung
   Patchcord's PipeWire thread (WirePlumber then waited on the node, and the WAVEMAKER never came
-  on the rack). It starts at 50%, set when the stream first says it has a volume control (set
+  on the rack). It starts at 50% and muted (ADR 0035), set when the stream first says it has a volume control (set
   before, it is lost). `pw_stream_set_control` is called directly: pipewire-rs's
   `Stream::set_control` leaves out the 0 that ends its arguments. For a day VOLUME and MUTE were
   its own, applied in its sound, on the belief that PipeWire's volume didn't take (2026-11-30).

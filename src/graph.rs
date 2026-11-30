@@ -81,13 +81,16 @@ pub struct Group {
     pub part: Option<String>,
     /// a WAVEMAKER's output (ADR 0032): its FREQ, RANGE and WAVE before its jacks
     pub wave: bool,
+    /// an AMBIENCE's output (ADR 0034): its scene switch and knobs before its jacks
+    pub ambience: bool,
     /// a DENOISE's input (ADR 0030): its scope, LEARN, lamps and knobs after it, before its
     /// output
     pub denoise: bool,
 }
 
 /// The property Patchcord marks the nodes it makes with, so they can be told from the rest (its
-/// meters, its cue, a WAVEMAKER, a DENOISE: `meter`, `cue`, `wavemaker`, `denoise`). PipeWire has no standard key for
+/// meters, its cue, a WAVEMAKER, an AMBIENCE, a DENOISE: `meter`, `cue`, `wavemaker`, `ambience`,
+/// `denoise`). PipeWire has no standard key for
 /// an object's maker; an application's own keys go under its name, as `alsa.*` and `pulse.*` do.
 pub const MADE: &str = "patchcord.made";
 
@@ -95,6 +98,13 @@ pub const MADE: &str = "patchcord.made";
 pub const WAVEMAKER: &str = "wavemaker";
 /// What `MADE` says on a DENOISE (ADR 0030).
 pub const DENOISE: &str = "denoise";
+/// What `MADE` says on an AMBIENCE (ADR 0034).
+pub const AMBIENCE: &str = "ambience";
+
+/// Whether a node's properties say it is an AMBIENCE Patchcord made (ADR 0034).
+pub fn is_ambience(p: &Props) -> bool {
+    p.get(MADE).is_some_and(|v| v == AMBIENCE)
+}
 
 /// Whether a node's properties say it is a WAVEMAKER Patchcord made.
 pub fn is_wave(p: &Props) -> bool {
@@ -486,7 +496,7 @@ impl Graph {
                 new || changed_state || before != after
             }
             Event::Failed { id, why } => self.failed.insert(*id, why.clone()).as_deref() != Some(why.as_str()),
-            Event::Levels(_) | Event::Setting { .. } | Event::Version(_) | Event::Meta { .. } | Event::Profile(_) | Event::Param { .. } | Event::Fields { .. } | Event::Object { .. } | Event::Wave { .. } | Event::Denoise { .. } => false,
+            Event::Levels(_) | Event::Setting { .. } | Event::Version(_) | Event::Meta { .. } | Event::Profile(_) | Event::Param { .. } | Event::Fields { .. } | Event::Object { .. } | Event::Wave { .. } | Event::Ambience { .. } | Event::Denoise { .. } => false,
             Event::Synced => {
                 self.synced = true;
                 true
@@ -866,7 +876,7 @@ impl Graph {
                         model(dev, first)
                     },
                     // (what it is, not its name again, which is over the screen: 2026-11-30)
-                    kind: if is_wave(first) {
+                    kind: if is_wave(first) || is_ambience(first) {
                         "GENERATOR"
                     } else if is_denoise(first) {
                         "EFFECT"
@@ -875,9 +885,9 @@ impl Graph {
                     } else {
                         kind(dev, card_id.and_then(|id| self.profiles.get(&id)).map(|(l, _)| l.as_slice()), first)
                     },
-                    // (a DENOISE and a WAVEMAKER are Patchcord's, a program's nodes: black,
-                    // ADR 0030, 0032)
-                    finish: if program.is_some() || is_denoise(first) || is_wave(first) {
+                    // (a DENOISE, a WAVEMAKER and an AMBIENCE are Patchcord's, a program's nodes:
+                    // black, ADR 0030, 0032, 0034)
+                    finish: if program.is_some() || is_denoise(first) || is_wave(first) || is_ambience(first) {
                         Finish::Black
                     } else if dev.is_some() {
                         Finish::Aluminium
@@ -1002,9 +1012,9 @@ impl Graph {
     /// and PipeWire's own processes (the daemon, pipewire-pulse, a filter-chain: `pipewire`;
     /// WirePlumber): their nodes are the system's.
     fn program(&self, p: &Props) -> Option<(String, String)> {
-        // (a WAVEMAKER and a DENOISE are units of their own, not Patchcord's streams: ADR 0030,
-        // 0032)
-        if is_wave(p) || is_denoise(p) || p.contains_key("device.id") || p.get("factory.name").is_some_and(|f| f.starts_with("api.")) {
+        // (a WAVEMAKER, an AMBIENCE and a DENOISE are units of their own, not Patchcord's
+        // streams: ADR 0030, 0032, 0034)
+        if is_wave(p) || is_ambience(p) || is_denoise(p) || p.contains_key("device.id") || p.get("factory.name").is_some_and(|f| f.starts_with("api.")) {
             return None;
         }
         let client = p.get("client.id").and_then(|c| c.parse::<u32>().ok()).and_then(|c| self.objects.get(&c)).filter(|(k, _)| *k == Kind::Client).map(|(_, cp)| cp);
@@ -1030,7 +1040,7 @@ impl Graph {
             // video (a camera, a screen being shared): only in ENGINE for now (ADR 0019)
             || block_kind(class) == "VIDEO"
             // (a DENOISE, a recording stream to WirePlumber, is known by its mark at once)
-            || (class.starts_with("Stream/") && !is_denoise(p) && !is_wave(p) && (!self.info.contains(&node) || self.born.get(&node).is_some_and(|t| t.elapsed() < YOUNG)))
+            || (class.starts_with("Stream/") && !is_denoise(p) && !is_wave(p) && !is_ambience(p) && (!self.info.contains(&node) || self.born.get(&node).is_some_and(|t| t.elapsed() < YOUNG)))
     }
 
     /// A card's output or input node: its port in use (route), if the card has one for it.
@@ -1128,7 +1138,7 @@ impl Graph {
             None => Vec::new(),
         };
         let nick = some(np.get("node.nick")).cloned();
-        let mut g = Group { label, client, nick, role, kind: block_kind(class), dir, ports: ps, stereo, meter, mix, ports_to, stream: 0, node, part: None, wave: dir == Dir::Out && is_wave(np), denoise: dir == Dir::In && is_denoise(np) };
+        let mut g = Group { label, client, nick, role, kind: block_kind(class), dir, ports: ps, stereo, meter, mix, ports_to, stream: 0, node, part: None, wave: dir == Dir::Out && is_wave(np), ambience: dir == Dir::Out && is_ambience(np), denoise: dir == Dir::In && is_denoise(np) };
         // a DENOISE's frame (ADR 0030): named for what does its work, rnnoise (not DENOISE again,
         // the unit's name over its screen)
         if is_denoise(np) {
@@ -1137,6 +1147,10 @@ impl Graph {
         // a WAVEMAKER's frame (ADR 0032): TONE (not WAVEMAKER again, the unit's name)
         if is_wave(np) {
             g.label = "TONE".into();
+        }
+        // an AMBIENCE's frame (ADR 0034): NATURE (what its scenes are, not AMBIENCE again)
+        if is_ambience(np) {
+            g.label = "NATURE".into();
         }
         g
     }

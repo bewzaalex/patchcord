@@ -71,6 +71,10 @@ enum Drag {
     /// a WAVEMAKER's RANGE (`wave` false) or WAVE lever held: it goes to the position the pointer
     /// is at
     Lever { node: u32, wave: bool },
+    /// an AMBIENCE's scene lever held (ADR 0034): it goes to the position the pointer is at
+    SceneLever { node: u32 },
+    /// an AMBIENCE's knob turned: up is more; `raw` 0…1 of its way
+    AmbKnob { node: u32, k: usize, last: f64, raw: f32 },
     /// an app's BAL knob, pressed: it turns once the pointer moves (if it was out), else the
     /// release pops it out or pushes it in
     Bal { key: String, gi: usize, y0: f64, last: f64, raw: f64, was: BalKnob, turned: bool },
@@ -932,12 +936,19 @@ impl App {
         }
     }
 
-    /// A WAVEMAKER made (ADR 0032), from ADD DEVICE ▾ on the rack's free unit (ADR 0033): by
-    /// PipeWire's server, lingering; at 50% once it comes, linked nowhere.
+    /// A WAVEMAKER made (ADR 0032), from ADD DEVICE ▾ on the rack's free unit (ADR 0033): a
+    /// stream of Patchcord's own, in the default output, at 50% and muted (ADR 0035).
     fn add_tone(&mut self) {
-        // (it starts at 50% itself, `pw::Wavemaker`)
+        // (it starts at 50% and muted itself, `pw::Player`)
         self.conn.send(crate::pw::Cmd::MakeWave);
-        self.say("WAVEMAKER made: patch its OUT where it should play (it goes when Patchcord closes; REMOVE takes it away)");
+        self.say("WAVEMAKER made: in the default output, muted: press MUTE to hear it (it goes when Patchcord closes; REMOVE takes it away)");
+    }
+
+    /// An AMBIENCE made (ADR 0034), from ADD DEVICE ▾ on the rack's free unit (ADR 0033): a stream
+    /// of Patchcord's own, in the default output, at 50% and muted (ADR 0035).
+    fn add_ambience(&mut self) {
+        self.conn.send(crate::pw::Cmd::MakeAmbience);
+        self.say("AMBIENCE made: in the default output, muted: press MUTE to hear it (it goes when Patchcord closes; REMOVE takes it away)");
     }
 
     /// A DENOISE made (ADR 0030), from ADD DEVICE ▾ on the rack's free unit (ADR 0033): a node of
@@ -1768,6 +1779,7 @@ impl App {
             self.adding = None;
             match row {
                 Some(panel::Unit::Wavemaker) => return self.add_tone(),
+                Some(panel::Unit::Ambience) => return self.add_ambience(),
                 Some(panel::Unit::Denoise) => return self.add_denoise(),
                 None if inside || self.scene.slot_key_at(w.0, w.1) => return self.redraw(),
                 None => self.redraw(),
@@ -2004,6 +2016,23 @@ impl App {
                 GenHit::Wave(k) => {
                     self.scene.set_wave_wave(node, k);
                     self.drag = Some(Drag::Lever { node, wave: true });
+                }
+            }
+            return self.redraw();
+        }
+        // an AMBIENCE (ADR 0034): its lever goes where it is pressed, and follows the pointer while
+        // held; its knobs turn (a double click: as they start)
+        if let Some((node, _, hit)) = self.scene.amb_at(w.0, w.1) {
+            use crate::ui::face::AmbHit;
+            match hit {
+                AmbHit::Scene(k) => {
+                    self.scene.set_amb_scene(node, k);
+                    self.drag = Some(Drag::SceneLever { node });
+                }
+                AmbHit::Knob(k) if double => self.scene.set_amb_knob(node, k, crate::ambience::KNOB_DEFAULTS[k.min(2)]),
+                AmbHit::Knob(k) => {
+                    let raw = self.scene.amb_knob(node, k);
+                    self.drag = Some(Drag::AmbKnob { node, k, last: self.cursor.1, raw });
                 }
             }
             return self.redraw();
@@ -2264,6 +2293,27 @@ impl App {
                     Some((n, _, crate::ui::face::GenHit::Wave(k))) if n == node && wave => self.scene.set_wave_wave(node, k),
                     _ => {}
                 }
+                self.redraw();
+            }
+            Some(Drag::SceneLever { node }) => {
+                // the position the pointer is at
+                let node = *node;
+                let w = self.world(self.cursor);
+                if let Some((n, _, crate::ui::face::AmbHit::Scene(k))) = self.scene.amb_at(w.0, w.1)
+                    && n == node
+                {
+                    self.scene.set_amb_scene(node, k);
+                }
+                self.redraw();
+            }
+            Some(Drag::AmbKnob { node, k, last, raw }) => {
+                // up is more; Shift turns it finely
+                let fine = if self.mods.shift_key() { 0.2 } else { 1.0 };
+                let raw = (*raw + ((*last - self.cursor.1) / self.dpi() / KNOB_TRAVEL * fine) as f32).clamp(0.0, 1.0);
+                let (node, k) = (*node, *k);
+                self.drag = Some(Drag::AmbKnob { node, k, last: self.cursor.1, raw });
+                self.scene.set_amb_knob(node, k, raw);
+                self.hint = self.scene.hint_at(self.world(self.cursor).0, self.world(self.cursor).1, false);
                 self.redraw();
             }
             Some(Drag::Knob { key, gi, last, raw }) => {
@@ -2570,9 +2620,9 @@ impl App {
             CursorIcon::Grab
         } else if self.scene.free_jack_at(w.0, w.1).is_some() {
             CursorIcon::Crosshair
-        } else if matches!(self.scene.fx_at(w.0, w.1), Some((_, _, scene::FxHit::Scope(_) | scene::FxHit::Knob(_)))) || self.scene.knob_at(w.0, w.1).is_some() || matches!(self.scene.gen_at(w.0, w.1), Some((_, _, crate::ui::face::GenHit::Knob))) || self.scene.bal_at(w.0, w.1).is_some_and(|(di, gi)| self.scene.devs[di].bal(gi) == BalKnob::Out) {
+        } else if matches!(self.scene.fx_at(w.0, w.1), Some((_, _, scene::FxHit::Scope(_) | scene::FxHit::Knob(_)))) || self.scene.knob_at(w.0, w.1).is_some() || matches!(self.scene.gen_at(w.0, w.1), Some((_, _, crate::ui::face::GenHit::Knob))) || matches!(self.scene.amb_at(w.0, w.1), Some((_, _, crate::ui::face::AmbHit::Knob(_)))) || self.scene.bal_at(w.0, w.1).is_some_and(|(di, gi)| self.scene.devs[di].bal(gi) == BalKnob::Out) {
             CursorIcon::NsResize
-        } else if self.scene.slot_key_at(w.0, w.1) || self.scene.fx_at(w.0, w.1).is_some() || self.scene.gen_at(w.0, w.1).is_some() || self.scene.remove_key_at(w.0, w.1).is_some() || self.scene.switch_at(w.0, w.1).is_some() || self.scene.hide_key_at(w.0, w.1).is_some() || self.scene.graph_key_at(w.0, w.1).is_some() || self.scene.profile_key_at(w.0, w.1).is_some() || self.scene.port_key_at(w.0, w.1).is_some() || self.scene.mix_control_at(w.0, w.1) {
+        } else if self.scene.slot_key_at(w.0, w.1) || self.scene.fx_at(w.0, w.1).is_some() || self.scene.gen_at(w.0, w.1).is_some() || self.scene.amb_at(w.0, w.1).is_some() || self.scene.remove_key_at(w.0, w.1).is_some() || self.scene.switch_at(w.0, w.1).is_some() || self.scene.hide_key_at(w.0, w.1).is_some() || self.scene.graph_key_at(w.0, w.1).is_some() || self.scene.profile_key_at(w.0, w.1).is_some() || self.scene.port_key_at(w.0, w.1).is_some() || self.scene.mix_control_at(w.0, w.1) {
             CursorIcon::Pointer
         } else if self.scene.device_at(w.0, w.1).is_some() && !self.panel.state.locked {
             CursorIcon::Move
@@ -2865,6 +2915,25 @@ impl App {
                                     self.scene.set_fx_knob(node, k, v + step);
                                 }
                                 scene::FxHit::Learn | scene::FxHit::Bypass => {}
+                            }
+                            self.hint = self.scene.hint_at(w.0, w.1, false);
+                            self.redraw();
+                        }
+                    } else if let Some((node, _, hit)) = self.scene.amb_at(w.0, w.1) {
+                        // an AMBIENCE's knob: a click 5% (Shift: 1%); its lever: a position (up:
+                        // the one over it)
+                        if clicks != 0 {
+                            use crate::ui::face::AmbHit;
+                            match hit {
+                                AmbHit::Knob(k) => {
+                                    let v = self.scene.amb_knob(node, k);
+                                    self.scene.set_amb_knob(node, k, v + up as f32 * if fine { 0.01 } else { 0.05 });
+                                }
+                                AmbHit::Scene(_) => {
+                                    let at = self.scene.ambiences.get(&node).map_or(0, |sh| sh.scene());
+                                    let n = crate::ambience::SCENES.len();
+                                    self.scene.set_amb_scene(node, if up > 0.0 { at.saturating_sub(1) } else { (at + 1).min(n - 1) });
+                                }
                             }
                             self.hint = self.scene.hint_at(w.0, w.1, false);
                             self.redraw();
