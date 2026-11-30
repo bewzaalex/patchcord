@@ -32,15 +32,15 @@
   <screenshots>
     <screenshot type="default">
       <caption>Devices on the desk, patched with cords</caption>
-      <image>https://raw.githubusercontent.com/bewzaalex/patchcord/v0.7.5/docs/screenshots/desk.png</image>
+      <image>https://raw.githubusercontent.com/bewzaalex/patchcord/v0.7.6/docs/screenshots/desk.png</image>
     </screenshot>
     <screenshot>
       <caption>The same devices in a rack</caption>
-      <image>https://raw.githubusercontent.com/bewzaalex/patchcord/v0.7.5/docs/screenshots/rack.png</image>
+      <image>https://raw.githubusercontent.com/bewzaalex/patchcord/v0.7.6/docs/screenshots/rack.png</image>
     </screenshot>
     <screenshot>
       <caption>ENGINE: PipeWire's real graph, with an app's details and timings</caption>
-      <image>https://raw.githubusercontent.com/bewzaalex/patchcord/v0.7.5/docs/screenshots/engine.png</image>
+      <image>https://raw.githubusercontent.com/bewzaalex/patchcord/v0.7.6/docs/screenshots/engine.png</image>
     </screenshot>
   </screenshots>
   <description>
@@ -65,6 +65,21 @@
     </ul>
   </description>
   <releases>
+    <release version="0.7.6" date="2026-11-30">
+      <url type="details">https://github.com/bewzaalex/patchcord/releases/tag/v0.7.6</url>
+      <description>
+        <p>Devices Patchcord makes itself, from the rack's free unit: ADD DEVICE.</p>
+        <ul>
+          <li>WAVEMAKER, a signal generator: sine, square, saw, white or pink noise, FREQ across the decade RANGE chooses. It comes in the default output, muted: press MUTE to hear where the sound goes</li>
+          <li>AMBIENCE, background sounds worked out as they play, no samples: wind, sea, rain, a stream, fire or crickets, in stereo, with INTENSITY, TONE and WIDTH</li>
+          <li>DENOISE takes the noise out of a microphone (rnnoise): a scope of the last 8 s, THRESHOLD, HOLD, RANGE, MIX, BYPASS, and LEARN to set it for you</li>
+          <li>ON AIR, a microphone for apps made of whatever you patch into it, push-to-talk built in: OPEN, PTT or PTM, its own key from the desktop's global shortcuts (KDE, GNOME 48 and later) that works in games too, TAIL, and a NOTICE sound in your ears as it goes on and off air</li>
+          <li>Each kind of unit has a paint of its own, and is named so in other programs' volume panels (Patchcord On Air, Wavemaker…)</li>
+          <li>In the rack, a frame too long for a unit is torn over two, as a real one would be cut</li>
+          <li>Fixes: a virtual source (Easy Effects Source) can be chosen as the default input; a new unit takes the lowest free number of its kind; a node's stereo pairs without a volume share one frame; frames no longer run past a narrow window's faces</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.7.5" date="2026-11-29">
       <url type="details">https://github.com/bewzaalex/patchcord/releases/tag/v0.7.5</url>
       <description>
