@@ -761,6 +761,9 @@ struct Player {
     stream: pw::stream::StreamRc,
     /// its node's id, once PipeWire has given it
     id: Rc<std::cell::Cell<Option<u32>>>,
+    /// what it is (its mark, `patchcord.made`) and its number among those (Wavemaker 2)
+    made: &'static str,
+    n: u32,
 }
 
 impl Drop for Player {
@@ -769,6 +772,13 @@ impl Drop for Player {
         let _ = self.stream.disconnect();
         self.listener.take();
     }
+}
+
+/// The lowest number from 1 that isn't one of `used`: a new unit's, among those of its kind there
+/// are (a number freed by REMOVE is taken again).
+fn lowest_free(used: impl IntoIterator<Item = u32>) -> u32 {
+    let used: Vec<u32> = used.into_iter().collect();
+    (1..).find(|n| !used.contains(n)).unwrap_or(1)
 }
 
 /// Sets a stream of ours' channels' volumes (linear, as PipeWire keeps them) and mute, on the
@@ -794,7 +804,8 @@ fn set_stream_mix(stream: &pw::stream::Stream, volumes: &[f32], mute: bool) {
 struct Plays<'a> {
     name: String,
     description: String,
-    made: &'a str,
+    made: &'static str,
+    n: u32,
     channels: &'a [&'a str],
 }
 
@@ -877,7 +888,7 @@ impl Player {
         let pod = audio_format(&names, Some(48_000))?;
         let mut params = [spa::pod::Pod::from_bytes(&pod).ok_or(pw::Error::CreationFailed)?];
         stream.connect(spa::utils::Direction::Output, None, pw::stream::StreamFlags::AUTOCONNECT | pw::stream::StreamFlags::MAP_BUFFERS | pw::stream::StreamFlags::RT_PROCESS, &mut params)?;
-        Ok(Player { listener: Some(listener), stream, id })
+        Ok(Player { listener: Some(listener), stream, id, made: p.made, n: p.n })
     }
 
     /// A WAVEMAKER, the `n`th made this session (ADR 0032).
@@ -887,7 +898,7 @@ impl Player {
         let mut g = crate::wave::Gen::default();
         let sh = shared.clone();
         let events = events.clone();
-        let p = Plays { name: format!("patchcord.wavemaker.{n}"), description, made: crate::graph::WAVEMAKER, channels: &["MONO"] };
+        let p = Plays { name: format!("patchcord.wavemaker.{n}"), description, made: crate::graph::WAVEMAKER, n, channels: &["MONO"] };
         Player::make(core, p, move |out| g.run(&sh, out), move |id| events.send(Event::Wave { id, shared: shared.clone() }))
     }
 
@@ -898,7 +909,7 @@ impl Player {
         let mut g = crate::ambience::Gen::default();
         let sh = shared.clone();
         let events = events.clone();
-        let p = Plays { name: format!("patchcord.ambience.{n}"), description, made: crate::graph::AMBIENCE, channels: &["FL", "FR"] };
+        let p = Plays { name: format!("patchcord.ambience.{n}"), description, made: crate::graph::AMBIENCE, n, channels: &["FL", "FR"] };
         Player::make(core, p, move |out| g.run(&sh, out), move |id| events.send(Event::Ambience { id, shared: shared.clone() }))
     }
 }
@@ -915,6 +926,8 @@ struct Denoiser {
     main: *mut DenoiseMain,
     // (where PipeWire keeps the listeners: they stay put until the filter goes)
     _hooks: [Box<spa::sys::spa_hook>; 2],
+    /// its number among the DENOISEs (Denoise 2)
+    n: u32,
 }
 
 /// What the real-time side has: the sound, its ports, silence for an input nothing plays into.
@@ -1043,7 +1056,7 @@ impl Denoiser {
             let mut hooks: [Box<spa::sys::spa_hook>; 2] = [Box::new(std::mem::zeroed()), Box::new(std::mem::zeroed())];
             pw::sys::pw_filter_add_listener(filter, &mut *hooks[0], &DENOISE_MAIN, main as *mut std::ffi::c_void);
             pw::sys::pw_filter_add_listener(filter, &mut *hooks[1], &DENOISE_RT, rt as *mut std::ffi::c_void);
-            let me = Denoiser { filter, rt, main, _hooks: hooks };
+            let me = Denoiser { filter, rt, main, _hooks: hooks, n };
             if inp.is_null() || out.is_null() {
                 return Err("PipeWire made no ports".into());
             }
@@ -1838,15 +1851,11 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
     // links we made, while the server makes them: with object.linger they stay once it has (and
     // after we quit), so a proxy is let go a while later
     let made: RefCell<Vec<(Instant, pw::link::Link)>> = Default::default();
-    // WAVEMAKERs made this session (ADR 0032), and how many so far (their names' numbers)
-    // WAVEMAKERs and AMBIENCEs made this session (ADR 0032, 0034), and how many of each so far
-    // (their names' numbers)
+    // the WAVEMAKERs and AMBIENCEs there are (ADR 0032, 0034), and the DENOISEs (ADR 0030); a new
+    // one takes the lowest number its kind has free (Wavemaker 2 again once it is removed)
     let players: RefCell<Vec<Player>> = Default::default();
-    let waved: std::cell::Cell<u32> = Default::default();
-    let ambienced: std::cell::Cell<u32> = Default::default();
-    // DENOISEs made this session (ADR 0030), and how many so far (their names' numbers)
     let denoisers: RefCell<Vec<Denoiser>> = Default::default();
-    let denoised: std::cell::Cell<u32> = Default::default();
+    let free_player = |players: &RefCell<Vec<Player>>, made: &str| lowest_free(players.borrow().iter().filter(|p| p.made == made).map(|p| p.n));
     let _commands = cmds.attach(mainloop.loop_(), {
         let mainloop = mainloop.clone();
         move |cmd| match cmd {
@@ -1877,22 +1886,20 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                 }
             }
             Cmd::MakeWave => {
-                waved.set(waved.get() + 1);
-                match Player::wavemaker(&core, waved.get(), &events) {
+                match Player::wavemaker(&core, free_player(&players, crate::graph::WAVEMAKER), &events) {
                     Ok(w) => players.borrow_mut().push(w),
                     Err(e) => events.send(Event::Error(format!("cannot make a WAVEMAKER: {e}"))),
                 }
             }
             Cmd::MakeAmbience => {
-                ambienced.set(ambienced.get() + 1);
-                match Player::ambience(&core, ambienced.get(), &events) {
+                match Player::ambience(&core, free_player(&players, crate::graph::AMBIENCE), &events) {
                     Ok(a) => players.borrow_mut().push(a),
                     Err(e) => events.send(Event::Error(format!("cannot make an AMBIENCE: {e}"))),
                 }
             }
             Cmd::MakeDenoise => {
-                denoised.set(denoised.get() + 1);
-                match Denoiser::make(&core, denoised.get(), &events) {
+                let n = lowest_free(denoisers.borrow().iter().map(|d| d.n));
+                match Denoiser::make(&core, n, &events) {
                     Ok(d) => denoisers.borrow_mut().push(d),
                     Err(e) => events.send(Event::Error(format!("cannot make a DENOISE: {e}"))),
                 }
@@ -2364,6 +2371,15 @@ fn meter(core: &pw::core::CoreRc, id: u32, channels: &[String], name: &str) -> R
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A unit's number: the lowest free one of its kind, a removed one's taken again.
+    #[test]
+    fn a_new_unit_takes_the_lowest_free_number() {
+        assert_eq!(lowest_free([]), 1);
+        assert_eq!(lowest_free([1, 2, 3]), 4);
+        assert_eq!(lowest_free([1, 3]), 2);
+        assert_eq!(lowest_free([2, 3]), 1);
+    }
 
     #[test]
     fn channels_are_named_from_libspa() {
