@@ -207,6 +207,8 @@ pub enum Event {
     Wave { id: u32, shared: Arc<crate::wave::Shared> },
     /// An AMBIENCE made (ADR 0034): its node, and what its face shares with its sound.
     Ambience { id: u32, shared: Arc<crate::ambience::Shared> },
+    /// An ON AIR made (ADR 0036): its input's node, and its number (its key is tied to it).
+    OnAir { id: u32, n: u32 },
     /// A DENOISE made (ADR 0030): its node, and what its face shares with its sound (the knobs,
     /// the scope's points).
     Denoise { id: u32, shared: Arc<crate::denoise::Shared> },
@@ -265,6 +267,12 @@ pub enum Cmd {
     /// Make an AMBIENCE (ADR 0034): a playing stream of Patchcord's own, stereo, while Patchcord
     /// runs.
     MakeAmbience,
+    /// Make an ON AIR (ADR 0036): a virtual input and its NOTICE, while Patchcord runs.
+    MakeOnAir,
+    /// An ON AIR's gate opened or shut (its input's node), its NOTICE sounding or not.
+    OnAirGate { node: u32, open: bool, click: bool },
+    /// An ON AIR's NOTICE sound chosen (its input's node), and tried once.
+    OnAirSound { node: u32, sound: usize },
     /// Make a DENOISE (ADR 0030): a node of Patchcord's own, rnnoise on one channel, while
     /// Patchcord runs.
     MakeDenoise,
@@ -616,7 +624,7 @@ impl Cue {
                 "media.category" => "Capture",
                 "node.name" => CUE_NODE,
                 "node.description" => "Patchcord cue in",
-                "media.name" => "Cue · listening",
+                "media.name" => "Cue — listening",
                 crate::graph::MADE => "cue",
                 // never moved by the session; not passive: a passive node makes every link into it
                 // passive, and what is listened to must wake (ADR 0009)
@@ -656,7 +664,7 @@ impl Cue {
                 "media.category" => "Playback",
                 "node.name" => CUE_OUT,
                 "node.description" => "Patchcord cue out",
-                "media.name" => "Cue · to your output",
+                "media.name" => "Cue — to your output",
                 crate::graph::MADE => "cue",
             };
             let stream = pw::stream::StreamRc::new(core.clone(), CUE_OUT, props)?;
@@ -807,6 +815,12 @@ struct Plays<'a> {
     made: &'static str,
     n: u32,
     channels: &'a [&'a str],
+    /// the unit it is part of (`patchcord.unit`: an ON AIR's CLICK, with its input)
+    unit: Option<String>,
+    /// whether it starts muted (what plays to be heard: ADR 0035; an ON AIR's NOTICE not), and how
+    /// loud (linear: 50% for what plays to be heard, 100% for NOTICE)
+    muted: bool,
+    volume: f32,
 }
 
 impl Player {
@@ -828,7 +842,12 @@ impl Player {
             "state.restore-target" => "false",
             crate::graph::MADE => p.made,
         };
+        let mut props = props;
+        if let Some(u) = &p.unit {
+            props.insert(crate::graph::UNIT, u.as_str());
+        }
         let stream = pw::stream::StreamRc::new(core.clone(), &p.name, props)?;
+        let (muted, start) = (p.muted, p.volume);
         let ch = p.channels.len().max(1);
         let id: Rc<std::cell::Cell<Option<u32>>> = Default::default();
         let listener = stream
@@ -853,7 +872,7 @@ impl Player {
                 move |stream, _, control, _| {
                     if !started && control == spa::sys::SPA_PROP_channelVolumes {
                         started = true;
-                        set_stream_mix(stream, &[crate::wave::START_VOLUME; 2][..ch.min(2)], true);
+                        set_stream_mix(stream, &[start; 2][..ch.min(2)], muted);
                     }
                 }
             })
@@ -898,7 +917,7 @@ impl Player {
         let mut g = crate::wave::Gen::default();
         let sh = shared.clone();
         let events = events.clone();
-        let p = Plays { name: format!("patchcord.wavemaker.{n}"), description, made: crate::graph::WAVEMAKER, n, channels: &["MONO"] };
+        let p = Plays { name: format!("patchcord.wavemaker.{n}"), description, made: crate::graph::WAVEMAKER, n, channels: &["FL", "FR"], unit: None, muted: true, volume: crate::wave::START_VOLUME };
         Player::make(core, p, move |out| g.run(&sh, out), move |id| events.send(Event::Wave { id, shared: shared.clone() }))
     }
 
@@ -909,9 +928,94 @@ impl Player {
         let mut g = crate::ambience::Gen::default();
         let sh = shared.clone();
         let events = events.clone();
-        let p = Plays { name: format!("patchcord.ambience.{n}"), description, made: crate::graph::AMBIENCE, n, channels: &["FL", "FR"] };
+        let p = Plays { name: format!("patchcord.ambience.{n}"), description, made: crate::graph::AMBIENCE, n, channels: &["FL", "FR"], unit: None, muted: true, volume: crate::wave::START_VOLUME };
         Player::make(core, p, move |out| g.run(&sh, out), move |id| events.send(Event::Ambience { id, shared: shared.clone() }))
     }
+}
+
+/// ON AIR (ADR 0036): a virtual input apps record from as from a microphone, push-to-talk built in.
+/// Its input is a virtual source made by PipeWire's server for Patchcord (`support.null-audio-sink`,
+/// `Audio/Source/Virtual`, as Easy Effects Source), owned by this client, so it goes when Patchcord
+/// does; with `monitor.channel-volumes`, so its own mute and volume (PipeWire's, as any source's)
+/// reach what apps record from it, its monitor. Its gate is that monitor's mute (`monitorMute`,
+/// apart from its mute: 2026-11-30, tried on a virtual source). Its CLICK is a `Player` of its own,
+/// the same unit (`patchcord.unit`).
+struct OnAir {
+    /// its input's proxy (dropped, the server takes it away), and the listener telling its id
+    _tx_listener: pw::proxy::ProxyListener,
+    tx: pw::node::Node,
+    id: Rc<std::cell::Cell<Option<u32>>>,
+    n: u32,
+    click: Player,
+    clicks: Arc<crate::onair::ClickShared>,
+}
+
+impl OnAir {
+    /// The `n`th ON AIR: its input (shut: `monitorMute` on as it comes) and its NOTICE.
+    fn make(core: &pw::core::CoreRc, n: u32, events: &Sender) -> Result<OnAir, pw::Error> {
+        // (as other programs' device lists show it, with no program's name before it: Patchcord's
+        // own, so it is plain whose it is)
+        let description = if n > 1 { format!("Patchcord On Air {n}") } else { "Patchcord On Air".to_owned() };
+        let short = if n > 1 { format!("On Air {n}") } else { "On Air".to_owned() };
+        let unit = format!("onair.{n}");
+        let name = format!("patchcord.onair.{n}");
+        let props = pw::properties::properties! {
+            "factory.name" => "support.null-audio-sink",
+            "node.name" => name.as_str(),
+            "node.description" => description.as_str(),
+            "media.class" => "Audio/Source/Virtual",
+            "audio.position" => "FL,FR",
+            "node.virtual" => "true",
+            "monitor.channel-volumes" => "true",
+            crate::graph::MADE => crate::graph::ONAIR,
+            crate::graph::UNIT => unit.as_str(),
+        };
+        let tx: pw::node::Node = core.create_object("adapter", &props)?;
+        let id: Rc<std::cell::Cell<Option<u32>>> = Default::default();
+        let tx_listener = pw::proxy::ProxyT::upcast_ref(&tx)
+            .add_listener_local()
+            .bound({
+                let (id, events) = (id.clone(), events.clone());
+                move |n_id| {
+                    if id.get().is_none() {
+                        id.set(Some(n_id));
+                        events.send(Event::OnAir { id: n_id, n });
+                    }
+                }
+            })
+            .register();
+        // shut as it comes: its gate is opened by its key, its mode
+        if let Some(bytes) = monitor_mute_param(true)
+            && let Some(pod) = spa::pod::Pod::from_bytes(&bytes)
+        {
+            tx.set_param(spa::param::ParamType::Props, 0, pod);
+        }
+        let clicks = Arc::new(crate::onair::ClickShared::default());
+        let mut g = crate::onair::Click::default();
+        let sh = clicks.clone();
+        let p = Plays { name: format!("patchcord.onair.{n}.notice"), description: format!("{short} — Notice"), made: crate::graph::ONAIR_CLICK, n, channels: &["FL", "FR"], unit: Some(unit), muted: false, volume: 1.0 };
+        let click = Player::make(core, p, move |out| g.run_stereo(&sh, out), |_| {})?;
+        Ok(OnAir { _tx_listener: tx_listener, tx, id, n, click, clicks })
+    }
+
+    /// Its gate opened or shut (and its NOTICE sounds, if it is to).
+    fn gate(&self, open: bool, click: bool) {
+        if let Some(bytes) = monitor_mute_param(!open)
+            && let Some(pod) = spa::pod::Pod::from_bytes(&bytes)
+        {
+            self.tx.set_param(spa::param::ParamType::Props, 0, pod);
+        }
+        if click {
+            self.clicks.click(open);
+        }
+    }
+}
+
+/// The props param that mutes a node's monitor (an ON AIR's gate).
+fn monitor_mute_param(mute: bool) -> Option<Vec<u8>> {
+    use spa::pod::{Property, PropertyFlags, Value};
+    let obj = spa::pod::Object { type_: spa::utils::SpaTypes::ObjectParamProps.as_raw(), id: spa::param::ParamType::Props.as_raw(), properties: vec![Property { key: spa::sys::SPA_PROP_monitorMute, flags: PropertyFlags::empty(), value: Value::Bool(mute) }] };
+    pod_bytes(obj)
 }
 
 /// DENOISE (ADR 0030): a node of Patchcord's own, made with `pw_filter` (pipewire-rs has no
@@ -1855,6 +1959,7 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
     // one takes the lowest number its kind has free (Wavemaker 2 again once it is removed)
     let players: RefCell<Vec<Player>> = Default::default();
     let denoisers: RefCell<Vec<Denoiser>> = Default::default();
+    let onairs: RefCell<Vec<OnAir>> = Default::default();
     let free_player = |players: &RefCell<Vec<Player>>, made: &str| lowest_free(players.borrow().iter().filter(|p| p.made == made).map(|p| p.n));
     let _commands = cmds.attach(mainloop.loop_(), {
         let mainloop = mainloop.clone();
@@ -1877,10 +1982,14 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                 // server takes away
                 let mut d = denoisers.borrow_mut();
                 let mut w = players.borrow_mut();
+                let mut o = onairs.borrow_mut();
                 if let Some(i) = d.iter().position(|x| x.id() == Some(id)) {
                     drop(d.remove(i));
                 } else if let Some(i) = w.iter().position(|x| x.id.get() == Some(id)) {
                     drop(w.remove(i));
+                } else if let Some(i) = o.iter().position(|x| x.id.get() == Some(id) || x.click.id.get() == Some(id)) {
+                    // (its input and its NOTICE together)
+                    drop(o.remove(i));
                 } else {
                     registry.destroy_global(id);
                 }
@@ -1895,6 +2004,23 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                 match Player::ambience(&core, free_player(&players, crate::graph::AMBIENCE), &events) {
                     Ok(a) => players.borrow_mut().push(a),
                     Err(e) => events.send(Event::Error(format!("cannot make an AMBIENCE: {e}"))),
+                }
+            }
+            Cmd::MakeOnAir => {
+                let n = lowest_free(onairs.borrow().iter().map(|o| o.n));
+                match OnAir::make(&core, n, &events) {
+                    Ok(o) => onairs.borrow_mut().push(o),
+                    Err(e) => events.send(Event::Error(format!("cannot make an ON AIR: {e}"))),
+                }
+            }
+            Cmd::OnAirGate { node, open, click } => {
+                if let Some(o) = onairs.borrow().iter().find(|o| o.id.get() == Some(node)) {
+                    o.gate(open, click);
+                }
+            }
+            Cmd::OnAirSound { node, sound } => {
+                if let Some(o) = onairs.borrow().iter().find(|o| o.id.get() == Some(node)) {
+                    o.clicks.choose(sound);
                 }
             }
             Cmd::MakeDenoise => {
@@ -1952,6 +2078,12 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                 // node isn't applied, and just after it is made it hung this thread)
                 if let Some(w) = players.borrow().iter().find(|w| w.id.get() == Some(node)) {
                     set_stream_mix(&w.stream, &volumes, mute);
+                    return;
+                }
+                // (an ON AIR's CLICK too: a stream of ours, ADR 0036; it went the proxy's way, and
+                // hung this thread)
+                if let Some(o) = onairs.borrow().iter().find(|o| o.click.id.get() == Some(node)) {
+                    set_stream_mix(&o.click.stream, &volumes, mute);
                     return;
                 }
                 let b = bound.borrow();
@@ -2323,8 +2455,8 @@ fn choice_of(c: &spa::pod::ChoiceValue, enums: *const spa::sys::spa_type_info) -
 /// A passive capture stream with one channel per measured port, not connected to anything:
 /// Patchcord links it itself once its ports appear.
 fn meter(core: &pw::core::CoreRc, id: u32, channels: &[String], name: &str) -> Result<MeterStream, pw::Error> {
-    // (as a desktop's volume panel shows it: Patchcord · Level meter · HEADPHONES)
-    let media = if name.is_empty() { "Level meter".to_owned() } else { format!("Level meter · {name}") };
+    // (as a desktop's volume panel shows it: Patchcord: Level meter — JLab GO Work 2, Mic)
+    let media = if name.is_empty() { "Level meter".to_owned() } else { format!("Level meter — {name}") };
     let props = pw::properties::properties! {
         "media.name" => media.as_str(),
         "media.type" => "Audio",

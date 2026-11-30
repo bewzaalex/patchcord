@@ -73,6 +73,11 @@ enum Drag {
     Lever { node: u32, wave: bool },
     /// an AMBIENCE's scene lever held (ADR 0034): it goes to the position the pointer is at
     SceneLever { node: u32 },
+    /// an ON AIR's MODE lever held (ADR 0036), and its TAIL knob turned
+    ModeLever { node: u32 },
+    /// an ON AIR's NOTICE lever held
+    SoundLever { node: u32 },
+    AirTail { node: u32, last: f64, raw: f32 },
     /// an AMBIENCE's knob turned: up is more; `raw` 0…1 of its way
     AmbKnob { node: u32, k: usize, last: f64, raw: f32 },
     /// an app's BAL knob, pressed: it turns once the pointer moves (if it was out), else the
@@ -186,6 +191,10 @@ pub struct App {
     wake: Arc<dyn Fn() + Send + Sync>,
     /// a report waiting for the desktop's file dialog: its text, its name, the answer to come
     report_job: Option<(String, String, std::sync::mpsc::Receiver<crate::portal::Saved>)>,
+    /// the desktop's global keys (ADR 0036: ON AIRs' keys), started with the first ON AIR, and the
+    /// ON AIRs (their numbers) whose keys it has been asked for
+    keys: Option<crate::shortcuts::Shortcuts>,
+    keys_for: Vec<u32>,
     /// one pixel of the alignment guides' colour, stretched into each line
     guide: (u64, Pixmap),
     last: Instant,
@@ -264,6 +273,8 @@ impl App {
             bg_job: None,
             wake,
             report_job: None,
+            keys: None,
+            keys_for: Vec::new(),
             guide: (next_id(), {
                 let mut pm = Pixmap::new(1, 1).unwrap();
                 pm.fill(Color::from_rgba8(255, 200, 90, 255));
@@ -629,10 +640,8 @@ impl App {
         let marquee = marquee.then(|| now + MARQUEE - Duration::from_millis(ms % MARQUEE.as_millis() as u64));
         // a DENOISE's scope runs: a frame every 40 ms, its points' pace (on the desk and the rack)
         let scope = (!self.engine.on && !self.mixer.on && !self.scene.fx.is_empty()).then(|| now + Duration::from_millis(40));
-        match (marquee, scope) {
-            (Some(a), Some(b)) => Some(a.min(b)),
-            (a, b) => a.or(b),
-        }
+        // an ON AIR's TAIL running out (ADR 0036)
+        [marquee, scope, self.scene.air_due()].into_iter().flatten().min()
     }
 
     /// The status bar while listening.
@@ -951,6 +960,97 @@ impl App {
         self.say("AMBIENCE made: in the default output, muted: press MUTE to hear it (it goes when Patchcord closes; REMOVE takes it away)");
     }
 
+    /// The desktop's keys asked for the ON AIRs there are (their keys' ids by their numbers),
+    /// whenever they change; the keys' thread started with the first.
+    fn sync_keys(&mut self) {
+        let mut ns: Vec<u32> = self.scene.onair.values().map(|o| o.n).collect();
+        ns.sort_unstable();
+        if ns == self.keys_for {
+            return;
+        }
+        if self.keys.is_none() && !ns.is_empty() {
+            self.keys = Some(crate::shortcuts::Shortcuts::start(self.wake.clone()));
+        }
+        if let Some(k) = &self.keys {
+            let what = |n: u32| if n > 1 { format!("On Air {n}: talk") } else { "On Air: talk".to_owned() };
+            k.ask(crate::shortcuts::Ask::Keys(ns.iter().map(|n| (crate::shortcuts::talk_id(*n), what(*n))).collect()));
+        }
+        self.keys_for = ns;
+    }
+
+    /// What the desktop's keys said: a key held or let go, what keys they are, or that they can't be.
+    fn keys_said(&mut self) {
+        let Some(k) = &self.keys else { return };
+        let said: Vec<crate::shortcuts::Said> = k.said.try_iter().collect();
+        for s in said {
+            match s {
+                crate::shortcuts::Said::Pressed(id) | crate::shortcuts::Said::Released(id) if crate::shortcuts::talk_of(&id).is_none() => {}
+                crate::shortcuts::Said::Pressed(id) => {
+                    if let Some(node) = crate::shortcuts::talk_of(&id).and_then(|n| self.scene.onair_of(n)) {
+                        self.scene.air_key(node, true);
+                    }
+                }
+                crate::shortcuts::Said::Released(id) => {
+                    if let Some(node) = crate::shortcuts::talk_of(&id).and_then(|n| self.scene.onair_of(n)) {
+                        self.scene.air_key(node, false);
+                    }
+                }
+                crate::shortcuts::Said::Keys(keys) => {
+                    for (id, t) in keys {
+                        if let Some(node) = crate::shortcuts::talk_of(&id).and_then(|n| self.scene.onair_of(n))
+                            && let Some(o) = self.scene.onair.get_mut(&node)
+                        {
+                            o.key = t;
+                        }
+                    }
+                }
+                crate::shortcuts::Said::Failed(why) => self.say(&format!("ON AIR's key: {why}")),
+                crate::shortcuts::Said::NoChooser => self.key_settings(),
+            }
+        }
+        self.after_patch();
+    }
+
+    /// An ON AIR's key clicked: the desktop's own place to choose it.
+    fn choose_key(&mut self, node: u32) {
+        self.sync_keys();
+        if !self.scene.onair.contains_key(&node) {
+            return;
+        }
+        if let Some(k) = &self.keys {
+            k.ask(crate::shortcuts::Ask::Choose);
+        }
+    }
+
+    /// The desktop's own settings for its keys, where ON AIR's is chosen when the portal can't
+    /// open a place for it (KDE's portal: its dialog comes only the first time): KDE's Shortcuts,
+    /// GNOME's Keyboard; elsewhere, where to look.
+    fn key_settings(&mut self) {
+        let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default().to_uppercase();
+        let (cmd, args, place): (&str, &[&str], &str) = if desktop.contains("KDE") {
+            ("systemsettings", &["kcm_keys"], "System Settings, Shortcuts: Patchcord, On Air: talk")
+        } else if desktop.contains("GNOME") {
+            ("gnome-control-center", &["keyboard"], "Settings, Keyboard: Patchcord, On Air: talk")
+        } else {
+            ("", &[], "")
+        };
+        // (waited for on a thread of its own, so it leaves no zombie when it closes)
+        let started = (!cmd.is_empty()).then(|| std::process::Command::new(cmd).args(args).spawn().ok()).flatten();
+        if let Some(mut child) = started {
+            let _ = std::thread::Builder::new().name("patchcord-settings".into()).spawn(move || child.wait());
+            self.say(&format!("ON AIR's key: change it in {place}"));
+        } else {
+            self.say("ON AIR's key: change it in your desktop's keyboard shortcuts (Patchcord, On Air: talk)");
+        }
+    }
+
+    /// An ON AIR made (ADR 0036), from ADD DEVICE ▾ on the rack's free unit (ADR 0033): a virtual
+    /// input and its NOTICE, push to talk, shut until its key is held.
+    fn add_onair(&mut self) {
+        self.conn.send(crate::pw::Cmd::MakeOnAir);
+        self.say("ON AIR made: patch what it sends into its IN, choose it as the microphone in an app, and its KEY under its screen (TALK works with the mouse)");
+    }
+
     /// A DENOISE made (ADR 0030), from ADD DEVICE ▾ on the rack's free unit (ADR 0033): a node of
     /// Patchcord's own, while it runs.
     fn add_denoise(&mut self) {
@@ -1219,6 +1319,11 @@ impl App {
         // a DENOISE's LEARN that has run its time (ADR 0030)
         if let Some(m) = self.scene.learnt() {
             self.say(&m);
+        }
+        // an ON AIR's TAIL run out, and what its gates asked of PipeWire (ADR 0036)
+        self.scene.air_tick();
+        for cmd in self.scene.outbox.drain(..) {
+            self.conn.send(cmd);
         }
         // the rack is as wide as the window, and goes side by side by its height (see ROOM_DELAY)
         let (top, bottom) = self.field();
@@ -1780,6 +1885,7 @@ impl App {
             match row {
                 Some(panel::Unit::Wavemaker) => return self.add_tone(),
                 Some(panel::Unit::Ambience) => return self.add_ambience(),
+                Some(panel::Unit::OnAir) => return self.add_onair(),
                 Some(panel::Unit::Denoise) => return self.add_denoise(),
                 None if inside || self.scene.slot_key_at(w.0, w.1) => return self.redraw(),
                 None => self.redraw(),
@@ -2020,6 +2126,37 @@ impl App {
             }
             return self.redraw();
         }
+        // an ON AIR (ADR 0036): TALK on air while held; MODE's lever where it is pressed; TAIL turns
+        // (a double click: as it starts); its key: the desktop's dialog to choose it
+        if let Some(node) = self.scene.hotkey_at(w.0, w.1) {
+            self.choose_key(node);
+            return self.redraw();
+        }
+        if let Some((node, k)) = self.scene.note_at(w.0, w.1) {
+            self.scene.set_air_sound(node, k);
+            self.drag = Some(Drag::SoundLever { node });
+            return self.after_patch();
+        }
+        if let Some((node, (di, gi), hit)) = self.scene.air_at(w.0, w.1) {
+            use crate::ui::face::AirHit;
+            match hit {
+                AirHit::Talk => {
+                    self.scene.air_talk(node, true);
+                    self.scene.devs[di].pressed = Some((gi, crate::ui::face::RowKey::Talk));
+                    self.drag = Some(Drag::RowKey { key: self.scene.devs[di].dev.key.clone(), gi, which: crate::ui::face::RowKey::Talk });
+                }
+                AirHit::Mode(k) => {
+                    self.scene.set_air_mode(node, k);
+                    self.drag = Some(Drag::ModeLever { node });
+                }
+                AirHit::Tail if double => self.scene.set_air_tail(node, crate::onair::START_TAIL / crate::onair::TAIL_MAX),
+                AirHit::Tail => {
+                    let raw = self.scene.onair.get(&node).map_or(0.0, |o| o.gate.tail);
+                    self.drag = Some(Drag::AirTail { node, last: self.cursor.1, raw });
+                }
+            }
+            return self.redraw();
+        }
         // an AMBIENCE (ADR 0034): its lever goes where it is pressed, and follows the pointer while
         // held; its knobs turn (a double click: as they start)
         if let Some((node, _, hit)) = self.scene.amb_at(w.0, w.1) {
@@ -2124,8 +2261,15 @@ impl App {
             Some(Drag::RowKey { key, gi, which }) => {
                 let Some(di) = self.scene.dev_index(&key) else { return };
                 self.scene.devs[di].pressed = None;
+                // an ON AIR's TALK: off air (as its key let go) wherever it is let go
+                if which == crate::ui::face::RowKey::Talk {
+                    let node = self.scene.devs[di].dev.groups[gi].node;
+                    self.scene.air_talk(node, false);
+                    return self.redraw();
+                }
                 let w = self.world(self.cursor);
                 let over = match which {
+                    crate::ui::face::RowKey::Talk => None,
                     crate::ui::face::RowKey::Mute => self.scene.mute_at(w.0, w.1),
                     crate::ui::face::RowKey::Split => self.scene.switch_at(w.0, w.1),
                     crate::ui::face::RowKey::Learn => self.scene.fx_at(w.0, w.1).filter(|(_, _, h)| *h == scene::FxHit::Learn).map(|(_, at, _)| at),
@@ -2138,6 +2282,7 @@ impl App {
                             return self.after_patch();
                         }
                         crate::ui::face::RowKey::Split => self.split(di, gi),
+                        crate::ui::face::RowKey::Talk => {}
                         crate::ui::face::RowKey::Bypass => {
                             let node = self.scene.devs[di].dev.groups[gi].node;
                             self.scene.toggle_bypass(node);
@@ -2293,6 +2438,35 @@ impl App {
                     Some((n, _, crate::ui::face::GenHit::Wave(k))) if n == node && wave => self.scene.set_wave_wave(node, k),
                     _ => {}
                 }
+                self.redraw();
+            }
+            Some(Drag::SoundLever { node }) => {
+                let node = *node;
+                let w = self.world(self.cursor);
+                if let Some((n, k)) = self.scene.note_at(w.0, w.1)
+                    && n == node
+                {
+                    self.scene.set_air_sound(node, k);
+                }
+                self.after_patch();
+            }
+            Some(Drag::ModeLever { node }) => {
+                let node = *node;
+                let w = self.world(self.cursor);
+                if let Some((n, _, crate::ui::face::AirHit::Mode(k))) = self.scene.air_at(w.0, w.1)
+                    && n == node
+                {
+                    self.scene.set_air_mode(node, k);
+                }
+                self.redraw();
+            }
+            Some(Drag::AirTail { node, last, raw }) => {
+                let fine = if self.mods.shift_key() { 0.2 } else { 1.0 };
+                let raw = (*raw + ((*last - self.cursor.1) / self.dpi() / KNOB_TRAVEL * fine) as f32).clamp(0.0, 1.0);
+                let node = *node;
+                self.drag = Some(Drag::AirTail { node, last: self.cursor.1, raw });
+                self.scene.set_air_tail(node, raw);
+                self.hint = self.scene.hint_at(self.world(self.cursor).0, self.world(self.cursor).1, false);
                 self.redraw();
             }
             Some(Drag::SceneLever { node }) => {
@@ -2620,9 +2794,9 @@ impl App {
             CursorIcon::Grab
         } else if self.scene.free_jack_at(w.0, w.1).is_some() {
             CursorIcon::Crosshair
-        } else if matches!(self.scene.fx_at(w.0, w.1), Some((_, _, scene::FxHit::Scope(_) | scene::FxHit::Knob(_)))) || self.scene.knob_at(w.0, w.1).is_some() || matches!(self.scene.gen_at(w.0, w.1), Some((_, _, crate::ui::face::GenHit::Knob))) || matches!(self.scene.amb_at(w.0, w.1), Some((_, _, crate::ui::face::AmbHit::Knob(_)))) || self.scene.bal_at(w.0, w.1).is_some_and(|(di, gi)| self.scene.devs[di].bal(gi) == BalKnob::Out) {
+        } else if matches!(self.scene.fx_at(w.0, w.1), Some((_, _, scene::FxHit::Scope(_) | scene::FxHit::Knob(_)))) || self.scene.knob_at(w.0, w.1).is_some() || matches!(self.scene.gen_at(w.0, w.1), Some((_, _, crate::ui::face::GenHit::Knob))) || matches!(self.scene.amb_at(w.0, w.1), Some((_, _, crate::ui::face::AmbHit::Knob(_)))) || matches!(self.scene.air_at(w.0, w.1), Some((_, _, crate::ui::face::AirHit::Tail))) || self.scene.bal_at(w.0, w.1).is_some_and(|(di, gi)| self.scene.devs[di].bal(gi) == BalKnob::Out) {
             CursorIcon::NsResize
-        } else if self.scene.slot_key_at(w.0, w.1) || self.scene.fx_at(w.0, w.1).is_some() || self.scene.gen_at(w.0, w.1).is_some() || self.scene.amb_at(w.0, w.1).is_some() || self.scene.remove_key_at(w.0, w.1).is_some() || self.scene.switch_at(w.0, w.1).is_some() || self.scene.hide_key_at(w.0, w.1).is_some() || self.scene.graph_key_at(w.0, w.1).is_some() || self.scene.profile_key_at(w.0, w.1).is_some() || self.scene.port_key_at(w.0, w.1).is_some() || self.scene.mix_control_at(w.0, w.1) {
+        } else if self.scene.slot_key_at(w.0, w.1) || self.scene.fx_at(w.0, w.1).is_some() || self.scene.gen_at(w.0, w.1).is_some() || self.scene.amb_at(w.0, w.1).is_some() || self.scene.air_at(w.0, w.1).is_some() || self.scene.note_at(w.0, w.1).is_some() || self.scene.hotkey_at(w.0, w.1).is_some() || self.scene.remove_key_at(w.0, w.1).is_some() || self.scene.switch_at(w.0, w.1).is_some() || self.scene.hide_key_at(w.0, w.1).is_some() || self.scene.graph_key_at(w.0, w.1).is_some() || self.scene.profile_key_at(w.0, w.1).is_some() || self.scene.port_key_at(w.0, w.1).is_some() || self.scene.mix_control_at(w.0, w.1) {
             CursorIcon::Pointer
         } else if self.scene.device_at(w.0, w.1).is_some() && !self.panel.state.locked {
             CursorIcon::Move
@@ -2707,18 +2881,21 @@ impl App {
             }
             return;
         }
+        // (Ctrl and a key alone: Ctrl+Alt+Z is someone's ON AIR key, and undid their cords when it
+        // reached the window too, ADR 0036)
+        let ctrl = self.mods.control_key() && !self.mods.alt_key() && !self.mods.super_key();
         match code {
-            KeyCode::KeyQ if self.mods.control_key() => {
+            KeyCode::KeyQ if ctrl => {
                 self.save_settings();
                 event_loop.exit();
             }
-            KeyCode::KeyZ if self.mods.control_key() => {
+            KeyCode::KeyZ if ctrl => {
                 if if self.mods.shift_key() { self.scene.redo() } else { self.scene.undo() } {
                     self.after_patch();
                 }
             }
-            KeyCode::KeyS if self.mods.control_key() => self.panel_key(Key::Save),
-            KeyCode::KeyO if self.mods.control_key() => self.panel_key(Key::Lcd),
+            KeyCode::KeyS if ctrl => self.panel_key(Key::Save),
+            KeyCode::KeyO if ctrl => self.panel_key(Key::Lcd),
             _ if self.mods.control_key() || self.mods.alt_key() => {}
             KeyCode::KeyF | KeyCode::Digit0 => self.panel_key(Key::Fit),
             KeyCode::KeyA => self.panel_key(Key::Arrange),
@@ -2919,6 +3096,33 @@ impl App {
                             self.hint = self.scene.hint_at(w.0, w.1, false);
                             self.redraw();
                         }
+                    } else if let Some((node, _)) = self.scene.note_at(w.0, w.1) {
+                        // an ON AIR's NOTICE: a position (up: the one over it)
+                        if clicks != 0
+                            && let Some(o) = self.scene.onair.get(&node).cloned()
+                        {
+                            let n = crate::onair::SOUNDS.len();
+                            self.scene.set_air_sound(node, if up > 0.0 { o.sound.saturating_sub(1) } else { (o.sound + 1).min(n - 1) });
+                            self.hint = self.scene.hint_at(w.0, w.1, false);
+                            self.after_patch();
+                        }
+                    } else if let Some((node, _, hit)) = self.scene.air_at(w.0, w.1) {
+                        // an ON AIR's TAIL: a click 5% (Shift: 1%); its MODE: a position
+                        if clicks != 0
+                            && let Some(o) = self.scene.onair.get(&node).cloned()
+                        {
+                            use crate::ui::face::AirHit;
+                            match hit {
+                                AirHit::Tail => self.scene.set_air_tail(node, o.gate.tail + up as f32 * if fine { 0.01 } else { 0.05 }),
+                                AirHit::Mode(_) => {
+                                    let m = o.gate.mode;
+                                    self.scene.set_air_mode(node, if up > 0.0 { m.saturating_sub(1) } else { (m + 1).min(crate::onair::MODES.len() - 1) });
+                                }
+                                AirHit::Talk => {}
+                            }
+                            self.hint = self.scene.hint_at(w.0, w.1, false);
+                            self.redraw();
+                        }
                     } else if let Some((node, _, hit)) = self.scene.amb_at(w.0, w.1) {
                         // an AMBIENCE's knob: a click 5% (Shift: 1%); its lever: a position (up:
                         // the one over it)
@@ -3027,11 +3231,13 @@ impl ApplicationHandler<()> for App {
         self.redraw();
     }
 
-    /// PipeWire has news, or the file dialog answered.
+    /// PipeWire has news, the file dialog answered, or the desktop's keys.
     fn user_event(&mut self, _event_loop: &ActiveEventLoop, _: ()) {
         let t = Instant::now();
         self.report_answered();
         self.news();
+        self.sync_keys();
+        self.keys_said();
         self.prof.between("pipewire", t.elapsed());
     }
 

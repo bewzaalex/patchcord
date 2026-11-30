@@ -65,6 +65,15 @@ PipeWire ──(pw.rs thread)── Event ──► Graph (graph.rs) ──devic
   `graph.rs` knows it by `patchcord.made` (`graph::is_ambience`, `Group.ambience`), `face.rs`
   lays out its block before its OUT (`AmbGeo`, `amb_panel`, `amb_pic`), `scene.rs` sets it
   (`amb_at`, `set_amb_scene`, `set_amb_knob`).
+- ON AIR, a virtual input with push-to-talk (ADR 0036): **`onair.rs`** is when it is heard
+  (`Gate`: MODE, its key, TALK, TAIL) and its NOTICE's sounds (`Click`, `SOUNDS`), testable without PipeWire;
+  **`shortcuts.rs`** the desktop's global keys (the XDG portal GlobalShortcuts, on a thread of its
+  own: a key's press and release). `pw.rs` makes its node on the server (`OnAir`: a virtual source,
+  its gate `monitorMute`) and its NOTICE as a `Player`; both marked `patchcord.unit`, which
+  `graph.rs` makes one device of (`graph::UNIT`, `Group.onair`); `face.rs` lays out its block
+  after its IN and its key under the screen (`AirGeo`, `air_panel`, `air_pic`, `hotkey_pic`),
+  `scene.rs` sets it (`air_at`, `air_key`, `air_talk`, `set_air_mode`, `set_air_tail`), `app.rs`
+  asks the keys for each ON AIR (`sync_keys`, `keys_said`).
 - DENOISE, an effect Patchcord runs (ADR 0030): **`denoise.rs`** is its sound (rnnoise through
   `nnnoiseless`, the gate, MIX) and what its face shows (the scope's points in a ring of atomics,
   the lamps' `verdict`, `learn`), testable without PipeWire. `pw.rs` makes its node with

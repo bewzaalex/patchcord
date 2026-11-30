@@ -10,7 +10,7 @@ use std::sync::OnceLock;
 use resvg::tiny_skia::{FillRule, FilterQuality, Paint, Path, PathBuilder, Pattern, Pixmap, SpreadMode, Transform};
 use resvg::usvg;
 
-use super::print::{SECTION, SMALL, SWITCH};
+use super::print::{SECTION, SMALL, SWITCH, Style};
 use super::text::{self, esc};
 use crate::graph::{Device, Dir, Finish, Media, VOL_MAX};
 
@@ -166,6 +166,12 @@ pub struct Geometry {
     pub gens: Vec<(usize, GenGeo)>,
     /// an AMBIENCE's block (ADR 0034), by its output's group
     pub ambs: Vec<(usize, AmbGeo)>,
+    /// an ON AIR's block (ADR 0036), by its input's group
+    pub airs: Vec<(usize, AirGeo)>,
+    /// an ON AIR's key, under its screen beside REMOVE: what it is, a click to choose it
+    pub hotkey: Option<[f64; 4]>,
+    /// an ON AIR's NOTICE's switch, by its output's group
+    pub notes: Vec<(usize, NoteGeo)>,
     /// each audio frame's meter: its group, its left edge, how far down its unit starts, and
     /// its columns (two for stereo)
     pub meters: Vec<(usize, f64, f64, usize)>,
@@ -205,6 +211,8 @@ pub enum RowKey {
     /// a DENOISE's LEARN and BYPASS (ADR 0030)
     Learn,
     Bypass,
+    /// an ON AIR's TALK (ADR 0036)
+    Talk,
 }
 
 impl MixGeo {
@@ -315,7 +323,8 @@ pub fn band_ink(kind: &str) -> &'static str {
 
 /// The width of a group's controls, its meter included.
 fn mix_w(dev: &Device, gi: usize) -> f64 {
-    // a BAL knob only for a stereo pair of jacks (a stream may report two volumes for one port)
+    // a BAL knob only for a stereo pair of jacks with a volume each (a stream may report two volumes
+    // for one port, or one for two)
     let g = &dev.groups[gi];
     let knobs = match &g.mix {
         Some(_) => if g.stereo { 96.0 } else { 58.0 },
@@ -331,6 +340,10 @@ const FX: usize = 1 << 24;
 const FX_KNOBS: usize = 1 << 25;
 /// (and a WAVEMAKER's or an AMBIENCE's block, before its output's group: `GEN`)
 const GEN: usize = 1 << 26;
+/// (and an ON AIR's block, after its input's group: `AIR`; its NOTICE's switch, before its
+/// output's: `NOTE`)
+const AIR: usize = 1 << 27;
+const NOTE: usize = 1 << 28;
 
 /// A frame's pieces: each group, a DENOISE's scope and knobs after its input, a WAVEMAKER's block
 /// before its output.
@@ -338,8 +351,20 @@ fn pieces(dev: &Device, gs: &[usize]) -> Vec<usize> {
     gs.iter()
         .flat_map(|&g| {
             let gr = &dev.groups[g];
-            let before = (gr.wave || gr.ambience).then_some(g | GEN);
-            let after = if gr.denoise { vec![g | FX, g | FX_KNOBS] } else { Vec::new() };
+            let before = if gr.wave || gr.ambience {
+                Some(g | GEN)
+            } else if gr.notice {
+                Some(g | NOTE)
+            } else {
+                None
+            };
+            let after = if gr.denoise {
+                vec![g | FX, g | FX_KNOBS]
+            } else if gr.onair {
+                vec![g | AIR]
+            } else {
+                Vec::new()
+            };
             before.into_iter().chain(std::iter::once(g)).chain(after)
         })
         .collect()
@@ -347,12 +372,16 @@ fn pieces(dev: &Device, gs: &[usize]) -> Vec<usize> {
 
 /// The group a piece is, or is a block of.
 fn piece_group(p: usize) -> usize {
-    p & !(FX | FX_KNOBS | GEN)
+    p & !(FX | FX_KNOBS | GEN | AIR | NOTE)
 }
 
 fn piece_w(dev: &Device, p: usize, jd: &[JackDef], counts: &[usize]) -> f64 {
     if p & GEN != 0 {
         if dev.groups[piece_group(p)].ambience { AMB_W } else { GEN_W }
+    } else if p & AIR != 0 {
+        AIR_W
+    } else if p & NOTE != 0 {
+        NOTE_W
     } else if p & FX != 0 {
         fx_w()
     } else if p & FX_KNOBS != 0 {
@@ -365,7 +394,7 @@ fn piece_w(dev: &Device, p: usize, jd: &[JackDef], counts: &[usize]) -> f64 {
 /// The room after a piece: none inside a frame (between its sections, and before a DENOISE's
 /// scope and knobs), 10 after a frame.
 fn piece_gap(dev: &Device, p: usize) -> f64 {
-    if p & (FX | GEN) != 0 || (p & FX_KNOBS == 0 && dev.groups[p].denoise) { 0.0 } else { gap_after(dev, piece_group(p)) }
+    if p & (FX | GEN | AIR | NOTE) != 0 || (p & (FX_KNOBS | AIR) == 0 && (dev.groups[p].denoise || dev.groups[p].onair)) { 0.0 } else { gap_after(dev, piece_group(p)) }
 }
 
 /// Every audio frame has a meter of its own, inside it, at its right (MIDI none): a device
@@ -452,6 +481,13 @@ fn fin(f: Finish) -> Fin {
         // (a dark olive since 2026-11-27: the olive stood out beside the navy and the black, and a
         // graphite green after it passed for the black)
         Finish::Olive => Fin { base: "#45512f", noise: 0.8, print: "#ebedd9" },
+        // the units Patchcord makes, a paint each against their frames' colours, apart from the
+        // three above (ADR 0037, docs/design/unit-paint): WAVEMAKER slate, AMBIENCE dusk, DENOISE
+        // petrol, ON AIR maroon
+        Finish::Wavemaker => Fin { base: "#3a3f46", noise: 0.8, print: "#d5d7d9" },
+        Finish::Ambience => Fin { base: "#2c2540", noise: 0.8, print: "#d5d7d9" },
+        Finish::Denoise => Fin { base: "#1a3340", noise: 0.8, print: "#d5d7d9" },
+        Finish::OnAir => Fin { base: "#3d1a1c", noise: 0.8, print: "#d5d7d9" },
     }
 }
 
@@ -769,7 +805,7 @@ fn jacks_w(dev: &Device, gi: usize, jd: &[JackDef], counts: &[usize]) -> f64 {
         && let Some(m) = &g.mix
     {
         let knobs = if g.stereo { 96.0 } else { 58.0 };
-        let heading = format!("{}{}", if m.gain { "GAIN" } else { "VOLUME" }, if g.stereo { " · BAL" } else { "" });
+        let heading = format!("{}{}", if m.gain { "GAIN" } else { "VOLUME" }, if g.balanced() { " · BAL" } else { "" });
         named -= ((knobs - label_w(&heading)) / 2.0 - 6.0).max(0.0);
     }
     (jacks + rec).max(named)
@@ -982,6 +1018,12 @@ impl Tear<'_> {
         let b = &self.blocks[i];
         let w: f64 = b.iter().map(|p| (self.pw)(*p)).sum();
         let empty = rows.last().is_none_or(Vec::is_empty);
+        // the unit beside the name, empty, too narrow for the frame's first piece: the frame
+        // starts on the next unit, that one left to the name (2026-11-30: it went there anyway,
+        // past the face's edge, in a narrow window)
+        if empty && rows.len() == 1 && b.first().is_some_and(|p| (self.pw)(*p) > self.room + 1e-6) {
+            return self.go(i, vec![Vec::new(), Vec::new()], 0.0);
+        }
         let gap = if empty { 0.0 } else { 10.0 };
         // whole, here
         if used + gap + w <= self.cap(&rows) + 1e-6 && (empty || !self.fresh[i]) {
@@ -996,8 +1038,11 @@ impl Tear<'_> {
             }
         };
         // whole, on the next unit, where it fits (a frame of one piece wider than a unit gets one
-        // of its own, as before; one of several is torn instead)
-        if !empty && (w <= self.more + 1e-6 || b.len() == 1) {
+        // of its own, as before; one of several is torn instead); from the unit beside the name
+        // too while it is empty, if the frame doesn't fit there (2026-11-30: it went there anyway,
+        // past the face's edge, in a narrow window)
+        let first = rows.len() == 1;
+        if (!empty || first) && (w <= self.more + 1e-6 || b.len() == 1) {
             let mut r = rows.clone();
             r.push(b.clone());
             keep(self.go(i + 1, r, w));
@@ -1154,7 +1199,10 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
     } else {
         (dev.card.is_some().then_some([kx, KEY_Y, room, KEY_H]), None)
     };
-    let remove = dev.groups.iter().any(|g| g.wave || g.ambience || g.denoise).then_some([kx, KEY_Y, room, KEY_H]);
+    // (an ON AIR's key after it, the rest of the room: ADR 0036)
+    let air = dev.groups.iter().any(|g| g.onair);
+    let remove = dev.groups.iter().any(|g| g.wave || g.ambience || g.denoise || g.onair).then_some(if air { [kx, KEY_Y, REMOVE_W, KEY_H] } else { [kx, KEY_Y, room, KEY_H] });
+    let hotkey = air.then_some([kx + REMOVE_W + KEY_GAP, KEY_Y, room - REMOVE_W - KEY_GAP, KEY_H]);
     let rows_of = if rack {
         let (room, more) = rack_room(w);
         rack_rows(dev, jd, counts, room, more)
@@ -1164,7 +1212,7 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
     // (in the rack a face fills its units but for the gap to the next one)
     let units = rows_of.len().max(1) as f64;
     let h = if rack { RACK_U * units - RACK_GAP } else { DEV_H * units };
-    let mut geo = Geometry { w, h, jacks: vec![(0.0, 0.0); jd.len()], switches: Vec::new(), hide, left: ear, groups: vec![(0.0, 0.0, 0.0, 0.0); dev.groups.len()], grille: None, profile, remove, port, mix: Vec::new(), fx: Vec::new(), gens: Vec::new(), ambs: Vec::new(), meters: Vec::new(), vents: Vec::new(), title_w: IDW, title: None, graph: Vec::new() };
+    let mut geo = Geometry { w, h, jacks: vec![(0.0, 0.0); jd.len()], switches: Vec::new(), hide, left: ear, groups: vec![(0.0, 0.0, 0.0, 0.0); dev.groups.len()], grille: None, profile, remove, port, mix: Vec::new(), fx: Vec::new(), gens: Vec::new(), ambs: Vec::new(), airs: Vec::new(), hotkey, notes: Vec::new(), meters: Vec::new(), vents: Vec::new(), title_w: IDW, title: None, graph: Vec::new() };
     // in the rack, a first unit with no frames: the name on over it to the right edge
     if rack && rows_of.first().is_none_or(|r| r.left.is_empty() && r.right.is_empty()) {
         geo.title_w = w - 2.0 * (ear + PAD);
@@ -1221,7 +1269,9 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
         let cols = if two { 2 } else { 1 };
         let metered_here = metered(g) && host(dev, gi).is_none();
         if g.mix.is_some() {
-            let (ox, stereo) = (x + jw, g.stereo);
+            // (a stereo pair's width, for SPLIT and MUTE side by side; its BAL only with a volume
+            // a side: without, VOLUME alone in the middle)
+            let (ox, stereo, bal) = (x + jw, g.stereo, g.balanced());
             let w = if stereo { 96.0 } else { 58.0 };
             // MUTE under the knobs; the frame's SPLIT beside it at the left, the two halves of
             // the row (as MIXER's keys)
@@ -1241,8 +1291,8 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
                 y: oy,
                 w,
                 input: g.mix.as_ref().is_some_and(|m| m.gain),
-                knob: (if stereo { ox + 33.0 } else { ox + w / 2.0 }, oy + 60.0),
-                bal: stereo.then_some((ox + 75.0, oy + 56.0)),
+                knob: (if bal { ox + 33.0 } else { ox + w / 2.0 }, oy + 60.0),
+                bal: bal.then_some((ox + 75.0, oy + 56.0)),
                 mute,
                 split: first.then_some([ox + 7.0, oy + 89.0, kw, 14.0]),
                 bare: g.part.as_deref() == Some(crate::graph::MASTER),
@@ -1257,7 +1307,7 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
         // a frame's first section: its name on the band (`graph`; a click on it opens ENGINE
         // with this block, it was a key, #180), and, on a frame without a volume, the frame's one
         // SPLIT before it (every stereo pair in the frame)
-        if sections(dev, gi).first() == Some(&gi) && !dev.groups[gi].wave && !dev.groups[gi].ambience {
+        if sections(dev, gi).first() == Some(&gi) && !dev.groups[gi].wave && !dev.groups[gi].ambience && !dev.groups[gi].notice {
             let band = splits(dev, gi) && !split_below(dev, gi);
             let nx = x + 9.0 + if band { split_key_w() + 6.0 } else { 0.0 };
             geo.graph.push((dev.groups[gi].node, [nx - 3.0, oy + 20.0, label_w(&name(dev, gi)) + 6.0, 14.0]));
@@ -1280,6 +1330,16 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
             }
             geo.gens.push((gi, GenGeo::at(x, oy)));
             return x + GEN_W;
+        }
+        if p & AIR != 0 {
+            geo.airs.push((gi, AirGeo::at(x, oy)));
+            return x + AIR_W;
+        }
+        if p & NOTE != 0 {
+            // (the frame's name at its left, a click on it opens ENGINE: as a first section's)
+            geo.graph.push((dev.groups[gi].node, [x + 6.0, oy + 20.0, label_w(&name(dev, gi)) + 6.0, 14.0]));
+            geo.notes.push((gi, NoteGeo::at(x, oy)));
+            return x + NOTE_W;
         }
         if p & FX != 0 {
             geo.fx.push((gi, FxGeo::at(x, oy)));
@@ -1461,9 +1521,10 @@ fn frame_part(x: f64, w: f64, oy: f64, cut_left: bool, cut_right: bool, acc: Opt
 /// The rack's free unit under its last device (ADR 0033, docs/design/add-unit, variant D): no
 /// panel, the rack's dark as it is; its outline in dashed lines, two more where a device's ears
 /// end; ADD DEVICE ▾ in its middle. An SVG document `w` wide, a unit high.
-pub fn free_unit(w: f64) -> String {
+pub fn free_unit(w: f64, rail: f64) -> String {
     let h = RACK_U - RACK_GAP;
-    let (x0, x1) = (EAR + PAD - 12.0, w - EAR - PAD + 12.0);
+    // (inside the rails: `rail` is how far in from the unit's edge a rail reaches)
+    let (x0, x1) = (rail + 4.0, w - rail - 4.0);
     let [kx, ky, kw, kh] = free_unit_key(w);
     format!(
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}"><rect x="{x0}" y="4" width="{}" height="{}" rx="4" fill="none" stroke="#4a4c50" stroke-width="1.2" stroke-dasharray="6 5"/><path d="M{},14 v{} M{},14 v{}" stroke="#3a3c40" stroke-dasharray="2 4"/><rect x="{kx}" y="{ky}" width="{kw}" height="{kh}" rx="2.5" fill="#1b1c1e" stroke="rgba(255,255,255,.18)"/>{}</svg>"##,
@@ -1807,6 +1868,266 @@ pub fn amb_pic(a: &AmbGeo, scene: usize, at: [f64; 3], text: &[String; 3], print
     format!(
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="{AMB_W}" height="{MIX_H}" viewBox="{} {MIX_Y} {AMB_W} {MIX_H}"><defs><radialGradient id="gVol" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#5a5b5f"/><stop offset="1" stop-color="#151618"/></radialGradient></defs>{s}</svg>"##,
         a.x
+    )
+}
+
+/// REMOVE before an ON AIR's key.
+const REMOVE_W: f64 = 60.0;
+
+/// An ON AIR's block (ADR 0036, docs/design/on-air, a.png), after its IN: its sign, TALK under it;
+/// TAIL; MODE on a vertical switch.
+pub const AIR_W: f64 = 272.0;
+
+/// Where an ON AIR's block has its parts, on its unit (`y` down: add it for the face).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct AirGeo {
+    pub x: f64,
+    pub y: f64,
+    /// the sign, and TALK under it
+    pub sign: [f64; 4],
+    pub talk: [f64; 4],
+    /// TAIL's knob's centre
+    pub tail: (f64, f64),
+    /// MODE's switch: its slot's x, and its positions' heights (`onair::MODES`' order)
+    pub mode_x: f64,
+    pub modes: [f64; 3],
+}
+
+/// What of an ON AIR's block is where.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum AirHit {
+    Talk,
+    Tail,
+    Mode(usize),
+}
+
+impl AirGeo {
+    fn at(x: f64, y: f64) -> AirGeo {
+        AirGeo { x, y, sign: [x + 12.0, 46.0, 100.0, 26.0], talk: [x + 32.0, 89.0, 60.0, KEY_H], tail: (x + 156.0, 64.0), mode_x: x + 214.0, modes: [52.0, 72.0, 92.0] }
+    }
+
+    /// What is at (lx, ly) on its unit.
+    pub fn hit(&self, lx: f64, ly: f64) -> Option<AirHit> {
+        let [tx, ty, tw, th] = self.talk;
+        if lx >= tx && lx <= tx + tw && ly >= ty && ly <= ty + th {
+            return Some(AirHit::Talk);
+        }
+        if (lx - self.tail.0).hypot(ly - self.tail.1) <= KNOB_R {
+            return Some(AirHit::Tail);
+        }
+        if lx >= self.mode_x - 10.0 && lx <= self.mode_x + 52.0 {
+            if let Some(k) = self.modes.iter().position(|my| (ly - my).abs() <= 10.0) {
+                return Some(AirHit::Mode(k));
+            }
+        }
+        None
+    }
+}
+
+/// The printed part of an ON AIR's block: the rules before it (none where it starts a torn frame's
+/// part) and between its parts, the sign's bezel and glass, TALK's hole, TAIL's scale and ends and
+/// its name on the band, MODE's slot and its name. (The sign's letters, TALK, TAIL's knob and what
+/// it is at, MODE's positions and lever are a picture of their own, `air_pic`.)
+fn air_panel(a: &AirGeo, print: &str, edge: &str, band: &str, first_rule: bool) -> String {
+    let rule = |x: f64| format!(r#"<path d="M{x},{} V{}" stroke="{edge}" stroke-width="1.2" stroke-opacity=".9"/>"#, RULE.0, RULE.1);
+    let mut s = if first_rule { rule(a.x + 1.0) } else { String::new() };
+    s += &(rule(a.x + 124.0) + &rule(a.x + 188.0));
+    let [x, y, w, h] = a.sign;
+    let _ = write!(s, r##"<rect x="{}" y="{}" width="{}" height="{}" rx="4" fill="#0b0c0d"/><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="3" fill="#160707"/><path d="M{},{} h{}" stroke="#fff" stroke-opacity=".08"/>"##, x - 2.0, y - 2.0, w + 4.0, h + 4.0, x + 2.0, y + 1.5, w - 4.0);
+    super::mixer::key_hole(&mut s, a.talk);
+    let (cx, cy) = a.tail;
+    for i in 0..=8 {
+        let ang = -135.0 + 33.75 * i as f64;
+        let end = i == 0 || i == 8;
+        let _ = write!(s, r#"<path d="M{} L{}" stroke="{print}" stroke-width=".9" opacity="{}"/>"#, polar(cx, cy, ang, KNOB_SMALL + 2.0), polar(cx, cy, ang, KNOB_SMALL + if end { 4.4 } else { 3.4 }), if end { 1.0 } else { 0.6 });
+    }
+    let (lx, ly) = polar_xy(cx, cy, -135.0, KNOB_SMALL + 7.5);
+    let (hx, hy) = polar_xy(cx, cy, 135.0, KNOB_SMALL + 7.5);
+    s.push_str(&SWITCH.text(lx, ly + 6.0, print, "end", "0"));
+    s.push_str(&SWITCH.text(hx, hy + 6.0, print, "start", "1 s"));
+    s.push_str(&SECTION.text(cx, 31.0, band, "middle", "TAIL"));
+    let (mx, top, bottom) = (a.mode_x, a.modes[0], a.modes[2]);
+    let _ = write!(
+        s,
+        r##"<rect x="{}" y="{}" width="8" height="{}" rx="4" fill="#0b0c0d"/><path d="M{},{} v{}" stroke="#000" stroke-opacity=".5"/><path d="M{},{} v{}" stroke="#fff" stroke-opacity=".12"/>"##,
+        mx - 4.0,
+        top - 5.0,
+        bottom - top + 10.0,
+        mx - 2.5,
+        top - 3.0,
+        bottom - top + 6.0,
+        mx + 3.5,
+        top - 3.0,
+        bottom - top + 6.0
+    );
+    s.push_str(&SECTION.text(a.x + 228.0, 31.0, band, "middle", "MODE"));
+    if a.y != 0.0 { format!(r#"<g transform="translate(0,{})">{s}</g>"#, a.y) } else { s }
+}
+
+/// What an ON AIR's block shows: whether it is heard, TALK lit (its key or TALK held) and down
+/// (TALK held), TAIL (0…1) and what it is at, its MODE.
+pub struct AirShows<'a> {
+    pub heard: bool,
+    pub talk_lit: bool,
+    pub held: bool,
+    pub tail: f64,
+    pub tail_text: &'a str,
+    pub mode: usize,
+}
+
+/// An ON AIR's sign (lit red while it is heard, dark red when not: no glow), TALK (lit blue while
+/// held, as CUE's glass; down while `held`), TAIL's knob (0…1 of its way) and what it is at, MODE's
+/// position lit and its lever, as an SVG document covering its block (`MIX_Y` down, `MIX_H` high):
+/// drawn again as they change, without the face.
+pub fn air_pic(a: &AirGeo, on: &AirShows, print: &str) -> String {
+    let AirShows { heard, talk_lit, held, tail, tail_text, mode } = on;
+    let (heard, talk_lit, held, tail, mode) = (*heard, *talk_lit, *held, *tail, *mode);
+    let amber = "#ffb02e";
+    let mut s = String::new();
+    let [x, y, w, h] = a.sign;
+    s.push_str(&Style { size: 15.0, spacing: 2.4 }.text(x + w / 2.0, y + h / 2.0 + 5.4, if heard { "#ff3b2f" } else { "#3a1513" }, "middle", "ON AIR"));
+    super::mixer::lit_key(&mut s, a.talk, "TALK", "#5fd4ff", talk_lit, held);
+    let (cx, cy) = a.tail;
+    s.push_str(&knob_shadow(cx, cy, KNOB_SMALL, 2.0));
+    s.push_str(&knob(cx, cy, KNOB_SMALL, -135.0 + 270.0 * tail.clamp(0.0, 1.0)));
+    s.push_str(&SMALL.text(cx, KEY_ROW + 2.8, print, "middle", tail_text));
+    for (k, &my) in a.modes.iter().enumerate() {
+        let on = k == mode;
+        let ink = if on { amber } else { print };
+        let _ = write!(s, r#"<path d="M{},{my} h5" stroke="{ink}" stroke-width="{}" opacity="{}"/>"#, a.mode_x + 8.0, if on { 1.4 } else { 0.9 }, if on { 1.0 } else { 0.7 });
+        s.push_str(&SMALL.text(a.mode_x + 16.0, my + 2.8, ink, "start", crate::onair::MODES[k]));
+    }
+    let ly = a.modes[mode.min(2)];
+    let _ = write!(
+        s,
+        r##"<rect x="{}" y="{}" width="18" height="10" rx="2" fill="#000" opacity=".5"/><rect x="{}" y="{}" width="18" height="10" rx="2" fill="url(#gVol)" stroke="#0c0c0d"/><path d="M{},{ly} h12" stroke="{amber}" stroke-width="1.4"/>"##,
+        a.mode_x - 8.2,
+        ly - 3.4,
+        a.mode_x - 9.0,
+        ly - 5.0,
+        a.mode_x - 6.0
+    );
+    format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{AIR_W}" height="{MIX_H}" viewBox="{} {MIX_Y} {AIR_W} {MIX_H}"><defs><radialGradient id="gVol" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#5a5b5f"/><stop offset="1" stop-color="#151618"/></radialGradient>{}</defs>{s}</svg>"##,
+        a.x,
+        super::mixer::glass_defs()
+    )
+}
+
+/// An ON AIR's NOTICE's block (ADR 0036, docs/design/on-air, a.png), before its OUT: its SOUND on
+/// a vertical switch, each named, its picture beside it.
+pub const NOTE_W: f64 = 112.0;
+
+/// Where a NOTICE's switch is, on its unit (`y` down: add it for the face).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct NoteGeo {
+    pub x: f64,
+    pub y: f64,
+    /// its slot's x, and its positions' heights (`onair::SOUNDS`' order)
+    pub sx: f64,
+    pub sounds: [f64; 5],
+}
+
+impl NoteGeo {
+    fn at(x: f64, y: f64) -> NoteGeo {
+        NoteGeo { x, y, sx: x + 20.0, sounds: std::array::from_fn(|k| 50.0 + 11.0 * k as f64) }
+    }
+
+    /// The sound's position at (lx, ly) on its unit.
+    pub fn hit(&self, lx: f64, ly: f64) -> Option<usize> {
+        if lx < self.sx - 10.0 || lx > self.sx + 90.0 {
+            return None;
+        }
+        self.sounds.iter().position(|sy| (ly - sy).abs() <= 5.5)
+    }
+}
+
+/// The printed part of a NOTICE's block: the frame's name on the band, the switch's slot, the rule
+/// before its OUT. (Its positions and lever: `note_pic`.)
+fn note_panel(a: &NoteGeo, name: &str, edge: &str, band: &str) -> String {
+    let mut s = SECTION.text(a.x + 9.0, 31.0, band, "start", name);
+    let _ = write!(s, r#"<path d="M{},{} V{}" stroke="{edge}" stroke-width="1.2" stroke-opacity=".9"/>"#, a.x + NOTE_W, RULE.0, RULE.1);
+    let (x, top, bottom) = (a.sx, a.sounds[0], a.sounds[4]);
+    let _ = write!(
+        s,
+        r##"<rect x="{}" y="{}" width="8" height="{}" rx="4" fill="#0b0c0d"/><path d="M{},{} v{}" stroke="#000" stroke-opacity=".5"/><path d="M{},{} v{}" stroke="#fff" stroke-opacity=".12"/>"##,
+        x - 4.0,
+        top - 5.0,
+        bottom - top + 10.0,
+        x - 2.5,
+        top - 3.0,
+        bottom - top + 6.0,
+        x + 3.5,
+        top - 3.0,
+        bottom - top + 6.0
+    );
+    if a.y != 0.0 { format!(r#"<g transform="translate(0,{})">{s}</g>"#, a.y) } else { s }
+}
+
+/// A NOTICE sound's little picture, 16 wide and about 6 high, its middle at y: what it does in time.
+fn sound_glyph(k: usize, x: f64, y: f64, ink: &str, op: f64) -> String {
+    let st = format!(r#"fill="none" stroke="{ink}" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="{op}""#);
+    match k {
+        // CLICK: a tick on air, one off
+        0 => format!(r#"<path d="M{x},{y} h3 l1,-3 l1,6 l1,-3 h5 l1,-2 l1,4 l1,-2 h2" {st}/>"#),
+        // SQUELCH: a rush of noise off air, dying away
+        1 => {
+            let pts = [(0.0, 0.0), (2.0, 0.0), (3.0, -3.0), (4.0, 3.0), (5.0, -3.0), (6.0, 2.6), (7.0, -2.4), (8.0, 2.0), (9.0, -1.6), (10.0, 1.2), (11.0, -0.8), (12.0, 0.5), (13.0, -0.3), (16.0, 0.0)];
+            let d: Vec<String> = pts.iter().map(|(px, py)| format!("{:.1},{:.1}", x + px, y + py)).collect();
+            format!(r#"<path d="M{}" {st}/>"#, d.join(" L"))
+        }
+        // ROGER: a beep at the end
+        2 => format!(r#"<path d="M{x},{y} h9 v-3 h4 v3 h3" {st}/>"#),
+        // QUINDAR: a tone at the start, a tone at the end
+        3 => format!(r#"<path d="M{x},{y} v-3 h3 v3 h7 v-3 h3 v3 h3" {st}/>"#),
+        // BLIP: two soft notes
+        _ => format!(r#"<circle cx="{}" cy="{y}" r="1.4" {st}/><circle cx="{}" cy="{y}" r="1.4" {st}/>"#, x + 5.0, x + 11.0),
+    }
+}
+
+/// A NOTICE's switch where it is: its sound lit, its lever there, as an SVG document covering its
+/// block (`MIX_Y` down, `MIX_H` high): drawn again as it changes, without the face.
+pub fn note_pic(a: &NoteGeo, sound: usize, print: &str) -> String {
+    let amber = "#ffb02e";
+    let mut s = String::new();
+    for (k, &sy) in a.sounds.iter().enumerate() {
+        let on = k == sound;
+        let ink = if on { amber } else { print };
+        let op = if on { 1.0 } else { 0.7 };
+        let _ = write!(s, r#"<path d="M{},{sy} h5" stroke="{ink}" stroke-width="{}" opacity="{op}"/>"#, a.sx + 8.0, if on { 1.4 } else { 0.9 });
+        s.push_str(&SMALL.text(a.sx + 16.0, sy + 2.6, ink, "start", crate::onair::SOUNDS[k]));
+        s.push_str(&sound_glyph(k, a.sx + 70.0, sy, ink, op));
+    }
+    let ly = a.sounds[sound.min(4)];
+    let _ = write!(
+        s,
+        r##"<rect x="{}" y="{}" width="18" height="10" rx="2" fill="#000" opacity=".5"/><rect x="{}" y="{}" width="18" height="10" rx="2" fill="url(#gVol)" stroke="#0c0c0d"/><path d="M{},{ly} h12" stroke="{amber}" stroke-width="1.4"/>"##,
+        a.sx - 8.2,
+        ly - 3.4,
+        a.sx - 9.0,
+        ly - 5.0,
+        a.sx - 6.0
+    );
+    format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{NOTE_W}" height="{MIX_H}" viewBox="{} {MIX_Y} {NOTE_W} {MIX_H}"><defs><radialGradient id="gVol" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#5a5b5f"/><stop offset="1" stop-color="#151618"/></radialGradient></defs>{s}</svg>"##,
+        a.x
+    )
+}
+
+/// An ON AIR's key under its screen: a dark key, as REMOVE, saying KEY: and the key's name (SET
+/// while it has none; KEY printed outside it first), as an SVG document covering it: drawn again as
+/// it changes.
+pub fn hotkey_pic(r: [f64; 4], key: &str) -> String {
+    let [x, y, w, h] = r;
+    let mut t = format!("KEY: {}", if key.is_empty() { "SET".to_owned() } else { key.to_uppercase() });
+    while SWITCH.width(&t) > w - 10.0 && t.chars().count() > 4 {
+        let mut c: Vec<char> = t.trim_end_matches('…').chars().collect();
+        c.pop();
+        t = c.into_iter().collect::<String>() + "…";
+    }
+    format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="{x} {y} {w} {h}"><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="2.5" fill="#1b1c1e" stroke="rgba(255,255,255,.18)"/>{}</svg>"##,
+        SWITCH.text(x + w / 2.0, y + 9.8, "#e6e7e8", "middle", &t)
     )
 }
 
@@ -2331,6 +2652,12 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
             if let Some((_, a)) = geo.ambs.iter().find(|(g, _)| *g == s) {
                 spans.push((a.x, a.x + AMB_W, a.y));
             }
+            if let Some((_, a)) = geo.airs.iter().find(|(g, _)| *g == s) {
+                spans.push((a.x, a.x + AIR_W, a.y));
+            }
+            if let Some((_, a)) = geo.notes.iter().find(|(g, _)| *g == s) {
+                spans.push((a.x, a.x + NOTE_W, a.y));
+            }
         }
         let mut parts: Vec<(f64, f64, f64)> = Vec::new();
         for (a, b, oy) in spans {
@@ -2397,7 +2724,7 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
         // a frame is a node (ADR 0014): its first section draws the frame round them all, the band
         // in its block's colour, the name once; the others a dotted rule before them
         let secs = sections(dev, gi);
-        if secs.first() == Some(&gi) && !g.wave && !g.ambience {
+        if secs.first() == Some(&gi) && !g.wave && !g.ambience && !g.notice {
             // (its outline and band: `frame_part`, above)
             let fx = x;
             // the name at the left, after SPLIT when that is on the band: a click on it opens ENGINE
@@ -2466,6 +2793,16 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
         let g = &dev.groups[*gi];
         let (edge, band) = if accents { (kind_colour(g.kind), band_ink(g.kind)) } else { (f.print, f.print) };
         body.push_str(&amb_panel(a, &name(dev, *gi), f.print, edge, band));
+    }
+    for (gi, a) in &geo.airs {
+        let g = &dev.groups[*gi];
+        let (edge, band) = if accents { (kind_colour(g.kind), band_ink(g.kind)) } else { (f.print, f.print) };
+        body.push_str(&air_panel(a, f.print, edge, band, !starts.contains(&(a.x, a.y))));
+    }
+    for (gi, a) in &geo.notes {
+        let g = &dev.groups[*gi];
+        let (edge, band) = if accents { (kind_colour(g.kind), band_ink(g.kind)) } else { (f.print, f.print) };
+        body.push_str(&note_panel(a, &name(dev, *gi), edge, band));
     }
     for (gi, x) in &geo.fx {
         let g = &dev.groups[*gi];

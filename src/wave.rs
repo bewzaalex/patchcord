@@ -1,7 +1,7 @@
 //! WAVEMAKER, a signal generator Patchcord makes itself (ADR 0032): its sound and its settings,
 //! apart from PipeWire so `cargo test` can play it. It plays in a `pw_stream` of Patchcord's own
-//! (`pw.rs`), mono, at 48 kHz (PipeWire resamples it to the graph's rate); PipeWire's own volume
-//! and mute on its node are its VOLUME and MUTE, as any stream's.
+//! (`pw.rs`), stereo, the same in both sides, at 48 kHz (PipeWire resamples it to the graph's
+//! rate); PipeWire's own volume and mute on its node are its VOLUME, BAL and MUTE, as any stream's.
 //!
 //! Its settings, set on its face (docs/design/testtone, freq-3.png):
 //! - RANGE: a decade, 20–200 Hz, 200 Hz–2 kHz or 2–20 kHz;
@@ -147,11 +147,12 @@ impl Gen {
         (self.rng as f32 / u32::MAX as f32) * 2.0 - 1.0
     }
 
-    /// One cycle's worth into `out`, at `RATE`. Real-time safe.
+    /// One cycle's worth into `out`, its two sides interleaved (L R L R …), the same in both, at
+    /// `RATE`. Real-time safe.
     pub fn run(&mut self, s: &Shared, out: &mut [f32]) {
         let (wave, hz) = (s.wave(), s.freq());
         let dt = hz / RATE as f32;
-        for o in out.iter_mut() {
+        for f in out.chunks_exact_mut(2) {
             let t = self.phase;
             let v = match wave {
                 0 => (t * std::f32::consts::TAU).sin(),
@@ -175,7 +176,8 @@ impl Gen {
                     v * 0.11
                 }
             };
-            *o = v * LEVEL;
+            f[0] = v * LEVEL;
+            f[1] = v * LEVEL;
             self.phase = (t + dt) % 1.0;
         }
     }
@@ -185,11 +187,13 @@ impl Gen {
 mod tests {
     use super::*;
 
+    /// `n` samples of its left side (the right the same).
     fn play(s: &Shared, n: usize) -> Vec<f32> {
         let mut g = Gen::default();
-        let mut out = vec![0.0; n];
+        let mut out = vec![0.0; 2 * n];
         g.run(s, &mut out);
-        out
+        assert!(out.chunks_exact(2).all(|f| f[0] == f[1]), "the same in both sides");
+        out.chunks_exact(2).map(|f| f[0]).collect()
     }
 
     /// A sine at 1 kHz goes round 1000 times a second, at −6 dBFS.

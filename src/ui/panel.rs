@@ -320,25 +320,29 @@ pub enum Unit {
     Ambience,
     /// rnnoise on a mic (ADR 0030)
     Denoise,
+    /// a virtual input, push to talk (ADR 0036)
+    OnAir,
 }
 
 impl Unit {
-    pub const ALL: [Unit; 3] = [Unit::Wavemaker, Unit::Ambience, Unit::Denoise];
+    pub const ALL: [Unit; 4] = [Unit::Wavemaker, Unit::Ambience, Unit::Denoise, Unit::OnAir];
 
     pub fn name(self) -> &'static str {
         match self {
             Unit::Wavemaker => "WAVEMAKER",
             Unit::Ambience => "AMBIENCE",
             Unit::Denoise => "DENOISE",
+            Unit::OnAir => "ON AIR",
         }
     }
 
     /// What it does, in a line under its name.
     pub fn what(self) -> &'static str {
         match self {
-            Unit::Wavemaker => "a sine, square or saw, or noise: to test where sound goes",
-            Unit::Ambience => "wind, sea, rain, a stream, a fire or crickets, in stereo",
-            Unit::Denoise => "takes the noise out of a microphone (rnnoise)",
+            Unit::Wavemaker => "test tone or noise: hear where the sound goes",
+            Unit::Ambience => "nature sounds: wind, sea, rain, stream, fire, crickets",
+            Unit::Denoise => "clears background noise from your microphone",
+            Unit::OnAir => "push-to-talk mic for calls and games; mix in anything",
         }
     }
 }

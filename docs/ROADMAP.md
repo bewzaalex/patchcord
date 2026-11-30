@@ -24,14 +24,15 @@ ships; what was turned down goes under **Not now** with the ADR that says why.
 Features beyond what pavucontrol does, roughly in the order they fit "a rack of gear".
 
 - **Virtual devices from the rack**: WAVEMAKER, a signal generator (ADR 0032), AMBIENCE,
-  background sounds (ADR 0034), and DENOISE (ADR 0030) are in, nodes of Patchcord's own, marked `patchcord.made`; next a null sink (a bus apps
+  background sounds (ADR 0034), DENOISE (ADR 0030) and ON AIR, a virtual input with push-to-talk
+  (ADR 0036), are in, nodes of Patchcord's own, marked `patchcord.made`; next a null sink (a bus apps
   play into, patched on) and a loopback (one device into another, a mic into headphones) first.
 - **A sample of one's own with AMBIENCE**: a file mixed with its scene (a SAMPLE block and MIX
   in its frame) or a LOOPER of its own patched into the same input (docs/design/ambience, d.png,
   e.png): to decide. Formats past WAV need a decoder (`symphonia`); the file resampled to 48 kHz
   as it is opened, its loop's seam crossfaded.
-- **Patchcord's units without its window**: WAVEMAKER, AMBIENCE and DENOISE go when Patchcord
-  closes. A
+- **Patchcord's units without its window**: WAVEMAKER, AMBIENCE, DENOISE and ON AIR go when
+  Patchcord closes (an app recording from ON AIR then falls back to another input). A
   service of Patchcord's (its units, no window) would keep them, and make them again at the next
   start, with their settings. An "add unit" key drops a new device in.
   Patchcord would create nodes: that needs an ADR of its own (ADR 0015 turned it down for MIXER's

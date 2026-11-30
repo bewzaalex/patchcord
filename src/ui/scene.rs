@@ -137,6 +137,8 @@ const RAIL_PITCH: [f64; 3] = [RACK_U * 0.25 / 1.75, RACK_U * 0.875 / 1.75, RACK_
 const RAIL_RIM: f64 = 8.0;
 /// a rail's width, from the window's edge; the faces start `RAIL_NUMS` in
 const RAIL_W: f64 = RAIL_NUMS + RACK_SCREW_X + RAIL_HOLE / 2.0 + RAIL_RIM;
+/// How far in from a unit's edge a rail reaches (its holes and rim over the face's ears).
+const RAIL_IN: f64 = RAIL_W - RAIL_NUMS;
 /// From one rack's left edge to the next one's: its faces and a rail's numbers either side.
 fn rack_pitch(rack_w: f64) -> f64 {
     rack_w + 2.0 * RAIL_NUMS
@@ -266,6 +268,11 @@ pub struct DevView {
     gen_pics: Vec<(usize, u64, Layer)>,
     /// an AMBIENCE's block (`face::amb_pic`): by its output's group, what it shows
     amb_pics: Vec<(usize, u64, Layer)>,
+    /// an ON AIR's block (`face::air_pic`), and its key under its screen (`face::hotkey_pic`)
+    air_pics: Vec<(usize, u64, Layer)>,
+    hotkey_pic: Option<(u64, Layer)>,
+    /// an ON AIR's NOTICE switch (`face::note_pic`)
+    note_pics: Vec<(usize, u64, Layer)>,
 }
 
 /// How long a volume set here is shown before PipeWire's own is, and the LCD shows it.
@@ -287,7 +294,7 @@ impl DevView {
 
     /// A device as first seen: at `at`, nothing drawn yet.
     fn new(dev: Device, split: Vec<bool>, geo: Geometry, (x, y): (f64, f64)) -> Self {
-        DevView { dev, split, defs: Vec::new(), counts: Vec::new(), geo, x, y, tx: x, ty: y, dx: x, dy: y, face: None, shade: None, face_sig: 0, face_scale: 0.0, face_want: None, spare: None, shade_want: None, lcd: None, lcd_want: None, mix_want: HashMap::new(), mix_local: HashMap::new(), mix_note: None, bal: HashMap::new(), mix_pics: Vec::new(), key_pics: Vec::new(), glevel: HashMap::new(), pressed: None, gmeters: Vec::new(), fx_pics: Vec::new(), scopes: Vec::new(), gen_pics: Vec::new(), amb_pics: Vec::new() }
+        DevView { dev, split, defs: Vec::new(), counts: Vec::new(), geo, x, y, tx: x, ty: y, dx: x, dy: y, face: None, shade: None, face_sig: 0, face_scale: 0.0, face_want: None, spare: None, shade_want: None, lcd: None, lcd_want: None, mix_want: HashMap::new(), mix_local: HashMap::new(), mix_note: None, bal: HashMap::new(), mix_pics: Vec::new(), key_pics: Vec::new(), glevel: HashMap::new(), pressed: None, gmeters: Vec::new(), fx_pics: Vec::new(), scopes: Vec::new(), gen_pics: Vec::new(), amb_pics: Vec::new(), air_pics: Vec::new(), hotkey_pic: None, note_pics: Vec::new() }
     }
 
     /// How high the face is: a unit for each row of frames (one before it is first drawn).
@@ -302,7 +309,7 @@ impl DevView {
         match self.mix_local.get(&gi) {
             Some((at, v)) if at.elapsed() < MIX_HOLD => Some(*v),
             // only a stereo pair has a balance
-            _ => Some((m.volume(), if g.stereo { m.balance() } else { 0.0 }, m.mute)),
+            _ => Some((m.volume(), if g.balanced() { m.balance() } else { 0.0 }, m.mute)),
         }
     }
 
@@ -327,6 +334,9 @@ impl DevView {
             .chain(self.fx_pics.iter().map(|(_, _, l)| l))
             .chain(self.gen_pics.iter().map(|(_, _, l)| l))
             .chain(self.amb_pics.iter().map(|(_, _, l)| l))
+            .chain(self.air_pics.iter().map(|(_, _, l)| l))
+            .chain(self.hotkey_pic.iter().map(|(_, l)| l))
+            .chain(self.note_pics.iter().map(|(_, _, l)| l))
             .chain(self.gmeters.iter().map(|(_, _, l)| l))
     }
 
@@ -340,6 +350,9 @@ impl DevView {
             .chain(self.fx_pics.iter_mut().map(|(_, _, l)| l))
             .chain(self.gen_pics.iter_mut().map(|(_, _, l)| l))
             .chain(self.amb_pics.iter_mut().map(|(_, _, l)| l))
+            .chain(self.air_pics.iter_mut().map(|(_, _, l)| l))
+            .chain(self.hotkey_pic.iter_mut().map(|(_, l)| l))
+            .chain(self.note_pics.iter_mut().map(|(_, _, l)| l))
             .chain(self.gmeters.iter_mut().map(|(_, _, l)| l))
     }
 }
@@ -432,6 +445,8 @@ pub struct Scene {
     pub waves: HashMap<u32, Arc<crate::wave::Shared>>,
     /// each AMBIENCE's settings, by its node (ADR 0034)
     pub ambiences: HashMap<u32, Arc<crate::ambience::Shared>>,
+    /// each ON AIR, by its input's node (ADR 0036)
+    pub onair: HashMap<u32, OnAir>,
     /// the rack's free unit under its last device (x, y, w, h: ADR 0033), and its picture
     pub slot: Option<[f64; 4]>,
     slot_pic: Option<(u64, Layer)>,
@@ -582,6 +597,7 @@ impl Scene {
             fx: HashMap::new(),
             waves: HashMap::new(),
             ambiences: HashMap::new(),
+            onair: HashMap::new(),
             slot: None,
             slot_pic: None,
             learning: HashMap::new(),
@@ -679,10 +695,15 @@ impl Scene {
                     self.ambiences.insert(*id, shared.clone());
                     changed = true;
                 }
+                Event::OnAir { id, n } => {
+                    self.onair.insert(*id, OnAir { n: *n, gate: crate::onair::Gate::default(), key: String::new(), sound: crate::onair::START_SOUND });
+                    changed = true;
+                }
                 Event::Removed(id) => {
                     self.fx.remove(id);
                     self.waves.remove(id);
                     self.ambiences.remove(id);
+                    self.onair.remove(id);
                     self.learning.remove(id);
                 }
                 _ => {}
@@ -1321,10 +1342,13 @@ impl Scene {
             let id = self.next_meter;
             self.next_meter += 1;
             self.meters.insert(k, id);
-            // (what it measures, as other programs' volume panels show it: the device and frame)
+            // (what it measures, as other programs' volume panels show it: the device, and its frame
+            // as words are written (JLab GO Work 2, Mic); none for a unit of Patchcord's, whose
+            // frames' names (TX, NOTICE) mean nothing outside it)
             let name = self.devs.iter().find(|d| d.dev.key == dev.dev).map_or_else(String::new, |d| {
                 let gi = dev.groups.first().copied().unwrap_or(0);
-                if d.dev.groups.len() > 1 { format!("{} · {}", d.dev.name, face::name(&d.dev, gi)) } else { d.dev.name.clone() }
+                let unit = d.dev.groups.iter().any(|g| g.wave || g.ambience || g.denoise || g.onair || g.notice);
+                if d.dev.groups.len() > 1 && !unit { format!("{}, {}", d.dev.name, spoken(&face::name(&d.dev, gi))) } else { d.dev.name.clone() }
             });
             self.meter_dev.insert(id, dev);
             self.outbox.push(Cmd::Meter { id, ports, channels, name });
@@ -1629,6 +1653,8 @@ impl Scene {
             crate::graph::Finish::Aluminium => 0,
             crate::graph::Finish::Black => 1,
             crate::graph::Finish::Olive => 2,
+            // (the units Patchcord makes after them)
+            _ => 3,
         };
         let by_kind = |a: &usize, b: &usize| kind(&self.devs[*a]).cmp(&kind(&self.devs[*b])).then_with(|| self.devs[*a].dev.name.to_lowercase().cmp(&self.devs[*b].dev.name.to_lowercase()));
         let mut cols: Vec<Vec<usize>> = Vec::new();
@@ -1899,12 +1925,12 @@ impl Scene {
         if let Some([_, _, w, _]) = self.slot.filter(|_| self.rack) {
             let sig = painter::sig(w.to_bits(), scale);
             if self.slot_pic.as_ref().is_none_or(|(s, _)| *s != sig) {
-                let pm = rasterize(&self.opt, &face::free_unit(w), scale);
+                let pm = rasterize(&self.opt, &face::free_unit(w, RAIL_IN), scale);
                 self.slot_pic = Some((sig, Layer { id: next_id(), pm, x: 0.0, y: 0.0, w, h: RACK_U - RACK_GAP }));
             }
         }
         // each device's pictures: the faces and shadows asked of the painter's threads
-        let c = DevCtx { opt: &self.opt, fx: &self.fx, waves: &self.waves, ambiences: &self.ambiences, learning: &self.learning, rack_w: self.rack_w, accents: self.accents, scale, ms };
+        let c = DevCtx { opt: &self.opt, fx: &self.fx, waves: &self.waves, ambiences: &self.ambiences, onair: &self.onair, learning: &self.learning, rack_w: self.rack_w, accents: self.accents, scale, ms };
         let mut t = Times::default();
         for (di, d) in self.devs.iter_mut().enumerate() {
             prepare_dev(d, links.get(&di).copied().unwrap_or(0), &c, &mut self.inbox, &mut t);
@@ -2282,10 +2308,113 @@ impl Scene {
         }
     }
 
-    /// Takes away a device Patchcord made (a WAVEMAKER, an AMBIENCE, a DENOISE): its node goes.
+    /// An ON AIR's part under a world point (ADR 0036): its input's node, the device's index and
+    /// group, and what (TALK, TAIL, a MODE position).
+    pub fn air_at(&self, x: f64, y: f64) -> Option<(u32, (usize, usize), face::AirHit)> {
+        let di = self.device_at(x, y)?;
+        let d = &self.devs[di];
+        d.geo.airs.iter().find_map(|(gi, a)| {
+            let node = d.dev.groups.get(*gi)?.node;
+            a.hit(x - d.x, y - d.y - a.y).map(|h| (node, (di, *gi), h))
+        })
+    }
+
+    /// An ON AIR's key under its screen, under a world point: its input's node.
+    pub fn hotkey_at(&self, x: f64, y: f64) -> Option<u32> {
+        let di = self.device_at(x, y)?;
+        let d = &self.devs[di];
+        let [kx, ky, kw, kh] = d.geo.hotkey?;
+        (x >= d.x + kx && x <= d.x + kx + kw && y >= d.y + ky && y <= d.y + ky + kh).then_some(())?;
+        d.dev.groups.iter().find(|g| g.onair).map(|g| g.node)
+    }
+
+    /// The ON AIR of number `n` (its key's), by its input's node.
+    pub fn onair_of(&self, n: u32) -> Option<u32> {
+        self.onair.iter().find(|(_, o)| o.n == n).map(|(id, _)| *id)
+    }
+
+    /// Its gate where it now is, told to PipeWire (the CLICK clicking when its key or TALK did it).
+    fn air_gate(&mut self, node: u32, changed: Option<bool>, click: bool) {
+        if let Some(open) = changed {
+            self.outbox.push(Cmd::OnAirGate { node, open, click });
+        }
+    }
+
+    /// An ON AIR's key held or let go (from the desktop), TALK held or let go (the mouse).
+    pub fn air_key(&mut self, node: u32, held: bool) {
+        let Some(o) = self.onair.get_mut(&node) else { return };
+        let c = o.gate.set_key(held, Instant::now());
+        self.air_gate(node, c, true);
+    }
+    pub fn air_talk(&mut self, node: u32, held: bool) {
+        let Some(o) = self.onair.get_mut(&node) else { return };
+        let c = o.gate.set_mouse(held, Instant::now());
+        self.air_gate(node, c, true);
+    }
+
+    /// An ON AIR's NOTICE switch under a world point: the ON AIR's input's node, and the sound's
+    /// position.
+    pub fn note_at(&self, x: f64, y: f64) -> Option<(u32, usize)> {
+        let di = self.device_at(x, y)?;
+        let d = &self.devs[di];
+        let node = d.dev.groups.iter().find(|g| g.onair)?.node;
+        d.geo.notes.iter().find_map(|(_, a)| a.hit(x - d.x, y - d.y - a.y).map(|k| (node, k)))
+    }
+
+    /// An ON AIR's NOTICE sound chosen, and tried once. Its screen says it.
+    pub fn set_air_sound(&mut self, node: u32, sound: usize) {
+        let Some(o) = self.onair.get_mut(&node) else { return };
+        let sound = sound.min(crate::onair::SOUNDS.len() - 1);
+        if o.sound == sound {
+            return;
+        }
+        o.sound = sound;
+        self.outbox.push(Cmd::OnAirSound { node, sound });
+        self.air_note(node, "NOTICE", crate::onair::SOUNDS[sound]);
+    }
+
+    /// An ON AIR's MODE and TAIL. Its screen says it.
+    pub fn set_air_mode(&mut self, node: u32, mode: usize) {
+        let Some(o) = self.onair.get_mut(&node) else { return };
+        let c = o.gate.set_mode(mode, Instant::now());
+        let m = crate::onair::MODES[o.gate.mode];
+        self.air_gate(node, c, false);
+        self.air_note(node, "MODE", m);
+    }
+    pub fn set_air_tail(&mut self, node: u32, v: f32) {
+        let Some(o) = self.onair.get_mut(&node) else { return };
+        o.gate.tail = v.clamp(0.0, 1.0);
+        let t = o.gate.tail_text();
+        self.air_note(node, "TAIL", &t);
+    }
+
+    /// Time going on: a TAIL run out shuts its ON AIR.
+    pub fn air_tick(&mut self) {
+        let now = Instant::now();
+        let shut: Vec<(u32, Option<bool>)> = self.onair.iter_mut().map(|(id, o)| (*id, o.gate.tick(now))).collect();
+        for (node, c) in shut {
+            self.air_gate(node, c, true);
+        }
+    }
+    /// When the next TAIL runs out.
+    pub fn air_due(&self) -> Option<Instant> {
+        self.onair.values().filter_map(|o| o.gate.due()).min()
+    }
+
+    /// A note on an ON AIR's screen: its frame and what is set, and to what.
+    fn air_note(&mut self, node: u32, what: &str, value: &str) {
+        if let Some(d) = self.devs.iter_mut().find(|d| d.dev.groups.iter().any(|g| g.node == node && g.onair)) {
+            let gi = d.dev.groups.iter().position(|g| g.onair).unwrap_or(0);
+            d.mix_note = Some((Instant::now() + MIX_NOTE, lcd_note(&format!("{} · {what}", face::name(&d.dev, gi)), value)));
+        }
+    }
+
+    /// Takes away a device Patchcord made (a WAVEMAKER, an AMBIENCE, a DENOISE, an ON AIR): its
+    /// node goes.
     pub fn remove_unit(&mut self, di: usize) {
         let Some(d) = self.devs.get(di) else { return };
-        let mut nodes: Vec<u32> = d.dev.groups.iter().filter(|g| g.wave || g.ambience || g.denoise).map(|g| g.node).collect();
+        // (an ON AIR by its input: its NOTICE goes with it)
+        let mut nodes: Vec<u32> = d.dev.groups.iter().filter(|g| g.wave || g.ambience || g.denoise || g.onair).map(|g| g.node).collect();
         nodes.dedup();
         for node in nodes {
             self.outbox.push(Cmd::Destroy(node));
@@ -2313,7 +2442,7 @@ impl Scene {
         let Some(m) = &g.mix else { return };
         let input = m.gain;
         // only a stereo pair has a balance
-        let balance = if g.stereo { balance } else { 0.0 };
+        let balance = if g.balanced() { balance } else { 0.0 };
         let was = d.mix(gi);
         let volumes = m.volumes_for(volume, balance);
         let route = |volumes: Option<Vec<f32>>, mute: Option<bool>, r: crate::graph::RouteRef| Cmd::SetRoute { device: r.card, index: r.index, route_device: r.device, volumes, mute, latency_ns: None };
@@ -3232,7 +3361,7 @@ impl Scene {
         }
         // the rack's free unit (ADR 0033)
         if self.slot_key_at(x, y) {
-            return "ADD DEVICE: a WAVEMAKER (a tone or noise), an AMBIENCE (wind, sea, rain…) or a DENOISE (a mic without its noise), made here  ·  click: choose".to_owned();
+            return "ADD DEVICE: a WAVEMAKER (a tone or noise), an AMBIENCE (wind, sea, rain…), a DENOISE (a mic without its noise) or an ON AIR (a mic for apps, push to talk), made here  ·  click: choose".to_owned();
         }
         // a WAVEMAKER's (ADR 0032)
         if let Some((node, _, hit)) = self.gen_at(x, y)
@@ -3253,6 +3382,31 @@ impl Scene {
                     "WAVE {}{}  ·  click or drag the lever, wheel",
                     crate::wave::WAVES[k],
                     if k >= 3 { ": noise, no pitch (FREQ does nothing)" } else { "" }
+                ),
+            };
+        }
+        // an ON AIR's (ADR 0036)
+        if let Some(node) = self.hotkey_at(x, y) {
+            let key = self.onair.get(&node).map_or(String::new(), |o| o.key.clone());
+            return if key.is_empty() { "KEY: none yet  ·  click: choose the key that puts it on air (in the desktop's own dialog)".to_owned() } else { format!("KEY {key}: what puts it on air, wherever you are  ·  click: change it (in the desktop's own dialog)") };
+        }
+        if let Some((_, k)) = self.note_at(x, y) {
+            return format!(
+                "NOTICE {}: {}, in your own ears  ·  click or drag the lever, wheel (each tried as it is chosen)",
+                crate::onair::SOUNDS[k],
+                ["a radio's click on air and off", "a faint tick on air, a radio's rush of noise off it", "a beep at the end", "Apollo's tones, on air and off", "two soft notes"][k.min(4)]
+            );
+        }
+        if let Some((node, _, hit)) = self.air_at(x, y)
+            && let Some(o) = self.onair.get(&node)
+        {
+            return match hit {
+                face::AirHit::Talk => "TALK: on air while held, as its key (in PTM: off air while held)".to_owned(),
+                face::AirHit::Tail => format!("TAIL {}: how long it stays on air after the key is let go, so the last word isn't cut  ·  drag up/down (Shift: fine), wheel  ·  double-click: as it starts", o.gate.tail_text()),
+                face::AirHit::Mode(k) => format!(
+                    "{}: {}  ·  click or drag the lever, wheel",
+                    crate::onair::MODES[k],
+                    ["always on air", "on air while its key is held (push to talk)", "on air but while its key is held (push to mute)"][k.min(2)]
                 ),
             };
         }
@@ -3396,12 +3550,42 @@ struct Times {
     meters: Duration,
 }
 
+/// A frame's name as words are written, for other programs (MIC → Mic, BUILT-IN MIC → Built-in Mic,
+/// OUTPUT 2 → Output 2), short names of things kept as they are (HDMI, USB, AUX0, MIDI, LFE).
+fn spoken(label: &str) -> String {
+    const KEPT: [&str; 8] = ["HDMI", "USB", "MIDI", "LFE", "SPDIF", "S/PDIF", "DSP", "TV"];
+    label
+        .split(' ')
+        .map(|w| {
+            if KEPT.contains(&w) || (w.starts_with("AUX") && w[3..].chars().all(|c| c.is_ascii_digit())) || w.chars().all(|c| !c.is_alphabetic()) {
+                return w.to_owned();
+            }
+            let low = w.to_lowercase();
+            let mut c = low.chars();
+            c.next().map_or_else(String::new, |f| f.to_uppercase().collect::<String>() + c.as_str())
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// An ON AIR (ADR 0036): its number (its key's id is tied to it), its gate, and what the desktop
+/// calls its key (empty: none chosen).
+#[derive(Clone, Debug)]
+pub struct OnAir {
+    pub n: u32,
+    pub gate: crate::onair::Gate,
+    pub key: String,
+    /// its NOTICE's sound (`onair::SOUNDS`' index)
+    pub sound: usize,
+}
+
 /// What `Scene::prepare` hands each device's drawing: the same for all of them.
 struct DevCtx<'a> {
     opt: &'a usvg::Options<'static>,
     fx: &'a HashMap<u32, Arc<crate::denoise::Shared>>,
     waves: &'a HashMap<u32, Arc<crate::wave::Shared>>,
     ambiences: &'a HashMap<u32, Arc<crate::ambience::Shared>>,
+    onair: &'a HashMap<u32, OnAir>,
     learning: &'a HashMap<u32, usize>,
     rack_w: Option<f64>,
     accents: bool,
@@ -3590,6 +3774,63 @@ fn prepare_dev(d: &mut DevView, n: usize, c: &DevCtx, inbox: &mut painter::Inbox
         }
     }
     d.amb_pics = amb_pics;
+    // an ON AIR's sign, TALK, TAIL and MODE, and its key (ADR 0036)
+    let mut air_pics = Vec::new();
+    for &(gi, a) in &d.geo.airs {
+        let Some(gr) = d.dev.groups.get(gi) else { continue };
+        let Some(o) = c.onair.get(&gr.node) else { continue };
+        let heard = o.gate.open && !d.dev.groups.iter().any(|g| g.node == gr.node && g.mix.as_ref().is_some_and(|m| m.mute));
+        let lit = o.gate.held();
+        let held = d.pressed.is_some_and(|(g, k)| g == gi && k == face::RowKey::Talk);
+        let tail = o.gate.tail as f64;
+        let mut h = DefaultHasher::new();
+        (heard, lit, held, tail.to_bits(), o.gate.mode, c.scale.to_bits(), a.x.to_bits(), a.y.to_bits()).hash(&mut h);
+        let sig = h.finish();
+        match d.air_pics.iter().position(|(k, s, _)| *k == gi && *s == sig) {
+            Some(i) => air_pics.push(d.air_pics.swap_remove(i)),
+            None => {
+                let t0 = Instant::now();
+                let tail_text = o.gate.tail_text();
+                let shows = face::AirShows { heard, talk_lit: lit, held, tail, tail_text: &tail_text, mode: o.gate.mode };
+                let pm = rasterize(c.opt, &face::air_pic(&a, &shows, face::print_of(d.dev.finish)), c.scale);
+                t.knobs += t0.elapsed();
+                air_pics.push((gi, sig, Layer { id: next_id(), pm, x: a.x, y: a.y + MIX_Y, w: face::AIR_W, h: MIX_H }));
+            }
+        }
+    }
+    d.air_pics = air_pics;
+    d.hotkey_pic = match (d.geo.hotkey, d.dev.groups.iter().find(|g| g.onair).and_then(|g| c.onair.get(&g.node))) {
+        (Some(r), Some(o)) => {
+            let mut h = DefaultHasher::new();
+            (&o.key, r.map(f64::to_bits), c.scale.to_bits()).hash(&mut h);
+            let sig = h.finish();
+            match d.hotkey_pic.take() {
+                Some((s, l)) if s == sig => Some((s, l)),
+                _ => {
+                    let pm = rasterize(c.opt, &face::hotkey_pic(r, &o.key), c.scale);
+                    Some((sig, Layer { id: next_id(), pm, x: r[0], y: r[1], w: r[2], h: r[3] }))
+                }
+            }
+        }
+        _ => None,
+    };
+    // its NOTICE's switch: the ON AIR is the device's, by its input
+    let mut note_pics = Vec::new();
+    let sound = d.dev.groups.iter().find(|g| g.onair).and_then(|g| c.onair.get(&g.node)).map(|o| o.sound);
+    for &(gi, a) in &d.geo.notes {
+        let Some(sound) = sound else { continue };
+        let mut h = DefaultHasher::new();
+        (sound, c.scale.to_bits(), a.x.to_bits(), a.y.to_bits()).hash(&mut h);
+        let sig = h.finish();
+        match d.note_pics.iter().position(|(k, s, _)| *k == gi && *s == sig) {
+            Some(i) => note_pics.push(d.note_pics.swap_remove(i)),
+            None => {
+                let pm = rasterize(c.opt, &face::note_pic(&a, sound, face::print_of(d.dev.finish)), c.scale);
+                note_pics.push((gi, sig, Layer { id: next_id(), pm, x: a.x, y: a.y + MIX_Y, w: face::NOTE_W, h: MIX_H }));
+            }
+        }
+    }
+    d.note_pics = note_pics;
     let wsig = d.geo.w.to_bits() ^ d.geo.h.to_bits().rotate_left(17) ^ c.rack_w.is_some() as u64;
     if d.shade.as_ref().is_none_or(|(s, _)| *s != wsig) && d.shade_want.map(|w| w.0) != Some(wsig) {
         // a blur: drawn at a small fixed scale and stretched, so zooming never redraws it
@@ -3636,7 +3877,10 @@ fn prepare_dev(d: &mut DevView, n: usize, c: &DevCtx, inbox: &mut painter::Inbox
         "MONO · 48 kHz".to_owned()
     } else if let Some(sh) = d.dev.groups.iter().find(|g| g.wave).and_then(|g| c.waves.get(&g.node)) {
         // (a WAVEMAKER: one channel, and its wave)
-        format!("MONO · {}", crate::wave::WAVES[sh.wave()])
+        format!("STEREO · {}", crate::wave::WAVES[sh.wave()])
+    } else if let Some(o) = d.dev.groups.iter().find(|g| g.onair).and_then(|g| c.onair.get(&g.node)) {
+        // (an ON AIR: two channels, and its mode)
+        format!("STEREO · {}", crate::onair::MODES[o.gate.mode.min(2)])
     } else if let Some(sh) = d.dev.groups.iter().find(|g| g.ambience).and_then(|g| c.ambiences.get(&g.node)) {
         // (an AMBIENCE: two channels, and its scene)
         format!("STEREO · {}", crate::ambience::SCENES[sh.scene()])
@@ -3651,7 +3895,13 @@ fn prepare_dev(d: &mut DevView, n: usize, c: &DevCtx, inbox: &mut painter::Inbox
         }
     };
     // what it is, and its state against the right edge (the name is on the plate)
-    let state = d.dev.state.to_uppercase();
+    // (an ON AIR's: whether it is heard, ADR 0036)
+    let air = d.dev.groups.iter().find(|g| g.onair).and_then(|g| c.onair.get(&g.node).map(|o| (g.node, o)));
+    let state = match air {
+        Some((node, o)) if o.gate.open && !d.dev.groups.iter().any(|g| g.node == node && g.mix.as_ref().is_some_and(|m| m.mute)) => "ON AIR".to_owned(),
+        Some(_) => "MUTED".to_owned(),
+        None => d.dev.state.to_uppercase(),
+    };
     let kind = format!("{:<w$}{state}", d.dev.kind, w = face::LCD_CH.saturating_sub(state.chars().count()).max(d.dev.kind.chars().count() + 1));
     // in this order: what it is, what it carries (a card's profile), what it takes of PipeWire
     // and its cords on one line (two spaces between, one where the line is full; a volume note
@@ -4061,6 +4311,8 @@ mod tests {
             part: None,
             wave: false,
             ambience: false,
+            onair: false,
+            notice: false,
             denoise: false,
         };
         let mut s = desk(&[(0.0, 0.0, 300.0), (400.0, 0.0, 300.0), (400.0, 200.0, 300.0)]);
@@ -4100,6 +4352,8 @@ mod tests {
             part: None,
             wave: false,
             ambience: false,
+            onair: false,
+            notice: false,
             denoise: false,
         };
         let mut s = desk(&[(0.0, 0.0, 300.0)]);
@@ -4133,6 +4387,8 @@ mod tests {
             part: None,
             wave: false,
             ambience: false,
+            onair: false,
+            notice: false,
             denoise: false,
         };
         let mut s = desk(&[(0.0, 0.0, 300.0), (500.0, 0.0, 300.0)]);
@@ -4420,7 +4676,7 @@ mod tests {
         let mut s = Scene::new();
         s.apply(ev);
         let d = &s.devs.iter().find(|d| d.dev.groups.iter().any(|g| g.node == 80)).expect("the DENOISE").dev;
-        assert_eq!((d.kind, d.finish), ("EFFECT", crate::graph::Finish::Black));
+        assert_eq!((d.kind, d.finish), ("EFFECT", crate::graph::Finish::Denoise));
         assert_eq!(d.groups.len(), 2);
         assert!(d.groups[0].denoise && !d.groups[1].denoise, "the block after its input");
         assert_eq!(face::sections(d, 0), vec![0, 1], "one frame");
@@ -4607,6 +4863,11 @@ mod tests {
             ev.extend(ambience_events());
             ev.push(Event::Synced);
         }
+        // PATCHCORD_PIC_ONAIR: an ON AIR too (ADR 0036)
+        if std::env::var_os("PATCHCORD_PIC_ONAIR").is_some() {
+            ev.extend(onair_events());
+            ev.push(Event::Synced);
+        }
         // PATCHCORD_PIC_DENOISE: a DENOISE too (ADR 0030), its scope 8 s into a made-up mic
         if std::env::var_os("PATCHCORD_PIC_DENOISE").is_some() {
             ev.extend(denoise_events(200));
@@ -4736,9 +4997,9 @@ mod tests {
         s
     }
 
-    /// A WAVEMAKER, node 90 (ADR 0032): a playing stream of Patchcord's, mono, at 50%.
+    /// A WAVEMAKER, node 90 (ADR 0032): a playing stream of Patchcord's, stereo, at 50%.
     fn wave_events() -> Vec<Event> {
-        let mut ev = node_events(90, &[("node.name", "patchcord.wavemaker.1"), ("node.description", "Wavemaker"), ("media.class", "Stream/Output/Audio"), (crate::graph::MADE, crate::graph::WAVEMAKER)], &[("out", "output", "false")], &["MONO"], vec![0.125]);
+        let mut ev = node_events(90, &[("node.name", "patchcord.wavemaker.1"), ("node.description", "Wavemaker"), ("media.class", "Stream/Output/Audio"), (crate::graph::MADE, crate::graph::WAVEMAKER)], &[("out", "output", "false")], &["FL", "FR"], vec![0.125, 0.125]);
         ev.push(Event::Wave { id: 90, shared: Arc::new(crate::wave::Shared::default()) });
         ev
     }
@@ -4759,6 +5020,108 @@ mod tests {
         assert_eq!(shown(true), [("easyeffects_sink".to_owned(), "Easy Effects Sink".to_owned())]);
     }
 
+    /// In any rack wide enough for its widest piece, nothing goes past a face's edge: a frame whose
+    /// first piece doesn't fit beside the name starts on the next unit (a WAVEMAKER's block went
+    /// beside the name anyway, past the edge, in a narrow window).
+    #[test]
+    fn no_frame_past_its_face_in_a_narrow_rack() {
+        let mut ev = demo_events();
+        ev.extend(wave_events());
+        ev.extend(onair_events());
+        ev.extend(ambience_events());
+        ev.push(Event::Synced);
+        let mut s = Scene::new();
+        s.apply(ev);
+        for w in (480..=1100).step_by(4) {
+            for d in &s.devs {
+                let geo = face::face_geometry(&d.dev, &d.defs, &d.counts, Some(w as f64), true);
+                let mut ends: Vec<f64> = geo.groups.iter().filter(|g| g.1 > 0.0).map(|g| g.0 + g.1).collect();
+                ends.extend(geo.gens.iter().map(|(_, g)| g.x + face::GEN_W));
+                ends.extend(geo.ambs.iter().map(|(_, a)| a.x + face::AMB_W));
+                ends.extend(geo.airs.iter().map(|(_, a)| a.x + face::AIR_W));
+                for e in ends {
+                    assert!(e <= geo.w - 20.0, "{} at {w}: a frame ends at {e:.1}, its face {:.1}", d.dev.name, geo.w);
+                }
+            }
+        }
+    }
+
+    /// A frame's name for other programs: as words are written, short names of things kept.
+    #[test]
+    fn frames_are_named_as_words_are_written() {
+        assert_eq!(spoken("BUILT-IN MIC"), "Built-in Mic");
+        assert_eq!(spoken("OUTPUT 2"), "Output 2");
+        assert_eq!(spoken("HDMI 1 · AUX0"), "HDMI 1 · AUX0");
+        assert_eq!(spoken("MONITOR"), "Monitor");
+    }
+
+    /// A mono stream WirePlumber spread over two jacks (FL, FR) with one volume: VOLUME, no BAL (it
+    /// would do nothing); with a volume a side, BAL.
+    #[test]
+    fn bal_only_with_a_volume_a_side() {
+        for (volumes, bal) in [(vec![0.5], false), (vec![0.5, 0.5], true)] {
+            let mut ev = node_events(95, &[("node.name", "mono-app"), ("node.description", "Mono"), ("media.class", "Stream/Output/Audio")], &[("out", "output", "false")], &["FL", "FR"], volumes.clone());
+            ev.push(Event::Synced);
+            let mut s = Scene::new();
+            s.apply(ev);
+            let d = s.devs.iter().find(|d| d.dev.groups.iter().any(|g| g.node == 95)).expect("the stream");
+            let geo = face::face_geometry(&d.dev, &d.defs, &d.counts, Some(1600.0), true);
+            assert_eq!(geo.mix.first().map(|(_, m)| m.bal.is_some()), Some(bal), "{volumes:?}");
+        }
+    }
+
+    /// An ON AIR, its input node 92 and its NOTICE node 93 (ADR 0036), one unit.
+    fn onair_events() -> Vec<Event> {
+        let mut ev = node_events(92, &[("node.name", "patchcord.onair.1"), ("node.description", "Patchcord On Air"), ("media.class", "Audio/Source/Virtual"), ("node.virtual", "true"), (crate::graph::MADE, crate::graph::ONAIR), (crate::graph::UNIT, "onair.1")], &[("in", "input", "false"), ("out", "capture", "true")], &["FL", "FR"], vec![1.0, 1.0]);
+        ev.extend(node_events(93, &[("node.name", "patchcord.onair.1.notice"), ("node.description", "On Air — Notice"), ("media.class", "Stream/Output/Audio"), (crate::graph::MADE, crate::graph::ONAIR_CLICK), (crate::graph::UNIT, "onair.1")], &[("out", "output", "false")], &["FL", "FR"], vec![0.125, 0.125]));
+        ev.push(Event::OnAir { id: 92, n: 1 });
+        ev
+    }
+
+    /// An ON AIR (ADR 0036): its input and its NOTICE one device (VIRTUAL INPUT, black), its frames
+    /// TX and NOTICE, its block after TX's IN, its key and REMOVE under its screen; TALK puts it on air
+    /// and TAIL keeps it a moment after; OPEN keeps it on; REMOVE takes it away by its input.
+    #[test]
+    fn an_on_air_is_a_unit_of_two_nodes() {
+        let mut ev = onair_events();
+        ev.push(Event::Synced);
+        let mut s = Scene::new();
+        s.apply(ev);
+        let di = s.devs.iter().position(|d| d.dev.groups.iter().any(|g| g.node == 92)).expect("the ON AIR");
+        let d = &s.devs[di];
+        assert_eq!((d.dev.kind, d.dev.finish, d.dev.name.as_str()), ("VIRTUAL INPUT", crate::graph::Finish::OnAir, "On Air"), "Patchcord On Air to other programs");
+        let labels: Vec<(&str, u32)> = d.dev.groups.iter().map(|g| (g.label.as_str(), g.node)).collect();
+        assert_eq!(labels, [("TX", 92), ("TX", 92), ("NOTICE", 93)], "one device: its input's two sides, then its NOTICE");
+        assert!(d.dev.groups[0].onair && d.dev.groups[1].mix.as_ref().is_some_and(|m| m.gain), "GAIN on what apps record");
+        let geo = face::face_geometry(&d.dev, &d.defs, &d.counts, Some(1600.0), true);
+        let (gi, a) = geo.airs[0];
+        assert_eq!(gi, 0);
+        assert!(a.x > geo.groups[0].0 && a.x < geo.groups[1].0, "its block between IN and OUT");
+        assert!(geo.hotkey.is_some() && geo.remove.is_some());
+        let (ni, note) = geo.notes[0];
+        assert!(ni == 2 && note.x < geo.groups[2].0, "NOTICE's switch before its OUT");
+        let (x, y) = (s.devs[di].x, s.devs[di].y);
+        s.devs[di].geo = geo.clone();
+        // SQUELCH on NOTICE's switch: chosen, and tried
+        assert_eq!(s.note_at(x + note.sx + 30.0, y + note.y + note.sounds[1]), Some((92, 1)));
+        s.set_air_sound(92, 1);
+        assert!(matches!(s.outbox.last(), Some(Cmd::OnAirSound { node: 92, sound: 1 })));
+        let [tx, ty, tw, th] = a.talk;
+        let (node, _, hit) = s.air_at(x + tx + tw / 2.0, y + a.y + ty + th / 2.0).expect("TALK");
+        assert_eq!((node, hit), (92, face::AirHit::Talk));
+        s.outbox.clear();
+        s.air_talk(92, true);
+        assert!(matches!(s.outbox.last(), Some(Cmd::OnAirGate { node: 92, open: true, click: true })));
+        s.air_talk(92, false);
+        assert!(s.onair[&92].gate.open && s.air_due().is_some(), "TAIL keeps it on air a moment");
+        s.set_air_mode(92, 0);
+        assert!(s.onair[&92].gate.open && s.air_due().is_none(), "OPEN: on air");
+        s.outbox.clear();
+        s.remove_unit(di);
+        let gone: Vec<u32> = s.outbox.iter().filter_map(|c| if let Cmd::Destroy(n) = c { Some(*n) } else { None }).collect();
+        assert_eq!(gone, [92], "by its input: its NOTICE goes with it");
+    }
+
     /// An AMBIENCE, node 91 (ADR 0034): a playing stream of Patchcord's, stereo, at 50%.
     fn ambience_events() -> Vec<Event> {
         let mut ev = node_events(91, &[("node.name", "patchcord.ambience.1"), ("node.description", "Ambience"), ("media.class", "Stream/Output/Audio"), (crate::graph::MADE, crate::graph::AMBIENCE)], &[("out", "output", "false")], &["FL", "FR"], vec![0.125, 0.125]);
@@ -4777,7 +5140,7 @@ mod tests {
         s.apply(ev);
         let di = s.devs.iter().position(|d| d.dev.groups.iter().any(|g| g.node == 91)).expect("the AMBIENCE");
         let d = &s.devs[di];
-        assert_eq!((d.dev.kind, d.dev.finish), ("GENERATOR", crate::graph::Finish::Black));
+        assert_eq!((d.dev.kind, d.dev.finish), ("GENERATOR", crate::graph::Finish::Ambience));
         let g = &d.dev.groups[0];
         assert_eq!(g.label, "NATURE");
         assert!(g.ambience && g.stereo && g.mix.as_ref().is_some_and(|m| !m.gain), "stereo, VOLUME (not GAIN)");
@@ -4814,7 +5177,7 @@ mod tests {
         s.apply(ev);
         let di = s.devs.iter().position(|d| d.dev.groups.iter().any(|g| g.node == 90)).expect("the WAVEMAKER");
         let d = &s.devs[di];
-        assert_eq!((d.dev.kind, d.dev.finish), ("GENERATOR", crate::graph::Finish::Black));
+        assert_eq!((d.dev.kind, d.dev.finish), ("GENERATOR", crate::graph::Finish::Wavemaker));
         let g = &d.dev.groups[0];
         assert_eq!(g.label, "TONE");
         assert!(g.wave && g.mix.as_ref().is_some_and(|m| !m.gain), "VOLUME, not GAIN");
@@ -4835,9 +5198,10 @@ mod tests {
         assert_eq!(s.waves[&90].freq(), 200.0, "the decade below: its top");
         s.set_wave_wave(node, 4);
         assert!(!s.waves[&90].pitched());
-        // its VOLUME is PipeWire's, as any stream's
+        // its VOLUME and BAL are PipeWire's, as any stream's: a volume a side
+        assert!(s.devs[di].dev.groups[0].balanced(), "stereo with a volume a side: BAL");
         s.set_volume((di, 0), 0.5);
-        assert!(s.outbox.iter().any(|c| matches!(c, Cmd::SetMix { node: 90, volumes, .. } if volumes == &[0.125])));
+        assert!(s.outbox.iter().any(|c| matches!(c, Cmd::SetMix { node: 90, volumes, .. } if volumes == &[0.125, 0.125])));
         s.remove_unit(di);
         assert!(s.outbox.iter().any(|c| matches!(c, Cmd::Destroy(90))));
     }

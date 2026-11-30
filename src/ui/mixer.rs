@@ -574,14 +574,14 @@ impl Mixer {
                     // rack, in ENGINE or here)
                     let cue = pins.iter().any(|p| scene.cue_jack(p).is_some_and(|j| jacks.iter().any(|k| k.as_str() == j)));
                     let two = g.stereo || g.ports.len() == 2;
-                    let chans = g.stereo && mix.is_some() && self.chans.contains(&(dev.key.clone(), gi));
+                    let chans = g.balanced() && mix.is_some() && self.chans.contains(&(dev.key.clone(), gi));
                     let surround = g.part.as_deref() == Some(crate::graph::MASTER);
                     let open = surround && self.chans.contains(&(dev.key.clone(), gi));
                     let held = match &self.drag {
                         Some(Drag::Key(h)) if key_of(h) == Some((di, gi)) => Some(h.clone()),
                         _ => None,
                     };
-                    Strip { at: (di, gi), role, node, name: face::name(dev, gi).trim_end_matches(" · MASTER").to_owned(), kind: g.kind, mix, stereo: g.stereo, chans, surround, open, part: None, held, targets: Vec::new(), main, node_name, port, cue, cols: if two { 2 } else { 1 }, level: d.level(gi), x: 6.0, w: STRIP_W }
+                    Strip { at: (di, gi), role, node, name: face::name(dev, gi).trim_end_matches(" · MASTER").to_owned(), kind: g.kind, mix, stereo: g.balanced(), chans, surround, open, part: None, held, targets: Vec::new(), main, node_name, port, cue, cols: if two { 2 } else { 1 }, level: d.level(gi), x: 6.0, w: STRIP_W }
             };
             let strips: Vec<Strip> = (0..dev.groups.len()).filter_map(|gi| role_of(dev, gi).map(|role| strip_at(gi, role))).collect();
             // an open MASTER's parts, beside it: each a strip of its own, the node's (no SETUP)

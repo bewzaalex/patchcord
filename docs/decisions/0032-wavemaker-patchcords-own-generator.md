@@ -15,7 +15,9 @@ With DENOISE Patchcord makes sound itself; the generator can too, the same way, 
 
 ## Decision
 - **Its own sound, in Patchcord's process**: a `pw_stream` of its own (`Stream/Output/Audio`),
-  mono, 48 kHz (PipeWire resamples it to the graph's rate), `patchcord.wavemaker.N`, Wavemaker
+  stereo, the same in both sides (2026-11-30: mono first; WirePlumber spread its one port over a
+  stereo output's two with one volume for both, so it had no BAL), 48 kHz (PipeWire resamples it to
+  the graph's rate), `patchcord.wavemaker.N`, Wavemaker
   (Wavemaker 2…), marked `patchcord.made` = wavemaker, linked by WirePlumber to the default output and muted
   as it comes (ADR 0035; it came linked nowhere before), WirePlumber not giving
   it back a volume or a target it remembers (`state.restore-props`, `state.restore-target`
@@ -48,7 +50,7 @@ With DENOISE Patchcord makes sound itself; the generator can too, the same way, 
   - **WAVE**: a vertical switch of five positions, each named with a little picture of its wave
     beside it, the one it is at lit. A switch, not keys: four keys for five waves made one key do
     two things.
-  - its screen, by ADR 0005's rules: GENERATOR and its state; MONO · SINE; its links. While set:
+  - its screen, by ADR 0005's rules: GENERATOR and its state; STEREO · SINE; its links. While set:
     TONE · FREQ / 440 Hz, TONE · RANGE / 200–2k, TONE · WAVE / SQUARE.
   - REMOVE under the screen.
 - **It lives while Patchcord runs**, as DENOISE: closing Patchcord takes it away (ADR 0029 asked

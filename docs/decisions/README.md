@@ -41,3 +41,5 @@ General rules live in [principles](../principles.md). New ADRs start from [the t
 | 0033 | [Add a device from the rack's free unit](0033-add-a-device-from-the-racks-free-unit.md) | 2026-11-30 |
 | 0034 | [AMBIENCE: background sounds Patchcord makes](0034-ambience-background-sounds-patchcord-makes.md) | 2026-11-30 |
 | 0035 | [What Patchcord makes to play comes linked and muted](0035-what-plays-comes-linked-and-muted.md) | 2026-11-30 |
+| 0036 | [ON AIR: a virtual input, push-to-talk built in](0036-on-air-a-virtual-input-push-to-talk.md) | 2026-11-30 |
+| 0037 | [A paint for each kind of unit Patchcord makes](0037-a-paint-for-each-unit-patchcord-makes.md) | 2026-11-30 |

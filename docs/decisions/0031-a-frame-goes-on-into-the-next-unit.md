@@ -11,7 +11,10 @@ frames would break the rule that a frame is one block in the graph.
 ## Decision
 - **A frame is made of pieces** that are never cut: its sections (a group's jacks and controls)
   and a DENOISE's block. A frame goes from left to right; what doesn't fit at a unit's right goes
-  on into the next unit at its left, a piece at a time (`face::pieces`, `torn_rows`).
+  on into the next unit at its left, a piece at a time (`face::pieces`, `torn_rows`). A frame
+  whose first piece doesn't fit beside the name and screen starts on the next unit, that one left
+  to the name (2026-11-30: in a narrow window a WAVEMAKER's block went beside the name anyway, past
+  the face's edge).
 - **Where it breaks, its edge is torn**, as paper: the frame's outline and band on each part, the
   torn side an uneven line in the frame's colour, the same rip on both parts (seeded by its node)
   so the eye joins them (docs/design/frame-break, variant B; `face::frame_part`, `rip`). Its name

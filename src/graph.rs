@@ -83,6 +83,10 @@ pub struct Group {
     pub wave: bool,
     /// an AMBIENCE's output (ADR 0034): its scene switch and knobs before its jacks
     pub ambience: bool,
+    /// an ON AIR's input (ADR 0036): its sign, TALK, TAIL and MODE after it, before its output
+    pub onair: bool,
+    /// an ON AIR's NOTICE output (ADR 0036): its SOUND switch before its jacks
+    pub notice: bool,
     /// a DENOISE's input (ADR 0030): its scope, LEARN, lamps and knobs after it, before its
     /// output
     pub denoise: bool,
@@ -100,6 +104,26 @@ pub const WAVEMAKER: &str = "wavemaker";
 pub const DENOISE: &str = "denoise";
 /// What `MADE` says on an AMBIENCE (ADR 0034).
 pub const AMBIENCE: &str = "ambience";
+/// What `MADE` says on an ON AIR's virtual input, and on its NOTICE's stream (ADR 0036).
+pub const ONAIR: &str = "onair";
+pub const ONAIR_CLICK: &str = "onair-click";
+/// The property that puts nodes Patchcord made into one device (an ON AIR's input and its NOTICE:
+/// `onair.1`), as a card's `device.id` does its nodes.
+pub const UNIT: &str = "patchcord.unit";
+
+/// Whether a node's properties say it is an ON AIR's virtual input (ADR 0036), or its NOTICE.
+pub fn is_onair(p: &Props) -> bool {
+    p.get(MADE).is_some_and(|v| v == ONAIR)
+}
+pub fn is_onair_click(p: &Props) -> bool {
+    p.get(MADE).is_some_and(|v| v == ONAIR_CLICK)
+}
+
+/// Whether a node is a unit Patchcord made (a WAVEMAKER, an AMBIENCE, a DENOISE, an ON AIR and
+/// its NOTICE): a device of its own, not Patchcord's streams, shown at once.
+pub fn is_unit(p: &Props) -> bool {
+    is_wave(p) || is_ambience(p) || is_denoise(p) || is_onair(p) || is_onair_click(p)
+}
 
 /// Whether a node's properties say it is an AMBIENCE Patchcord made (ADR 0034).
 pub fn is_ambience(p: &Props) -> bool {
@@ -117,6 +141,13 @@ pub fn is_denoise(p: &Props) -> bool {
 }
 
 impl Group {
+    /// Whether it has a balance: a stereo pair whose two sides PipeWire keeps a volume each (a mono
+    /// stream spread over two jacks by WirePlumber has one volume for both: no BAL, it would do
+    /// nothing).
+    pub fn balanced(&self) -> bool {
+        self.stereo && self.mix.as_ref().is_none_or(|m| m.volumes.len() != 1)
+    }
+
     /// A part of a surround node with a volume of its own but no MUTE (PipeWire mutes only the
     /// node: MASTER does).
     pub fn channels_part(&self) -> bool {
@@ -204,11 +235,16 @@ pub struct RouteRef {
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 /// A device's paint: who owns it (ADR 0014). Hardware (a node with a `device.id`) is aluminium, a
-/// program black, a node of PipeWire's or WirePlumber's own olive.
+/// program black, a node of PipeWire's or WirePlumber's own olive; each kind of unit Patchcord
+/// makes a paint of its own, so it is found in the rack (ADR 0037).
 pub enum Finish {
     Aluminium,
     Black,
     Olive,
+    Wavemaker,
+    Ambience,
+    Denoise,
+    OnAir,
 }
 
 #[derive(Clone, Debug)]
@@ -496,7 +532,7 @@ impl Graph {
                 new || changed_state || before != after
             }
             Event::Failed { id, why } => self.failed.insert(*id, why.clone()).as_deref() != Some(why.as_str()),
-            Event::Levels(_) | Event::Setting { .. } | Event::Version(_) | Event::Meta { .. } | Event::Profile(_) | Event::Param { .. } | Event::Fields { .. } | Event::Object { .. } | Event::Wave { .. } | Event::Ambience { .. } | Event::Denoise { .. } => false,
+            Event::Levels(_) | Event::Setting { .. } | Event::Version(_) | Event::Meta { .. } | Event::Profile(_) | Event::Param { .. } | Event::Fields { .. } | Event::Object { .. } | Event::Wave { .. } | Event::Ambience { .. } | Event::OnAir { .. } | Event::Denoise { .. } => false,
             Event::Synced => {
                 self.synced = true;
                 true
@@ -743,6 +779,11 @@ impl Graph {
                 boxes.entry(key).or_default().push(node);
                 continue;
             }
+            // (a unit Patchcord made of several nodes: one device, ADR 0036)
+            if let Some(u) = p.get(UNIT) {
+                boxes.entry(format!("unit:{u}")).or_default().push(node);
+                continue;
+            }
             let key = match p.get("device.id").and_then(|d| d.parse::<u32>().ok()).and_then(|d| self.props(d)) {
                 Some(dp) => format!("device:{}", dp.get("device.name").map_or("?", |s| s)),
                 None => {
@@ -814,6 +855,9 @@ impl Graph {
                         .map(|n| plain_name(n))
                         .unwrap_or_else(|| "?".into())
                 });
+                // (a unit of Patchcord's says whose it is to other programs, Patchcord On Air; in
+                // Patchcord, its name alone)
+                let name = if is_unit(first) { name.strip_prefix("Patchcord ").map_or(name.clone(), str::to_owned) } else { name };
                 let state = nodes
                     .iter()
                     .filter_map(|n| self.state.get(n).copied())
@@ -878,6 +922,8 @@ impl Graph {
                     // (what it is, not its name again, which is over the screen: 2026-11-30)
                     kind: if is_wave(first) || is_ambience(first) {
                         "GENERATOR"
+                    } else if is_onair(first) || is_onair_click(first) {
+                        "VIRTUAL INPUT"
                     } else if is_denoise(first) {
                         "EFFECT"
                     } else if program.is_some() {
@@ -887,7 +933,15 @@ impl Graph {
                     },
                     // (a DENOISE, a WAVEMAKER and an AMBIENCE are Patchcord's, a program's nodes:
                     // black, ADR 0030, 0032, 0034)
-                    finish: if program.is_some() || is_denoise(first) || is_wave(first) || is_ambience(first) {
+                    finish: if is_wave(first) {
+                        Finish::Wavemaker
+                    } else if is_ambience(first) {
+                        Finish::Ambience
+                    } else if is_denoise(first) {
+                        Finish::Denoise
+                    } else if is_onair(first) || is_onair_click(first) {
+                        Finish::OnAir
+                    } else if program.is_some() {
                         Finish::Black
                     } else if dev.is_some() {
                         Finish::Aluminium
@@ -1014,7 +1068,7 @@ impl Graph {
     fn program(&self, p: &Props) -> Option<(String, String)> {
         // (a WAVEMAKER, an AMBIENCE and a DENOISE are units of their own, not Patchcord's
         // streams: ADR 0030, 0032, 0034)
-        if is_wave(p) || is_ambience(p) || is_denoise(p) || p.contains_key("device.id") || p.get("factory.name").is_some_and(|f| f.starts_with("api.")) {
+        if is_unit(p) || p.contains_key("device.id") || p.get("factory.name").is_some_and(|f| f.starts_with("api.")) {
             return None;
         }
         let client = p.get("client.id").and_then(|c| c.parse::<u32>().ok()).and_then(|c| self.objects.get(&c)).filter(|(k, _)| *k == Kind::Client).map(|(_, cp)| cp);
@@ -1040,7 +1094,7 @@ impl Graph {
             // video (a camera, a screen being shared): only in ENGINE for now (ADR 0019)
             || block_kind(class) == "VIDEO"
             // (a DENOISE, a recording stream to WirePlumber, is known by its mark at once)
-            || (class.starts_with("Stream/") && !is_denoise(p) && !is_wave(p) && !is_ambience(p) && (!self.info.contains(&node) || self.born.get(&node).is_some_and(|t| t.elapsed() < YOUNG)))
+            || (class.starts_with("Stream/") && !is_unit(p) && (!self.info.contains(&node) || self.born.get(&node).is_some_and(|t| t.elapsed() < YOUNG)))
     }
 
     /// A card's output or input node: its port in use (route), if the card has one for it.
@@ -1138,7 +1192,7 @@ impl Graph {
             None => Vec::new(),
         };
         let nick = some(np.get("node.nick")).cloned();
-        let mut g = Group { label, client, nick, role, kind: block_kind(class), dir, ports: ps, stereo, meter, mix, ports_to, stream: 0, node, part: None, wave: dir == Dir::Out && is_wave(np), ambience: dir == Dir::Out && is_ambience(np), denoise: dir == Dir::In && is_denoise(np) };
+        let mut g = Group { label, client, nick, role, kind: block_kind(class), dir, ports: ps, stereo, meter, mix, ports_to, stream: 0, node, part: None, wave: dir == Dir::Out && is_wave(np), ambience: dir == Dir::Out && is_ambience(np), onair: dir == Dir::In && is_onair(np), notice: dir == Dir::Out && is_onair_click(np), denoise: dir == Dir::In && is_denoise(np) };
         // a DENOISE's frame (ADR 0030): named for what does its work, rnnoise (not DENOISE again,
         // the unit's name over its screen)
         if is_denoise(np) {
@@ -1151,6 +1205,13 @@ impl Graph {
         // an AMBIENCE's frame (ADR 0034): NATURE (what its scenes are, not AMBIENCE again)
         if is_ambience(np) {
             g.label = "NATURE".into();
+        }
+        // an ON AIR's (ADR 0036): TX, its input (not ON AIR again), and CLICK
+        if is_onair(np) {
+            g.label = "TX".into();
+        }
+        if is_onair_click(np) {
+            g.label = "NOTICE".into();
         }
         g
     }
