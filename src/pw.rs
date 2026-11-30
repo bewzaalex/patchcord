@@ -237,8 +237,9 @@ pub enum Event {
 pub enum Cmd {
     Link { out_node: u32, out_port: u32, in_node: u32, in_port: u32 },
     Unlink(u32),
-    /// Measure these output ports, (node, port) in channel order, as meter `id`.
-    Meter { id: u32, ports: Vec<(u32, u32)>, channels: Vec<String> },
+    /// Measure these output ports, (node, port) in channel order, as meter `id`; `name` what it
+    /// measures (a device and frame), as other programs' volume panels show it.
+    Meter { id: u32, ports: Vec<(u32, u32)>, channels: Vec<String>, name: String },
     Unmeter(u32),
     /// Switch card `device` to its profile `index` (remembered by PipeWire for next time).
     SetProfile { device: u32, index: u32 },
@@ -609,6 +610,7 @@ impl Cue {
                 "media.category" => "Capture",
                 "node.name" => CUE_NODE,
                 "node.description" => "Patchcord cue in",
+                "media.name" => "Cue · listening",
                 crate::graph::MADE => "cue",
                 // never moved by the session; not passive: a passive node makes every link into it
                 // passive, and what is listened to must wake (ADR 0009)
@@ -648,6 +650,7 @@ impl Cue {
                 "media.category" => "Playback",
                 "node.name" => CUE_OUT,
                 "node.description" => "Patchcord cue out",
+                "media.name" => "Cue · to your output",
                 crate::graph::MADE => "cue",
             };
             let stream = pw::stream::StreamRc::new(core.clone(), CUE_OUT, props)?;
@@ -768,6 +771,7 @@ impl Wavemaker {
             "media.category" => "Playback",
             "node.name" => name.as_str(),
             "node.description" => description.as_str(),
+            "media.name" => description.as_str(),
             "node.autoconnect" => "false",
             "node.dont-reconnect" => "true",
             // WirePlumber gives a stream back the volume, mute and target it had last time (by
@@ -941,6 +945,7 @@ impl Denoiser {
             "node.autoconnect" => "false",
             "node.name" => name.as_str(),
             "node.description" => description.as_str(),
+            "media.name" => description.as_str(),
             crate::graph::MADE => crate::graph::DENOISE,
         };
         let cname = std::ffi::CString::new(name).map_err(|e| e.to_string())?;
@@ -1159,7 +1164,14 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
     pw::init();
     let mainloop = pw::main_loop::MainLoopRc::new(None).expect("PipeWire main loop");
     let context = pw::context::ContextRc::new(&mainloop, None).expect("PipeWire context");
-    let core = match context.connect_rc(None) {
+    // who Patchcord is to PipeWire, and so to every volume panel: its name, its desktop id and icon
+    // (not the binary's name, patchcord)
+    let me = pw::properties::properties! {
+        "application.name" => "Patchcord",
+        "application.id" => "io.github.bewzaalex.patchcord",
+        "application.icon-name" => "io.github.bewzaalex.patchcord",
+    };
+    let core = match context.connect_rc(Some(me)) {
         Ok(core) => core,
         Err(e) => return events.send(Event::Error(format!("cannot connect to PipeWire: {e}"))),
     };
@@ -1802,7 +1814,7 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                     Err(e) => events.send(Event::Error(format!("cannot make a DENOISE: {e}"))),
                 }
             }
-            Cmd::Meter { id, ports, channels } => match meter(&core, id, &channels) {
+            Cmd::Meter { id, ports, channels, name } => match meter(&core, id, &channels, &name) {
                 Ok((stream, listener, peaks)) => {
                     meters.borrow_mut().insert(id, Meter { _stream: stream, _listener: listener, targets: ports, node: None, ports: BTreeMap::new(), links: HashMap::new(), linked: Vec::new(), peaks, relink: None });
                 }
@@ -2214,8 +2226,11 @@ fn choice_of(c: &spa::pod::ChoiceValue, enums: *const spa::sys::spa_type_info) -
 
 /// A passive capture stream with one channel per measured port, not connected to anything:
 /// Patchcord links it itself once its ports appear.
-fn meter(core: &pw::core::CoreRc, id: u32, channels: &[String]) -> Result<MeterStream, pw::Error> {
+fn meter(core: &pw::core::CoreRc, id: u32, channels: &[String], name: &str) -> Result<MeterStream, pw::Error> {
+    // (as a desktop's volume panel shows it: Patchcord · Level meter · HEADPHONES)
+    let media = if name.is_empty() { "Level meter".to_owned() } else { format!("Level meter · {name}") };
     let props = pw::properties::properties! {
+        "media.name" => media.as_str(),
         "media.type" => "Audio",
         "media.category" => "Capture",
         "media.role" => "Production",

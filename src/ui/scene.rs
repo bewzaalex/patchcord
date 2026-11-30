@@ -1313,8 +1313,13 @@ impl Scene {
             let id = self.next_meter;
             self.next_meter += 1;
             self.meters.insert(k, id);
+            // (what it measures, as other programs' volume panels show it: the device and frame)
+            let name = self.devs.iter().find(|d| d.dev.key == dev.dev).map_or_else(String::new, |d| {
+                let gi = dev.groups.first().copied().unwrap_or(0);
+                if d.dev.groups.len() > 1 { format!("{} · {}", d.dev.name, face::name(&d.dev, gi)) } else { d.dev.name.clone() }
+            });
             self.meter_dev.insert(id, dev);
-            self.outbox.push(Cmd::Meter { id, ports, channels });
+            self.outbox.push(Cmd::Meter { id, ports, channels, name });
         }
     }
 
