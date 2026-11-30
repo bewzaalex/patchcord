@@ -1,6 +1,7 @@
 //! Patchcord: a PipeWire patchbay drawn as a rack of gear, patched with cords.
 
 mod config;
+mod denoise;
 mod dirs;
 mod graph;
 mod mem;
@@ -9,6 +10,7 @@ mod pw;
 mod report;
 mod shot;
 mod ui;
+mod wave;
 
 use std::sync::{Arc, Mutex};
 

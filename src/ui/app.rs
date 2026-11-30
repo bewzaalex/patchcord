@@ -66,13 +66,21 @@ enum Drag {
     /// an app's VOLUME knob, turned by dragging up and down: the pointer's last height and the
     /// volume it has turned to (before resting at 100%)
     Knob { key: String, gi: usize, last: f64, raw: f64 },
-    /// a test tone's FREQ knob turned (ADR 0029): up is higher; `raw` its angle
-    Freq { key: String, gi: usize, last: f64, raw: f64 },
+    /// a WAVEMAKER's FREQ knob turned (ADR 0032): up is higher; `raw` 0…1 of its way
+    Freq { node: u32, last: f64, raw: f32 },
+    /// a WAVEMAKER's RANGE (`wave` false) or WAVE lever held: it goes to the position the pointer
+    /// is at
+    Lever { node: u32, wave: bool },
     /// an app's BAL knob, pressed: it turns once the pointer moves (if it was out), else the
     /// release pops it out or pushes it in
     Bal { key: String, gi: usize, y0: f64, last: f64, raw: f64, was: BalKnob, turned: bool },
     /// a key in a frame's row (MUTE, SPLIT) held down: it does what it does when let go over it
     RowKey { key: String, gi: usize, which: crate::ui::face::RowKey },
+    /// a DENOISE's THRESHOLD dragged on its scope (ADR 0030): the world height of 0 on it, and
+    /// how far up 1 is
+    Threshold { node: u32, y0: f64, span: f64 },
+    /// a DENOISE's knob `k` (HOLD, RANGE, MIX) turned by dragging up and down
+    FxKnob { node: u32, k: usize, last: f64, raw: f32 },
 }
 
 /// How far the pointer moves (logical pixels) to turn a knob all the way.
@@ -172,9 +180,6 @@ pub struct App {
     bg_job: Option<std::sync::mpsc::Receiver<Pixmap>>,
     /// wakes the event loop from another thread (PipeWire's news, the file dialog's answer)
     wake: Arc<dyn Fn() + Send + Sync>,
-    /// a test tone asked for (ADR 0029): the tones there were then, and since when; the new one
-    /// is set to 30% when it comes
-    tone_wait: Option<(Instant, Vec<u32>)>,
     /// a report waiting for the desktop's file dialog: its text, its name, the answer to come
     report_job: Option<(String, String, std::sync::mpsc::Receiver<crate::portal::Saved>)>,
     /// one pixel of the alignment guides' colour, stretched into each line
@@ -206,6 +211,9 @@ pub struct App {
     tip: Option<Layer>,
     /// a card's profile list, open under its PROFILE key
     profiles: Option<ProfileList>,
+    /// ADD DEVICE ▾'s list (ADR 0033), open over the rack's free unit: its picture, its rows'
+    /// units and where (list units), its top left (window pixels)
+    adding: Option<(Layer, panel::AddHits, (f64, f64))>,
     cue: Cue,
     settings: Settings,
     presets: Vec<Preset>,
@@ -251,7 +259,6 @@ impl App {
             bg: None,
             bg_job: None,
             wake,
-            tone_wait: None,
             report_job: None,
             guide: (next_id(), {
                 let mut pm = Pixmap::new(1, 1).unwrap();
@@ -275,6 +282,7 @@ impl App {
             bar_px: [pixel([0x2a, 0x2b, 0x2e, 0xff]), pixel([0x9a, 0x9d, 0xa2, 0xff])],
             tip: None,
             profiles: None,
+            adding: None,
             // as it was left (at full the cue plays what it hears as loud as it is: the level
             // only takes away)
             cue: Cue { level: settings.cue_level.min(100) as f64 / 100.0, ..Default::default() },
@@ -614,7 +622,13 @@ impl App {
         // (ENGINE shows no LCDs; what scrolls on them is a card's profile line)
         let marquee = !self.engine.on && self.scene.devs.iter().any(|d| d.dev.card.as_ref().is_some_and(|c| c.summary().chars().count() > LCD_CH));
         let ms = (now - self.start).as_millis() as u64;
-        marquee.then(|| now + MARQUEE - Duration::from_millis(ms % MARQUEE.as_millis() as u64))
+        let marquee = marquee.then(|| now + MARQUEE - Duration::from_millis(ms % MARQUEE.as_millis() as u64));
+        // a DENOISE's scope runs: a frame every 40 ms, its points' pace (on the desk and the rack)
+        let scope = (!self.engine.on && !self.mixer.on && !self.scene.fx.is_empty()).then(|| now + Duration::from_millis(40));
+        match (marquee, scope) {
+            (Some(a), Some(b)) => Some(a.min(b)),
+            (a, b) => a.or(b),
+        }
     }
 
     /// The status bar while listening.
@@ -918,27 +932,19 @@ impl App {
         }
     }
 
-    /// A test tone made (ADR 0029), from ENGINE's ADD TEST TONE until ADD UNIT has a place: by
+    /// A WAVEMAKER made (ADR 0032), from ADD DEVICE ▾ on the rack's free unit (ADR 0033): by
     /// PipeWire's server, lingering; at 30% once it comes, linked nowhere.
     fn add_tone(&mut self) {
-        let have = self.scene.devs.iter().flat_map(|d| d.dev.groups.iter().filter(|g| g.tone.is_some()).map(|g| g.node)).collect();
-        self.tone_wait = Some((Instant::now(), have));
-        self.conn.send(crate::pw::Cmd::MakeTone);
-        self.say("Test tone asked for: it comes on the desk and in the rack (REMOVE takes it away)");
+        // (it starts at 30% itself, `pw::Wavemaker`)
+        self.conn.send(crate::pw::Cmd::MakeWave);
+        self.say("WAVEMAKER made: patch its OUT where it should play (it goes when Patchcord closes; REMOVE takes it away)");
     }
 
-    /// A test tone asked for has come: it starts at 30%.
-    fn tone_came(&mut self) {
-        let Some((at, have)) = &self.tone_wait else { return };
-        if at.elapsed() > Duration::from_secs(10) {
-            self.tone_wait = None;
-            return;
-        }
-        let new = self.scene.devs.iter().enumerate().find_map(|(di, d)| d.dev.groups.iter().position(|g| g.tone.is_some() && g.mix.is_some() && !have.contains(&g.node)).map(|gi| (di, gi)));
-        if let Some(at) = new {
-            self.scene.set_volume(at, 0.3);
-            self.tone_wait = None;
-        }
+    /// A DENOISE made (ADR 0030), from ADD DEVICE ▾ on the rack's free unit (ADR 0033): a node of
+    /// Patchcord's own, while it runs.
+    fn add_denoise(&mut self) {
+        self.conn.send(crate::pw::Cmd::MakeDenoise);
+        self.say("DENOISE made: patch the mic into its IN, and its OUT where the voice goes (it goes when Patchcord closes)");
     }
 
     /// The pointer is on the status bar's HIDE PANEL / SHOW PANEL key.
@@ -1199,6 +1205,10 @@ impl App {
         let now = Instant::now();
         let dt = (now - self.last).as_secs_f32().min(0.05);
         self.last = now;
+        // a DENOISE's LEARN that has run its time (ADR 0030)
+        if let Some(m) = self.scene.learnt() {
+            self.say(&m);
+        }
         // the rack is as wide as the window, and goes side by side by its height (see ROOM_DELAY)
         let (top, bottom) = self.field();
         let room = (self.size.0 as f64 / self.dpi(), ((bottom - top) / self.dpi()).max(0.0));
@@ -1466,6 +1476,12 @@ impl App {
                 sprites.push(Sprite { id: l.id, pm: l.pm.as_ref(), x: x0, y: y0, w: x1 - x0, h: y1 - y0, alpha: 1.0, clip: None });
             }
         }
+        // the rack's free unit, ADD DEVICE ▾ on it (ADR 0033), under the devices
+        if !engine_on
+            && let Some((l, [x, y, w, h])) = self.scene.slot_layer()
+        {
+            sprites.push(Sprite { id: l.id, pm: l.pm.as_ref(), x: x * v.s + v.x, y: y * v.s + v.y, w: w * v.s, h: h * v.s, alpha: 1.0, clip: None });
+        }
         let targets = match &self.drag {
             Some(Drag::Plug { targets, .. }) => Some(targets.as_slice()),
             _ => None,
@@ -1564,6 +1580,11 @@ impl App {
             && let Some(l) = &pl.layer
         {
             sprites.push(Sprite { id: l.id, pm: l.pm.as_ref(), x: pl.at.0, y: pl.at.1, w: l.w * dpi, h: l.h * dpi, alpha: 1.0, clip: None });
+        }
+        if let Some((l, _, at)) = &self.adding
+            && !graph_on
+        {
+            sprites.push(Sprite { id: l.id, pm: l.pm.as_ref(), x: at.0, y: at.1, w: l.w * dpi, h: l.h * dpi, alpha: 1.0, clip: None });
         }
         if show_badge && let Some((_, l)) = &self.cue.badge {
             // below and right of the pointer's tip, clear of the arrow
@@ -1723,7 +1744,6 @@ impl App {
                 match self.engine.press(self.cursor, self.size, self.dpi()) {
                     Some(Action::Copy(text)) => self.copy(text),
                     Some(Action::Report) => self.save_report(),
-                    Some(Action::AddTone) => self.add_tone(),
                     Some(Action::Desk(key)) => {
                         self.set_engine(false);
                         if let Some(di) = self.scene.dev_index(&key) {
@@ -1737,6 +1757,36 @@ impl App {
             }
             self.redraw();
             return;
+        }
+        // ADD DEVICE ▾'s list (ADR 0033): a row makes its unit; a click anywhere else closes it
+        // (and, but on its own key, does what it does there)
+        if let Some((l, hits, at)) = &self.adding {
+            let dpi = self.dpi();
+            let (lx, ly) = ((self.cursor.0 - at.0) / dpi, (self.cursor.1 - at.1) / dpi);
+            let inside = lx >= 0.0 && ly >= 0.0 && lx <= l.w && ly <= l.h;
+            let row = hits.iter().find(|(_, [x, y, w, h])| lx >= *x && lx <= x + w && ly >= *y && ly <= y + h).and_then(|(u, _)| *u);
+            self.adding = None;
+            match row {
+                Some(panel::Unit::Wavemaker) => return self.add_tone(),
+                Some(panel::Unit::Denoise) => return self.add_denoise(),
+                None if inside || self.scene.slot_key_at(w.0, w.1) => return self.redraw(),
+                None => self.redraw(),
+            }
+        }
+        // ADD DEVICE ▾ on the rack's free unit: its list, over the key (under it when there is
+        // no room above)
+        if button == MouseButton::Left
+            && let Some([kx, ky, _, kh]) = self.scene.slot_key().filter(|_| self.scene.slot_key_at(w.0, w.1))
+        {
+            let dpi = self.dpi();
+            let (layer, hits) = panel::add_menu(dpi);
+            let v = self.view;
+            let (lw, lh) = (layer.w * dpi, layer.h * dpi);
+            let x = (kx * v.s + v.x).min(self.size.0 as f64 - lw - 6.0 * dpi).max(6.0 * dpi);
+            let above = ky * v.s + v.y - 4.0 * dpi - lh;
+            let y = if above >= top + 6.0 * dpi { above } else { ((ky + kh) * v.s + v.y + 4.0 * dpi).min(bottom - lh) };
+            self.adding = Some((layer, hits, (x.round(), y.round())));
+            return self.redraw();
         }
         // a card's profile list takes the click; it stays open after a choice. A click anywhere
         // else closes it (and does what it does); one on its own PROFILE key only closes it.
@@ -1908,19 +1958,55 @@ impl App {
                 return self.after_patch();
             }
         }
-        // a test tone's FREQ block (ADR 0029): its knob turns (a double click: 440 Hz), a value
-        // round it goes there at once
-        if let Some(((di, gi), hit)) = self.scene.tone_at(w.0, w.1) {
+        // a DENOISE (ADR 0030): its threshold set where the scope is pressed, and dragged; LEARN
+        // down while held; its knobs turn (a double click: as they start)
+        if let Some((node, (di, gi), hit)) = self.scene.fx_at(w.0, w.1) {
             match hit {
-                crate::ui::face::ToneHit::Knob if double => self.scene.set_tone((di, gi), 440.0),
-                crate::ui::face::ToneHit::Knob => {
-                    let raw = self.scene.devs[di].dev.groups[gi].tone.map_or(0.0, |t| crate::ui::face::freq_angle(t.freq));
-                    self.drag = Some(Drag::Freq { key: self.scene.devs[di].dev.key.clone(), gi, last: self.cursor.1, raw });
-                    return self.redraw();
+                scene::FxHit::Scope(v) => {
+                    self.scene.set_threshold(node, v);
+                    let (y0, span) = self.scene.threshold_scale(di, gi);
+                    self.drag = Some(Drag::Threshold { node, y0, span });
                 }
-                crate::ui::face::ToneHit::Stop(hz) => self.scene.set_tone((di, gi), hz),
+                scene::FxHit::Learn | scene::FxHit::Bypass => {
+                    let which = if hit == scene::FxHit::Learn { crate::ui::face::RowKey::Learn } else { crate::ui::face::RowKey::Bypass };
+                    self.scene.devs[di].pressed = Some((gi, which));
+                    self.drag = Some(Drag::RowKey { key: self.scene.devs[di].dev.key.clone(), gi, which });
+                }
+                scene::FxHit::Knob(k) if double => {
+                    self.scene.set_fx_knob(node, k, crate::denoise::KNOB_DEFAULTS[k.min(2)]);
+                }
+                scene::FxHit::Knob(k) => {
+                    let raw = self.scene.fx_knob(node, k);
+                    self.drag = Some(Drag::FxKnob { node, k, last: self.cursor.1, raw });
+                }
             }
-            return self.after_patch();
+            return self.redraw();
+        }
+        // a WAVEMAKER (ADR 0032): FREQ's knob turns (a double click: the middle of its decade), a
+        // value round it goes there at once; RANGE's and WAVE's levers go where they are pressed,
+        // and follow the pointer while held
+        if let Some((node, _, hit)) = self.scene.gen_at(w.0, w.1) {
+            use crate::ui::face::GenHit;
+            match hit {
+                GenHit::Knob if double => self.scene.set_wave_knob(node, 0.5),
+                GenHit::Knob => {
+                    let raw = self.scene.waves.get(&node).map_or(0.0, |sh| sh.knob());
+                    self.drag = Some(Drag::Freq { node, last: self.cursor.1, raw });
+                }
+                GenHit::Stop(k) => {
+                    let range = self.scene.waves.get(&node).map_or(1, |sh| sh.range());
+                    self.scene.set_wave_freq(node, crate::wave::stops(range)[k].0);
+                }
+                GenHit::Range(k) => {
+                    self.scene.set_wave_range(node, k);
+                    self.drag = Some(Drag::Lever { node, wave: false });
+                }
+                GenHit::Wave(k) => {
+                    self.scene.set_wave_wave(node, k);
+                    self.drag = Some(Drag::Lever { node, wave: true });
+                }
+            }
+            return self.redraw();
         }
         // REMOVE on a device Patchcord made: it goes from PipeWire
         if let Some(di) = self.scene.remove_key_at(w.0, w.1) {
@@ -2013,6 +2099,8 @@ impl App {
                 let over = match which {
                     crate::ui::face::RowKey::Mute => self.scene.mute_at(w.0, w.1),
                     crate::ui::face::RowKey::Split => self.scene.switch_at(w.0, w.1),
+                    crate::ui::face::RowKey::Learn => self.scene.fx_at(w.0, w.1).filter(|(_, _, h)| *h == scene::FxHit::Learn).map(|(_, at, _)| at),
+                    crate::ui::face::RowKey::Bypass => self.scene.fx_at(w.0, w.1).filter(|(_, _, h)| *h == scene::FxHit::Bypass).map(|(_, at, _)| at),
                 };
                 if over == Some((di, gi)) {
                     match which {
@@ -2021,6 +2109,17 @@ impl App {
                             return self.after_patch();
                         }
                         crate::ui::face::RowKey::Split => self.split(di, gi),
+                        crate::ui::face::RowKey::Bypass => {
+                            let node = self.scene.devs[di].dev.groups[gi].node;
+                            self.scene.toggle_bypass(node);
+                        }
+                        crate::ui::face::RowKey::Learn => {
+                            let node = self.scene.devs[di].dev.groups[gi].node;
+                            self.scene.toggle_learn(node);
+                            if self.scene.learning.contains_key(&node) {
+                                self.say("LEARN: stay quiet for 3 s, then speak for 5 s (the screen says when)");
+                            }
+                        }
                     }
                 }
                 self.redraw();
@@ -2128,17 +2227,44 @@ impl App {
                 self.hint = format!("cue level {:.0}%", self.cue.level * 100.0);
                 self.redraw();
             }
-            Some(Drag::Freq { key, gi, last, raw }) => {
-                // up is higher; Shift turns it finely; it rests on a value round it for a moment
-                let fine = if self.mods.shift_key() { 0.2 } else { 1.0 };
-                let raw = (raw + (last - self.cursor.1) / self.dpi() * 270.0 / KNOB_TRAVEL * fine).clamp(-135.0, 135.0);
-                let (key, gi) = (key.clone(), *gi);
-                self.drag = Some(Drag::Freq { key: key.clone(), gi, last: self.cursor.1, raw });
-                let at = crate::ui::face::TONE_STOPS.iter().find(|t| (t.2 - raw).abs() < 3.0).map_or(raw, |t| t.2);
-                if let Some(di) = self.scene.dev_index(&key) {
-                    self.scene.set_tone((di, gi), crate::ui::face::freq_at(at));
+            Some(Drag::Threshold { node, y0, span }) => {
+                let (node, y0, span) = (*node, *y0, *span);
+                let wy = self.world(self.cursor).1;
+                self.scene.set_threshold(node, ((y0 - wy) / span).clamp(0.0, 1.0) as f32);
+                if let Some(sh) = self.scene.fx.get(&node) {
+                    self.hint = format!("THRESHOLD {:.0}%", sh.threshold() * 100.0);
                 }
-                self.after_patch();
+                self.redraw();
+            }
+            Some(Drag::FxKnob { node, k, last, raw }) => {
+                // up is more; Shift turns it finely
+                let fine = if self.mods.shift_key() { 0.2 } else { 1.0 };
+                let raw = (*raw + ((*last - self.cursor.1) / self.dpi() / KNOB_TRAVEL * fine) as f32).clamp(0.0, 1.0);
+                let (node, k) = (*node, *k);
+                self.drag = Some(Drag::FxKnob { node, k, last: self.cursor.1, raw });
+                self.scene.set_fx_knob(node, k, raw);
+                self.hint = self.scene.hint_at(self.world(self.cursor).0, self.world(self.cursor).1, false);
+                self.redraw();
+            }
+            Some(Drag::Freq { node, last, raw }) => {
+                // up is higher; Shift turns it finely
+                let fine = if self.mods.shift_key() { 0.2 } else { 1.0 };
+                let raw = (*raw + ((*last - self.cursor.1) / self.dpi() / KNOB_TRAVEL * fine) as f32).clamp(0.0, 1.0);
+                let node = *node;
+                self.drag = Some(Drag::Freq { node, last: self.cursor.1, raw });
+                self.scene.set_wave_knob(node, raw);
+                self.redraw();
+            }
+            Some(Drag::Lever { node, wave }) => {
+                // the position the pointer is at, of the same switch
+                let (node, wave) = (*node, *wave);
+                let w = self.world(self.cursor);
+                match self.scene.gen_at(w.0, w.1) {
+                    Some((n, _, crate::ui::face::GenHit::Range(k))) if n == node && !wave => self.scene.set_wave_range(node, k),
+                    Some((n, _, crate::ui::face::GenHit::Wave(k))) if n == node && wave => self.scene.set_wave_wave(node, k),
+                    _ => {}
+                }
+                self.redraw();
             }
             Some(Drag::Knob { key, gi, last, raw }) => {
                 // up is louder; Shift turns it finely; it rests at 100% for a moment on the way
@@ -2444,9 +2570,9 @@ impl App {
             CursorIcon::Grab
         } else if self.scene.free_jack_at(w.0, w.1).is_some() {
             CursorIcon::Crosshair
-        } else if self.scene.knob_at(w.0, w.1).is_some() || matches!(self.scene.tone_at(w.0, w.1), Some((_, crate::ui::face::ToneHit::Knob))) || self.scene.bal_at(w.0, w.1).is_some_and(|(di, gi)| self.scene.devs[di].bal(gi) == BalKnob::Out) {
+        } else if matches!(self.scene.fx_at(w.0, w.1), Some((_, _, scene::FxHit::Scope(_) | scene::FxHit::Knob(_)))) || self.scene.knob_at(w.0, w.1).is_some() || matches!(self.scene.gen_at(w.0, w.1), Some((_, _, crate::ui::face::GenHit::Knob))) || self.scene.bal_at(w.0, w.1).is_some_and(|(di, gi)| self.scene.devs[di].bal(gi) == BalKnob::Out) {
             CursorIcon::NsResize
-        } else if self.scene.tone_at(w.0, w.1).is_some() || self.scene.remove_key_at(w.0, w.1).is_some() || self.scene.switch_at(w.0, w.1).is_some() || self.scene.hide_key_at(w.0, w.1).is_some() || self.scene.graph_key_at(w.0, w.1).is_some() || self.scene.profile_key_at(w.0, w.1).is_some() || self.scene.port_key_at(w.0, w.1).is_some() || self.scene.mix_control_at(w.0, w.1) {
+        } else if self.scene.slot_key_at(w.0, w.1) || self.scene.fx_at(w.0, w.1).is_some() || self.scene.gen_at(w.0, w.1).is_some() || self.scene.remove_key_at(w.0, w.1).is_some() || self.scene.switch_at(w.0, w.1).is_some() || self.scene.hide_key_at(w.0, w.1).is_some() || self.scene.graph_key_at(w.0, w.1).is_some() || self.scene.profile_key_at(w.0, w.1).is_some() || self.scene.port_key_at(w.0, w.1).is_some() || self.scene.mix_control_at(w.0, w.1) {
             CursorIcon::Pointer
         } else if self.scene.device_at(w.0, w.1).is_some() && !self.panel.state.locked {
             CursorIcon::Move
@@ -2577,6 +2703,7 @@ impl App {
                 self.panel.menu = None;
                 self.panel.state.more = false;
                 self.profiles = None;
+                self.adding = None;
                 if self.cue.mode {
                     self.set_cue_mode(false);
                 }
@@ -2591,19 +2718,12 @@ impl App {
     /// PipeWire has news: what it changed, into the scene and ENGINE.
     fn news(&mut self) {
         let events: Vec<_> = self.conn.events.try_iter().collect();
-        // PipeWire couldn't make a test tone: what the user's config needs (ADR 0029)
-        if let Some(why) = events.iter().find_map(|e| if let crate::pw::Event::ToneFailed(m) = e { Some(m.clone()) } else { None }) {
-            eprintln!("patchcord: no test tone ({why}): PipeWire needs `audiotestsrc` in its config, a file in ~/.config/pipewire/pipewire.conf.d/ with\n    {}\nthen `systemctl --user restart pipewire`", crate::pw::TONE_LINE);
-            self.tone_wait = None;
-            self.say("No test tone: PipeWire needs audiotestsrc in its config (see the README: Test tone)");
-        }
         let mut engine = false;
         for e in &events {
             engine |= self.engine.apply(e);
         }
         let rev = self.scene.rev;
         let changed = self.scene.apply(events);
-        self.tone_came();
         // ENGINE is built again only when the graph changed: not for the meters' levels (every
         // 40 ms while sound plays) or the profiler's timings, which `engine.apply` takes itself
         let graph = self.scene.rev != rev;
@@ -2731,14 +2851,39 @@ impl App {
                     let scrolling = self.in_rack() && self.scrolled.is_some_and(|t| t.elapsed() < SCROLL_LATCH);
                     if scrolling {
                         self.scroll_rack(delta);
-                    } else if let Some(((di, gi), crate::ui::face::ToneHit::Knob)) = self.scene.tone_at(w.0, w.1) {
-                        // a test tone's FREQ: a click a fifth of a tick (4.5°; Shift: 1°)
+                    } else if let Some((node, _, hit)) = self.scene.fx_at(w.0, w.1) {
+                        // a DENOISE's threshold or knob: a click 5% (Shift: 1%)
+                        if clicks != 0 {
+                            let step = up as f32 * if fine { 0.01 } else { 0.05 };
+                            match hit {
+                                scene::FxHit::Scope(_) => {
+                                    let t = self.scene.fx.get(&node).map_or(0.0, |sh| sh.threshold());
+                                    self.scene.set_threshold(node, t + step);
+                                }
+                                scene::FxHit::Knob(k) => {
+                                    let v = self.scene.fx_knob(node, k);
+                                    self.scene.set_fx_knob(node, k, v + step);
+                                }
+                                scene::FxHit::Learn | scene::FxHit::Bypass => {}
+                            }
+                            self.hint = self.scene.hint_at(w.0, w.1, false);
+                            self.redraw();
+                        }
+                    } else if let Some((node, _, hit)) = self.scene.gen_at(w.0, w.1) {
+                        // a WAVEMAKER's FREQ: a click a sixtieth of its way (Shift: a 270th); a
+                        // lever: a position (up: the one over it)
                         if clicks != 0
-                            && let Some(t) = self.scene.devs[di].dev.groups[gi].tone
+                            && let Some(sh) = self.scene.waves.get(&node).cloned()
                         {
-                            let a = crate::ui::face::freq_angle(t.freq) + up * if fine { 1.0 } else { 4.5 };
-                            self.scene.set_tone((di, gi), crate::ui::face::freq_at(a));
-                            self.after_patch();
+                            use crate::ui::face::GenHit;
+                            let step = |i: usize, n: usize| if up > 0.0 { i.saturating_sub(1) } else { (i + 1).min(n - 1) };
+                            match hit {
+                                GenHit::Knob | GenHit::Stop(_) => self.scene.set_wave_knob(node, sh.knob() + up as f32 * if fine { 1.0 / 270.0 } else { 1.0 / 60.0 }),
+                                GenHit::Range(_) => self.scene.set_wave_range(node, step(sh.range(), crate::wave::RANGES.len())),
+                                GenHit::Wave(_) => self.scene.set_wave_wave(node, step(sh.wave(), crate::wave::WAVES.len())),
+                            }
+                            self.hint = self.scene.hint_at(w.0, w.1, false);
+                            self.redraw();
                         }
                     } else if let Some((di, gi)) = self.scene.knob_at(w.0, w.1) {
                         if clicks != 0 {

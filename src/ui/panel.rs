@@ -310,6 +310,62 @@ pub fn profile_menu(card: &Card, dpi: f64) -> (Layer, Vec<(ProfileHit, [f64; 4])
     (Layer { id: next_id(), pm: rasterize(&text::svg_options(), &svg, dpi), x: 0.0, y: 0.0, w, h }, hits)
 }
 
+/// What can be added to the rack from its free unit's ADD DEVICE ▾ (ADR 0033): one key, a list
+/// (a key each would be too many).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Unit {
+    /// Patchcord's signal generator (ADR 0032)
+    Wavemaker,
+    /// rnnoise on a mic (ADR 0030)
+    Denoise,
+}
+
+impl Unit {
+    pub const ALL: [Unit; 2] = [Unit::Wavemaker, Unit::Denoise];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Unit::Wavemaker => "WAVEMAKER",
+            Unit::Denoise => "DENOISE",
+        }
+    }
+
+    /// What it does, in a line under its name.
+    pub fn what(self) -> &'static str {
+        match self {
+            Unit::Wavemaker => "a sine, square or saw, or noise: to test where sound goes",
+            Unit::Denoise => "takes the noise out of a microphone (rnnoise)",
+        }
+    }
+}
+
+/// ADD DEVICE ▾'s list's hit areas: a row's unit (none: the rest of it), and where (list units).
+pub type AddHits = Vec<(Option<Unit>, [f64; 4])>;
+
+/// ADD DEVICE ▾'s list, as a card's PROFILE list (amber, dark lettering): a row a unit, its name
+/// and what it does under it. Its hits: a row's unit, and the rest of it (none).
+pub fn add_menu(dpi: f64) -> (Layer, AddHits) {
+    const INK: &str = "#3a2408";
+    let w = PROFILE_W;
+    let mut o = String::new();
+    let mut hits = Vec::new();
+    let mut y = 8.0;
+    for u in Unit::ALL {
+        let _ = write!(o, r#"<text x="12" y="{}" font-size="11.5" fill="{INK}">{}</text>"#, y + 15.0, u.name());
+        let _ = write!(o, r#"<text x="12" y="{}" font-size="9.5" font-weight="normal" fill="{INK}" opacity=".8">{}</text>"#, y + 29.0, esc(u.what()));
+        hits.push((Some(u), [0.0, y, w, 36.0]));
+        y += 36.0;
+    }
+    let h = y + 8.0;
+    hits.push((None, [0.0, 0.0, w, h]));
+    let svg = format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" font-family="Noto Sans Mono" font-weight="bold"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7bb62"/><stop offset="1" stop-color="#e58f2c"/></linearGradient></defs><rect width="{w}" height="{h}" rx="5" fill="#121214"/><rect x="3" y="3" width="{}" height="{}" rx="3" fill="url(#g)"/>{o}</svg>"##,
+        w - 6.0,
+        h - 6.0
+    );
+    (Layer { id: next_id(), pm: rasterize(&text::svg_options(), &svg, dpi), x: 0.0, y: 0.0, w, h }, hits)
+}
+
 /// A section's heading in an amber list: its name, and a rule running to the right edge.
 fn section(name: &str, y: f64, w: f64) -> String {
     const INK: &str = "#3a2408";

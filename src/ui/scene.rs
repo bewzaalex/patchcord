@@ -258,6 +258,12 @@ pub struct DevView {
     /// does what it does when let go over it
     pub pressed: Option<(usize, face::RowKey)>,
     gmeters: Vec<(usize, (u8, u8), Layer)>,
+    /// a DENOISE's knobs, LEARN and lamps (`face::fx_pic`), and its scope as it runs: by its
+    /// input's group, what they show
+    fx_pics: Vec<(usize, u64, Layer)>,
+    scopes: Vec<(usize, u64, Layer)>,
+    /// a WAVEMAKER's block (`face::gen_pic`): by its output's group, what it shows
+    gen_pics: Vec<(usize, u64, Layer)>,
 }
 
 /// How long a volume set here is shown before PipeWire's own is, and the LCD shows it.
@@ -279,7 +285,7 @@ impl DevView {
 
     /// A device as first seen: at `at`, nothing drawn yet.
     fn new(dev: Device, split: Vec<bool>, geo: Geometry, (x, y): (f64, f64)) -> Self {
-        DevView { dev, split, defs: Vec::new(), counts: Vec::new(), geo, x, y, tx: x, ty: y, dx: x, dy: y, face: None, shade: None, face_sig: 0, face_scale: 0.0, face_want: None, spare: None, shade_want: None, lcd: None, lcd_want: None, mix_want: HashMap::new(), mix_local: HashMap::new(), mix_note: None, bal: HashMap::new(), mix_pics: Vec::new(), key_pics: Vec::new(), glevel: HashMap::new(), pressed: None, gmeters: Vec::new() }
+        DevView { dev, split, defs: Vec::new(), counts: Vec::new(), geo, x, y, tx: x, ty: y, dx: x, dy: y, face: None, shade: None, face_sig: 0, face_scale: 0.0, face_want: None, spare: None, shade_want: None, lcd: None, lcd_want: None, mix_want: HashMap::new(), mix_local: HashMap::new(), mix_note: None, bal: HashMap::new(), mix_pics: Vec::new(), key_pics: Vec::new(), glevel: HashMap::new(), pressed: None, gmeters: Vec::new(), fx_pics: Vec::new(), scopes: Vec::new(), gen_pics: Vec::new() }
     }
 
     /// How high the face is: a unit for each row of frames (one before it is first drawn).
@@ -315,6 +321,9 @@ impl DevView {
             .flatten()
             .chain(self.mix_pics.iter().map(|(_, _, l)| l))
             .chain(self.key_pics.iter().map(|(_, _, l)| l))
+            .chain(self.scopes.iter().map(|(_, _, l)| l))
+            .chain(self.fx_pics.iter().map(|(_, _, l)| l))
+            .chain(self.gen_pics.iter().map(|(_, _, l)| l))
             .chain(self.gmeters.iter().map(|(_, _, l)| l))
     }
 
@@ -324,6 +333,9 @@ impl DevView {
             .flatten()
             .chain(self.mix_pics.iter_mut().map(|(_, _, l)| l))
             .chain(self.key_pics.iter_mut().map(|(_, _, l)| l))
+            .chain(self.scopes.iter_mut().map(|(_, _, l)| l))
+            .chain(self.fx_pics.iter_mut().map(|(_, _, l)| l))
+            .chain(self.gen_pics.iter_mut().map(|(_, _, l)| l))
             .chain(self.gmeters.iter_mut().map(|(_, _, l)| l))
     }
 }
@@ -372,6 +384,13 @@ fn bal_text(volume: f64, balance: f64) -> String {
     format!("BAL  L {:>4}  R {:>4}", volume_text(l).0, volume_text(r).0)
 }
 
+/// A note on a device's screen while something on it is turned or set (ADR 0005, its rules): its
+/// second line what (a frame's name and the control: HEADPHONES · VOLUME), its third the value.
+fn lcd_note(what: &str, value: &str) -> String {
+    let fit = |t: &str| if t.chars().count() > face::LCD_CH { format!("{}…", t.chars().take(face::LCD_CH - 1).collect::<String>()) } else { t.to_owned() };
+    format!("{}\n{}", fit(what), fit(value))
+}
+
 /// What the LCD says when a frame's volume, balance or mute is set: what the hand turns.
 #[derive(Clone, Copy, PartialEq)]
 enum Says {
@@ -403,6 +422,15 @@ struct MeterFor {
 
 pub struct Scene {
     pub graph: Graph,
+    /// each DENOISE's knobs and points, by its node (ADR 0030)
+    pub fx: HashMap<u32, Arc<crate::denoise::Shared>>,
+    /// each WAVEMAKER's settings, by its node (ADR 0032)
+    pub waves: HashMap<u32, Arc<crate::wave::Shared>>,
+    /// the rack's free unit under its last device (x, y, w, h: ADR 0033), and its picture
+    pub slot: Option<[f64; 4]>,
+    slot_pic: Option<(u64, Layer)>,
+    /// a DENOISE learning (LEARN), by its node: the point it started at
+    pub learning: HashMap<u32, usize>,
     /// in drawing order: the last is on top
     pub devs: Vec<DevView>,
     /// jack key → (device, jack)
@@ -545,6 +573,11 @@ impl Scene {
     pub fn new() -> Self {
         Scene {
             graph: Graph::default(),
+            fx: HashMap::new(),
+            waves: HashMap::new(),
+            slot: None,
+            slot_pic: None,
+            learning: HashMap::new(),
             devs: Vec::new(),
             jacks: HashMap::new(),
             port_jack: HashMap::new(),
@@ -626,6 +659,23 @@ impl Scene {
                 Event::Version(v) => {
                     self.version = Some(v.clone());
                     changed = true;
+                }
+                Event::Denoise { id, shared } => {
+                    self.fx.insert(*id, shared.clone());
+                    changed = true;
+                }
+                Event::Wave { id, shared } => {
+                    self.waves.insert(*id, shared.clone());
+                    // its VOLUME and MUTE are its own: as they are, whatever PipeWire said
+                    graph |= self.graph.apply(&Event::Mix { id: *id, volumes: vec![shared.volume()], mute: shared.mute() });
+                    changed = true;
+                }
+                // (PipeWire's volume on a WAVEMAKER's node: not what it plays at, ADR 0032)
+                Event::Mix { id, .. } if self.waves.contains_key(id) => continue,
+                Event::Removed(id) => {
+                    self.fx.remove(id);
+                    self.waves.remove(id);
+                    self.learning.remove(id);
                 }
                 _ => {}
             }
@@ -890,8 +940,12 @@ impl Scene {
     fn place_rack(&mut self, order: Vec<String>, dragged: Option<&str>) {
         // each face in its units, a gap below the one above (and the first a gap below the top);
         // down the first rack and on into the next
-        let hs: Vec<f64> = order.iter().map(|k| self.devs.iter().find(|d| d.dev.key == *k).map_or(DEV_H, DevView::h) + RACK_GAP).collect();
+        // (and the free unit after the last, ADD DEVICE ▾ on it, ADR 0033: it goes down the racks
+        // as a device of one unit would)
+        let mut hs: Vec<f64> = order.iter().map(|k| self.devs.iter().find(|d| d.dev.key == *k).map_or(DEV_H, DevView::h) + RACK_GAP).collect();
+        hs.push(RACK_U);
         let col = columns(&hs, self.racks);
+        hs.pop();
         let pitch = rack_pitch(self.rack_w.unwrap_or(RACK_MIN));
         let (mut y, mut bottom) = (RACK_GAP, 0.0f64);
         for (i, k) in order.iter().enumerate() {
@@ -906,6 +960,12 @@ impl Scene {
             y += hs[i];
             bottom = bottom.max(y);
         }
+        let last = col[order.len()];
+        if order.last().is_some_and(|_| col[order.len() - 1] != last) {
+            y = RACK_GAP;
+        }
+        self.slot = Some([last as f64 * pitch, y, self.rack_w.unwrap_or(RACK_MIN), RACK_U - RACK_GAP]);
+        bottom = bottom.max(y + RACK_U);
         self.rack_order = order;
         self.rack_h = bottom.max(RACK_GAP) - RACK_GAP / 2.0;
     }
@@ -944,7 +1004,24 @@ impl Scene {
 
     /// The ids of every picture of the desk or rack (to keep on the GPU while ENGINE shows).
     pub fn layer_ids(&self) -> impl Iterator<Item = u64> + '_ {
-        self.devs.iter().flat_map(|d| d.layers().map(|l| l.id)).chain(self.pic_ids()).chain(self.rails.iter().flat_map(Rails::ids)).chain([self.light.id])
+        self.devs.iter().flat_map(|d| d.layers().map(|l| l.id)).chain(self.pic_ids()).chain(self.rails.iter().flat_map(Rails::ids)).chain([self.light.id]).chain(self.slot_pic.iter().map(|(_, l)| l.id))
+    }
+
+    /// The rack's free unit's picture and where it is (world units), in the rack only.
+    pub fn slot_layer(&self) -> Option<(&Layer, [f64; 4])> {
+        let r = self.slot.filter(|_| self.rack)?;
+        self.slot_pic.as_ref().map(|(_, l)| (l, r))
+    }
+
+    /// Whether ADD DEVICE ▾ on the free unit is under a world point; its rectangle (world units).
+    pub fn slot_key(&self) -> Option<[f64; 4]> {
+        let [x, y, w, _] = self.slot.filter(|_| self.rack)?;
+        let [kx, ky, kw, kh] = face::free_unit_key(w);
+        Some([x + kx, y + ky, kw, kh])
+    }
+
+    pub fn slot_key_at(&self, x: f64, y: f64) -> bool {
+        self.slot_key().is_some_and(|[kx, ky, kw, kh]| x >= kx && x <= kx + kw && y >= ky && y <= ky + kh)
     }
 
     /// The ids of the pictures laid over the faces now and then (the spare devices', the jacks'
@@ -1805,8 +1882,16 @@ impl Scene {
             }
             m
         };
+        // the rack's free unit (ADR 0033): small, drawn here
+        if let Some([_, _, w, _]) = self.slot.filter(|_| self.rack) {
+            let sig = painter::sig(w.to_bits(), scale);
+            if self.slot_pic.as_ref().is_none_or(|(s, _)| *s != sig) {
+                let pm = rasterize(&self.opt, &face::free_unit(w), scale);
+                self.slot_pic = Some((sig, Layer { id: next_id(), pm, x: 0.0, y: 0.0, w, h: RACK_U - RACK_GAP }));
+            }
+        }
         // each device's pictures: the faces and shadows asked of the painter's threads
-        let c = DevCtx { opt: &self.opt, rack_w: self.rack_w, accents: self.accents, scale, ms };
+        let c = DevCtx { opt: &self.opt, fx: &self.fx, waves: &self.waves, learning: &self.learning, rack_w: self.rack_w, accents: self.accents, scale, ms };
         let mut t = Times::default();
         for (di, d) in self.devs.iter_mut().enumerate() {
             prepare_dev(d, links.get(&di).copied().unwrap_or(0), &c, &mut self.inbox, &mut t);
@@ -2005,16 +2090,97 @@ impl Scene {
         self.mix_hit(x, y, |m, x, y| m.bal.is_some_and(|(bx, by)| (x - bx).hypot(y - by) <= BAL_R))
     }
 
-    /// A test tone's FREQ block's part under a world point (ADR 0029): its knob, a value.
-    pub fn tone_at(&self, x: f64, y: f64) -> Option<((usize, usize), face::ToneHit)> {
+
+    /// A DENOISE's part under a world point (ADR 0030): its node and what (the scope: the
+    /// threshold at that height; BYPASS; LEARN; a knob), and the device's index and group.
+    pub fn fx_at(&self, x: f64, y: f64) -> Option<(u32, (usize, usize), FxHit)> {
         let di = self.device_at(x, y)?;
         let d = &self.devs[di];
         let (lx, ly) = (x - d.x, y - d.y);
-        d.geo.mix.iter().find_map(|(gi, m)| {
-            m.tone_hits().into_iter().find(|(h, [rx, ry, rw, rh])| match h {
-                face::ToneHit::Knob => (lx - (rx + rw / 2.0)).hypot(ly - (ry + rh / 2.0)) <= rw / 2.0,
-                _ => lx >= *rx && lx <= rx + rw && ly >= *ry && ly <= ry + rh,
-            }).map(|(h, _)| ((di, *gi), h))
+        d.geo.fx.iter().find_map(|(gi, f)| {
+            let node = d.dev.groups.get(*gi)?.node;
+            let (sy0, ky0) = (ly - f.y, ly - f.ky);
+            let [sx, sy, sw, sh] = f.scope;
+            let inside = |[kx, ky, kw, kh]: [f64; 4]| lx >= kx && lx <= kx + kw && sy0 >= ky && sy0 <= ky + kh;
+            // (the handle stands out at the scope's right)
+            let hit = if lx >= sx && lx <= sx + sw + 8.0 && sy0 >= sy - 2.0 && sy0 <= sy + sh + 2.0 {
+                FxHit::Scope((((sy + sh - 2.0) - sy0) / (sh - 4.0)).clamp(0.0, 1.0) as f32)
+            } else if inside(f.learn) {
+                FxHit::Learn
+            } else if inside(f.bypass) {
+                FxHit::Bypass
+            } else {
+                let k = f.knobs.iter().position(|(cx, cy)| (lx - cx).hypot(ky0 - cy) <= face::FX_KNOB + 4.0)?;
+                FxHit::Knob(k)
+            };
+            Some((node, (di, *gi), hit))
+        })
+    }
+
+    /// Where a DENOISE's threshold is on its scope, in the world: the height of 0, and how far
+    /// up 1 is.
+    pub fn threshold_scale(&self, di: usize, gi: usize) -> (f64, f64) {
+        let d = &self.devs[di];
+        d.geo.fx.iter().find(|(g, _)| *g == gi).map_or((0.0, 1.0), |(_, f)| (d.y + f.y + f.scope[1] + f.scope[3] - 2.0, f.scope[3] - 4.0))
+    }
+
+    /// A DENOISE's knob `k` (`denoise::KNOBS`: HOLD, RANGE, MIX) set, 0…1 of its way; its
+    /// screen says it.
+    pub fn set_fx_knob(&mut self, node: u32, k: usize, v: f32) {
+        let Some(sh) = self.fx.get(&node).cloned() else { return };
+        sh.set_knob(k, v);
+        self.fx_note(node, crate::denoise::KNOBS[k.min(2)], &sh.knob_text(k));
+    }
+
+    /// BYPASS on a DENOISE pressed: the sound as it came in, or processed again.
+    pub fn toggle_bypass(&mut self, node: u32) {
+        if let Some(sh) = self.fx.get(&node) {
+            sh.set_bypass(!sh.bypass());
+        }
+    }
+
+    /// A DENOISE's threshold set (0…1); its screen says it.
+    pub fn set_threshold(&mut self, node: u32, v: f32) {
+        let Some(sh) = self.fx.get(&node).cloned() else { return };
+        sh.set_threshold(v);
+        self.fx_note(node, "THRESHOLD", &format!("{:.0}%", sh.threshold() * 100.0));
+    }
+
+    /// A note on a DENOISE's screen: what is set, and to what.
+    fn fx_note(&mut self, node: u32, what: &str, value: &str) {
+        if let Some(d) = self.devs.iter_mut().find(|d| d.dev.groups.iter().any(|g| g.node == node && g.denoise)) {
+            d.mix_note = Some((Instant::now() + MIX_NOTE, lcd_note(what, value)));
+        }
+    }
+
+    /// A DENOISE's knob `k`, 0…1 of its way.
+    pub fn fx_knob(&self, node: u32, k: usize) -> f32 {
+        self.fx.get(&node).map_or(0.0, |sh| sh.knob(k))
+    }
+
+    /// LEARN on a DENOISE pressed: it starts (stay quiet, then speak), or stops if it runs.
+    pub fn toggle_learn(&mut self, node: u32) {
+        let Some(sh) = self.fx.get(&node) else { return };
+        if self.learning.remove(&node).is_none() {
+            self.learning.insert(node, sh.head());
+        }
+    }
+
+    /// LEARN done where it has run its time: the threshold set from it. What happened, for the
+    /// status bar (none: nothing finished).
+    pub fn learnt(&mut self) -> Option<String> {
+        use crate::denoise::{LEARN_QUIET, LEARN_SPEECH, learn};
+        let (&node, &from) = self.learning.iter().find(|(n, from)| self.fx.get(n).is_some_and(|sh| sh.head() >= **from + LEARN_QUIET + LEARN_SPEECH))?;
+        self.learning.remove(&node);
+        let sh = self.fx.get(&node)?;
+        let pts = sh.since(from);
+        let (quiet, speech) = pts.split_at(LEARN_QUIET.min(pts.len()));
+        Some(match learn(quiet, &speech[..LEARN_SPEECH.min(speech.len())]) {
+            Some(l) => {
+                sh.set_threshold(l.threshold);
+                format!("LEARN: threshold set to {:.0}% (the quiet at {:.0} dB)", l.threshold * 100.0, l.quiet_db)
+            }
+            None => "LEARN: no words heard over the quiet, the threshold is as it was (press LEARN and speak after 3 s)".to_owned(),
         })
     }
 
@@ -2025,21 +2191,56 @@ impl Scene {
         d.geo.remove.filter(|[kx, ky, kw, kh]| x >= d.x + kx && x <= d.x + kx + kw && y >= d.y + ky && y <= d.y + ky + kh).map(|_| di)
     }
 
-    /// A test tone's frequency set (ADR 0029): PipeWire is told, and it shows at once.
-    pub fn set_tone(&mut self, (di, gi): (usize, usize), freq: f64) {
-        let Some(g) = self.devs.get_mut(di).and_then(|d| d.dev.groups.get_mut(gi)) else { return };
-        let Some(t) = &mut g.tone else { return };
-        let freq = freq.clamp(face::TONE_STOPS[0].0, face::TONE_STOPS[face::TONE_STOPS.len() - 1].0);
-        t.freq = freq;
-        let node = g.node;
-        self.graph.set_tone(node, freq as f32);
-        self.outbox.push(Cmd::SetTone { node, freq: freq as f32 });
+
+    /// A WAVEMAKER's part under a world point (ADR 0032): its node, the device's index and group,
+    /// and what (its knob, a value round it, a RANGE or a WAVE position).
+    pub fn gen_at(&self, x: f64, y: f64) -> Option<(u32, (usize, usize), face::GenHit)> {
+        let di = self.device_at(x, y)?;
+        let d = &self.devs[di];
+        d.geo.gens.iter().find_map(|(gi, g)| {
+            let node = d.dev.groups.get(*gi)?.node;
+            let range = self.waves.get(&node).map_or(1, |sh| sh.range());
+            g.hit(x - d.x, y - d.y - g.y, range).map(|h| (node, (di, *gi), h))
+        })
     }
 
-    /// Takes away a device Patchcord made (a test tone): its node goes from PipeWire.
+    /// A WAVEMAKER's FREQ set: its knob (0…1 across its decade) or a frequency; RANGE; WAVE. Its
+    /// screen says it.
+    pub fn set_wave_knob(&mut self, node: u32, v: f32) {
+        let Some(sh) = self.waves.get(&node).cloned() else { return };
+        sh.set_knob(v);
+        self.wave_note(node, "FREQ", &crate::wave::hz_text(sh.freq()));
+    }
+    pub fn set_wave_freq(&mut self, node: u32, hz: f32) {
+        let Some(sh) = self.waves.get(&node).cloned() else { return };
+        sh.set_freq(hz);
+        self.wave_note(node, "FREQ", &crate::wave::hz_text(sh.freq()));
+    }
+    pub fn set_wave_range(&mut self, node: u32, r: usize) {
+        let Some(sh) = self.waves.get(&node).cloned() else { return };
+        sh.set_range(r);
+        self.wave_note(node, "RANGE", crate::wave::RANGES[sh.range()].2);
+    }
+    pub fn set_wave_wave(&mut self, node: u32, w: usize) {
+        let Some(sh) = self.waves.get(&node).cloned() else { return };
+        sh.set_wave(w);
+        self.wave_note(node, "WAVE", crate::wave::WAVES[sh.wave()]);
+    }
+
+    /// A note on a WAVEMAKER's screen: its frame and what is set, and to what.
+    fn wave_note(&mut self, node: u32, what: &str, value: &str) {
+        if let Some(d) = self.devs.iter_mut().find(|d| d.dev.groups.iter().any(|g| g.node == node && g.wave)) {
+            let gi = d.dev.groups.iter().position(|g| g.wave).unwrap_or(0);
+            d.mix_note = Some((Instant::now() + MIX_NOTE, lcd_note(&format!("{} · {what}", face::name(&d.dev, gi)), value)));
+        }
+    }
+
+    /// Takes away a device Patchcord made (a WAVEMAKER, a DENOISE): its node goes.
     pub fn remove_unit(&mut self, di: usize) {
         let Some(d) = self.devs.get(di) else { return };
-        for node in d.dev.groups.iter().filter(|g| g.tone.is_some()).map(|g| g.node) {
+        let mut nodes: Vec<u32> = d.dev.groups.iter().filter(|g| g.wave || g.denoise).map(|g| g.node).collect();
+        nodes.dedup();
+        for node in nodes {
             self.outbox.push(Cmd::Destroy(node));
         }
     }
@@ -2099,6 +2300,16 @@ impl Scene {
                 Some(r) => route(Some(whole), None, r),
                 None => Cmd::SetMix { node: m.node, volumes: whole, mute: node_mute, master: None },
             });
+        } else if let Some(sh) = self.waves.get(&m.node) {
+            // a WAVEMAKER's VOLUME and MUTE are its own (ADR 0032): set there, and so in the graph
+            let v = volumes.iter().copied().fold(0.0f32, f32::max);
+            sh.set_mix(v, mute);
+            let node = m.node;
+            self.graph.apply(&Event::Mix { id: node, volumes: vec![v], mute });
+            // (and on its face now: no PipeWire event follows to rebuild it)
+            if let Some(m) = d.dev.groups.get_mut(gi).and_then(|g| g.mix.as_mut()) {
+                (m.volumes, m.mute) = (vec![v], mute);
+            }
         } else {
             // a card keeps it on its port in use (as pavucontrol sets it); an app or a virtual
             // device on its node
@@ -2115,13 +2326,16 @@ impl Scene {
             Says::Volume => false,
             Says::Changed => was.is_some_and(|(_, b, _)| (b - balance).abs() > 0.001),
         };
-        let mut note = if bal && !mute { bal_text(volume, balance) } else { vol_text(volume, mute, input) };
-        if d.dev.groups.iter().filter(|g| g.mix.is_some()).count() > 1 {
-            // which one, by its frame's name (INPUT, OUTPUT, SPEAKERS, BUILT-IN MIC…), on the line
-            // above: with the name the value didn't fit one line
-            note = format!("{}\n{note}", face::name(&d.dev, gi));
-        }
-        d.mix_note = Some((Instant::now() + MIX_NOTE, note));
+        // what: the frame (INPUT, SPEAKERS…) and its control; then its value
+        let control = if bal && !mute { "BAL" } else if input { "GAIN" } else { "VOLUME" };
+        let value = if mute {
+            "MUTED".to_owned()
+        } else if bal {
+            bal_text(volume, balance).trim_start_matches("BAL").trim().to_owned()
+        } else {
+            vol_text(volume, false, input).trim_start_matches(if input { "GAIN" } else { "VOL" }).trim().to_owned()
+        };
+        d.mix_note = Some((Instant::now() + MIX_NOTE, lcd_note(&format!("{} · {control}", face::name(&d.dev, gi)), &value)));
         self.edited = true;
     }
 
@@ -2175,7 +2389,8 @@ impl Scene {
         let Some(g) = d.dev.groups.get(gi) else { return };
         let Some(r) = g.mix.as_ref().and_then(|m| m.route) else { return };
         if let Some(p) = g.ports_to.iter().find(|p| p.index == index) {
-            d.mix_note = Some((Instant::now() + MIX_NOTE, format!("{}{}", p.description.to_uppercase(), if p.unplugged { " · UNPLUGGED" } else { "" })));
+            let value = format!("{}{}", p.description.to_uppercase(), if p.unplugged { " · UNPLUGGED" } else { "" });
+            d.mix_note = Some((Instant::now() + MIX_NOTE, lcd_note(&format!("{} · PORT", face::name(&d.dev, gi)), &value)));
         }
         self.outbox.push(Cmd::SetRoute { device: r.card, index, route_device: r.device, volumes: None, mute: None, latency_ns: None });
         self.edited = true;
@@ -2185,7 +2400,7 @@ impl Scene {
     pub fn set_latency(&mut self, di: usize, gi: usize, ns: i64) {
         let Some(d) = self.devs.get_mut(di) else { return };
         let Some(r) = d.dev.groups.get(gi).and_then(|g| g.mix.as_ref()).and_then(|m| m.route) else { return };
-        d.mix_note = Some((Instant::now() + MIX_NOTE, format!("LATENCY {:+} ms", ns as f64 / 1e6)));
+        d.mix_note = Some((Instant::now() + MIX_NOTE, lcd_note(&format!("{} · LATENCY", face::name(&d.dev, gi)), &format!("{:+} ms", ns as f64 / 1e6))));
         self.outbox.push(Cmd::SetRoute { device: r.card, index: r.index, route_device: r.device, volumes: None, mute: None, latency_ns: Some(ns) });
         self.edited = true;
     }
@@ -2377,8 +2592,11 @@ impl Scene {
     pub fn set_default(&mut self, output: bool, node_name: &str) {
         let key = if output { "default.configured.audio.sink" } else { "default.configured.audio.source" };
         self.outbox.push(Cmd::SetDefault { key: key.into(), node_name: node_name.to_owned() });
-        if let Some(d) = self.ends(output).into_iter().find(|e| e.2 == node_name).and_then(|e| self.devs.get_mut(e.0)) {
-            d.mix_note = Some((Instant::now() + MIX_NOTE, if output { "DEFAULT OUTPUT" } else { "DEFAULT INPUT" }.into()));
+        if let Some((di, gi, ..)) = self.ends(output).into_iter().find(|e| e.2 == node_name)
+            && let Some(d) = self.devs.get_mut(di)
+        {
+            let what = if output { "DEFAULT OUTPUT" } else { "DEFAULT INPUT" };
+            d.mix_note = Some((Instant::now() + MIX_NOTE, lcd_note(what, &face::name(&d.dev, gi))));
         }
         self.edited = true;
     }
@@ -2968,6 +3186,48 @@ impl Scene {
         if let Some(k) = self.free_jack_at(x, y) {
             return format!("{}  ·  drag: pull out a cord", self.jack_name(&k));
         }
+        // the rack's free unit (ADR 0033)
+        if self.slot_key_at(x, y) {
+            return "ADD DEVICE: a WAVEMAKER (a tone or noise) or a DENOISE (a mic without its noise), made here  ·  click: choose".to_owned();
+        }
+        // a WAVEMAKER's (ADR 0032)
+        if let Some((node, _, hit)) = self.gen_at(x, y)
+            && let Some(sh) = self.waves.get(&node)
+        {
+            let (lo, hi, _) = crate::wave::RANGES[sh.range()];
+            return match hit {
+                face::GenHit::Knob if !sh.pitched() => format!("FREQ {}: the noise has no pitch, it does nothing until WAVE is SINE, SQUARE or SAW", crate::wave::hz_text(sh.freq())),
+                face::GenHit::Knob => format!(
+                    "FREQ {}: from {} to {} (RANGE)  ·  drag up/down (Shift: fine), wheel  ·  double-click: the middle",
+                    crate::wave::hz_text(sh.freq()),
+                    crate::wave::hz_text(lo),
+                    crate::wave::hz_text(hi)
+                ),
+                face::GenHit::Stop(k) => format!("click: {}", crate::wave::hz_text(crate::wave::stops(sh.range())[k].0)),
+                face::GenHit::Range(k) => format!("RANGE {}: what FREQ goes across  ·  click or drag the lever, wheel", crate::wave::RANGES[k].2),
+                face::GenHit::Wave(k) => format!(
+                    "WAVE {}{}  ·  click or drag the lever, wheel",
+                    crate::wave::WAVES[k],
+                    if k >= 3 { ": noise, no pitch (FREQ does nothing)" } else { "" }
+                ),
+            };
+        }
+        // a DENOISE's (ADR 0030)
+        if let Some((node, _, hit)) = self.fx_at(x, y)
+            && let Some(sh) = self.fx.get(&node)
+        {
+            return match hit {
+                FxHit::Scope(_) => format!(
+                    "THRESHOLD {:.0}%: how sure rnnoise must be that it hears a voice (the bright line) for the sound to pass  ·  drag up/down, wheel (Shift: fine)  ·  put it under the words and over the pauses",
+                    sh.threshold() * 100.0
+                ),
+                FxHit::Learn => "LEARN: stay quiet 3 s, then speak 5 s, and the threshold is set between them  ·  click: start (again: stop)".to_owned(),
+                FxHit::Bypass => format!("BYPASS: the sound as it came in, nothing done to it, to hear the difference  ·  click: {}", if sh.bypass() { "process it again" } else { "bypass" }),
+                FxHit::Knob(0) => format!("HOLD {}: how long the sound stays on after a word, so its end isn't cut  ·  drag up/down, wheel  ·  double-click: 200 ms", sh.knob_text(0)),
+                FxHit::Knob(1) => format!("RANGE {}: how far the sound is turned down between words (−∞: silence)  ·  drag up/down, wheel  ·  double-click: −∞", sh.knob_text(1)),
+                FxHit::Knob(_) => format!("MIX {}: the cleaned sound against the raw one, DRY … WET  ·  drag up/down, wheel  ·  double-click: 100%", sh.knob_text(2)),
+            };
+        }
         // a frame's name: its block in ENGINE, by the node's number
         if let Some(node) = self.graph_key_at(x, y) {
             let name = self.graph.node_name(node).unwrap_or("?");
@@ -3076,6 +3336,9 @@ struct Times {
 /// What `Scene::prepare` hands each device's drawing: the same for all of them.
 struct DevCtx<'a> {
     opt: &'a usvg::Options<'static>,
+    fx: &'a HashMap<u32, Arc<crate::denoise::Shared>>,
+    waves: &'a HashMap<u32, Arc<crate::wave::Shared>>,
+    learning: &'a HashMap<u32, usize>,
     rack_w: Option<f64>,
     accents: bool,
     scale: f64,
@@ -3128,10 +3391,7 @@ fn prepare_dev(d: &mut DevView, n: usize, c: &DevCtx, inbox: &mut painter::Inbox
     let mut pics = Vec::new();
     for (gi, m) in &d.geo.mix {
         let Some((vol, bal, mute)) = d.mix(*gi) else { continue };
-        // (a test tone's frequency as it is now: the face isn't drawn again for it)
-        let m = &face::MixGeo { tone: d.dev.groups.get(*gi).and_then(|g| g.tone), ..*m };
         let mut h = DefaultHasher::new();
-        m.tone.map(|t| t.freq.to_bits()).hash(&mut h);
         // (its shape too: a stream gone from stereo to mono has a narrower section, without BAL)
         // its SPLIT, in the row with MUTE, and which of the two is held down
         let split_on = d.split.get(*gi).copied().unwrap_or(false);
@@ -3179,6 +3439,73 @@ fn prepare_dev(d: &mut DevView, n: usize, c: &DevCtx, inbox: &mut painter::Inbox
         }
     }
     d.key_pics = keys;
+    // a DENOISE's keys and lamps, its knobs, and its scope (ADR 0030)
+    let (mut fx_pics, mut scopes) = (Vec::new(), Vec::new());
+    for &(gi, f) in &d.geo.fx {
+        let Some(sh) = d.dev.groups.get(gi).and_then(|g| c.fx.get(&g.node)) else { continue };
+        let learn = c.learning.get(&d.dev.groups[gi].node).map(|from| sh.head().saturating_sub(*from));
+        let lit = fx_lamp(sh, learn.is_some());
+        let held = d.pressed.filter(|(g, _)| *g == gi).map(|(_, k)| k);
+        let bypass = sh.bypass();
+        let at = [0, 1, 2].map(|k| sh.knob(k) as f64);
+        let text = [0, 1, 2].map(|k| sh.knob_text(k));
+        // (the keys' picture is part 0, the knobs' part 1: `gi * 2 + part`)
+        let mut h = DefaultHasher::new();
+        let thr = learn.is_none().then(|| sh.threshold());
+        (bypass, learn.is_some(), held, lit, thr.map(f32::to_bits), c.scale.to_bits(), f.x.to_bits(), f.y.to_bits()).hash(&mut h);
+        let keys = (gi * 2, h.finish());
+        let mut h = DefaultHasher::new();
+        (at.map(f64::to_bits), &text, c.scale.to_bits(), f.kx.to_bits(), f.ky.to_bits()).hash(&mut h);
+        let knobs = (gi * 2 + 1, h.finish());
+        for (key, sig) in [keys, knobs] {
+            match d.fx_pics.iter().position(|(g, s, _)| *g == key && *s == sig) {
+                Some(i) => fx_pics.push(d.fx_pics.swap_remove(i)),
+                None => {
+                    let t0 = Instant::now();
+                    let (svg, x, y, w) = if key % 2 == 0 {
+                        (face::fx_keys_pic(&f, bypass, learn.is_some(), held, lit, thr), f.x, f.y, face::fx_w())
+                    } else {
+                        (face::fx_knobs_pic(&f, at, &text, face::print_of(d.dev.finish)), f.kx, f.ky, face::FX_KNOBS_W)
+                    };
+                    let pm = rasterize(c.opt, &svg, c.scale);
+                    t.knobs += t0.elapsed();
+                    fx_pics.push((key, sig, Layer { id: next_id(), pm, x, y: y + MIX_Y, w, h: MIX_H }));
+                }
+            }
+        }
+        let mut h = DefaultHasher::new();
+        (sh.head(), sh.threshold().to_bits(), learn, c.scale.to_bits(), f.x.to_bits(), f.y.to_bits()).hash(&mut h);
+        let sig = h.finish();
+        match d.scopes.iter().position(|(g, s, _)| *g == gi && *s == sig) {
+            Some(i) => scopes.push(d.scopes.swap_remove(i)),
+            None => {
+                let t0 = Instant::now();
+                scopes.push((gi, sig, scope_layer(&f, &sh.scope(), sh.threshold(), learn, c.scale)));
+                t.meters += t0.elapsed();
+            }
+        }
+    }
+    d.fx_pics = fx_pics;
+    d.scopes = scopes;
+    // a WAVEMAKER's knob, values and switches (ADR 0032)
+    let mut gen_pics = Vec::new();
+    for &(gi, g) in &d.geo.gens {
+        let Some(sh) = d.dev.groups.get(gi).and_then(|gr| c.waves.get(&gr.node)) else { continue };
+        let (at, hz, range, wave) = (sh.knob() as f64, sh.freq(), sh.range(), sh.wave());
+        let mut h = DefaultHasher::new();
+        (at.to_bits(), hz.to_bits(), range, wave, c.scale.to_bits(), g.x.to_bits(), g.y.to_bits()).hash(&mut h);
+        let sig = h.finish();
+        match d.gen_pics.iter().position(|(k, s, _)| *k == gi && *s == sig) {
+            Some(i) => gen_pics.push(d.gen_pics.swap_remove(i)),
+            None => {
+                let t0 = Instant::now();
+                let pm = rasterize(c.opt, &face::gen_pic(&g, at, hz, range, wave, face::print_of(d.dev.finish)), c.scale);
+                t.knobs += t0.elapsed();
+                gen_pics.push((gi, sig, Layer { id: next_id(), pm, x: g.x, y: g.y + MIX_Y, w: face::GEN_W, h: MIX_H }));
+            }
+        }
+    }
+    d.gen_pics = gen_pics;
     let wsig = d.geo.w.to_bits() ^ d.geo.h.to_bits().rotate_left(17) ^ c.rack_w.is_some() as u64;
     if d.shade.as_ref().is_none_or(|(s, _)| *s != wsig) && d.shade_want.map(|w| w.0) != Some(wsig) {
         // a blur: drawn at a small fixed scale and stretched, so zooming never redraws it
@@ -3191,9 +3518,7 @@ fn prepare_dev(d: &mut DevView, n: usize, c: &DevCtx, inbox: &mut painter::Inbox
         Some((a, n)) => (Some(a.to_owned()), Some(n.to_owned())),
         None => (None, note),
     };
-    let links = if let Some(note) = note {
-        note
-    } else if d.dev.groups.is_empty() && d.dev.card.is_some() {
+    let links = if d.dev.groups.is_empty() && d.dev.card.is_some() {
         "NO INPUTS OR OUTPUTS".to_owned()
     } else {
         match n {
@@ -3212,13 +3537,22 @@ fn prepare_dev(d: &mut DevView, n: usize, c: &DevCtx, inbox: &mut painter::Inbox
     // (a JACK app's out1, out2)
     // (a surround node's: all its channels, not its parts', ADR 0025)
     let channels = d.dev.groups.iter().map(|g| g.ports.iter().filter(|p| p.media == Media::Audio).count().max(g.mix.as_ref().map_or(0, |m| m.all.len()))).max().unwrap_or(0);
-    // a test tone's: what it plays (ADR 0029)
-    let tone = d.dev.groups.iter().enumerate().find_map(|(gi, g)| g.tone.map(|t| (gi, t)));
+    // a DENOISE's state, when it has one to say: LEARN (what to do, how long yet), or off at
+    // another rate than 48 kHz (ADR 0030)
+    let fx = d.geo.fx.first().and_then(|(gi, _)| d.dev.groups.get(*gi)).and_then(|g| c.fx.get(&g.node).and_then(|sh| fx_lines(sh, c.learning.get(&g.node).map(|from| sh.head().saturating_sub(*from)))));
+    let (above, note) = match (above, note, &fx) {
+        (None, None, Some((a, b))) => (Some(a.clone()), b.clone()),
+        (a, n, _) => (a, n),
+    };
+    let links = note.unwrap_or(links);
     let carries = if let Some(a) = above {
         a
-    } else if let Some((gi, t)) = tone {
-        let vol = d.mix(gi).map_or(String::new(), |(v, _, mute)| if mute { " · MUTED".to_owned() } else { format!(" · {:.0}%", v * 100.0) });
-        format!("{}{vol}", face::hz_text(t.freq))
+    } else if d.dev.groups.iter().any(|g| g.denoise) {
+        // (rnnoise: one channel, 48 kHz)
+        "MONO · 48 kHz".to_owned()
+    } else if let Some(sh) = d.dev.groups.iter().find(|g| g.wave).and_then(|g| c.waves.get(&g.node)) {
+        // (a WAVEMAKER: one channel, and its wave)
+        format!("MONO · {}", crate::wave::WAVES[sh.wave()])
     } else {
         match &d.dev.card {
             Some(card) => face::marquee(&card.summary(), c.ms),
@@ -3235,7 +3569,8 @@ fn prepare_dev(d: &mut DevView, n: usize, c: &DevCtx, inbox: &mut painter::Inbox
     // in this order: what it is, what it carries (a card's profile), what it takes of PipeWire
     // and its cords on one line (two spaces between, one where the line is full; a volume note
     // instead while it changes)
-    let third = if d.mix_note.as_ref().is_some_and(|(until, _)| Instant::now() < *until) {
+    let noted = d.mix_note.as_ref().is_some_and(|(until, _)| Instant::now() < *until) || fx.as_ref().is_some_and(|(_, b)| b.is_some());
+    let third = if noted {
         links
     } else {
         let wide = format!("{usage}  {links}");
@@ -3290,6 +3625,168 @@ fn prepare_dev(d: &mut DevView, n: usize, c: &DevCtx, inbox: &mut painter::Inbox
         }
     }
     d.gmeters = meters;
+}
+
+/// A DENOISE's part (`Scene::fx_at`): the scope (the threshold at the pointer's height), LEARN,
+/// BYPASS, a knob (`denoise::KNOBS`: 0 HOLD, 1 RANGE, 2 MIX).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum FxHit {
+    Scope(f32),
+    Learn,
+    Bypass,
+    Knob(usize),
+}
+
+/// Which lamp a DENOISE lights (`face::FX_LAMPS`): none while it learns, or before it has heard a
+/// voice.
+fn fx_lamp(sh: &crate::denoise::Shared, learning: bool) -> Option<usize> {
+    use crate::denoise::Verdict;
+    if learning {
+        return None;
+    }
+    let pts: Vec<crate::denoise::Point> = sh.scope().into_iter().flatten().collect();
+    crate::denoise::verdict(&pts, sh.threshold()).map(|v| match v {
+        Verdict::CutsWords => 0,
+        Verdict::Ok => 1,
+        Verdict::NoiseLeaks => 2,
+    })
+}
+
+/// A DENOISE's state on its screen, when it has one to say (else what it carries, MONO · 48 kHz):
+/// what LEARN wants (`learn`: points since it started) on the second line and how long yet on the
+/// third; at another rate than 48 kHz, that it is off and why (its third line as ever).
+fn fx_lines(sh: &crate::denoise::Shared, learn: Option<usize>) -> Option<(String, Option<String>)> {
+    use crate::denoise::{LEARN_QUIET, LEARN_SPEECH};
+    let rate = sh.rate();
+    if rate != 0 && rate != crate::denoise::RATE {
+        return Some((format!("OFF: NEEDS 48 kHz, NOT {}", rate / 1000), None));
+    }
+    if sh.bypass() {
+        return Some(("BYPASS · AS IT CAME IN".to_owned(), None));
+    }
+    // (a point is 40 ms: 25 a second)
+    let n = learn?;
+    Some(if n < LEARN_QUIET {
+        ("LEARN · STAY QUIET".to_owned(), Some(format!("{} s LEFT", (LEARN_QUIET - n).div_ceil(25))))
+    } else {
+        ("LEARN · NOW SPEAK".to_owned(), Some(format!("{} s LEFT", (LEARN_QUIET + LEARN_SPEECH).saturating_sub(n).div_ceil(25))))
+    })
+}
+
+/// A DENOISE's scope as it runs (the glass, grid and strip slot are on the face): the input's
+/// level dim, what the output shut shaded, rnnoise's voice certainty bright, THRESHOLD a dashed
+/// line with its handle at the right; under it OUT's strip, lit where it was open. While it
+/// learns (`learn`: points since it started) what it took as quiet and as speech tinted.
+fn scope_layer(f: &face::FxGeo, pts: &[Option<crate::denoise::Point>], thr: f32, learn: Option<usize>, scale: f64) -> Layer {
+    let [sx, sy, sw, sh] = f.scope;
+    let (x0, y0) = (sx, sy + f.y);
+    let (w, h) = (sw + 8.0, f.strip[1] + f.strip[3] - sy);
+    let s = scale as f32;
+    let mut pm = Pixmap::new((w as f32 * s).ceil() as u32, (h as f32 * s).ceil() as u32);
+    if let Some(pm) = &mut pm {
+        let ts = Transform::from_row(s, 0.0, 0.0, s, -(x0 as f32) * s, -(y0 as f32) * s);
+        let (sx, sy, sw, sh) = (sx as f32, (sy + f.y) as f32, sw as f32, sh as f32);
+        let n = pts.len().max(1) as f32;
+        let dx = sw / n;
+        let paint = |rgb: [u8; 3], a: u8| {
+            let mut p = Paint { anti_alias: true, ..Default::default() };
+            p.set_color_rgba8(rgb[0], rgb[1], rgb[2], a);
+            p
+        };
+        let fill = |pm: &mut Pixmap, x: f32, y: f32, w: f32, h: f32, p: &Paint| {
+            if let Some(r) = Rect::from_xywh(x, y, w.max(0.01), h.max(0.01)) {
+                pm.fill_rect(r, p, ts, None);
+            }
+        };
+        let mid = sy + sh / 2.0;
+        let dim = paint([0x2f, 0x6a, 0x40], 255);
+        for (i, p) in pts.iter().enumerate() {
+            if let Some(p) = p {
+                let half = p.level * sh * 0.46;
+                fill(pm, sx + i as f32 * dx + dx * 0.1, mid - half, dx * 0.8, 2.0 * half, &dim);
+            }
+        }
+        // runs of the same: what the output shut (shaded), and when it was open (the strip)
+        let runs = |want: bool| {
+            let mut out = Vec::new();
+            let mut i = 0;
+            while i < pts.len() {
+                if pts[i].is_some_and(|p| p.open == want) {
+                    let j = (i..pts.len()).find(|j| !pts[*j].is_some_and(|p| p.open == want)).unwrap_or(pts.len());
+                    out.push((i, j));
+                    i = j;
+                } else {
+                    i += 1;
+                }
+            }
+            out
+        };
+        let strip_y = (f.strip[1] + f.y) as f32;
+        let green = paint([0x5c, 0xff, 0x7a], 255);
+        for (a, b) in runs(true) {
+            fill(pm, sx + a as f32 * dx, strip_y + 0.6, (b - a) as f32 * dx, f.strip[3] as f32 - 1.2, &green);
+        }
+        let amber = paint([0xff, 0xb0, 0x2e], 255);
+        match learn {
+            None => {
+                let shade = paint([0, 0, 0], 128);
+                for (a, b) in runs(false) {
+                    fill(pm, sx + a as f32 * dx, sy, (b - a) as f32 * dx, sh, &shade);
+                }
+            }
+            Some(since) => {
+                // now is at the right edge: what it took moves left as time goes
+                let tint = paint([0xff, 0xb0, 0x2e], 30);
+                let start = n - since as f32;
+                let quiet_end = start + crate::denoise::LEARN_QUIET as f32;
+                for (a, b) in [(start, quiet_end.min(n)), (quiet_end, n)] {
+                    let (a, b) = (a.max(0.0), b.max(0.0));
+                    if b > a {
+                        fill(pm, sx + a * dx, sy, (b - a) * dx, sh, &tint);
+                        fill(pm, sx + a * dx, sy + 1.5, (b - a) * dx, 0.9, &amber);
+                        fill(pm, sx + a * dx, sy, 0.7, sh, &amber);
+                    }
+                }
+            }
+        }
+        // the voice certainty
+        let vy = |v: f32| sy + sh - 2.0 - v * (sh - 4.0);
+        let mut pb = PathBuilder::new();
+        let mut on = false;
+        for (i, p) in pts.iter().enumerate() {
+            let x = sx + (i as f32 + 0.5) * dx;
+            match p {
+                Some(p) if on => pb.line_to(x, vy(p.vad)),
+                Some(p) => {
+                    pb.move_to(x, vy(p.vad));
+                    on = true;
+                }
+                None => on = false,
+            }
+        }
+        if let Some(path) = pb.finish() {
+            let stroke = resvg::tiny_skia::Stroke { width: 1.1, line_join: resvg::tiny_skia::LineJoin::Round, ..Default::default() };
+            pm.stroke_path(&path, &paint([0x9d, 0xff, 0xb3], 255), &stroke, ts, None);
+        }
+        if learn.is_none() {
+            // THRESHOLD: dashed across, its handle at the right edge
+            let ty = vy(thr);
+            let mut x = sx;
+            while x < sx + sw {
+                fill(pm, x, ty - 0.5, 3.0f32.min(sx + sw - x), 1.0, &amber);
+                x += 5.0;
+            }
+            let mut pb = PathBuilder::new();
+            pb.move_to(sx + sw + 1.5, ty);
+            pb.line_to(sx + sw + 7.0, ty - 4.0);
+            pb.line_to(sx + sw + 7.0, ty + 4.0);
+            pb.close();
+            if let Some(path) = pb.finish() {
+                pm.fill_path(&path, &amber, FillRule::Winding, ts, None);
+            }
+        }
+    }
+    Layer { id: next_id(), pm, x: x0, y: y0, w, h }
 }
 
 /// The lit LEDs of a signal meter (the slot and the dark ones are part of the face), as MIXER's: no glow.
@@ -3475,7 +3972,8 @@ mod tests {
             stream: 0,
             node: ids[0],
             part: None,
-            tone: None,
+            wave: false,
+            denoise: false,
         };
         let mut s = desk(&[(0.0, 0.0, 300.0), (400.0, 0.0, 300.0), (400.0, 200.0, 300.0)]);
         for (d, g) in s.devs.iter_mut().zip([group("OUTPUT", Dir::Out, [1, 2]), group("PLAYBACK", Dir::In, [3, 4]), group("PLAYBACK", Dir::In, [5, 6])]) {
@@ -3512,7 +4010,8 @@ mod tests {
             stream: 0,
             node: 1,
             part: None,
-            tone: None,
+            wave: false,
+            denoise: false,
         };
         let mut s = desk(&[(0.0, 0.0, 300.0)]);
         s.devs[0].dev.groups = vec![group("PLAYBACK", Dir::In, [1, 2], true), group("MONITOR", Dir::Out, [3, 4], false)];
@@ -3543,7 +4042,8 @@ mod tests {
             stream: 0,
             node: ids[0],
             part: None,
-            tone: None,
+            wave: false,
+            denoise: false,
         };
         let mut s = desk(&[(0.0, 0.0, 300.0), (500.0, 0.0, 300.0)]);
         for (d, g) in s.devs.iter_mut().zip([group("OUTPUT", Dir::Out, [1, 2]), group("PLAYBACK", Dir::In, [3, 4])]) {
@@ -3789,6 +4289,101 @@ mod tests {
         ev
     }
 
+    /// A DENOISE Patchcord made (ADR 0030), node 80: a mono input and output, no volume; and its
+    /// shared state with `pts` points played (a made-up mic: noise, words, a key's click, words).
+    fn denoise_events(pts: usize) -> Vec<Event> {
+        use crate::pw::{Kind, Props};
+        let props = |kv: &[(&str, &str)]| kv.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<Props>();
+        let p = props(&[("node.name", "patchcord.denoise.1"), ("node.description", "Denoise"), ("media.type", "Audio"), ("media.class", "Stream/Input/Audio"), ("media.category", "Filter"), (crate::graph::MADE, crate::graph::DENOISE)]);
+        let mut ev = vec![Event::Added { id: 80, kind: Kind::Node, props: p.clone() }, Event::Info { id: 80, props: p, state: Some("running") }];
+        for (k, (dir, name)) in [("in", "input_MONO"), ("out", "output_MONO")].iter().enumerate() {
+            ev.push(Event::Added { id: 8001 + k as u32, kind: Kind::Port, props: props(&[("node.id", "80"), ("port.id", "0"), ("port.direction", dir), ("port.name", name), ("audio.channel", "MONO"), ("format.dsp", "32 bit float mono audio")]) });
+        }
+        let shared = Arc::new(crate::denoise::Shared::default());
+        shared.set_threshold(0.9);
+        for i in 0..pts {
+            let t = i as f32 * 0.04;
+            let speech = (1.1..3.1).contains(&t) || (3.9..5.9).contains(&t);
+            let click = (3.45..3.55).contains(&t);
+            let syl = (t * 9.3).sin().abs().powf(0.6);
+            let wob = ((i * 7919) % 13) as f32 / 13.0 - 0.5;
+            let (level, vad) = if speech {
+                (0.45 + 0.4 * syl + 0.04 * wob, (0.62 + 0.36 * syl + 0.04 * wob).min(1.0))
+            } else if click {
+                (0.62, 0.34)
+            } else {
+                (0.14 + 0.06 * wob, 0.07 + 0.08 * wob)
+            };
+            shared.push_point(crate::denoise::Point { level, vad, open: vad >= 0.9 });
+        }
+        ev.push(Event::Denoise { id: 80, shared });
+        ev
+    }
+
+    /// A DENOISE is a black unit of its own (Patchcord's node), its IN and OUT one frame with the
+    /// block between them, REMOVE under its screen; its screen at rest says what it carries, and
+    /// while it learns what to do and how long yet.
+    #[test]
+    fn a_denoise_is_a_unit_of_its_own() {
+        let mut ev = denoise_events(200);
+        ev.push(Event::Synced);
+        let mut s = Scene::new();
+        s.apply(ev);
+        let d = &s.devs.iter().find(|d| d.dev.groups.iter().any(|g| g.node == 80)).expect("the DENOISE").dev;
+        assert_eq!((d.kind, d.finish), ("EFFECT", crate::graph::Finish::Black));
+        assert_eq!(d.groups.len(), 2);
+        assert!(d.groups[0].denoise && !d.groups[1].denoise, "the block after its input");
+        assert_eq!(face::sections(d, 0), vec![0, 1], "one frame");
+        let sh = s.fx.get(&80).expect("its shared state");
+        assert_eq!(fx_lines(sh, None), None, "at rest: what it carries");
+        assert_eq!(fx_lines(sh, Some(10)), Some(("LEARN · STAY QUIET".to_owned(), Some("3 s LEFT".to_owned()))));
+        let di = s.devs.iter().position(|d| d.dev.groups.iter().any(|g| g.node == 80)).expect("it");
+        s.remove_unit(di);
+        assert!(matches!(s.outbox.last(), Some(Cmd::Destroy(80))));
+    }
+
+    /// A frame too wide for its unit goes on into the next, torn (docs/design/frame-break): a
+    /// DENOISE in a narrow rack has its IN and scope on the first unit, its knobs and OUT on the
+    /// second; in a rack where it fits the second unit whole, it is whole there (rather than OUT
+    /// torn off alone); in a wide one, beside its name and screen.
+    #[test]
+    fn a_frame_too_wide_for_its_unit_goes_on_into_the_next() {
+        let mut ev = denoise_events(10);
+        ev.push(Event::Synced);
+        let mut s = Scene::new();
+        s.apply(ev);
+        let d = s.devs.iter().find(|d| d.dev.groups.iter().any(|g| g.node == 80)).expect("the DENOISE");
+        // the units its pieces are on: IN, the scope, the knobs, OUT
+        let units = |w: f64| {
+            let g = face::face_geometry(&d.dev, &d.defs, &d.counts, Some(w), true);
+            let (fx, f) = g.fx[0];
+            [g.groups[fx].3, f.y, f.ky, g.groups[1].3]
+        };
+        let [a, b, c, o] = units(700.0);
+        assert!(a == b && b < c && c == o, "torn: IN and the scope on the first unit, the knobs and OUT on the second ({a} {b} {c} {o})");
+        let [a, b, c, o] = units(850.0);
+        assert!(a == b && b == c && c == o && a > 0.0, "whole on the second unit, not torn for a small tail ({a} {b} {c} {o})");
+        let [a, b, c, o] = units(1600.0);
+        assert!(a == b && b == c && c == o && a < 0.0, "whole beside the name and screen ({a} {b} {c} {o})");
+    }
+
+    /// The screen's rules (ADR 0005): while a control is turned, its second line says what (the
+    /// frame and the control), its third the value.
+    #[test]
+    fn a_screen_says_what_is_turned_and_its_value() {
+        let mut ev = sink_events("alsa_output.x", "X", &["FL", "FR"], vec![1.0, 1.0]);
+        ev.push(Event::Synced);
+        let mut s = Scene::new();
+        s.apply(ev);
+        let di = s.devs.iter().position(|d| d.dev.groups.iter().any(|g| g.node == 30)).expect("the sink");
+        let gi = s.devs[di].dev.groups.iter().position(|g| g.mix.is_some()).expect("its volume");
+        s.set_volume((di, gi), 0.5);
+        let (_, note) = s.devs[di].mix_note.clone().expect("a note");
+        let (what, value) = note.split_once('\n').expect("two lines");
+        assert!(what.ends_with(" · VOLUME"), "{what}");
+        assert!(value.starts_with("50%"), "{value}");
+    }
+
     /// A surround node's parts are frames of their own on the rack: they wrap onto units side by
     /// side, not one a unit (a Pro Audio sink of eight AUX channels, MASTER beside them).
     #[test]
@@ -3912,13 +4507,14 @@ mod tests {
         if std::env::var_os("PATCHCORD_PIC_SURROUND").is_some() {
             ev.extend(surround_events());
         }
-        // PATCHCORD_PIC_TONE: only a test tone's unit (ADR 0029), as the code draws it, for its
-        // mockup (docs/design/testtone): 440 Hz sine, stereo as PipeWire sets it up, VOLUME at 30%,
-        // its meter lit
-        let tone = std::env::var_os("PATCHCORD_PIC_TONE").is_some();
-        if tone {
-            ev = node_events(70, &[("node.name", "patchcord.test-tone.1"), ("node.description", "Test Tone"), ("media.class", "Audio/Source"), (crate::graph::MADE, crate::graph::TEST_TONE)], &[("out", "capture", "false")], &["FL", "FR"], vec![0.027, 0.027]);
-            ev.push(Event::Tone { id: 70, freq: 440.0 });
+        // PATCHCORD_PIC_WAVE: a WAVEMAKER too (ADR 0032), at 30%
+        if std::env::var_os("PATCHCORD_PIC_WAVE").is_some() {
+            ev.extend(wave_events());
+            ev.push(Event::Synced);
+        }
+        // PATCHCORD_PIC_DENOISE: a DENOISE too (ADR 0030), its scope 8 s into a made-up mic
+        if std::env::var_os("PATCHCORD_PIC_DENOISE").is_some() {
+            ev.extend(denoise_events(200));
             ev.push(Event::Synced);
         }
         // PATCHCORD_PIC_GATE: Easy Effects' gate too, two stereo pairs in, split
@@ -3933,14 +4529,8 @@ mod tests {
             let probe = s.devs[di].dev.groups.iter().position(|g| g.client.as_deref() == Some("PROBE")).expect("PROBE");
             s.toggle_split(di, probe);
         }
-        if tone {
-            for d in &mut s.devs {
-                d.glevel.insert(0, [5.0, 5.0]);
-            }
-        }
         s.set_rack(true);
-        // (the tone's unit at twice the size: a rack half the picture's width, scaled up)
-        s.set_rack_room(if tone { ww as f64 / 2.0 } else { ww as f64 }, wh as f64 - 60.0 - 22.0);
+        s.set_rack_room(ww as f64, wh as f64 - 60.0 - 22.0);
         let (l, r, _) = s.rack_extent().expect("in the rack");
         let sc = ww as f64 / (r - l);
         let top = 60.0;
@@ -3950,26 +4540,6 @@ mod tests {
         }
         s.prepare(sc, 0);
         s.finish();
-        // PATCHCORD_PIC_TONE=<folder>: the unit's face as SVG, its VOLUME block's place and picture,
-        // a jack's picture and the keys' glass, for the mockup to build on
-        if let Some(dir) = std::env::var_os("PATCHCORD_PIC_TONE").map(std::path::PathBuf::from).filter(|d| d.is_dir())
-            && let Some(d) = s.devs.first()
-        {
-            let rack_w = s.rack_room().0;
-            let (svg, geo, _) = face::face(&d.dev, &d.defs, &d.counts, Some(rack_w), true);
-            std::fs::write(dir.join("face.svg"), &svg).expect("written");
-            let m = geo.mix[0].1;
-            let mix = face::mix_pic(&m, 0.1, 0.0, false, face::BalKnob::Out, false, None);
-            std::fs::write(dir.join("mix.svg"), &mix).expect("written");
-            std::fs::write(dir.join("jack.svg"), face::jack_pic_ring(face::kind_colour(d.dev.groups[0].kind))).expect("written");
-            let (jx, jy) = geo.jacks[0];
-            let (mx, moy, cols) = (geo.meters[0].1, geo.meters[0].2, geo.meters[0].3);
-            let json = format!(
-                r#"{{"w":{},"h":{},"mix_x":{},"mix_y":{},"mix_w":{},"knob":[{},{}],"bal":[{},{}],"mute":[{},{},{},{}],"split":{:?},"jack":[{},{}],"meter":[{},{},{}],"glass":{:?}}}"#,
-                geo.w, geo.h, m.x, m.y, m.w, m.knob.0, m.knob.1, m.bal.map_or(0.0, |b| b.0), m.bal.map_or(0.0, |b| b.1), m.mute[0], m.mute[1], m.mute[2], m.mute[3], m.split.map(|r| r.to_vec()).unwrap_or_default(), jx, jy, mx, moy, cols, super::super::mixer::glass_defs()
-            );
-            std::fs::write(dir.join("geo.json"), json).expect("written");
-        }
         s.rail_numbers((wh as f64 - v.y) / sc);
         let mut pm = Pixmap::new(ww, wh).unwrap();
         pm.fill(resvg::tiny_skia::Color::from_rgba8(0x17, 0x18, 0x1a, 255));
@@ -3988,6 +4558,10 @@ mod tests {
             if let Some((_, l)) = &d.shade {
                 draw(&mut pm, l, (d.x + l.x, d.y + l.y, l.w, l.h));
             }
+        }
+        // the rack's free unit (ADR 0033)
+        if let Some((l, [x, y, w, h])) = s.slot_layer() {
+            draw(&mut pm, l, (x, y, w, h));
         }
         for d in &s.devs {
             for l in d.layers().skip(usize::from(s.rack && d.shade.is_some())) {
@@ -4067,42 +4641,51 @@ mod tests {
         s
     }
 
-    /// A test tone Patchcord made (ADR 0029): known by its mark, PipeWire's own (olive, not a
-    /// program), TEST TONE, its frame TONE with VOLUME (not GAIN) and what it plays; its FREQ block
-    /// makes the frame wider; a value round the knob and REMOVE do what they say.
+    /// A WAVEMAKER, node 90 (ADR 0032): a playing stream of Patchcord's, mono, at 30%.
+    fn wave_events() -> Vec<Event> {
+        let mut ev = node_events(90, &[("node.name", "patchcord.wavemaker.1"), ("node.description", "Wavemaker"), ("media.class", "Stream/Output/Audio"), (crate::graph::MADE, crate::graph::WAVEMAKER)], &[("out", "output", "false")], &["MONO"], vec![0.027]);
+        ev.push(Event::Wave { id: 90, shared: Arc::new(crate::wave::Shared::default()) });
+        ev
+    }
+
+    /// A WAVEMAKER (ADR 0032): known by its mark, a unit of its own (black, GENERATOR), its frame
+    /// TONE with VOLUME (not GAIN), its block before its OUT; a value round FREQ, RANGE, WAVE and
+    /// REMOVE do what they say.
     #[test]
-    fn a_test_tone_is_a_unit_of_its_own() {
-        let mut ev = node_events(70, &[("node.name", "patchcord.test-tone.1"), ("node.description", "Test Tone"), ("media.class", "Audio/Source"), (crate::graph::MADE, crate::graph::TEST_TONE)], &[("out", "output", "false")], &["MONO"], vec![0.001]);
-        ev.push(Event::Tone { id: 70, freq: 1000.0 });
+    fn a_wavemaker_is_a_unit_of_its_own() {
+        let mut ev = wave_events();
         ev.push(Event::Synced);
         let mut s = Scene::new();
         s.apply(ev);
-        let di = s.devs.iter().position(|d| d.dev.groups.iter().any(|g| g.node == 70)).expect("the tone");
+        let di = s.devs.iter().position(|d| d.dev.groups.iter().any(|g| g.node == 90)).expect("the WAVEMAKER");
         let d = &s.devs[di];
-        assert_eq!((d.dev.kind, d.dev.finish), ("TEST TONE", crate::graph::Finish::Olive));
+        assert_eq!((d.dev.kind, d.dev.finish), ("GENERATOR", crate::graph::Finish::Black));
         let g = &d.dev.groups[0];
         assert_eq!(g.label, "TONE");
-        assert!(g.mix.as_ref().is_some_and(|m| !m.gain), "VOLUME, not GAIN");
-        assert_eq!(g.tone, Some(crate::graph::Tone { freq: 1000.0 }));
-        // its FREQ block before VOLUME, REMOVE under the screen
-        let geo = face::face_geometry(&d.dev, &d.defs, &d.counts, Some(1200.0), true);
-        let m = geo.mix[0].1;
-        assert!(m.freq.is_some() && m.w > face::FREQ_W);
+        assert!(g.wave && g.mix.as_ref().is_some_and(|m| !m.gain), "VOLUME, not GAIN");
+        let geo = face::face_geometry(&d.dev, &d.defs, &d.counts, Some(1600.0), true);
+        let (_, gg) = geo.gens[0];
+        assert!(gg.x < geo.groups[0].0, "its block before its OUT");
         assert!(geo.remove.is_some());
-        // a value round the knob, then REMOVE
         let (x, y) = (s.devs[di].x, s.devs[di].y);
         s.devs[di].geo = geo.clone();
-        let hits = m.tone_hits();
-        let at = |h: face::ToneHit| hits.iter().find(|(k, _)| *k == h).map(|(_, [rx, ry, rw, rh])| (x + rx + rw / 2.0, y + ry + rh / 2.0)).expect("there");
-        let p = at(face::ToneHit::Stop(440.0));
-        assert_eq!(s.tone_at(p.0, p.1).map(|t| t.1), Some(face::ToneHit::Stop(440.0)));
-        s.set_tone((di, 0), 440.0);
-        assert!(s.outbox.iter().any(|c| matches!(c, Cmd::SetTone { node: 70, freq } if (*freq - 440.0).abs() < 0.01)));
-        assert_eq!(s.devs[di].dev.groups[0].tone, Some(crate::graph::Tone { freq: 440.0 }));
-        let [rx, ry, rw, rh] = geo.remove.expect("REMOVE");
-        assert_eq!(s.remove_key_at(x + rx + rw / 2.0, y + ry + rh / 2.0), Some(di));
+        // the 1.4k round the knob (200 Hz–2 kHz)
+        let (hz, a) = crate::wave::stops(1)[3];
+        let (sx, sy) = (gg.knob.0 + 26.0 * a.to_radians().sin() + 6.0, gg.knob.1 - 26.0 * a.to_radians().cos() + gg.y);
+        let (node, _, hit) = s.gen_at(x + sx, y + sy).expect("a value");
+        assert_eq!(hit, face::GenHit::Stop(3));
+        s.set_wave_freq(node, hz);
+        assert_eq!(s.waves[&90].freq(), 1400.0);
+        s.set_wave_range(node, 2);
+        assert_eq!(s.waves[&90].freq(), 200.0, "the decade below: its top");
+        s.set_wave_wave(node, 4);
+        assert!(!s.waves[&90].pitched());
+        // its VOLUME is its own: set there, not asked of PipeWire
+        s.set_volume((di, 0), 0.5);
+        assert!((s.waves[&90].volume() - 0.125).abs() < 1e-6);
+        assert!(!s.outbox.iter().any(|c| matches!(c, Cmd::SetMix { node: 90, .. })));
         s.remove_unit(di);
-        assert!(s.outbox.iter().any(|c| matches!(c, Cmd::Destroy(70))));
+        assert!(s.outbox.iter().any(|c| matches!(c, Cmd::Destroy(90))));
     }
 
     /// A card in Pro Audio with two HDMI sinks of eight AUX channels: on the rack HDMI 0's frames

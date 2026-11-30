@@ -24,6 +24,7 @@ zbus = "5"
 # Vulkan (Linux), OpenGL as the fallback
 wgpu = { version = "30", default-features = false, features = ["std", "parking_lot", "wgsl", "vulkan", "gles"] }
 winit = "0.30"
+nnnoiseless = { version = "0.5.2", default-features = false }
 
 # Linux packages, built by the release workflow (.github/workflows/release.yml)
 [package.metadata.deb]

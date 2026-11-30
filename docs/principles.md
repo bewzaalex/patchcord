@@ -46,6 +46,12 @@ Devices are gear: painted metal, screws, an amber LCD, 6.3 mm jacks. Cords are p
 weight and sag. A jack takes one plug, and a port is a "mult" with one free jack always.
 Controls are knobs, keys and switches, not web widgets.
 
+- Every device's screen follows the same rules ([ADR 0005](decisions/0005-device-screen.md)):
+  what it is and its state; what it carries; its links. While something is turned: what, then
+  its value.
+- Knobs come in two sizes only: the big one (VOLUME, GAIN, FREQ, an effect's knobs; 14 round,
+  VOLUME's scale round it) and the small one (BAL, 9.6), `face::KNOB_BIG` and `KNOB_SMALL`.
+  Another size is a decision of its own: so the gear looks like one make (2026-11-30, ADR 0030).
 - No glows on hover or on a found device.
 - No animation when switching screens.
 - No cords that jump or swing into place: cords appear at rest.

@@ -203,11 +203,11 @@ pub enum Event {
     Mix { id: u32, volumes: Vec<f32>, mute: bool },
     /// A node's own volume (`volume`: one for all its channels, beside each channel's).
     NodeVolume { id: u32, volume: f32 },
-    /// A test tone's frequency (Hz), from its props (ADR 0029).
-    Tone { id: u32, freq: f32 },
-    /// PipeWire couldn't make a test tone: its message (most likely: no `audiotestsrc` in its
-    /// config, `TONE_LINE`).
-    ToneFailed(String),
+    /// A WAVEMAKER made (ADR 0032): its node, and what its face shares with its sound.
+    Wave { id: u32, shared: Arc<crate::wave::Shared> },
+    /// A DENOISE made (ADR 0030): its node, and what its face shares with its sound (the knobs,
+    /// the scope's points).
+    Denoise { id: u32, shared: Arc<crate::denoise::Shared> },
     /// Peak level of each meter's channels since the last report, 0…1.
     Levels(Vec<(u32, Vec<f32>)>),
     /// A value of PipeWire's "settings" metadata (clock.rate, clock.quantum…).
@@ -257,12 +257,12 @@ pub enum Cmd {
     Profile(bool),
     /// Read a node's, port's or device's params (all it has) for ENGINE's inspector.
     Params(u32),
-    /// Make a test tone (ADR 0029): PipeWire's `audiotestsrc` as a source, made by the server
-    /// and lingering (it stays when Patchcord closes), marked as Patchcord's (`graph::MADE`).
-    MakeTone,
-    /// Set a test tone's frequency (Hz).
-    SetTone { node: u32, freq: f32 },
-    /// Take an object away (a test tone Patchcord made).
+    /// Make a WAVEMAKER (ADR 0032): a playing stream of Patchcord's own, while Patchcord runs.
+    MakeWave,
+    /// Make a DENOISE (ADR 0030): a node of Patchcord's own, rnnoise on one channel, while
+    /// Patchcord runs.
+    MakeDenoise,
+    /// Take an object away (a WAVEMAKER's or DENOISE's node is Patchcord's own: let go here).
     Destroy(u32),
     Quit,
 }
@@ -394,7 +394,6 @@ fn profile_param(index: u32) -> Option<Vec<u8>> {
 // keys of a props object (spa/param/props.h)
 /// `audiotestsrc`'s frequency prop (spa/param/props.h). (Its `waveType`, 0x10001, is taken and
 /// kept but never used: it plays a sine only, ADR 0029.)
-const PROP_FREQUENCY: u32 = 0x10002;
 const PROP_VOLUME: u32 = 0x10003;
 const PROP_MUTE: u32 = 0x10004;
 const PROP_CHANNEL_VOLUMES: u32 = 0x10008;
@@ -478,51 +477,6 @@ fn volume_of(pod: &spa::pod::Pod) -> Option<f32> {
         _ => None,
     })
 }
-
-/// A test tone's frequency, from its props param (None: not an `audiotestsrc`'s).
-fn tone_of(pod: &spa::pod::Pod) -> Option<f32> {
-    use spa::pod::Value;
-    let (_, Value::Object(obj)) = spa::pod::deserialize::PodDeserializer::deserialize_any_from(pod.as_bytes()).ok()? else { return None };
-    obj.properties.into_iter().find_map(|p| match (p.key, p.value) {
-        (PROP_FREQUENCY, Value::Float(f)) => Some(f),
-        _ => None,
-    })
-}
-
-/// The props param that sets a test tone's frequency.
-fn tone_param(freq: f32) -> Option<Vec<u8>> {
-    use spa::pod::{Property, PropertyFlags, Value};
-    let properties = vec![Property { key: PROP_FREQUENCY, flags: PropertyFlags::empty(), value: Value::Float(freq) }];
-    let obj = spa::pod::Object { type_: spa::utils::SpaTypes::ObjectParamProps.as_raw(), id: spa::param::ParamType::Props.as_raw(), properties };
-    pod_bytes(obj)
-}
-
-/// A test tone (ADR 0029): PipeWire's own `audiotestsrc` in an adapter, made by PipeWire's server,
-/// lingering: it stays when Patchcord closes, until PipeWire restarts or REMOVE takes it away.
-/// The stock pipewire.conf has `audiotestsrc` commented out of `context.spa-libs`: until the user
-/// switches it on (a line in their own config, `TONE_LINE`), the server can't make it, and says
-/// so (`Event::ToneFailed`). Stereo, as PipeWire sets it up: one sine in both channels (its
-/// `audio.channels` is not taken by `audiotestsrc` in PipeWire 1.6; BAL and SPLIT test L and R);
-/// never made the default input (`priority.session` 0) nor a driver before a device; marked as
-/// Patchcord's.
-fn make_tone(core: &pw::core::CoreRc) -> Result<pw::node::Node, pw::Error> {
-    let name = format!("patchcord.test-tone.{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() % 100_000_000));
-    let props = pw::properties::properties! {
-        "factory.name" => "audiotestsrc",
-        "node.name" => name,
-        "node.description" => "Test Tone",
-        "media.class" => "Audio/Source",
-        "object.linger" => "true",
-        "priority.session" => "0",
-        "priority.driver" => "0",
-        crate::graph::MADE => crate::graph::TEST_TONE,
-    };
-    core.create_object::<pw::node::Node>("adapter", &props)
-}
-
-/// What the user adds to their PipeWire config to have test tones (ADR 0029): a file in
-/// `~/.config/pipewire/pipewire.conf.d/`, then PipeWire restarted.
-pub const TONE_LINE: &str = "context.spa-libs = { audiotestsrc = audiotestsrc/libspa-audiotestsrc }";
 
 fn mix_of(pod: &spa::pod::Pod) -> Option<(Vec<f32>, bool)> {
     use spa::pod::{Value, ValueArray};
@@ -783,6 +737,263 @@ impl Cue {
             if let Ok(l) = make_link(core, (on, op), (inn, ip), Linked::Active) {
                 self.links.insert((op, ip), l);
             }
+        }
+    }
+}
+
+/// WAVEMAKER (ADR 0032): a playing stream of Patchcord's own (`Stream/Output/Audio`), mono at
+/// 48 kHz, its sound `wave::Gen`'s on PipeWire's real-time thread, its VOLUME and MUTE its own
+/// (`wave::Shared`). Linked by nobody but the user. It goes when Patchcord does.
+struct Wavemaker {
+    listener: Option<pw::stream::StreamListener<()>>,
+    stream: pw::stream::StreamRc,
+    /// its node's id, once PipeWire has given it
+    id: Rc<std::cell::Cell<Option<u32>>>,
+}
+
+impl Drop for Wavemaker {
+    /// Off the real-time thread first, then the listener, then the stream (as the cue's).
+    fn drop(&mut self) {
+        let _ = self.stream.disconnect();
+        self.listener.take();
+    }
+}
+
+impl Wavemaker {
+    fn make(core: &pw::core::CoreRc, n: u32, events: &Sender) -> Result<Wavemaker, pw::Error> {
+        let name = format!("patchcord.wavemaker.{n}");
+        let description = if n > 1 { format!("Wavemaker {n}") } else { "Wavemaker".to_owned() };
+        let props = pw::properties::properties! {
+            "media.type" => "Audio",
+            "media.category" => "Playback",
+            "node.name" => name.as_str(),
+            "node.description" => description.as_str(),
+            "node.autoconnect" => "false",
+            "node.dont-reconnect" => "true",
+            // WirePlumber gives a stream back the volume, mute and target it had last time (by
+            // its app's name): a new WAVEMAKER came at 100%, or muted, as an old one was left
+            "state.restore-props" => "false",
+            "state.restore-target" => "false",
+            crate::graph::MADE => crate::graph::WAVEMAKER,
+        };
+        let stream = pw::stream::StreamRc::new(core.clone(), &name, props)?;
+        let shared = Arc::new(crate::wave::Shared::default());
+        let id: Rc<std::cell::Cell<Option<u32>>> = Default::default();
+        let listener = stream
+            .add_local_listener_with_user_data(())
+            .state_changed({
+                let (id, events, shared) = (id.clone(), events.clone(), shared.clone());
+                move |stream, _, _, new| {
+                    if id.get().is_none() && matches!(new, pw::stream::StreamState::Paused | pw::stream::StreamState::Streaming) {
+                        let n = stream.node_id();
+                        if n != spa::sys::SPA_ID_INVALID {
+                            id.set(Some(n));
+                            events.send(Event::Wave { id: n, shared: shared.clone() });
+                        }
+                    }
+                }
+            })
+            .process({
+                let mut g = crate::wave::Gen::default();
+                // (made here: the real-time thread never allocates)
+                let mut scratch = vec![0.0f32; 8192];
+                move |stream, _| {
+                    let Some(mut buffer) = stream.dequeue_buffer() else { return };
+                    let asked = buffer.requested() as usize;
+                    let Some(d) = buffer.datas_mut().first_mut() else { return };
+                    let n = {
+                        let Some(bytes) = d.data() else {
+                            *d.chunk_mut().size_mut() = 0;
+                            return;
+                        };
+                        let room = (bytes.len() / 4).min(scratch.len());
+                        let n = if asked > 0 { asked.min(room) } else { room.min(1024) };
+                        g.run(&shared, &mut scratch[..n]);
+                        for (i, v) in scratch[..n].iter().enumerate() {
+                            bytes[i * 4..i * 4 + 4].copy_from_slice(&v.to_le_bytes());
+                        }
+                        n
+                    };
+                    let c = d.chunk_mut();
+                    *c.offset_mut() = 0;
+                    *c.stride_mut() = 4;
+                    *c.size_mut() = (n * 4) as u32;
+                }
+            })
+            .register()?;
+        let pod = audio_format(&["MONO".to_owned()], Some(crate::wave::RATE))?;
+        let mut params = [spa::pod::Pod::from_bytes(&pod).ok_or(pw::Error::CreationFailed)?];
+        stream.connect(spa::utils::Direction::Output, None, pw::stream::StreamFlags::MAP_BUFFERS | pw::stream::StreamFlags::RT_PROCESS, &mut params)?;
+        Ok(Wavemaker { listener: Some(listener), stream, id })
+    }
+}
+
+/// DENOISE (ADR 0030): a node of Patchcord's own, made with `pw_filter` (pipewire-rs has no
+/// binding for it: the C interface, as the profiler's), one mono input and one mono output, rnnoise
+/// between them (`denoise::Dsp`) on PipeWire's real-time thread. It goes when Patchcord does.
+///
+/// Two listeners, each with what it alone touches: the real-time one (`process`: the sound) and
+/// the main loop's (`state_changed`: its node's id, once PipeWire gives it, to the app).
+struct Denoiser {
+    filter: *mut pw::sys::pw_filter,
+    rt: *mut DenoiseRt,
+    main: *mut DenoiseMain,
+    // (where PipeWire keeps the listeners: they stay put until the filter goes)
+    _hooks: [Box<spa::sys::spa_hook>; 2],
+}
+
+/// What the real-time side has: the sound, its ports, silence for an input nothing plays into.
+struct DenoiseRt {
+    dsp: crate::denoise::Dsp,
+    inp: *mut std::ffi::c_void,
+    out: *mut std::ffi::c_void,
+    zeros: Vec<f32>,
+}
+
+/// What the main loop's side has.
+struct DenoiseMain {
+    filter: *mut pw::sys::pw_filter,
+    shared: Arc<crate::denoise::Shared>,
+    events: Sender,
+    id: Option<u32>,
+}
+
+static DENOISE_RT: pw::sys::pw_filter_events = pw::sys::pw_filter_events {
+    version: pw::sys::PW_VERSION_FILTER_EVENTS,
+    destroy: None,
+    state_changed: None,
+    io_changed: None,
+    param_changed: None,
+    add_buffer: None,
+    remove_buffer: None,
+    process: Some(denoise_process),
+    drained: None,
+    command: None,
+};
+
+static DENOISE_MAIN: pw::sys::pw_filter_events = pw::sys::pw_filter_events {
+    version: pw::sys::PW_VERSION_FILTER_EVENTS,
+    destroy: None,
+    state_changed: Some(denoise_state),
+    io_changed: None,
+    param_changed: None,
+    add_buffer: None,
+    remove_buffer: None,
+    process: None,
+    drained: None,
+    command: None,
+};
+
+/// A cycle of DENOISE's sound, on the real-time thread.
+unsafe extern "C" fn denoise_process(data: *mut std::ffi::c_void, position: *mut spa::sys::spa_io_position) {
+    // SAFETY: `data` is the `DenoiseRt` given with this listener, alive until the filter goes, and
+    // touched by this thread alone; `position` is PipeWire's for this cycle
+    unsafe {
+        let Some(rt) = (data as *mut DenoiseRt).as_mut() else { return };
+        let Some(pos) = position.as_ref() else { return };
+        let n = pos.clock.duration as usize;
+        let rate = pos.clock.rate.denom;
+        let o = pw::sys::pw_filter_get_dsp_buffer(rt.out, n as u32) as *mut f32;
+        if o.is_null() || n == 0 {
+            return;
+        }
+        let out = std::slice::from_raw_parts_mut(o, n);
+        let i = pw::sys::pw_filter_get_dsp_buffer(rt.inp, n as u32) as *const f32;
+        let inp: &[f32] = if i.is_null() { &rt.zeros[..n.min(rt.zeros.len())] } else { std::slice::from_raw_parts(i, n) };
+        rt.dsp.run(inp, out, rate);
+    }
+}
+
+/// DENOISE's state, on the main loop: its node's id to the app once PipeWire has given it.
+unsafe extern "C" fn denoise_state(data: *mut std::ffi::c_void, _old: pw::sys::pw_filter_state, state: pw::sys::pw_filter_state, error: *const std::ffi::c_char) {
+    // SAFETY: `data` is the `DenoiseMain` given with this listener, alive until the filter goes,
+    // touched on the main loop alone; `error` is PipeWire's string or null
+    unsafe {
+        let Some(m) = (data as *mut DenoiseMain).as_mut() else { return };
+        if state == pw::sys::pw_filter_state_PW_FILTER_STATE_ERROR {
+            let why = if error.is_null() { "?".into() } else { std::ffi::CStr::from_ptr(error).to_string_lossy().into_owned() };
+            m.events.send(Event::Error(format!("DENOISE: {why}")));
+        }
+        if m.id.is_none() && (state == pw::sys::pw_filter_state_PW_FILTER_STATE_PAUSED || state == pw::sys::pw_filter_state_PW_FILTER_STATE_STREAMING) {
+            let id = pw::sys::pw_filter_get_node_id(m.filter);
+            if id != spa::sys::SPA_ID_INVALID {
+                m.id = Some(id);
+                m.events.send(Event::Denoise { id, shared: m.shared.clone() });
+            }
+        }
+    }
+}
+
+impl Denoiser {
+    /// Makes DENOISE number `n`: its node and ports, connected; its id comes later
+    /// (`Event::Denoise`).
+    fn make(core: &pw::core::CoreRc, n: u32, events: &Sender) -> Result<Denoiser, String> {
+        let name = format!("patchcord.denoise.{n}");
+        let description = if n > 1 { format!("Denoise {n}") } else { "Denoise".to_owned() };
+        // a recording stream to WirePlumber, so it switches a Bluetooth headset to its
+        // microphone's profile when a DENOISE takes its MIC (it does so only for
+        // Stream/Input/Audio); linked by nobody but the user (ADR 0030)
+        let props = pw::properties::properties! {
+            "media.type" => "Audio",
+            "media.class" => "Stream/Input/Audio",
+            "media.category" => "Filter",
+            "media.role" => "DSP",
+            "node.autoconnect" => "false",
+            "node.name" => name.as_str(),
+            "node.description" => description.as_str(),
+            crate::graph::MADE => crate::graph::DENOISE,
+        };
+        let cname = std::ffi::CString::new(name).map_err(|e| e.to_string())?;
+        let shared = Arc::new(crate::denoise::Shared::default());
+        // SAFETY: the core is alive; the filter takes the properties; the listeners' data and
+        // hooks are boxed and outlive the filter (`Drop` destroys it first)
+        unsafe {
+            let filter = pw::sys::pw_filter_new(core.as_raw_ptr(), cname.as_ptr(), props.into_raw());
+            if filter.is_null() {
+                return Err("PipeWire made no filter".into());
+            }
+            let port = |dir: spa::sys::spa_direction, name: &str| {
+                let props = pw::properties::properties! {
+                    "format.dsp" => "32 bit float mono audio",
+                    "port.name" => name,
+                    "audio.channel" => "MONO",
+                };
+                pw::sys::pw_filter_add_port(filter, dir, pw::sys::pw_filter_port_flags_PW_FILTER_PORT_FLAG_MAP_BUFFERS, 8, props.into_raw(), std::ptr::null_mut(), 0)
+            };
+            let inp = port(spa::sys::SPA_DIRECTION_INPUT, "input_MONO");
+            let out = port(spa::sys::SPA_DIRECTION_OUTPUT, "output_MONO");
+            let main = Box::into_raw(Box::new(DenoiseMain { filter, shared: shared.clone(), events: events.clone(), id: None }));
+            let rt = Box::into_raw(Box::new(DenoiseRt { dsp: crate::denoise::Dsp::new(shared), inp, out, zeros: vec![0.0; 16_384] }));
+            let mut hooks: [Box<spa::sys::spa_hook>; 2] = [Box::new(std::mem::zeroed()), Box::new(std::mem::zeroed())];
+            pw::sys::pw_filter_add_listener(filter, &mut *hooks[0], &DENOISE_MAIN, main as *mut std::ffi::c_void);
+            pw::sys::pw_filter_add_listener(filter, &mut *hooks[1], &DENOISE_RT, rt as *mut std::ffi::c_void);
+            let me = Denoiser { filter, rt, main, _hooks: hooks };
+            if inp.is_null() || out.is_null() {
+                return Err("PipeWire made no ports".into());
+            }
+            let r = pw::sys::pw_filter_connect(me.filter, pw::sys::pw_filter_flags_PW_FILTER_FLAG_RT_PROCESS, std::ptr::null_mut(), 0);
+            if r < 0 {
+                return Err(format!("cannot connect it ({r})"));
+            }
+            Ok(me)
+        }
+    }
+
+    /// Its node's id, once PipeWire has given it.
+    fn id(&self) -> Option<u32> {
+        // SAFETY: alive until `Drop`, touched on this (the main) loop alone
+        unsafe { (*self.main).id }
+    }
+}
+
+impl Drop for Denoiser {
+    fn drop(&mut self) {
+        // SAFETY: the filter goes first (off the real-time thread, its listeners with it), then
+        // what they were given
+        unsafe {
+            pw::sys::pw_filter_destroy(self.filter);
+            drop(Box::from_raw(self.rt));
+            drop(Box::from_raw(self.main));
         }
     }
 }
@@ -1067,13 +1278,6 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                             let l = node
                                 .add_listener_local()
                                 .param(move |_, kind, index, _, pod| {
-                                    // a test tone's frequency (its adapter gives its own props and
-                                    // its converter's: each as it comes)
-                                    if kind == spa::param::ParamType::Props
-                                        && let Some(freq) = pod.and_then(tone_of)
-                                    {
-                                        mev.send(Event::Tone { id, freq });
-                                    }
                                     if kind == spa::param::ParamType::Props
                                         && let Some((volumes, mute)) = pod.and_then(mix_of)
                                     {
@@ -1444,12 +1648,6 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                 // twice, and a meter of a stream not playing can't set its format until it plays.
                 // Harmless (they are made again, and set up once there is sound); shown only when
                 // debugging
-                // (a node is made only for a test tone: the server can't, most likely without
-                // `audiotestsrc` in its config)
-                if message.starts_with("can't create node") {
-                    events.send(Event::ToneFailed(message.to_owned()));
-                    return;
-                }
                 let noise = (res == -2 && message.starts_with("unknown resource")) || (res == -22 && (message.contains("format") || message.contains("negotiation")));
                 if !noise || std::env::var_os("PATCHCORD_DEBUG").is_some() {
                     events.send(Event::Error(format!("object {id}: {message} ({res})")));
@@ -1555,8 +1753,12 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
     // links we made, while the server makes them: with object.linger they stay once it has (and
     // after we quit), so a proxy is let go a while later
     let made: RefCell<Vec<(Instant, pw::link::Link)>> = Default::default();
-    // test tones made this session (lingering: their proxies kept only so nothing is cut short)
-    let tones: RefCell<Vec<pw::node::Node>> = Default::default();
+    // WAVEMAKERs made this session (ADR 0032), and how many so far (their names' numbers)
+    let waves: RefCell<Vec<Wavemaker>> = Default::default();
+    let waved: std::cell::Cell<u32> = Default::default();
+    // DENOISEs made this session (ADR 0030), and how many so far (their names' numbers)
+    let denoisers: RefCell<Vec<Denoiser>> = Default::default();
+    let denoised: std::cell::Cell<u32> = Default::default();
     let _commands = cmds.attach(mainloop.loop_(), {
         let mainloop = mainloop.clone();
         move |cmd| match cmd {
@@ -1570,23 +1772,34 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                     Err(e) => events.send(Event::Error(format!("cannot create link: {e}"))),
                 }
             }
-            Cmd::Unlink(id) | Cmd::Destroy(id) => {
+            Cmd::Unlink(id) => {
                 registry.destroy_global(id);
             }
-            Cmd::MakeTone => match make_tone(&core) {
-                Ok(tone) => tones.borrow_mut().push(tone),
-                Err(e) => events.send(Event::Error(format!("cannot make a test tone: {e}"))),
-            },
-            Cmd::SetTone { node, freq } => {
-                let b = bound.borrow();
-                let n = b.get(&node).and_then(|b| b.proxy.downcast_ref::<pw::node::Node>());
-                match (n, tone_param(freq)) {
-                    (Some(n), Some(bytes)) => {
-                        if let Some(pod) = spa::pod::Pod::from_bytes(&bytes) {
-                            n.set_param(spa::param::ParamType::Props, 0, pod);
-                        }
-                    }
-                    _ => events.send(Event::Error(format!("cannot set the test tone {node}"))),
+            Cmd::Destroy(id) => {
+                // a DENOISE is ours: its filter goes (and its node with it); anything else the
+                // server takes away
+                let mut d = denoisers.borrow_mut();
+                let mut w = waves.borrow_mut();
+                if let Some(i) = d.iter().position(|x| x.id() == Some(id)) {
+                    drop(d.remove(i));
+                } else if let Some(i) = w.iter().position(|x| x.id.get() == Some(id)) {
+                    drop(w.remove(i));
+                } else {
+                    registry.destroy_global(id);
+                }
+            }
+            Cmd::MakeWave => {
+                waved.set(waved.get() + 1);
+                match Wavemaker::make(&core, waved.get(), &events) {
+                    Ok(w) => waves.borrow_mut().push(w),
+                    Err(e) => events.send(Event::Error(format!("cannot make a WAVEMAKER: {e}"))),
+                }
+            }
+            Cmd::MakeDenoise => {
+                denoised.set(denoised.get() + 1);
+                match Denoiser::make(&core, denoised.get(), &events) {
+                    Ok(d) => denoisers.borrow_mut().push(d),
+                    Err(e) => events.send(Event::Error(format!("cannot make a DENOISE: {e}"))),
                 }
             }
             Cmd::Meter { id, ports, channels } => match meter(&core, id, &channels) {

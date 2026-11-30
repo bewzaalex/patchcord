@@ -1,6 +1,6 @@
 # A test tone: the first device Patchcord makes
 
-Status: accepted · 2026-11-30 · changes ADR 0015's "MIXER creates no node" for the rack: Patchcord
+Status: superseded by [0032](0032-wavemaker-patchcords-own-generator.md) (its test tone; Patchcord making nodes stays) · 2026-11-30 · changes ADR 0015's "MIXER creates no node" for the rack: Patchcord
 now makes one kind of node itself
 
 ## Context
@@ -20,7 +20,8 @@ The loopback was looked at first, and put off: it is a module of two nodes, with
 
 ## Decision
 - **What it is.** ENGINE's DIAGNOSTICS has **ADD TEST TONE**, beside SAVE REPORT, until an ADD
-  UNIT key has a place of its own (a mockup to come). It makes a test tone in PipeWire:
+  UNIT key has a place of its own (a mockup to come). (2026-11-30: one key, ADD ▾, a list of what
+  Patchcord makes: TEST TONE, DENOISE, ADR 0030.) It makes a test tone in PipeWire:
   - `audiotestsrc` in an `adapter`, `media.class` Audio/Source;
   - stereo, as PipeWire sets it up: one sine in both channels. It was asked for mono (one
     output: a jack is a mult), but `audiotestsrc` in PipeWire 1.6 doesn't take `audio.channels`,
@@ -44,7 +45,8 @@ The loopback was looked at first, and put off: it is a module of two nodes, with
   - `client.id` is lost once Patchcord closes, and is another number when it runs again.
 - **How it shows.** A test tone is PipeWire's own node, olive, whether Patchcord still runs or
   not (not a program, though Patchcord's client made it). A unit **TEST TONE**:
-  - **its screen** says what it plays: `440 Hz · 30%`;
+  - **its screen** says what it plays: `440 Hz · 30%`; its first line GENERATOR, what kind of
+    device it is (2026-11-30: TEST TONE, its name again, before);
   - **REMOVE** is under the screen, where a card has PROFILE;
   - **its frame TONE** (docs/design/testtone, variant A):
     - the OUT jack;

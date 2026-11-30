@@ -68,8 +68,6 @@ enum Hit {
     Desk(String),
     /// save a report for a bug ticket
     Report,
-    /// make a test tone (ADR 0029)
-    AddTone,
     /// hide or show the tabs below the graph
     Bottom,
     /// open or close the legend
@@ -164,8 +162,6 @@ pub enum Action {
     Desk(String),
     /// save a report (`Engine::report`) for a bug ticket
     Report,
-    /// make a test tone (ADR 0029: here until an ADD UNIT key has a place of its own)
-    AddTone,
     /// links to make and to take away (output port, input port), as one step to undo
     Link { add: Vec<(u32, u32)>, del: Vec<(u32, u32)> },
     /// this text to the clipboard (a value in the inspector)
@@ -3122,17 +3118,6 @@ impl Engine {
             rx + KEY_TEXT
         );
         hits.push((Hit::Report, [a[0] + rx, a[1] + 4.0, rw, 24.0]));
-        // a test tone made, left of SAVE REPORT (ADR 0029: here until ADD UNIT has a place)
-        let tw = text::width(text::BOLD, "ADD TEST TONE", 10.0, 0.5) + 24.0;
-        let ax = rx - 6.0 - tw;
-        if ax > x + 6.0 {
-            let _ = write!(
-                head,
-                r##"<rect x="{ax}" y="4" width="{tw}" height="24" rx="4" fill="#2a2b2e" stroke="#0b0b0c"/><text x="{}" y="20" font-family="Noto Sans" font-weight="bold" font-size="10" letter-spacing=".5" fill="#e6e7e8" text-anchor="middle">ADD TEST TONE</text>"##,
-                ax + tw / 2.0
-            );
-            hits.push((Hit::AddTone, [a[0] + ax, a[1] + 4.0, tw, 24.0]));
-        }
         // the body: a table head (fixed) and rows (scrolled); rows that select carry a Sel
         let mut thead = String::new();
         let mut body = String::new();
@@ -3462,6 +3447,7 @@ impl Engine {
         if !matches!(hit, Some((Hit::ISearch, _))) {
             self.isearch_on = false;
         }
+
         if let Some((hit, _)) = hit {
             match hit {
                 Hit::Tab(t) => {
@@ -3517,7 +3503,6 @@ impl Engine {
                 Hit::Close => self.select(None),
                 Hit::Desk(key) => return Some(Action::Desk(key)),
                 Hit::Report => return Some(Action::Report),
-                Hit::AddTone => return Some(Action::AddTone),
                 Hit::Bottom => self.toggle_bottom(),
                 Hit::Legend => self.toggle_legend(),
                 Hit::Find => self.set_find(!self.find_open),
@@ -4099,7 +4084,6 @@ impl Engine {
             Hit::Legend => if self.legend_open { "close the legend (? or Esc)" } else { "how to read the graph: colours, lights, tags, links (?)" }.into(),
             Hit::Close => "close the details (choosing something opens them again)".into(),
             Hit::Report => "save what PipeWire has to a text file for a bug report, without names, addresses or what plays".into(),
-            Hit::AddTone => "make a test tone in PipeWire: a sine wave from 20 Hz to 20 kHz, linked nowhere, at 30%; it stays when Patchcord closes, REMOVE on it takes it away (PipeWire needs audiotestsrc in its config: see the README)".into(),
             Hit::Tab(_) => "click: show this table".into(),
             Hit::ISearch => "search the keys and values (Esc clears it, again leaves it)".into(),
             Hit::IFold(_) => "fold or open this part".into(),

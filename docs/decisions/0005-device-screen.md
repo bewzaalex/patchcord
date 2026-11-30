@@ -23,6 +23,18 @@ Under the name a model line repeated what it was; an LED nobody looked at showed
 - A face is a unit 108 high (2026-11-26; it was 128): its frames with 8 above and below them, the
   name, the screen and its keys beside them in the same height.
 
+- **Its rules** (2026-11-30: every screen alike, its lines typed):
+  - at rest: (1) what kind of device it is (SOUND CARD, APP, EFFECT, GENERATOR…; never its name,
+    which is over the screen) and its state; (2) what it carries (a card's profile, STEREO,
+    MONO, MIDI, `N CH`; a DENOISE MONO · 48 kHz) or a state it is in for a while (LEARN · NOW
+    SPEAK, OFF: NEEDS 48 kHz); (3) what it takes of PipeWire and its links;
+  - while something on it is turned or set: (2) what, the frame and the control (HEADPHONES ·
+    VOLUME, SPEAKERS · PORT, TONE · FREQ, THRESHOLD), (3) its value (50%  −18.1 dB, 440 Hz,
+    HEADPHONES); for a moment after, then back to rest. A state that lasts has its time on (3)
+    (LEARN: 3 s LEFT).
+  - A test tone's second line said what it played (440 Hz · 30%): it says what it carries now,
+    its FREQ while turned.
+
 ## Open
 The profile line (now line 2) for non-cards (channel layout in IN/OUT words): to think about.
 

@@ -23,10 +23,12 @@ ships; what was turned down goes under **Not now** with the ADR that says why.
 
 Features beyond what pavucontrol does, roughly in the order they fit "a rack of gear".
 
-- **Virtual devices from the rack**: the first, a test tone, is in (ADR 0029: one node, made by
-  PipeWire and lingering, marked `patchcord.made`; PipeWire needs `audiotestsrc` in the user's
-  config); next a null sink (a bus apps play into, patched on) and a loopback
-  (one device into another, a mic into headphones) first. An "add unit" key drops a new device in.
+- **Virtual devices from the rack**: WAVEMAKER, a signal generator (ADR 0032), and DENOISE (ADR
+  0030) are in, nodes of Patchcord's own, marked `patchcord.made`; next a null sink (a bus apps
+  play into, patched on) and a loopback (one device into another, a mic into headphones) first.
+- **Patchcord's units without its window**: WAVEMAKER and DENOISE go when Patchcord closes. A
+  service of Patchcord's (its units, no window) would keep them, and make them again at the next
+  start, with their settings. An "add unit" key drops a new device in.
   Patchcord would create nodes: that needs an ADR of its own (ADR 0015 turned it down for MIXER's
   groups).
   - A combine sink (one output to several) comes last: playing on two outputs is a few links
@@ -36,9 +38,14 @@ Features beyond what pavucontrol does, roughly in the order they fit "a rack of 
     (`combine.latency-compensate`: Bluetooth lags wired speakers by 150–250 ms); several devices as
     the channels of one (two cards as front and rear). Keeping the clocks together is no reason:
     PipeWire resamples a follower on links just the same.
-- **Effects as rack units** (filter-chain): a parametric EQ; a convolver (reverb, room
-  correction, headphone surround); LADSPA/LV2 plugins (compressor, limiter, noise suppression);
-  WebRTC echo cancelling. Each a device with its own knobs, patched between an app and a speaker.
+- **Effects as rack units**: the first, DENOISE (rnnoise on a mic, its scope and LEARN), is in
+  (ADR 0030: a node of Patchcord's own, `pw_filter`, the sound worked out by Patchcord). Next,
+  the same way, a voice's effects (a phone's or a radio's voice, a megaphone, echo, a room,
+  another pitch), street or café noise behind it, a parametric EQ, WebRTC echo cancelling. Each a
+  device with its own face, patched between a mic or an app and where it goes. Also wanted:
+  DENOISE and its settings made again at the next start; favourites in ADD DEVICE ▾'s list on the
+  rack's free unit (ADR 0033: devices made as set up before); a face drawn from an LV2 plugin's description, for a plugin
+  without a face of Patchcord's.
 - **The engine's clock**: buffer size and sample rate (`clock.force-quantum`, `clock.force-rate`)
   as a knob; the panel's screen already shows them.
 - **Load and xruns per device** (what `pw-top` shows): a light or a counter on each face, to find

@@ -79,28 +79,31 @@ pub struct Group {
     /// a surround node's part (ADR 0025): MASTER (its own volume and mute, no jacks), FRONT,
     /// REAR, CENTER, LFE, AUX0…; a frame of its own. None: the node's one frame
     pub part: Option<String>,
-    /// a test tone Patchcord made (ADR 0029): what it plays, set beside its VOLUME
-    pub tone: Option<Tone>,
-}
-
-/// What a test tone plays (`audiotestsrc`'s props: its frequency; it plays a sine only, its
-/// `waveType` is taken and kept but never used, ADR 0029).
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Tone {
-    pub freq: f64,
+    /// a WAVEMAKER's output (ADR 0032): its FREQ, RANGE and WAVE before its jacks
+    pub wave: bool,
+    /// a DENOISE's input (ADR 0030): its scope, LEARN, lamps and knobs after it, before its
+    /// output
+    pub denoise: bool,
 }
 
 /// The property Patchcord marks the nodes it makes with, so they can be told from the rest (its
-/// meters, its cue, a test tone: `meter`, `cue`, `test-tone`). PipeWire has no standard key for
+/// meters, its cue, a WAVEMAKER, a DENOISE: `meter`, `cue`, `wavemaker`, `denoise`). PipeWire has no standard key for
 /// an object's maker; an application's own keys go under its name, as `alsa.*` and `pulse.*` do.
 pub const MADE: &str = "patchcord.made";
 
-/// What `MADE` says on a test tone.
-pub const TEST_TONE: &str = "test-tone";
+/// What `MADE` says on a WAVEMAKER (ADR 0032; a test tone said `test-tone`, ADR 0029).
+pub const WAVEMAKER: &str = "wavemaker";
+/// What `MADE` says on a DENOISE (ADR 0030).
+pub const DENOISE: &str = "denoise";
 
-/// Whether a node's properties say it is a test tone Patchcord made.
-pub fn is_tone(p: &Props) -> bool {
-    p.get(MADE).is_some_and(|v| v == TEST_TONE)
+/// Whether a node's properties say it is a WAVEMAKER Patchcord made.
+pub fn is_wave(p: &Props) -> bool {
+    p.get(MADE).is_some_and(|v| v == WAVEMAKER)
+}
+
+/// Whether a node's properties say it is a DENOISE Patchcord made (ADR 0030).
+pub fn is_denoise(p: &Props) -> bool {
+    p.get(MADE).is_some_and(|v| v == DENOISE)
 }
 
 impl Group {
@@ -410,8 +413,6 @@ pub struct Graph {
     mix: HashMap<u32, (Vec<f32>, bool)>,
     /// each node's own volume (`volume`), where it said one
     master: HashMap<u32, f32>,
-    /// a test tone's frequency, from its props
-    tones: HashMap<u32, f32>,
     /// each card's ports, and the ones in use (with the card's real volumes), by device
     routes: HashMap<u32, (Vec<Route>, Vec<Route>)>,
     pub synced: bool,
@@ -461,7 +462,6 @@ impl Graph {
                 self.mix.insert(*id, new.clone()) != Some(new)
             }
             Event::NodeVolume { id, volume } => self.master.insert(*id, *volume) != Some(*volume),
-            Event::Tone { id, freq } => self.tones.insert(*id, *freq) != Some(*freq),
             Event::Removed(id) => {
                 self.born.remove(id);
                 self.mix.remove(id);
@@ -486,7 +486,7 @@ impl Graph {
                 new || changed_state || before != after
             }
             Event::Failed { id, why } => self.failed.insert(*id, why.clone()).as_deref() != Some(why.as_str()),
-            Event::Levels(_) | Event::Setting { .. } | Event::Version(_) | Event::Meta { .. } | Event::Profile(_) | Event::Param { .. } | Event::Fields { .. } | Event::Object { .. } | Event::ToneFailed(_) => false,
+            Event::Levels(_) | Event::Setting { .. } | Event::Version(_) | Event::Meta { .. } | Event::Profile(_) | Event::Param { .. } | Event::Fields { .. } | Event::Object { .. } | Event::Wave { .. } | Event::Denoise { .. } => false,
             Event::Synced => {
                 self.synced = true;
                 true
@@ -865,14 +865,19 @@ impl Graph {
                     } else {
                         model(dev, first)
                     },
-                    kind: if is_tone(first) {
-                        "TEST TONE"
+                    // (what it is, not its name again, which is over the screen: 2026-11-30)
+                    kind: if is_wave(first) {
+                        "GENERATOR"
+                    } else if is_denoise(first) {
+                        "EFFECT"
                     } else if program.is_some() {
                         "APP"
                     } else {
                         kind(dev, card_id.and_then(|id| self.profiles.get(&id)).map(|(l, _)| l.as_slice()), first)
                     },
-                    finish: if program.is_some() {
+                    // (a DENOISE and a WAVEMAKER are Patchcord's, a program's nodes: black,
+                    // ADR 0030, 0032)
+                    finish: if program.is_some() || is_denoise(first) || is_wave(first) {
                         Finish::Black
                     } else if dev.is_some() {
                         Finish::Aluminium
@@ -997,9 +1002,9 @@ impl Graph {
     /// and PipeWire's own processes (the daemon, pipewire-pulse, a filter-chain: `pipewire`;
     /// WirePlumber): their nodes are the system's.
     fn program(&self, p: &Props) -> Option<(String, String)> {
-        // (a test tone Patchcord made is PipeWire's own node, olive, whether Patchcord, its
-        // maker, still runs or not: ADR 0029)
-        if is_tone(p) || p.contains_key("device.id") || p.get("factory.name").is_some_and(|f| f.starts_with("api.")) {
+        // (a WAVEMAKER and a DENOISE are units of their own, not Patchcord's streams: ADR 0030,
+        // 0032)
+        if is_wave(p) || is_denoise(p) || p.contains_key("device.id") || p.get("factory.name").is_some_and(|f| f.starts_with("api.")) {
             return None;
         }
         let client = p.get("client.id").and_then(|c| c.parse::<u32>().ok()).and_then(|c| self.objects.get(&c)).filter(|(k, _)| *k == Kind::Client).map(|(_, cp)| cp);
@@ -1024,7 +1029,8 @@ impl Graph {
             || class.ends_with("/Internal")
             // video (a camera, a screen being shared): only in ENGINE for now (ADR 0019)
             || block_kind(class) == "VIDEO"
-            || (class.starts_with("Stream/") && (!self.info.contains(&node) || self.born.get(&node).is_some_and(|t| t.elapsed() < YOUNG)))
+            // (a DENOISE, a recording stream to WirePlumber, is known by its mark at once)
+            || (class.starts_with("Stream/") && !is_denoise(p) && !is_wave(p) && (!self.info.contains(&node) || self.born.get(&node).is_some_and(|t| t.elapsed() < YOUNG)))
     }
 
     /// A card's output or input node: its port in use (route), if the card has one for it.
@@ -1058,10 +1064,6 @@ impl Graph {
             .collect()
     }
 
-    /// A test tone's frequency as just set here, before PipeWire says so.
-    pub fn set_tone(&mut self, node: u32, freq: f32) {
-        self.tones.insert(node, freq);
-    }
 
     /// Nodes still too young to show.
     pub fn young(&self) -> usize {
@@ -1126,16 +1128,15 @@ impl Graph {
             None => Vec::new(),
         };
         let nick = some(np.get("node.nick")).cloned();
-        let mut g = Group { label, client, nick, role, kind: block_kind(class), dir, ports: ps, stereo, meter, mix, ports_to, stream: 0, node, part: None, tone: None };
-        // a test tone Patchcord made (ADR 0029): its frame TONE, its VOLUME (it plays: no GAIN),
-        // what it plays beside it (440 Hz sine until its props say)
-        if is_tone(np) {
+        let mut g = Group { label, client, nick, role, kind: block_kind(class), dir, ports: ps, stereo, meter, mix, ports_to, stream: 0, node, part: None, wave: dir == Dir::Out && is_wave(np), denoise: dir == Dir::In && is_denoise(np) };
+        // a DENOISE's frame (ADR 0030): named for what does its work, rnnoise (not DENOISE again,
+        // the unit's name over its screen)
+        if is_denoise(np) {
+            g.label = "RNNOISE".into();
+        }
+        // a WAVEMAKER's frame (ADR 0032): TONE (not WAVEMAKER again, the unit's name)
+        if is_wave(np) {
             g.label = "TONE".into();
-            if let Some(m) = &mut g.mix {
-                m.gain = false;
-            }
-            let freq = self.tones.get(&node).copied().unwrap_or(440.0);
-            g.tone = Some(Tone { freq: freq as f64 });
         }
         g
     }

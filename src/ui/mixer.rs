@@ -15,7 +15,7 @@ use std::time::{Duration, Instant};
 
 use resvg::tiny_skia::Pixmap;
 
-use super::face::{self, BalKnob, FACE_PAD, knob, knob_shadow, polar, vol_angle};
+use super::face::{self, BalKnob, FACE_PAD, KNOB_BIG, KNOB_SMALL, knob, knob_shadow, polar, vol_angle};
 use super::painter;
 use super::panel;
 use super::print::{SECTION, SMALL};
@@ -1510,7 +1510,7 @@ const KNOB_DEFS: &str = r##"<defs><radialGradient id="gVol" cx=".38" cy=".3" r="
 
 /// The VOLUME knob at a volume (%), in the middle of 40×40.
 fn vol_knob_svg(pct: u32) -> String {
-    format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40">{KNOB_DEFS}{}{}</svg>"#, knob_shadow(20.0, 20.0, 14.0, 2.5), knob(20.0, 20.0, 14.0, vol_angle(pct as f64 / 100.0)))
+    format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40">{KNOB_DEFS}{}{}</svg>"#, knob_shadow(20.0, 20.0, KNOB_BIG, 2.5), knob(20.0, 20.0, KNOB_BIG, vol_angle(pct as f64 / 100.0)))
 }
 
 /// The BAL knob at a balance (%), in (0), held down (1) or out (2), in the middle of 30×30.
@@ -1522,7 +1522,7 @@ fn bal_knob_svg(bal: i32, state: u8) -> String {
         // held down: below flush, deeper in its well
         1 => format!(r##"<circle cx="{bx}" cy="{}" r="8.3" fill="#151618" stroke="#050506"/><circle cx="{bx}" cy="{}" r="8.6" fill="none" stroke="rgba(0,0,0,.7)" stroke-width="1.6"/>{}"##, by + 0.6, by - 0.4, pointer(0.6, "#6a5028", 1.7, 2.4, 6.6)),
         // out: a taller cap with a shadow under it
-        2 => format!(r##"{}<circle cx="{bx}" cy="{}" r="9.6" fill="#0d0e0f"/>{}"##, knob_shadow(bx, by, 9.6, 2.5), by + 2.0, knob(bx, by, 9.6, a)),
+        2 => format!(r##"{}<circle cx="{bx}" cy="{}" r="{}" fill="#0d0e0f"/>{}"##, knob_shadow(bx, by, KNOB_SMALL, 2.5), by + 2.0, KNOB_SMALL, knob(bx, by, KNOB_SMALL, a)),
         // in: flush, a dim pointer
         _ => format!(r##"<circle cx="{bx}" cy="{by}" r="9" fill="#202124" stroke="#0c0c0d"/>{}"##, pointer(0.0, "#8a6a32", 1.8, 2.6, 7.4)),
     };

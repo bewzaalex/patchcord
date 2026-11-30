@@ -151,7 +151,7 @@ pub struct Geometry {
     pub title: Option<[f64; 4]>,
     /// a card's PROFILE key (x, y, w, h)
     pub profile: Option<[f64; 4]>,
-    /// REMOVE, where a card has PROFILE: on a device Patchcord made (a test tone, ADR 0029)
+    /// REMOVE, where a card has PROFILE: on a device Patchcord made (a WAVEMAKER, a DENOISE)
     pub remove: Option<[f64; 4]>,
     /// beside it, the PORT key of a card whose output or input has ports to choose from
     pub port: Option<[f64; 4]>,
@@ -160,6 +160,10 @@ pub struct Geometry {
     pub hide: [f64; 4],
     /// the controls of each app stream, by group
     pub mix: Vec<(usize, MixGeo)>,
+    /// a DENOISE's block (ADR 0030), by its input's group
+    pub fx: Vec<(usize, FxGeo)>,
+    /// a WAVEMAKER's block (ADR 0032), by its output's group
+    pub gens: Vec<(usize, GenGeo)>,
     /// each audio frame's meter: its group, its left edge, how far down its unit starts, and
     /// its columns (two for stereo)
     pub meters: Vec<(usize, f64, f64, usize)>,
@@ -188,106 +192,17 @@ pub struct MixGeo {
     /// a surround node's MASTER (ADR 0025): no jacks before it, so no rule; and no VOLUME heading,
     /// its name says what it is (the name runs on over the knob)
     pub bare: bool,
-    /// a test tone's (ADR 0029): its FREQ knob's centre (its block from `x`, `FREQ_W` wide, VOLUME
-    /// after it), and what it plays
-    pub freq: Option<(f64, f64)>,
-    pub tone: Option<crate::graph::Tone>,
 }
 
-/// A test tone's FREQ block, before its VOLUME (docs/design/testtone, variant A without its keys):
-/// the knob in the middle of the frame under its band, its values either side in two columns.
-/// (SINE and SQUARE were under it: PipeWire's test tone plays a sine only, ADR 0029.)
-pub const FREQ_W: f64 = 116.0;
-
-/// The values round the FREQ knob a click goes to, and where they are on its way (degrees from
-/// straight up): VOLUME's 13 ticks 22.5° apart, the values on every second one but the top, so
-/// their ticks end at three heights evenly apart and the lines out to them run level. Between
-/// two values the knob goes on a log scale.
-pub const TONE_STOPS: [(f64, &str, f64); 6] = [(20.0, "20", -135.0), (100.0, "100", -90.0), (440.0, "440", -45.0), (1000.0, "1k", 45.0), (5000.0, "5k", 90.0), (20000.0, "20k", 135.0)];
-
-/// The FREQ knob's angle for a frequency.
-pub fn freq_angle(hz: f64) -> f64 {
-    let s = &TONE_STOPS;
-    if hz <= s[0].0 {
-        return s[0].2;
-    }
-    for w in s.windows(2) {
-        if hz <= w[1].0 {
-            let t = (hz / w[0].0).ln() / (w[1].0 / w[0].0).ln();
-            return w[0].2 + (w[1].2 - w[0].2) * t;
-        }
-    }
-    s[s.len() - 1].2
-}
-
-/// A frequency as the screen and the status bar say it: 440 Hz, 1.25 kHz, 20 kHz.
-pub fn hz_text(hz: f64) -> String {
-    if hz < 1000.0 {
-        format!("{:.0} Hz", hz)
-    } else {
-        let k = format!("{:.2}", hz / 1000.0);
-        format!("{} kHz", k.trim_end_matches('0').trim_end_matches('.'))
-    }
-}
-
-/// The frequency at a FREQ knob's angle (`freq_angle`'s other way).
-pub fn freq_at(a: f64) -> f64 {
-    let s = &TONE_STOPS;
-    let a = a.clamp(s[0].2, s[s.len() - 1].2);
-    for w in s.windows(2) {
-        if a <= w[1].2 {
-            let t = (a - w[0].2) / (w[1].2 - w[0].2);
-            return w[0].0 * (w[1].0 / w[0].0).powf(t);
-        }
-    }
-    s[s.len() - 1].0
-}
-
-/// What of a test tone's FREQ block is where (face coordinates): its knob, a value round it.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum ToneHit {
-    Knob,
-    Stop(f64),
-}
-
-impl MixGeo {
-    /// A test tone's FREQ block's parts and their rectangles.
-    pub fn tone_hits(&self) -> Vec<(ToneHit, [f64; 4])> {
-        let Some((cx, cy)) = self.freq else { return Vec::new() };
-        let mut out = vec![(ToneHit::Knob, [cx - KNOB_R, cy - KNOB_R, 2.0 * KNOB_R, 2.0 * KNOB_R])];
-        for &(hz, label, a) in &TONE_STOPS {
-            let (_, (_, ty), ex, side) = stop_line(cx, cy, a);
-            let w = SMALL.width(label) + 4.0;
-            let x = if side < 0.0 { ex - 2.0 - w } else { ex + 2.0 };
-            out.push((ToneHit::Stop(hz), [x - 1.0, ty - 6.0, w + 2.0, 12.0]));
-        }
-        out
-    }
-}
-
-/// A FREQ value's line: from its tick's end (`tick`) on out along it to its row (`elbow`: the
-/// rows `ROW_GAP` apart, more than the ticks' ends, with no keys under the knob), then level out
-/// to its column (x), and which side.
-fn stop_line(cx: f64, cy: f64, a: f64) -> ((f64, f64), (f64, f64), f64, f64) {
-    const ROW_GAP: f64 = 22.0;
-    let r = a.to_radians();
-    let (sin, cos) = (r.sin(), r.cos());
-    let tick = (cx + 21.0 * sin, cy - 21.0 * cos);
-    // (straight out to the row's height: the top and bottom rows a little further along the tick)
-    let reach = if cos.abs() > 0.1 { ROW_GAP / cos.abs() } else { 21.0 };
-    let elbow = (cx + reach * sin, cy - reach.max(21.0) * cos);
-    let side = if sin < 0.0 { -1.0 } else { 1.0 };
-    (tick, elbow, cx + side * 34.0, side)
-}
-
-/// The FREQ knob's height in its unit: the middle of the frame under its band (36.5…110).
-const FREQ_Y: f64 = (36.5 + 110.0) / 2.0;
 
 /// A key in a frame's row (MUTE, SPLIT): which one is held down.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum RowKey {
     Mute,
     Split,
+    /// a DENOISE's LEARN and BYPASS (ADR 0030)
+    Learn,
+    Bypass,
 }
 
 impl MixGeo {
@@ -298,11 +213,15 @@ impl MixGeo {
         m.bal = m.bal.map(|(x, y)| (x, y - self.y));
         m.mute[1] -= self.y;
         m.split = m.split.map(|[x, y, w, h]| [x, y - self.y, w, h]);
-        m.freq = m.freq.map(|(x, y)| (x, y - self.y));
         m.y = 0.0;
         m
     }
 }
+
+/// A knob's two sizes, and no others (docs/principles.md: one size more is a decision of its own):
+/// the big one (VOLUME, GAIN, FREQ, a DENOISE's) and the small one (BAL).
+pub const KNOB_BIG: f64 = 14.0;
+pub const KNOB_SMALL: f64 = 9.6;
 
 /// How far from its centre a knob takes the pointer.
 pub const KNOB_R: f64 = 21.0;
@@ -397,10 +316,54 @@ fn mix_w(dev: &Device, gi: usize) -> f64 {
     // a BAL knob only for a stereo pair of jacks (a stream may report two volumes for one port)
     let g = &dev.groups[gi];
     let knobs = match &g.mix {
-        Some(_) => (if g.stereo { 96.0 } else { 58.0 }) + if g.tone.is_some() { FREQ_W } else { 0.0 },
+        Some(_) => if g.stereo { 96.0 } else { 58.0 },
         None => 0.0,
     };
     knobs + if metered(g) && host(dev, gi).is_none() { STRIP_METER } else { 0.0 }
+}
+
+/// A piece of a frame, as rows lay it out: a group (a section, its jacks and controls), or a
+/// DENOISE's scope (`FX` set) or knobs (`FX_KNOBS` set) after its input's group. A frame goes
+/// over to the next unit a piece at a time (docs/design/frame-break).
+const FX: usize = 1 << 24;
+const FX_KNOBS: usize = 1 << 25;
+/// (and a WAVEMAKER's block, before its output's group: `GEN`)
+const GEN: usize = 1 << 26;
+
+/// A frame's pieces: each group, a DENOISE's scope and knobs after its input, a WAVEMAKER's block
+/// before its output.
+fn pieces(dev: &Device, gs: &[usize]) -> Vec<usize> {
+    gs.iter()
+        .flat_map(|&g| {
+            let gr = &dev.groups[g];
+            let before = gr.wave.then_some(g | GEN);
+            let after = if gr.denoise { vec![g | FX, g | FX_KNOBS] } else { Vec::new() };
+            before.into_iter().chain(std::iter::once(g)).chain(after)
+        })
+        .collect()
+}
+
+/// The group a piece is, or is a block of.
+fn piece_group(p: usize) -> usize {
+    p & !(FX | FX_KNOBS | GEN)
+}
+
+fn piece_w(dev: &Device, p: usize, jd: &[JackDef], counts: &[usize]) -> f64 {
+    if p & GEN != 0 {
+        GEN_W
+    } else if p & FX != 0 {
+        fx_w()
+    } else if p & FX_KNOBS != 0 {
+        FX_KNOBS_W
+    } else {
+        group_w(dev, p, jd, counts)
+    }
+}
+
+/// The room after a piece: none inside a frame (between its sections, and before a DENOISE's
+/// scope and knobs), 10 after a frame.
+fn piece_gap(dev: &Device, p: usize) -> f64 {
+    if p & (FX | GEN) != 0 || (p & FX_KNOBS == 0 && dev.groups[p].denoise) { 0.0 } else { gap_after(dev, piece_group(p)) }
 }
 
 /// Every audio frame has a meter of its own, inside it, at its right (MIDI none): a device
@@ -469,6 +432,11 @@ struct Fin {
     base: &'static str,
     noise: f64,
     print: &'static str,
+}
+
+/// A paint's print: what is printed on a face of it (a DENOISE's knobs' values, drawn apart).
+pub fn print_of(f: Finish) -> &'static str {
+    fin(f).print
 }
 
 fn fin(f: Finish) -> Fin {
@@ -849,7 +817,7 @@ fn rows(dev: &Device) -> Vec<Row> {
         // a node's frames stay on one unit: whole blocks, up to PER_ROW frames a unit (more when
         // one block is wider)
         let mut rows: Vec<Row> = Vec::new();
-        for b in blocks(dev, &ins) {
+        for b in blocks(dev, &pieces(dev, &ins)) {
             match rows.last_mut() {
                 Some(r) if r.left.len() + b.len() <= PER_ROW && !(fresh(dev, &b) && !r.left.is_empty()) => r.left.extend(b),
                 _ => rows.push(Row { left: b, right: Vec::new() }),
@@ -918,20 +886,26 @@ fn grid(dev: &Device, jd: &[JackDef], counts: &[usize], rows: &[Row]) -> (Vec<Ve
 /// unit's frames are in `left`.)
 fn rack_rows(dev: &Device, jd: &[JackDef], counts: &[usize], room: f64, more: f64) -> Vec<Row> {
     let (ins, outs) = sides(dev);
-    let all: Vec<usize> = ins.into_iter().chain(outs).collect();
-    // a frame's sections stay on one unit, side by side
+    let all: Vec<usize> = pieces(dev, &ins.into_iter().chain(outs).collect::<Vec<_>>());
+    // a frame's pieces side by side, whole on one unit where they can be
     let blocks = blocks(dev, &all);
-    let width = |b: &[usize]| b.iter().map(|g| group_w(dev, *g, jd, counts) + gap_after(dev, *g)).sum::<f64>() - gap_after(dev, b[b.len() - 1]);
+    let pw = |p: usize| piece_w(dev, p, jd, counts);
+    let width = |b: &[usize]| b.iter().map(|p| pw(*p) + piece_gap(dev, *p)).sum::<f64>() - piece_gap(dev, b[b.len() - 1]);
     let fresh: Vec<bool> = blocks.iter().map(|b| fresh(dev, b)).collect();
-    let rows = from_below(&blocks, &fresh, &width, room, more).unwrap_or_else(|| {
-        // (nothing fits however many units: a frame to a unit, under the name and screen)
-        std::iter::once(Vec::new()).chain(all.iter().map(|g| vec![*g])).collect()
+    let whole = from_below(&blocks, &fresh, &width, room, more).map(|rows| {
+        if rows.len() >= 3 {
+            let top = from_above(&blocks, &fresh, &width, room, more);
+            if top.len() <= rows.len() { top } else { rows }
+        } else {
+            rows
+        }
     });
-    let rows = if rows.len() >= 3 {
-        let top = from_above(&blocks, &fresh, &width, room, more);
-        if top.len() <= rows.len() { top } else { rows }
-    } else {
-        rows
+    // a frame torn over two units only where whole it would take a unit more
+    // (docs/design/frame-break)
+    let torn = torn_rows(&blocks, &fresh, &pw, room, more);
+    let rows = match whole {
+        Some(w) if w.len() <= torn.len() => w,
+        _ => torn,
     };
     rows.into_iter().map(|left| Row { left, right: Vec::new() }).collect()
 }
@@ -976,6 +950,85 @@ fn from_below(blocks: &[Vec<usize>], fresh: &[bool], width: &dyn Fn(&[usize]) ->
     None
 }
 
+/// The frames (`blocks` of pieces) a unit after another, from the first (`room` wide), where a
+/// frame may go on into the next unit a piece at a time (docs/design/frame-break). Whole is
+/// better: a frame that doesn't fit what is left of a unit goes whole to the next when that takes
+/// no more units in the end, else it is torn there. As few units as can be, then as few tears.
+fn torn_rows(blocks: &[Vec<usize>], fresh: &[bool], pw: &dyn Fn(usize) -> f64, room: f64, more: f64) -> Vec<Vec<usize>> {
+    Tear { blocks, fresh, pw, room, more }.go(0, vec![Vec::new()], 0.0).2
+}
+
+/// What `torn_rows` lays out, and the room it has.
+struct Tear<'a> {
+    blocks: &'a [Vec<usize>],
+    fresh: &'a [bool],
+    pw: &'a dyn Fn(usize) -> f64,
+    room: f64,
+    more: f64,
+}
+
+impl Tear<'_> {
+    fn cap(&self, rows: &[Vec<usize>]) -> f64 {
+        if rows.len() == 1 { self.room } else { self.more }
+    }
+
+    /// (units, tears, rows) from frame `i` on, the last of `rows` filled `used` so far.
+    fn go(&self, i: usize, rows: Vec<Vec<usize>>, used: f64) -> (usize, usize, Vec<Vec<usize>>) {
+        if i == self.blocks.len() {
+            return (rows.len(), 0, rows);
+        }
+        let b = &self.blocks[i];
+        let w: f64 = b.iter().map(|p| (self.pw)(*p)).sum();
+        let empty = rows.last().is_none_or(Vec::is_empty);
+        let gap = if empty { 0.0 } else { 10.0 };
+        // whole, here
+        if used + gap + w <= self.cap(&rows) + 1e-6 && (empty || !self.fresh[i]) {
+            let mut r = rows;
+            r.last_mut().expect("a unit").extend(b.iter().copied());
+            return self.go(i + 1, r, used + gap + w);
+        }
+        let mut best: Option<(usize, usize, Vec<Vec<usize>>)> = None;
+        let mut keep = |c: (usize, usize, Vec<Vec<usize>>)| {
+            if best.as_ref().is_none_or(|b| (c.0, c.1) < (b.0, b.1)) {
+                best = Some(c);
+            }
+        };
+        // whole, on the next unit, where it fits (a frame of one piece wider than a unit gets one
+        // of its own, as before; one of several is torn instead)
+        if !empty && (w <= self.more + 1e-6 || b.len() == 1) {
+            let mut r = rows.clone();
+            r.push(b.clone());
+            keep(self.go(i + 1, r, w));
+        }
+        // torn: what fits here, the rest on the next units, a piece at a time; only if some of
+        // it stays on the unit it starts on
+        if !self.fresh[i] && b.len() > 1 {
+            let mut r = rows.clone();
+            let mut u = used + gap;
+            let mut tears = 0;
+            for &p in b {
+                let pwid = (self.pw)(p);
+                if u + pwid > self.cap(&r) + 1e-6 && !r.last().is_none_or(Vec::is_empty) {
+                    r.push(Vec::new());
+                    u = 0.0;
+                    tears += 1;
+                }
+                r.last_mut().expect("a unit").push(p);
+                u += pwid;
+            }
+            if tears > 0 && r[rows.len() - 1].len() > rows[rows.len() - 1].len() {
+                let (n, t, rr) = self.go(i + 1, r, u);
+                keep((n, t + tears, rr));
+            }
+        }
+        best.unwrap_or_else(|| {
+            let mut r = rows;
+            r.last_mut().expect("a unit").extend(b.iter().copied());
+            self.go(i + 1, r, used + gap + w)
+        })
+    }
+}
+
 /// The blocks a unit after another, from the first (`room` wide, beside the name and screen):
 /// each unit takes what fits, the next block starts the next unit. A block wider than any unit
 /// has one of its own. A `fresh` block starts a unit of its own (the first, if that is empty).
@@ -1001,13 +1054,13 @@ fn from_above(blocks: &[Vec<usize>], fresh: &[bool], width: &dyn Fn(&[usize]) ->
 /// A block that starts a unit of its own: a surround node's MASTER, so the node's frames start
 /// a unit with it (ADR 0025); a node of one or two channels stays beside the frame before.
 fn fresh(dev: &Device, b: &[usize]) -> bool {
-    dev.groups[b[0]].part.as_deref() == Some(crate::graph::MASTER)
+    dev.groups[piece_group(b[0])].part.as_deref() == Some(crate::graph::MASTER)
 }
 
 /// Groups in a row, in blocks: a frame's groups together (a node's, or a surround node's part's,
 /// ADR 0025: its parts are frames of their own and wrap onto units as any frames do).
 fn blocks(dev: &Device, gs: &[usize]) -> Vec<Vec<usize>> {
-    let frame = |g: usize| (dev.groups[g].node, dev.groups[g].part.as_deref());
+    let frame = |g: usize| (dev.groups[piece_group(g)].node, dev.groups[piece_group(g)].part.as_deref());
     let mut out: Vec<Vec<usize>> = Vec::new();
     for &g in gs {
         match out.last_mut() {
@@ -1046,9 +1099,12 @@ fn rack_room(rack_w: f64) -> (f64, f64) {
 }
 
 /// The narrowest a rack can be for this face (a narrower window scrolls sideways): its name and
-/// screen, or its widest frame (on a unit of its own, under them), whichever is wider.
+/// screen, or the widest piece of a frame (a section, a DENOISE's block): a frame wider than a unit
+/// goes on into the next (docs/design/frame-break).
 pub fn rack_min_w(dev: &Device, jd: &[JackDef], counts: &[usize]) -> f64 {
-    let widest = (0..dev.groups.len()).filter(|gi| host(dev, *gi).is_none()).map(|gi| group_w(dev, gi, jd, counts)).fold(0.0, f64::max);
+    // (2026-11-30: a frame goes on into the next unit a piece at a time, so its widest piece)
+    let gs: Vec<usize> = (0..dev.groups.len()).filter(|gi| host(dev, *gi).is_none()).collect();
+    let widest = pieces(dev, &gs).into_iter().map(|p| piece_w(dev, p, jd, counts)).fold(0.0, f64::max);
     2.0 * (EAR + PAD) + widest.max(IDW)
 }
 
@@ -1063,7 +1119,7 @@ pub fn natural_w(dev: &Device, jd: &[JackDef], counts: &[usize], rack: bool) -> 
     let rows = rows(dev);
     if framed(dev) {
         // each unit's frames from its left: beside the name and screen, then under them
-        let row_w = |r: &Row| r.left.iter().map(|g| group_w(dev, *g, jd, counts) + gap_after(dev, *g)).sum::<f64>() - 10.0;
+        let row_w = |r: &Row| r.left.iter().map(|p| piece_w(dev, *p, jd, counts) + piece_gap(dev, *p)).sum::<f64>() - 10.0;
         let widest = rows.iter().enumerate().map(|(u, r)| row_w(r) + if u == 0 { IDW + 14.0 } else { 0.0 }).fold(IDW, f64::max);
         return 2.0 * if rack { EAR } else { 0.0 } + 2.0 * PAD + widest;
     }
@@ -1096,7 +1152,7 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
     } else {
         (dev.card.is_some().then_some([kx, KEY_Y, room, KEY_H]), None)
     };
-    let remove = dev.groups.iter().any(|g| g.tone.is_some()).then_some([kx, KEY_Y, room, KEY_H]);
+    let remove = dev.groups.iter().any(|g| g.wave || g.denoise).then_some([kx, KEY_Y, room, KEY_H]);
     let rows_of = if rack {
         let (room, more) = rack_room(w);
         rack_rows(dev, jd, counts, room, more)
@@ -1106,7 +1162,7 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
     // (in the rack a face fills its units but for the gap to the next one)
     let units = rows_of.len().max(1) as f64;
     let h = if rack { RACK_U * units - RACK_GAP } else { DEV_H * units };
-    let mut geo = Geometry { w, h, jacks: vec![(0.0, 0.0); jd.len()], switches: Vec::new(), hide, left: ear, groups: vec![(0.0, 0.0, 0.0, 0.0); dev.groups.len()], grille: None, profile, remove, port, mix: Vec::new(), meters: Vec::new(), vents: Vec::new(), title_w: IDW, title: None, graph: Vec::new() };
+    let mut geo = Geometry { w, h, jacks: vec![(0.0, 0.0); jd.len()], switches: Vec::new(), hide, left: ear, groups: vec![(0.0, 0.0, 0.0, 0.0); dev.groups.len()], grille: None, profile, remove, port, mix: Vec::new(), fx: Vec::new(), gens: Vec::new(), meters: Vec::new(), vents: Vec::new(), title_w: IDW, title: None, graph: Vec::new() };
     // in the rack, a first unit with no frames: the name on over it to the right edge
     if rack && rows_of.first().is_none_or(|r| r.left.is_empty() && r.right.is_empty()) {
         geo.title_w = w - 2.0 * (ear + PAD);
@@ -1164,9 +1220,6 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
         let metered_here = metered(g) && host(dev, gi).is_none();
         if g.mix.is_some() {
             let (ox, stereo) = (x + jw, g.stereo);
-            // a test tone's FREQ block first (ADR 0029), its VOLUME after it
-            let f = if g.tone.is_some() { FREQ_W } else { 0.0 };
-            let (fx, ox) = (ox, ox + f);
             let w = if stereo { 96.0 } else { 58.0 };
             // MUTE under the knobs; the frame's SPLIT beside it at the left, the two halves of
             // the row (as MIXER's keys)
@@ -1182,17 +1235,15 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
             let mx0 = ox + 7.0 + if first { kw + if muted { 2.0 } else { 0.0 } } else { 0.0 };
             let mute = if muted { [mx0, oy + 89.0, kw, 14.0] } else { [mx0, oy + 89.0, 0.0, 0.0] };
             geo.mix.push((gi, MixGeo {
-                x: fx,
+                x: ox,
                 y: oy,
-                w: w + f,
+                w,
                 input: g.mix.as_ref().is_some_and(|m| m.gain),
                 knob: (if stereo { ox + 33.0 } else { ox + w / 2.0 }, oy + 60.0),
                 bal: stereo.then_some((ox + 75.0, oy + 56.0)),
                 mute,
                 split: first.then_some([ox + 7.0, oy + 89.0, kw, 14.0]),
                 bare: g.part.as_deref() == Some(crate::graph::MASTER),
-                freq: g.tone.map(|_| (fx + FREQ_W / 2.0, oy + FREQ_Y)),
-                tone: g.tone,
             }));
         }
         // its meter: after its knobs, or (without) right of its jacks
@@ -1204,7 +1255,7 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
         // a frame's first section: its name on the band (`graph`; a click on it opens ENGINE
         // with this block, it was a key, #180), and, on a frame without a volume, the frame's one
         // SPLIT before it (every stereo pair in the frame)
-        if sections(dev, gi).first() == Some(&gi) {
+        if sections(dev, gi).first() == Some(&gi) && !dev.groups[gi].wave {
             let band = splits(dev, gi) && !split_below(dev, gi);
             let nx = x + 9.0 + if band { split_key_w() + 6.0 } else { 0.0 };
             geo.graph.push((dev.groups[gi].node, [nx - 3.0, oy + 20.0, label_w(&name(dev, gi)) + 6.0, 14.0]));
@@ -1212,7 +1263,29 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
                 geo.switches.push((gi, [x + 7.0, oy + 20.5, split_key_w(), 13.0]));
             }
         }
-        x + gw + gap_after(dev, gi)
+        x + gw + piece_gap(dev, gi)
+    };
+    // a piece at `x`: a group, or a DENOISE's block (ADR 0030), after its input's meter or at the
+    // start of the next unit
+    let put = |p: usize, x: f64, oy: f64, geo: &mut Geometry| -> f64 {
+        let gi = piece_group(p);
+        if p & GEN != 0 {
+            geo.gens.push((gi, GenGeo::at(x, oy)));
+            // (the frame's name at its left, a click on it opens ENGINE: as a first section's)
+            geo.graph.push((dev.groups[gi].node, [x + 6.0, oy + 20.0, label_w(&name(dev, gi)) + 6.0, 14.0]));
+            return x + GEN_W;
+        }
+        if p & FX != 0 {
+            geo.fx.push((gi, FxGeo::at(x, oy)));
+            return x + fx_w();
+        }
+        if p & FX_KNOBS != 0 {
+            if let Some((_, f)) = geo.fx.iter_mut().find(|(g, _)| *g == gi) {
+                f.knobs_at(x, oy);
+            }
+            return x + FX_KNOBS_W + gap_after(dev, gi);
+        }
+        place(p, x, oy, geo)
     };
     // in the rack each unit on its own: its frames from the left (beside the name and screen in
     // the first unit, under them in the others), vents after them; a face with nothing to show,
@@ -1223,8 +1296,12 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
             let oy = u as f64 * if rack { RACK_U } else { DEV_H } - LIFT;
             let x0 = if u == 0 { ear + PAD + IDW + 14.0 } else { ear + PAD };
             let mut a = x0;
-            for &gi in &row.left {
-                a = place(gi, a, oy, &mut geo);
+            for &p in &row.left {
+                a = put(p, a, oy, &mut geo);
+            }
+            // (after a frame torn here: the gap a frame has after it)
+            if row.left.last().is_some_and(|p| piece_gap(dev, *p) == 0.0) {
+                a += 10.0;
             }
             let span: f64 = row.right.iter().map(|g| group_w(dev, *g, jd, counts) + 10.0).sum();
             let mut b = right + 10.0 - span;
@@ -1316,6 +1393,436 @@ pub(crate) fn polar(x: f64, y: f64, a: f64, r: f64) -> String {
     format!("{:.2},{:.2}", x + r * a.sin(), y - r * a.cos())
 }
 
+/// A torn edge's offsets down a frame (y from its top, how far in or out), the same on both
+/// parts so the eye joins them: uneven, as torn paper (docs/design/frame-break, variant B).
+fn rip(seed: u64) -> Vec<(f64, f64)> {
+    let mut x = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407) | 1;
+    let mut next = || {
+        x ^= x << 13;
+        x ^= x >> 7;
+        x ^= x << 17;
+        (x >> 11) as f64 / (1u64 << 53) as f64
+    };
+    let mut out = vec![(0.0, 0.0)];
+    let mut y = 0.0;
+    while y < 92.0 {
+        y = (y + 1.6 + 2.6 * next()).min(92.0);
+        out.push((y, -3.2 + 6.4 * next()));
+    }
+    out
+}
+
+/// A frame's part on a unit (`oy` down), from `x` `w` wide: its outline (rounded where it is
+/// whole, torn on a side where it goes on into the next unit or comes from the one above), its
+/// band in its kind's colour (`acc`) clipped to it. Its `node` seeds the rip, `k` which part.
+#[allow(clippy::too_many_arguments)]
+fn frame_part(x: f64, w: f64, oy: f64, cut_left: bool, cut_right: bool, acc: Option<&str>, node: u32, k: usize) -> String {
+    let (y0, h) = (18.0 + oy, 92.0);
+    let r = rip(node as u64);
+    let mut d = format!("M{},{y0} H{} ", x + if cut_left { 0.0 } else { 6.0 }, x + w - if cut_right { 0.0 } else { 6.0 });
+    if cut_right {
+        for (y, dx) in &r {
+            let _ = write!(d, "L{:.2},{:.2} ", x + w + dx, y0 + y);
+        }
+    } else {
+        let _ = write!(d, "a6,6 0 0 1 6,6 V{} a6,6 0 0 1 -6,6 ", y0 + h - 6.0);
+    }
+    let _ = write!(d, "H{} ", x + if cut_left { 0.0 } else { 6.0 });
+    if cut_left {
+        for (y, dx) in r.iter().rev() {
+            let _ = write!(d, "L{:.2},{:.2} ", x + dx, y0 + y);
+        }
+        d.push('Z');
+    } else {
+        let _ = write!(d, "a6,6 0 0 1 -6,-6 V{} a6,6 0 0 1 6,-6 Z", y0 + 6.0);
+    }
+    let mut s = format!(r#"<path d="{d}" fill="none" stroke="rgba(0,0,0,.3)"/><path d="M{},{} h{}" stroke="rgba(255,255,255,.14)"/>"#, x + 6.0, y0 + h + 0.6, w - 12.0);
+    if let Some(c) = acc {
+        let id = format!("fp{node}_{k}");
+        let _ = write!(
+            s,
+            r#"<clipPath id="{id}"><path d="{d}"/></clipPath><rect x="{}" y="{y0}" width="{}" height="18" fill="{c}" clip-path="url(#{id})"/><path d="M{},{} H{}" stroke="rgba(0,0,0,.35)" clip-path="url(#{id})"/><path d="{d}" fill="none" stroke="{c}" stroke-width="1.2" stroke-linejoin="round" opacity=".9"/>"#,
+            x - 5.0,
+            w + 10.0,
+            x - 5.0,
+            y0 + 18.5,
+            x + w + 5.0
+        );
+    }
+    s
+}
+
+/// The rack's free unit under its last device (ADR 0033, docs/design/add-unit, variant D): no
+/// panel, the rack's dark as it is; its outline in dashed lines, two more where a device's ears
+/// end; ADD DEVICE ▾ in its middle. An SVG document `w` wide, a unit high.
+pub fn free_unit(w: f64) -> String {
+    let h = RACK_U - RACK_GAP;
+    let (x0, x1) = (EAR + PAD - 12.0, w - EAR - PAD + 12.0);
+    let [kx, ky, kw, kh] = free_unit_key(w);
+    format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}"><rect x="{x0}" y="4" width="{}" height="{}" rx="4" fill="none" stroke="#4a4c50" stroke-width="1.2" stroke-dasharray="6 5"/><path d="M{},14 v{} M{},14 v{}" stroke="#3a3c40" stroke-dasharray="2 4"/><rect x="{kx}" y="{ky}" width="{kw}" height="{kh}" rx="2.5" fill="#1b1c1e" stroke="rgba(255,255,255,.18)"/>{}</svg>"##,
+        x1 - x0,
+        h - 8.0,
+        x0 + 40.0,
+        h - 28.0,
+        x1 - 40.0,
+        h - 28.0,
+        SMALL.text(kx + kw / 2.0, ky + kh / 2.0 + 2.8, "#e6e7e8", "middle", "ADD DEVICE ▾")
+    )
+}
+
+/// ADD DEVICE ▾ on the free unit (x, y, w, h), from its top left.
+pub fn free_unit_key(w: f64) -> [f64; 4] {
+    let (kw, kh) = (150.0, 20.0);
+    [(w - kw) / 2.0, (RACK_U - RACK_GAP - kh) / 2.0, kw, kh]
+}
+
+/// A WAVEMAKER's block (ADR 0032, docs/design/testtone, freq-3.png), before its OUT: FREQ (its
+/// values round the knob, beside their ticks; what it is at under it), RANGE (a switch of three
+/// decades), WAVE (a switch of five waves, each named, its picture beside its name).
+pub const GEN_W: f64 = 310.0;
+
+/// Where a WAVEMAKER's block has its parts, on its unit (`y` down: add it for the face).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GenGeo {
+    pub x: f64,
+    pub y: f64,
+    /// FREQ's knob's centre
+    pub knob: (f64, f64),
+    /// RANGE's switch: its slot's x, and its positions' heights (`wave::RANGES`' order)
+    pub range_x: f64,
+    pub ranges: [f64; 3],
+    /// WAVE's switch: its slot's x, and its positions' heights (`wave::WAVES`' order)
+    pub wave_x: f64,
+    pub waves: [f64; 5],
+}
+
+/// What of a WAVEMAKER's block is where: its knob, a value round it (`wave::stops`' index), a
+/// RANGE or a WAVE position.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum GenHit {
+    Knob,
+    Stop(usize),
+    Range(usize),
+    Wave(usize),
+}
+
+impl GenGeo {
+    fn at(x: f64, y: f64) -> GenGeo {
+        GenGeo {
+            x,
+            y,
+            knob: (x + 66.0, 64.0),
+            range_x: x + 136.0,
+            ranges: [54.0, 72.0, 90.0],
+            wave_x: x + 220.0,
+            waves: [48.0, 61.0, 74.0, 87.0, 100.0],
+        }
+    }
+
+    /// What is at (lx, ly) on its unit, with the knob's values for the decade `range`.
+    pub fn hit(&self, lx: f64, ly: f64, range: usize) -> Option<GenHit> {
+        let (cx, cy) = self.knob;
+        if (lx - cx).hypot(ly - cy) <= KNOB_R {
+            return Some(GenHit::Knob);
+        }
+        for (k, (hz, a)) in crate::wave::stops(range).into_iter().enumerate() {
+            let (sx, sy) = polar_xy(cx, cy, a, 26.0);
+            let w = SMALL.width(&crate::wave::stop_text(hz)) + 4.0;
+            let x0 = if a < -5.0 { sx - w } else if a > 5.0 { sx } else { sx - w / 2.0 };
+            if lx >= x0 - 2.0 && lx <= x0 + w + 2.0 && (ly - (sy + 0.5)).abs() <= 6.0 {
+                return Some(GenHit::Stop(k));
+            }
+        }
+        if lx >= self.range_x - 10.0 && lx <= self.range_x + 58.0 {
+            if let Some(k) = self.ranges.iter().position(|ry| (ly - ry).abs() <= 9.0) {
+                return Some(GenHit::Range(k));
+            }
+        }
+        if lx >= self.wave_x - 10.0 && lx <= self.wave_x + 82.0 {
+            if let Some(k) = self.waves.iter().position(|wy| (ly - wy).abs() <= 6.5) {
+                return Some(GenHit::Wave(k));
+            }
+        }
+        None
+    }
+}
+
+/// The printed part of a WAVEMAKER's block: the frame's name and its blocks' names on the band,
+/// the rules between FREQ, RANGE, WAVE and its OUT, FREQ's scale, the two switches' slots. (The
+/// knob, its values, what it is at, and where the switches are, are a picture of their own,
+/// `gen_pic`.)
+fn gen_panel(g: &GenGeo, name: &str, edge: &str, band: &str) -> String {
+    let rule = |x: f64| format!(r#"<path d="M{x},{} V{}" stroke="{edge}" stroke-width="1.2" stroke-opacity=".9"/>"#, RULE.0, RULE.1);
+    let mut s = SECTION.text(g.x + 9.0, 31.0, band, "start", name);
+    s.push_str(&SECTION.text(g.knob.0, 31.0, band, "middle", "FREQ"));
+    s.push_str(&SECTION.text(g.range_x + 22.0, 31.0, band, "middle", "RANGE"));
+    s.push_str(&SECTION.text(g.wave_x + 34.0, 31.0, band, "middle", "WAVE"));
+    s += &(rule(g.x + 118.0) + &rule(g.x + 198.0) + &rule(g.x + GEN_W));
+    let slot = |x: f64, top: f64, bottom: f64| {
+        format!(
+            r##"<rect x="{}" y="{}" width="8" height="{}" rx="4" fill="#0b0c0d"/><path d="M{},{} v{}" stroke="#000" stroke-opacity=".5"/><path d="M{},{} v{}" stroke="#fff" stroke-opacity=".12"/>"##,
+            x - 4.0,
+            top - 5.0,
+            bottom - top + 10.0,
+            x - 2.5,
+            top - 3.0,
+            bottom - top + 6.0,
+            x + 3.5,
+            top - 3.0,
+            bottom - top + 6.0
+        )
+    };
+    s += &slot(g.range_x, g.ranges[0], g.ranges[2]);
+    s += &slot(g.wave_x, g.waves[0], g.waves[4]);
+    if g.y != 0.0 { format!(r#"<g transform="translate(0,{})">{s}</g>"#, g.y) } else { s }
+}
+
+/// A wave's little picture, 16 wide and 5 high, its middle at (x, y): a period and a half of it.
+fn wave_glyph(w: usize, x: f64, y: f64, ink: &str, op: f64) -> String {
+    let h = 2.5;
+    let pts: Vec<(f64, f64)> = match w {
+        0 => (0..=32).map(|i| (x + 16.0 * i as f64 / 32.0, y - h * (i as f64 / 32.0 * 3.0 * std::f64::consts::PI).sin())).collect(),
+        1 => vec![(x, y + h), (x, y - h), (x + 5.3, y - h), (x + 5.3, y + h), (x + 10.6, y + h), (x + 10.6, y - h), (x + 16.0, y - h)],
+        2 => vec![(x, y + h), (x + 5.3, y - h), (x + 5.3, y + h), (x + 10.6, y - h), (x + 10.6, y + h), (x + 16.0, y - h)],
+        // the noises: white jumps every step, pink wanders (fixed, so the picture stays put)
+        3 => [0.3, -0.9, 0.7, -0.2, 0.95, -0.6, 0.1, -0.85, 0.5, 0.9, -0.4, 0.2, -0.95, 0.6, -0.1, 0.8, -0.5].iter().enumerate().map(|(i, v)| (x + i as f64, y - h * v)).collect(),
+        _ => [0.1, 0.3, 0.2, 0.5, 0.4, 0.1, -0.2, -0.1, -0.4, -0.3, -0.5, -0.2, 0.0, 0.2, 0.1, 0.3, 0.2].iter().enumerate().map(|(i, v)| (x + i as f64, y - h * v)).collect(),
+    };
+    let d: Vec<String> = pts.iter().map(|(px, py)| format!("{px:.2},{py:.2}")).collect();
+    format!(r#"<path d="M{}" fill="none" stroke="{ink}" stroke-width="1" stroke-linejoin="round" opacity="{op}"/>"#, d.join(" L"))
+}
+
+/// A WAVEMAKER's knob (0…1 of its way across the decade `range`), its values round it (the one
+/// it is at lit), what it is at under it (`hz`), and the RANGE and WAVE switches where they are
+/// (their position lit), as an SVG document covering its block (`MIX_Y` down, `MIX_H` high):
+/// drawn again as they change, without the face. FREQ dimmed for a noise (no pitch).
+pub fn gen_pic(g: &GenGeo, at: f64, hz: f32, range: usize, wave: usize, print: &str) -> String {
+    let amber = "#ffb02e";
+    let mut f = String::new();
+    let (cx, cy) = g.knob;
+    let stops = crate::wave::stops(range);
+    for i in 0..=12 {
+        let a = -135.0 + 22.5 * i as f64;
+        let stop = stops.iter().find(|(_, sa)| (sa - a).abs() < 0.1);
+        let on = stop.is_some_and(|(shz, _)| (shz - hz).abs() < 0.5);
+        let _ = write!(
+            f,
+            r#"<path d="M{} L{}" stroke="{}" stroke-width="{}" opacity="{}"/>"#,
+            polar(cx, cy, a, 17.5),
+            polar(cx, cy, a, if stop.is_some() { 21.0 } else { 19.5 }),
+            if on { amber } else { print },
+            if on { 1.4 } else { 0.9 },
+            if on { 1.0 } else { 0.6 }
+        );
+    }
+    for (shz, a) in stops {
+        let on = (shz - hz).abs() < 0.5;
+        let (lx, ly) = polar_xy(cx, cy, a, 26.0);
+        let anchor = if a < -5.0 { "end" } else if a > 5.0 { "start" } else { "middle" };
+        f.push_str(&SMALL.text(lx, ly + 2.8, if on { amber } else { print }, anchor, &crate::wave::stop_text(shz)));
+    }
+    f.push_str(&knob_shadow(cx, cy, KNOB_BIG, 2.5));
+    f.push_str(&knob(cx, cy, KNOB_BIG, -135.0 + 270.0 * at.clamp(0.0, 1.0)));
+    f.push_str(&SMALL.text(cx, KEY_ROW + 2.8, print, "middle", &crate::wave::hz_text(hz)));
+    let mut s = if wave >= 3 { format!(r#"<g opacity=".35">{f}</g>"#) } else { f };
+    // a switch's positions, the one it is at lit, its lever there
+    let lever = |x: f64, y: f64| {
+        format!(
+            r##"<rect x="{}" y="{}" width="18" height="10" rx="2" fill="#000" opacity=".5"/><rect x="{}" y="{}" width="18" height="10" rx="2" fill="url(#gVol)" stroke="#0c0c0d"/><path d="M{},{y} h12" stroke="{amber}" stroke-width="1.4"/>"##,
+            x - 8.2,
+            y - 3.4,
+            x - 9.0,
+            y - 5.0,
+            x - 6.0
+        )
+    };
+    for (k, &ry) in g.ranges.iter().enumerate() {
+        let on = k == range;
+        let ink = if on { amber } else { print };
+        let _ = write!(s, r#"<path d="M{},{ry} h5" stroke="{ink}" stroke-width="{}" opacity="{}"/>"#, g.range_x + 8.0, if on { 1.4 } else { 0.9 }, if on { 1.0 } else { 0.7 });
+        s.push_str(&SMALL.text(g.range_x + 16.0, ry + 2.8, ink, "start", crate::wave::RANGES[k].2));
+    }
+    s += &lever(g.range_x, g.ranges[range.min(2)]);
+    for (k, &wy) in g.waves.iter().enumerate() {
+        let on = k == wave;
+        let ink = if on { amber } else { print };
+        let _ = write!(s, r#"<path d="M{},{wy} h6" stroke="{ink}" stroke-width="{}" opacity="{}"/>"#, g.wave_x + 8.0, if on { 1.4 } else { 0.9 }, if on { 1.0 } else { 0.7 });
+        s.push_str(&SMALL.text(g.wave_x + 18.0, wy + 2.8, ink, "start", crate::wave::WAVES[k]));
+        s.push_str(&wave_glyph(k, g.wave_x + 62.0, wy, ink, if on { 1.0 } else { 0.7 }));
+    }
+    s += &lever(g.wave_x, g.waves[wave.min(4)]);
+    format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{GEN_W}" height="{MIX_H}" viewBox="{} {MIX_Y} {GEN_W} {MIX_H}"><defs><radialGradient id="gVol" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#5a5b5f"/><stop offset="1" stop-color="#151618"/></radialGradient></defs>{s}</svg>"##,
+        g.x
+    )
+}
+
+/// A DENOISE's block (ADR 0030, docs/design/denoise, variant G as drawn in
+/// docs/design/frame-break): two pieces after its input, each whole on a unit: the scope of the
+/// last 8 s (THRESHOLD a line on it to drag) with BYPASS, LEARN and the lamps in the row of keys
+/// under it; then its knobs HOLD, RANGE, MIX (their names on the band, their ends round them,
+/// what they are at under them).
+pub const FX_KNOBS_W: f64 = 200.0;
+
+/// The scope's piece's width: the scope as wide as the row of keys and lamps under it.
+pub fn fx_w() -> f64 {
+    10.0 + fx_scope_w() + 12.0
+}
+
+/// The scope's width: BYPASS, LEARN and the lamps with their names, at least 266.
+fn fx_scope_w() -> f64 {
+    let lamps: f64 = FX_LAMPS.iter().map(|(n, _)| 4.4 + 7.0 + SMALL.width(n) + 10.0).sum::<f64>() - 10.0;
+    (104.0 + lamps).max(266.0).ceil()
+}
+
+/// The lamps under the scope, left to right: what each says, and its colour lit.
+pub const FX_LAMPS: [(&str, &str); 3] = [("CUTS WORDS", "#ff4a32"), ("OK", "#5cff7a"), ("NOISE LEAKS", "#ffb02e")];
+
+/// Where a DENOISE's block has its parts. The scope's piece is on the unit `y` down, its knobs'
+/// on the unit `ky` down (the same, or the next when the frame is torn between them); the points
+/// are on their unit (add its offset for the face).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FxGeo {
+    pub x: f64,
+    pub y: f64,
+    /// the scope's glass (x, y, w, h), and OUT's strip under it
+    pub scope: [f64; 4],
+    pub strip: [f64; 4],
+    pub bypass: [f64; 4],
+    pub learn: [f64; 4],
+    /// the lamps' centres
+    pub lamps: [(f64, f64); 3],
+    /// the knobs' piece, from `kx` on the unit `ky` down; HOLD's, RANGE's and MIX's centres
+    pub kx: f64,
+    pub ky: f64,
+    pub knobs: [(f64, f64); 3],
+}
+
+/// The knobs' radius on a DENOISE: the big one, as VOLUME (it had a size of its own, 12, for a
+/// day).
+pub const FX_KNOB: f64 = KNOB_BIG;
+
+impl FxGeo {
+    /// The scope's piece at `x` on the unit `y` down (its knobs beside it until `knobs_at`).
+    fn at(x: f64, y: f64) -> FxGeo {
+        let sx = x + 10.0;
+        let (sw, sy, sh) = (fx_scope_w(), 42.0, 38.0);
+        let mut lamps = [(0.0, 0.0); 3];
+        let mut lx = sx + 104.0 + 4.4;
+        for (k, (name, _)) in FX_LAMPS.iter().enumerate() {
+            lamps[k] = (lx, KEY_ROW);
+            lx += 7.0 + SMALL.width(name) + 10.0 + 4.4;
+        }
+        let mut f = FxGeo { x, y, scope: [sx, sy, sw, sh], strip: [sx, sy + sh + 3.0, sw, 3.5], bypass: [sx, 89.0, 44.0, KEY_H], learn: [sx + 50.0, 89.0, 44.0, KEY_H], lamps, kx: 0.0, ky: 0.0, knobs: [(0.0, 0.0); 3] };
+        f.knobs_at(x + fx_w(), y);
+        f
+    }
+
+    /// Its knobs' piece at `x` on the unit `y` down.
+    fn knobs_at(&mut self, x: f64, y: f64) {
+        (self.kx, self.ky) = (x, y);
+        self.knobs = [(x + 34.0, 60.0), (x + 98.0, 60.0), (x + 162.0, 60.0)];
+    }
+}
+
+/// The printed part of a DENOISE's block: the rules before its pieces (none where a piece starts
+/// a torn frame's part: `rules`), the scope's bezel and glass and its grid, OUT's strip, the keys'
+/// holes, the lamps' dark LEDs and names; the knobs' names on the band (`band` its lettering),
+/// their scales and ends. (The keys, the lit lamps, the knobs and what they are at are pictures of
+/// their own, `fx_keys_pic` and `fx_knobs_pic`; the scope's trace another, drawn as it runs.)
+fn fx_panel(f: &FxGeo, print: &str, edge: &str, band: &str, rules: [bool; 2]) -> String {
+    let rule = |x: f64| format!(r#"<path d="M{x},{} V{}" stroke="{edge}" stroke-width="1.2" stroke-opacity=".9"/>"#, RULE.0, RULE.1);
+    let mut s = if rules[0] { rule(f.x + 1.0) } else { String::new() };
+    let [x, y, w, h] = f.scope;
+    let _ = write!(s, r##"<rect x="{}" y="{}" width="{}" height="{}" rx="3" fill="#0b0c0d"/><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="2" fill="#07110a"/>"##, x - 2.0, y - 2.0, w + 4.0, h + 4.0);
+    for k in 1..4 {
+        let _ = write!(s, r##"<path d="M{x},{:.2} h{w}" stroke="#1d3a25" stroke-width=".5"/>"##, y + h * k as f64 / 4.0);
+    }
+    for k in 1..8 {
+        let _ = write!(s, r##"<path d="M{:.2},{y} v{h}" stroke="#1d3a25" stroke-width=".5"/>"##, x + w * k as f64 / 8.0);
+    }
+    s.push_str(&SMALL.text(x + 3.0, y + 8.0, "#5fbf7a", "start", "VOICE"));
+    // what is set on it, on the band over it, as the knobs' names over them (2026-11-30)
+    s.push_str(&SECTION.text(x + w / 2.0, 31.0, band, "middle", "THRESHOLD"));
+    let [x, y, w, h] = f.strip;
+    let _ = write!(s, r##"<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="1" fill="#0d0e0f"/>"##);
+    super::mixer::key_hole(&mut s, f.bypass);
+    super::mixer::key_hole(&mut s, f.learn);
+    for (k, (name, _)) in FX_LAMPS.iter().enumerate() {
+        let (lx, ly) = f.lamps[k];
+        let _ = write!(s, r##"<circle cx="{lx}" cy="{ly}" r="4.4" fill="#0b0c0d"/><circle cx="{lx}" cy="{ly}" r="3.2" fill="#1c2a1f"/>"##);
+        s.push_str(&SMALL.text(lx + 7.0, ly + 2.8, print, "start", name));
+    }
+    if f.y != 0.0 {
+        s = format!(r#"<g transform="translate(0,{})">{s}</g>"#, f.y);
+    }
+    let mut k = if rules[1] { rule(f.kx) } else { String::new() };
+    for (n, &(cx, cy)) in f.knobs.iter().enumerate() {
+        for i in 0..=12 {
+            let a = -135.0 + 22.5 * i as f64;
+            let end = i == 0 || i == 12;
+            let _ = write!(k, r#"<path d="M{} L{}" stroke="{print}" stroke-width="{}" opacity="{}"/>"#, polar(cx, cy, a, FX_KNOB + 3.5), polar(cx, cy, a, FX_KNOB + if end { 7.0 } else { 5.5 }), if end { 1.4 } else { 0.9 }, if end { 1.0 } else { 0.6 });
+        }
+        let (lo, hi) = crate::denoise::KNOB_ENDS[n];
+        let (lx, ly) = polar_xy(cx, cy, -135.0, FX_KNOB + 9.0);
+        let (hx, hy) = polar_xy(cx, cy, 135.0, FX_KNOB + 9.0);
+        k.push_str(&SMALL.text(lx + 1.0, ly + 7.0, print, "end", lo));
+        k.push_str(&SMALL.text(hx - 1.0, hy + 7.0, print, "start", hi));
+        k.push_str(&SECTION.text(cx, 31.0, band, "middle", crate::denoise::KNOBS[n]));
+    }
+    if f.ky != 0.0 {
+        k = format!(r#"<g transform="translate(0,{})">{k}</g>"#, f.ky);
+    }
+    s + &k
+}
+
+/// `polar` as numbers.
+fn polar_xy(x: f64, y: f64, a: f64, r: f64) -> (f64, f64) {
+    let a = a.to_radians();
+    (x + r * a.sin(), y - r * a.cos())
+}
+
+/// A DENOISE's keys (BYPASS lit red while on, LEARN lit while it runs; the one `held` down), the
+/// lamp lit (`FX_LAMPS`' index) and the threshold's % by its handle inside the scope (none while
+/// it learns), as an SVG document covering its scope's piece (`MIX_Y` down, `MIX_H` high): drawn
+/// again as they change, without the face, over the scope's trace.
+pub fn fx_keys_pic(f: &FxGeo, bypass: bool, learning: bool, held: Option<RowKey>, lit: Option<usize>, threshold: Option<f32>) -> String {
+    let mut s = String::new();
+    if let Some(t) = threshold {
+        // (over its line, or under it near the top; as `scene::scope_layer` places the line)
+        let [sx, sy, sw, sh] = f.scope;
+        let ty = sy + sh - 2.0 - t as f64 * (sh - 4.0);
+        let y = if ty > sy + 12.0 { ty - 3.0 } else { ty + 9.0 };
+        s.push_str(&SMALL.text(sx + sw - 4.0, y, "#ffb02e", "end", &format!("{:.0}%", t * 100.0)));
+    }
+    super::mixer::lit_key(&mut s, f.bypass, "BYPASS", "#ff4a32", bypass, held == Some(RowKey::Bypass));
+    super::mixer::lit_key(&mut s, f.learn, "LEARN", "#ffb02e", learning, held == Some(RowKey::Learn));
+    if let Some(k) = lit
+        && let Some((lx, ly)) = f.lamps.get(k)
+    {
+        let _ = write!(s, r##"<circle cx="{lx}" cy="{ly}" r="3.2" fill="{}"/><circle cx="{}" cy="{}" r="1.1" fill="#fff" opacity=".55"/>"##, FX_LAMPS[k].1, lx - 0.9, ly - 1.0);
+    }
+    let w = fx_w();
+    format!(r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{MIX_H}" viewBox="{} {MIX_Y} {w} {MIX_H}"><defs>{}</defs>{s}</svg>"##, f.x, super::mixer::glass_defs())
+}
+
+/// A DENOISE's knobs (0…1 of their way) and what they are at under them, as an SVG document
+/// covering its knobs' piece: drawn again as they move, without the face.
+pub fn fx_knobs_pic(f: &FxGeo, at: [f64; 3], text: &[String; 3], print: &str) -> String {
+    let mut s = String::new();
+    for (k, v) in at.into_iter().enumerate() {
+        let (cx, cy) = f.knobs[k];
+        s.push_str(&knob_shadow(cx, cy, FX_KNOB, 2.5));
+        s.push_str(&knob(cx, cy, FX_KNOB, -135.0 + 270.0 * v.clamp(0.0, 1.0)));
+        s.push_str(&SMALL.text(cx, KEY_ROW + 2.8, print, "middle", &text[k]));
+    }
+    format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{FX_KNOBS_W}" height="{MIX_H}" viewBox="{} {MIX_Y} {FX_KNOBS_W} {MIX_H}"><defs><radialGradient id="gVol" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#5a5b5f"/><stop offset="1" stop-color="#151618"/></radialGradient></defs>{s}</svg>"##,
+        f.kx
+    )
+}
+
 /// The printed part of a stream's controls, inside its group's frame after a rule: the scales,
 /// the MUTE key and its own meter's dark LEDs (the knobs and the lit LEDs are pictures of their
 /// own, see `mix_pic`). On an output the knob is the VOLUME it plays at; on an input, the GAIN it
@@ -1328,30 +1835,16 @@ fn mix_panel(m: &MixGeo, print: &str, band: bool, edge: &str) -> String {
     // line in the frame's own colour, as its edge (`edge`; 2026-11-26: a groove pressed in)
     // (as far from the band, or the heading, as from the frame's bottom: RULE)
     let (ink, gy) = if band { (BAND_INK, RULE.0) } else { (print, 26.0) };
-    // (a test tone's VOLUME is after its FREQ block: its name over its own part)
-    let f = if m.freq.is_some() { FREQ_W } else { 0.0 };
     let mut s = if m.bare {
         String::new()
     } else {
         format!(
             r#"<path d="M{x},{gy} V{}" stroke="{edge}" stroke-width="1.2" stroke-opacity=".9"/>{}"#,
             RULE.1,
-            SECTION.text(m.x + f + (m.w - f) / 2.0, 31.0, ink, "middle", &if m.bal.is_some() { format!("{name} · BAL") } else { name.to_owned() }),
+            SECTION.text(m.x + m.w / 2.0, 31.0, ink, "middle", &if m.bal.is_some() { format!("{name} · BAL") } else { name.to_owned() }),
             x = m.x
         )
     };
-    // a test tone's FREQ (ADR 0029): its name over the knob, VOLUME's small ticks where no value
-    // is (the values' long ticks, their lines and names are drawn with the knob: the one it is at
-    // lit)
-    if let Some((cx, cy)) = m.freq {
-        s.push_str(&SECTION.text(cx, 31.0, ink, "middle", "FREQ"));
-        for i in 0..=12 {
-            let a = -135.0 + 22.5 * i as f64;
-            if !TONE_STOPS.iter().any(|t| (t.2 - a).abs() < 0.1) {
-                let _ = write!(s, r#"<path d="M{} L{}" stroke="{print}" stroke-width=".9" opacity=".6"/>"#, polar(cx, cy, a, 17.5), polar(cx, cy, a, 19.5));
-            }
-        }
-    }
     // VOLUME: silence to 150%, a long tick at 100% and red past it (louder than the app plays it:
     // it can clip)
     let (cx, cy) = m.knob;
@@ -1399,7 +1892,7 @@ pub fn band_key_pic([x, y, w, h]: [f64; 4], on: bool, held: bool) -> String {
 pub fn mix_pic(m: &MixGeo, volume: f64, balance: f64, mute: bool, bal: BalKnob, split: bool, held: Option<RowKey>) -> String {
     let m = &m.local();
     let (cx, cy) = m.knob;
-    let mut s = knob_shadow(cx, cy, 14.0, 2.5) + &knob(cx, cy, 14.0, vol_angle(volume));
+    let mut s = knob_shadow(cx, cy, KNOB_BIG, 2.5) + &knob(cx, cy, KNOB_BIG, vol_angle(volume));
     if let Some((bx, by)) = m.bal {
         let a = balance.clamp(-1.0, 1.0) * 135.0;
         let pointer = |dy: f64, color: &str, w: f64, r0: f64, r1: f64| format!(r#"<path d="M{} L{}" stroke="{color}" stroke-width="{w}" stroke-linecap="round"/>"#, polar(bx, by + dy, a, r0), polar(bx, by + dy, a, r1));
@@ -1407,34 +1900,13 @@ pub fn mix_pic(m: &MixGeo, volume: f64, balance: f64, mute: bool, bal: BalKnob, 
             // held down: below flush, deeper in its well
             BalKnob::Held => format!(r##"<circle cx="{bx}" cy="{}" r="8.3" fill="#151618" stroke="#050506"/><circle cx="{bx}" cy="{}" r="8.6" fill="none" stroke="rgba(0,0,0,.7)" stroke-width="1.6"/>{}"##, by + 0.6, by - 0.4, pointer(0.6, "#6a5028", 1.7, 2.4, 6.6)),
             // out: a taller cap with a shadow under it
-            BalKnob::Out => format!(r##"{}<circle cx="{bx}" cy="{}" r="9.6" fill="#0d0e0f"/>{}"##, knob_shadow(bx, by, 9.6, 2.5), by + 2.0, knob(bx, by, 9.6, a)),
+            BalKnob::Out => format!(r##"{}<circle cx="{bx}" cy="{}" r="{KNOB_SMALL}" fill="#0d0e0f"/>{}"##, knob_shadow(bx, by, KNOB_SMALL, 2.5), by + 2.0, knob(bx, by, KNOB_SMALL, a)),
             // in: flush, a dim pointer
             BalKnob::In => format!(r##"<circle cx="{bx}" cy="{by}" r="9" fill="#202124" stroke="#0c0c0d"/>{}"##, pointer(0.0, "#8a6a32", 1.8, 2.6, 7.4)),
         };
     }
     if m.mute[2] > 0.0 {
         super::mixer::lit_key(&mut s, m.mute, "MUTE", "#ff4a32", mute, held == Some(RowKey::Mute));
-    }
-    // a test tone's FREQ: its knob, its values (the one it is at lit, the knob's amber) on level
-    // lines from their ticks
-    if let (Some((cx, cy)), Some(t)) = (m.freq, m.tone) {
-        s += &(knob_shadow(cx, cy, 14.0, 2.5) + &knob(cx, cy, 14.0, freq_angle(t.freq)));
-        let print = "#ebedd9";
-        for &(hz, label, a) in &TONE_STOPS {
-            let on = (t.freq / hz).ln().abs() < 0.01;
-            let ink = if on { "#ffb02e" } else { print };
-            let ((tx, ty), (bx, by), ex, side) = stop_line(cx, cy, a);
-            let _ = write!(
-                s,
-                r#"<path d="M{} L{}" stroke="{ink}" stroke-width="{}" opacity="{}"/><path d="M{tx:.2},{ty:.2} L{bx:.2},{by:.2} L{ex:.2},{by:.2}" fill="none" stroke="{ink}" stroke-width=".8" opacity="{}"/>"#,
-                polar(cx, cy, a, 17.5),
-                polar(cx, cy, a, 21.0),
-                if on { 1.4 } else { 0.9 },
-                if on { 1.0 } else { 0.6 },
-                if on { 1.0 } else { 0.6 }
-            );
-            s.push_str(&SMALL.text(ex + side * 2.0, by + 2.8, ink, if side < 0.0 { "end" } else { "start" }, label));
-        }
     }
     if let Some(r) = m.split {
         super::mixer::lit_key(&mut s, r, "SPLIT", "#ffb02e", split, held == Some(RowKey::Split));
@@ -1689,10 +2161,43 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
     let geo = face_geometry(dev, jd, counts, rack_w, accents);
     let (w, h) = (geo.w, geo.h);
     let mut body = String::new();
+    // each frame's outline and band, a part on each unit it is on (torn where it goes on into the
+    // next, docs/design/frame-break); where a part starts on its unit, no rule before its piece
+    let mut starts: Vec<(f64, f64)> = Vec::new();
+    for gi in (0..dev.groups.len()).filter(|g| host(dev, *g).is_none() && sections(dev, *g).first() == Some(g)) {
+        let mut spans: Vec<(f64, f64, f64)> = Vec::new();
+        for s in sections(dev, gi) {
+            let (x, gw, _, oy) = geo.groups[s];
+            spans.push((x, x + gw, oy));
+            if let Some((_, fx)) = geo.fx.iter().find(|(g, _)| *g == s) {
+                spans.push((fx.x, fx.x + fx_w(), fx.y));
+                spans.push((fx.kx, fx.kx + FX_KNOBS_W, fx.ky));
+            }
+            if let Some((_, g)) = geo.gens.iter().find(|(g, _)| *g == s) {
+                spans.push((g.x, g.x + GEN_W, g.y));
+            }
+        }
+        let mut parts: Vec<(f64, f64, f64)> = Vec::new();
+        for (a, b, oy) in spans {
+            match parts.iter_mut().find(|p| p.2 == oy) {
+                Some(p) => (p.0, p.1) = (p.0.min(a), p.1.max(b)),
+                None => parts.push((a, b, oy)),
+            }
+        }
+        parts.sort_by(|a, b| a.2.total_cmp(&b.2));
+        let acc = accents.then(|| kind_colour(dev.groups[gi].kind));
+        let n = parts.len();
+        for (k, &(a, b, oy)) in parts.iter().enumerate() {
+            if k > 0 {
+                starts.push((a, oy));
+            }
+            body.push_str(&frame_part(a, b - a, oy, k > 0, k + 1 < n, acc, dev.groups[gi].node, k));
+        }
+    }
     // (a face of several units is one panel: no groove between its units, 2026-11-27; it made it
     // look like two devices stacked)
     for (gi, g) in dev.groups.iter().enumerate() {
-        let (x, gw, _, oy) = geo.groups[gi];
+        let (x, _, _, oy) = geo.groups[gi];
         // MONITOR, inside its host's frame: a dotted rule, and under its jacks their name
         if let Some(hg) = host(dev, gi) {
             // the rule halfway between the input's jacks (their mult's outline) and MONITOR's
@@ -1737,37 +2242,16 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
         // a frame is a node (ADR 0014): its first section draws the frame round them all, the band
         // in its block's colour, the name once; the others a dotted rule before them
         let secs = sections(dev, gi);
-        if secs.first() == Some(&gi) {
-            let (fx, fw) = match secs.last() {
-                Some(&l) if l != gi => {
-                    let (lx, lw, _, _) = geo.groups[l];
-                    (x, lx + lw - x)
-                }
-                _ => (x, gw),
-            };
-            let _ = write!(
-                body,
-                r#"<rect x="{fx}" y="18" width="{fw}" height="92" rx="6" fill="none" stroke="rgba(0,0,0,.3)"/><path d="M{},110.6 h{}" stroke="rgba(255,255,255,.14)"/>"#,
-                fx + 6.0,
-                fw - 12.0,
-            );
-            if let Some(c) = acc {
-                let _ = write!(
-                    body,
-                    r#"<path d="M{fx},36 V24 a6,6 0 0 1 6,-6 H{} a6,6 0 0 1 6,6 V36 Z" fill="{c}"/><path d="M{fx},36.5 H{}" stroke="rgba(0,0,0,.35)"/><rect x="{}" y="18.6" width="{}" height="90.8" rx="5.6" fill="none" stroke="{c}" stroke-width="1.2" opacity=".9"/>"#,
-                    fx + fw - 6.0,
-                    fx + fw,
-                    fx + 0.6,
-                    fw - 1.2
-                );
-            }
+        if secs.first() == Some(&gi) && !g.wave {
+            // (its outline and band: `frame_part`, above)
+            let fx = x;
             // the name at the left, after SPLIT when that is on the band: a click on it opens ENGINE
             // with this frame's block (`geo.graph`)
             let nx = fx + 9.0 + if splits(dev, gi) && !split_below(dev, gi) { split_key_w() + 6.0 } else { 0.0 };
             body.push_str(&SECTION.text(nx, 31.0, ink, "start", &name(dev, gi)));
-        } else {
+        } else if !starts.contains(&(x, oy)) {
             // (between its sections, IN and OUT: in the frame's own colour, as its edge and the
-            // rule before its knobs)
+            // rule before its knobs; none where a torn frame's part starts its unit)
             let _ = write!(body, r#"<path d="M{x},{} V{}" stroke="{}" stroke-width="1.2" stroke-opacity=".9"/>"#, RULE.0, RULE.1, acc.unwrap_or(f.print));
         }
         // under its jacks, what each port is: IN, OUT, outlined (ADR 0014); a split group's
@@ -1817,6 +2301,16 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
         // the rule before its knobs in the frame's own colour, as its edge (the print without bands)
         let edge = if accents { kind_colour(dev.groups[*gi].kind) } else { f.print };
         body.push_str(&mix_panel(m, f.print, accents, edge));
+    }
+    for (gi, x) in &geo.gens {
+        let g = &dev.groups[*gi];
+        let (edge, band) = if accents { (kind_colour(g.kind), band_ink(g.kind)) } else { (f.print, f.print) };
+        body.push_str(&gen_panel(x, &name(dev, *gi), edge, band));
+    }
+    for (gi, x) in &geo.fx {
+        let g = &dev.groups[*gi];
+        let (edge, band) = if accents { (kind_colour(g.kind), band_ink(g.kind)) } else { (f.print, f.print) };
+        body.push_str(&fx_panel(x, f.print, edge, band, [!starts.contains(&(x.x, x.y)), !starts.contains(&(x.kx, x.ky))]));
     }
     // every audio frame's meter: SIG on its heading, the dark LEDs (lit ones are layers of their own)
     for &(gi, mx, oy, cols) in &geo.meters {
@@ -2018,6 +2512,23 @@ fn base64(data: &[u8]) -> String {
 
 #[cfg(test)]
 mod tests {
+
+    /// The rules of a torn frame (docs/design/frame-break, rules.png): whole on the next unit
+    /// when that takes no more units; torn only where whole it would need another.
+    #[test]
+    fn a_frame_is_torn_only_where_whole_it_needs_another_unit() {
+        let widths = [200.0, 230.0, 110.0, 110.0];
+        let pw = |p: usize| widths[p];
+        let blocks = vec![vec![0], vec![1, 2], vec![3]];
+        let rows = torn_rows(&blocks, &[false; 3], &pw, 488.0, 700.0);
+        assert_eq!(rows, vec![vec![0], vec![1, 2, 3]], "OUTPUT 2 whole on the second unit, not torn");
+        let widths = [200.0, 230.0, 260.0, 250.0];
+        let pw = |p: usize| widths[p];
+        let blocks = vec![vec![0], vec![1, 2, 3]];
+        let rows = torn_rows(&blocks, &[false; 2], &pw, 488.0, 700.0);
+        assert_eq!(rows, vec![vec![0, 1], vec![2, 3]], "torn: whole it is wider than a unit");
+    }
+
     use super::*;
 
     /// A surround node's MASTER starts a unit of its own, from the bottom up and from the top
@@ -2033,19 +2544,6 @@ mod tests {
         assert_eq!(from_above(&blocks, &[true, false, false], &width, 1000.0, 1000.0), vec![vec![0, 1, 2]]);
     }
 
-    /// The FREQ knob's way: the values where they stand, log between them, and back.
-    #[test]
-    fn the_freq_knob_goes_by_its_values() {
-        for (hz, _, a) in TONE_STOPS {
-            assert!((freq_angle(hz) - a).abs() < 1e-9, "{hz}");
-            assert!((freq_at(a) - hz).abs() < 1e-6, "{hz}");
-        }
-        // between 440 and 1k (two ticks, 90°): the middle is their geometric mean
-        assert!((freq_at(0.0) - (440.0f64 * 1000.0).sqrt()).abs() < 1e-6);
-        assert!((freq_at(freq_angle(2500.0)) - 2500.0).abs() < 1e-6);
-        assert_eq!((freq_angle(5.0), freq_angle(50_000.0)), (-135.0, 135.0));
-        assert_eq!((hz_text(440.0), hz_text(1250.0), hz_text(20000.0)), ("440 Hz".to_owned(), "1.25 kHz".to_owned(), "20 kHz".to_owned()));
-    }
 
     /// A narrow free span keeps its vents when a wide one runs on from it in the unit over or
     /// under it; alone, it is plain metal.

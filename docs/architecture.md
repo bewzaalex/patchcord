@@ -51,9 +51,27 @@ PipeWire ──(pw.rs thread)── Event ──► Graph (graph.rs) ──devic
   triangles, and **`ui/paint.rs`** draws them on the CPU for pictures only.
 - **`ui/painter.rs`** draws pictures on threads, so a frame never waits. **`ui/gpu.rs`** puts
   textures and meshes on screen.
-- A test tone Patchcord makes (ADR 0029): `pw.rs` has PipeWire make it (`make_tone`, lingering,
-  marked `patchcord.made`; `Event::ToneFailed` when its config lacks `audiotestsrc`), `graph.rs` knows it by that mark (`graph::is_tone`, `Group.tone`),
-  `face.rs` draws its FREQ block (`TONE_STOPS`, `freq_angle`), `scene.rs` sets it (`set_tone`).
+- WAVEMAKER, Patchcord's signal generator (ADR 0032): **`wave.rs`** is its sound (`Gen`: sine,
+  square, saw, white and pink noise) and settings (`Shared`: FREQ, RANGE, WAVE as atomics),
+  testable without PipeWire. `pw.rs` plays it in a `pw_stream` of its own (`Wavemaker`,
+  `Event::Wave` with the shared settings once its node has an id); `graph.rs` knows it by
+  `patchcord.made` (`graph::is_wave`, `Group.wave`), `face.rs` lays out its block before its OUT
+  (`GenGeo`, `gen_panel`, `gen_pic`), `scene.rs` sets it (`gen_at`, `set_wave_*`).
+- DENOISE, an effect Patchcord runs (ADR 0030): **`denoise.rs`** is its sound (rnnoise through
+  `nnnoiseless`, the gate, MIX) and what its face shows (the scope's points in a ring of atomics,
+  the lamps' `verdict`, `learn`), testable without PipeWire. `pw.rs` makes its node with
+  `pw_filter` through the C interface (`Denoiser`: its `process` on the real-time thread,
+  `Event::Denoise` with the shared state once its node has an id; `Cmd::Destroy` lets it go).
+  `graph.rs` knows it by `patchcord.made` (`graph::is_denoise`, `Group.denoise`), `face.rs` lays
+  out and prints its block (`FxGeo`, `fx_panel`, `fx_pic`), `scene.rs` draws its scope
+  (`scope_layer`), its screen's line (`fx_line`) and runs LEARN (`learnt`).
+- The rack's free unit (ADR 0033): `Scene::place_rack` puts it after the last device
+  (`Scene::slot`), `face::free_unit` draws it, its ADD DEVICE ▾ opens `panel::add_menu`
+  (`App::adding`), whose rows (`panel::Unit`) make a WAVEMAKER or a DENOISE.
+- In the rack, `face.rs` lays a face's frames out in pieces (`pieces`: sections and a DENOISE's
+  block): whole where they fit (`from_below`, `from_above`), torn over two units only where that
+  takes fewer units (`torn_rows`), each part drawn with its torn edge (`frame_part`, `rip`,
+  ADR 0031).
 - **`config.rs`** holds settings and presets as text files in `~/.config/patchcord`.
 - **`portal.rs`** asks the desktop's own file dialog where to save (the XDG Desktop Portal over
   D-Bus, `zbus`): SAVE REPORT, on a thread of its own (ADR 0027).

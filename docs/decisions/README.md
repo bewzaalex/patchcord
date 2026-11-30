@@ -35,3 +35,7 @@ General rules live in [principles](../principles.md). New ADRs start from [the t
 | 0027 | [SAVE REPORT asks where, in the desktop's own file dialog](0027-save-report-asks-where.md) | 2026-11-28 |
 | 0028 | [Hiding the top panel](0028-hiding-the-top-panel.md) | 2026-11-29 |
 | 0029 | [A test tone: the first device Patchcord makes](0029-a-test-tone-patchcord-makes.md) | 2026-11-30 |
+| 0030 | [DENOISE: an effect Patchcord runs itself](0030-denoise-an-effect-patchcord-runs.md) | 2026-11-30 |
+| 0031 | [A frame goes on into the next unit](0031-a-frame-goes-on-into-the-next-unit.md) | 2026-11-30 |
+| 0032 | [WAVEMAKER: Patchcord's own signal generator](0032-wavemaker-patchcords-own-generator.md) | 2026-11-30 |
+| 0033 | [Add a device from the rack's free unit](0033-add-a-device-from-the-racks-free-unit.md) | 2026-11-30 |
