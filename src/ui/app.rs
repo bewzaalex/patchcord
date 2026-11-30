@@ -1945,8 +1945,9 @@ impl App {
             d.bal.insert(gi, BalKnob::Held);
             return self.redraw();
         }
-        // MUTE, and SPLIT in the row with it: down while held, done when let go over it
-        let row_key = self.scene.mute_at(w.0, w.1).map(|at| (at, crate::ui::face::RowKey::Mute)).or_else(|| self.scene.row_split_at(w.0, w.1).map(|at| (at, crate::ui::face::RowKey::Split)));
+        // MUTE, and SPLIT (in the row with it, or on a band): down while held, done when let go
+        // over it
+        let row_key = self.scene.mute_at(w.0, w.1).map(|at| (at, crate::ui::face::RowKey::Mute)).or_else(|| self.scene.switch_at(w.0, w.1).map(|at| (at, crate::ui::face::RowKey::Split)));
         if let Some(((di, gi), which)) = row_key {
             let d = &mut self.scene.devs[di];
             d.pressed = Some((gi, which));
@@ -1988,8 +1989,6 @@ impl App {
             let p = (e.x, e.y);
             let magnet = Self::magnet(&self.scene, &targets, w);
             self.drag = Some(Drag::Plug { seq, p, v: (0.0, 0.0), magnet, targets });
-        } else if let Some((di, g)) = self.scene.switch_at(w.0, w.1) {
-            self.split(di, g);
         } else if let Some((ci, k)) = self.scene.cord_at(w.0, w.1).filter(|_| self.scene.cables < 2) {
             let c = &mut self.scene.cords[ci];
             c.grab = Some(k);
@@ -2013,7 +2012,7 @@ impl App {
                 let w = self.world(self.cursor);
                 let over = match which {
                     crate::ui::face::RowKey::Mute => self.scene.mute_at(w.0, w.1),
-                    crate::ui::face::RowKey::Split => self.scene.row_split_at(w.0, w.1),
+                    crate::ui::face::RowKey::Split => self.scene.switch_at(w.0, w.1),
                 };
                 if over == Some((di, gi)) {
                     match which {
@@ -2340,7 +2339,7 @@ impl App {
         }
     }
 
-    /// SPLIT or JOIN on device `di`'s frame `g`. The jacks get new names: what of them was kept on
+    /// SPLIT on device `di`'s frame `g`, on or off. The jacks get new names: what of them was kept on
     /// stays on, on the jacks its ports are on now (one channel of a stereo jack, as that port).
     fn split(&mut self, di: usize, g: usize) {
         let kept: Vec<Vec<u32>> = self

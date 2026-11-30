@@ -66,6 +66,15 @@ faces):
   unit of its own, with its MASTER (beside the name and screen, if it is the face's first); a node
   of one or two channels stays beside the frame before it (2026-11-28).
 
+Without a volume (2026-11-30): a node of more than two channels with no volume of its own has
+no MASTER and no parts. Its stereo pairs are sections of its one frame, side by side: FL + FR
+unnamed, any other pair named under its jack. A pair is two of SPA's positions (RL + RR: REAR) or
+two that end alike in FL and FR (Easy Effects' gate takes a side input PROBE_FL, PROBE_FR: IN ·
+PROBE). The frame's one SPLIT, on its band (ADR 0014), splits every pair; ports without a partner are
+one section after them. Before, such a node's ports were jacks of their own, none a stereo jack, and the frame had
+no SPLIT. A frame a pair, as with a volume, was rejected: the gate's three frames read as three
+devices.
+
 Not decided here: MIXER's own way (variant E, a fader a channel, stays a mockup): it is ADR 0026
 (2026-11-28), one strip, its MASTER, whose SPLIT opens the parts beside it.
 
@@ -83,9 +92,9 @@ Not decided here: MIXER's own way (variant E, a fader a channel, stays a mockup)
   new node gets is the session manager's to decide (WirePlumber), not Patchcord's (2026-11-27).
 
 ## Links
-Code: `Graph::by_position`, `parts_of` and `channel_keys` (`graph.rs`), `Group.part`, `Mix.chans`/`all`/`master`,
+Code: `Graph::by_position`, `pairs_apart`, `parts_of` and `channel_keys` (`graph.rs`), `Group.part`, `Mix.chans`/`all`/`master`,
 `Event::NodeVolume` and `Cmd::SetMix`'s `master` (`pw.rs`), `Scene::set_mix`, `face::sections`
-and `host` by node and part; tests `a_surround_node_is_framed_by_position`, `surround_layouts_by_position`, `surround_streams_sources_and_both_ways`, `a_surround_nodes_frames_share_units`, `a_master_starts_a_unit` (`face.rs`); the rack's picture
+and `host` by node and part; tests `a_surround_node_is_framed_by_position`, `surround_layouts_by_position`, `surround_streams_sources_and_both_ways`, `a_surround_nodes_frames_share_units`, `a_master_starts_a_unit` (`face.rs`), `stereo_pairs_without_a_volume_share_a_frame`; the rack's picture
 with `PATCHCORD_PIC_SURROUND=1`.
 `docs/design/channels/` (channels.py, variant G), issue #14, ADR 0014 (one frame a node), ADR 0020
 (a card's frames' names).

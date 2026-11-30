@@ -45,8 +45,9 @@ pub struct Group {
     /// its frame's name: what it is (`role`), or what its program named its node
     /// (`node.description`)
     pub label: String,
-    /// on a MIDI bridge, the ALSA client its ports belong to (MIDI THROUGH, HYDROGEN): printed
-    /// under its jacks in the bridge's one frame
+    /// on a MIDI bridge, the ALSA client its ports belong to (MIDI THROUGH, HYDROGEN); in a frame of
+    /// several stereo pairs without a volume, the pair's name (PROBE: `pairs_apart`): printed under
+    /// its jacks in its node's one frame
     pub client: Option<String>,
     /// its node's `node.nick`, PipeWire's short name for it (HDMI 1, Digital Microphone, a name
     /// given in KDE's settings; on a desktop card the codec's, ALC287 Analog): a card's frame's
@@ -1146,7 +1147,7 @@ impl Graph {
     /// volumes. Any other node: as it was.
     fn by_position(&self, groups: Vec<Group>) -> Vec<Group> {
         let Some(v) = groups.iter().position(|g| g.mix.as_ref().is_some_and(|m| g.ports.len() > 2 && m.volumes.len() == g.ports.len() && g.ports.iter().all(|p| p.media == Media::Audio))) else {
-            return groups;
+            return groups.into_iter().flat_map(pairs_apart).collect();
         };
         let vg = &groups[v];
         let mix = vg.mix.clone().unwrap_or_default();
@@ -1187,6 +1188,42 @@ impl Graph {
         }
         out
     }
+}
+
+/// A group of more than two audio ports without a volume, of which some go in stereo pairs (Easy
+/// Effects' gate: FL, FR and a side input PROBE_FL, PROBE_FR): a stereo section a pair, side by
+/// side in its node's one frame under its one SPLIT, the pair named under its jack (IN · PROBE);
+/// the ports without a partner one section after them. Any other group: as it is.
+fn pairs_apart(g: Group) -> Vec<Group> {
+    if g.mix.is_some() || g.ports.len() <= 2 || g.ports.iter().any(|p| p.media != Media::Audio) || g.client.is_some() {
+        return vec![g];
+    }
+    // (left, right, its name: none for FL + FR, the frame's own pair)
+    let partner = |c: &str| -> Option<(String, Option<String>)> {
+        if let Some((_, r, name)) = PAIRS.iter().find(|(l, _, _)| *l == c) {
+            return Some(((*r).to_owned(), (c != "FL").then(|| (*name).to_owned())));
+        }
+        let pre = c.strip_suffix("FL").filter(|p| !p.is_empty())?;
+        Some((format!("{pre}FR"), Some(pre.trim_end_matches(['_', '-', ' ', '.']).to_uppercase())))
+    };
+    let one = |c: &str| g.ports.iter().filter(|x| x.channel == c).count() == 1;
+    let mut pairs: Vec<(Vec<Port>, Option<String>)> = Vec::new();
+    for p in g.ports.iter().filter(|p| one(&p.channel)) {
+        let Some((r, name)) = partner(&p.channel) else { continue };
+        if let Some(q) = g.ports.iter().find(|q| q.channel == r).filter(|_| one(&r)) {
+            pairs.push((vec![Port { label: "L".into(), ..p.clone() }, Port { label: "R".into(), ..q.clone() }], name));
+        }
+    }
+    let rest: Vec<Port> = g.ports.iter().filter(|p| !pairs.iter().any(|(ps, _)| ps.iter().any(|q| q.id == p.id))).cloned().collect();
+    if pairs.is_empty() {
+        return vec![g];
+    }
+    let mut out: Vec<Group> = pairs.into_iter().map(|(ports, name)| Group { ports, stereo: true, client: name, ..g.clone() }).collect();
+    if !rest.is_empty() {
+        let client = (rest.len() == 1).then(|| mono_part(&rest[0].channel));
+        out.push(Group { ports: rest, stereo: false, client, ..g });
+    }
+    out
 }
 
 fn port(id: u32, node: u32, p: &Props) -> Port {

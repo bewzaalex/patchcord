@@ -183,7 +183,7 @@ pub struct MixGeo {
     pub bal: Option<(f64, f64)>,
     /// the MUTE key (x, y, w, h)
     pub mute: [f64; 4],
-    /// the frame's SPLIT, left of MUTE (x, y, w, h), when it is in the row (`split_below`)
+    /// the frame's SPLIT, left of MUTE (x, y, w, h), when it is under a volume (`split_below`)
     pub split: Option<[f64; 4]>,
     /// a surround node's MASTER (ADR 0025): no jacks before it, so no rule; and no VOLUME heading,
     /// its name says what it is (the name runs on over the knob)
@@ -726,6 +726,14 @@ fn mon_row_x() -> f64 {
     9.0 + SMALL.width("MON L") + 10.0 + 6.0 + 21.0
 }
 
+/// A split pair's rows: where its jacks stand from its left edge, after their tags (IN L, or a
+/// pair's with its name, IN · PROBE L: the jacks further in).
+fn row_x(dev: &Device, gi: usize) -> f64 {
+    let g = &dev.groups[gi];
+    let word = if g.dir == Dir::In { "IN" } else { "OUT" };
+    g.client.as_ref().map_or(ROW_X, |c| ROW_X.max(27.0 + SMALL.width(&format!("{word} · {c} L")) + 10.0 + 4.0))
+}
+
 /// A stereo group whose switch is on SPLIT: its L and R stand one above the other.
 fn stacked(dev: &Device, gi: usize, jd: &[JackDef]) -> bool {
     dev.groups[gi].stereo && jd.iter().filter(|j| j.group == gi).count() == 2
@@ -763,7 +771,7 @@ fn jacks_w(dev: &Device, gi: usize, jd: &[JackDef], counts: &[usize]) -> f64 {
     let mine = || jd.iter().enumerate().filter(|(_, j)| j.group == gi).map(|(i, _)| slots(counts[i]));
     let jacks = if stacked(dev, gi, jd) {
         // the longest row
-        ROW_X + (mine().max().unwrap_or(1) - 1) as f64 * JP + 36.0
+        row_x(dev, gi) + (mine().max().unwrap_or(1) - 1) as f64 * JP + 36.0
     } else {
         jd.iter().enumerate().filter(|(_, j)| j.group == gi).map(|(i, _)| cell_w(dev, gi, jd, i, slots(counts[i]))).sum::<f64>() + 14.0
     };
@@ -779,7 +787,7 @@ fn jacks_w(dev: &Device, gi: usize, jd: &[JackDef], counts: &[usize]) -> f64 {
     // room on the band for SPLIT and the name (a frame of several sections has them once,
     // across them all)
     let n = sections(dev, gi).len().max(1) as f64;
-    let keys = if splits(dev, gi) && !split_below(dev, gi) { split_key_w() + 4.0 } else { 0.0 };
+    let keys = if splits(dev, gi) && !split_below(dev, gi) { split_key_w() + 6.0 } else { 0.0 };
     // (9 before the name; after it 12 to what is on the band at its right, the volume's heading or
     // SIG, or 25 to the frame's edge where nothing is)
     let g = &dev.groups[gi];
@@ -797,16 +805,21 @@ fn jacks_w(dev: &Device, gi: usize, jd: &[JackDef], counts: &[usize]) -> f64 {
     (jacks + rec).max(named)
 }
 
-/// A frame's one SPLIT key (on its band before its name, or in its row of keys): as wide whether
-/// it says SPLIT or JOIN.
+/// A frame's one SPLIT key on its band, before its name.
 fn split_key_w() -> f64 {
-    10.0 + SMALL.width("SPLIT").max(SMALL.width("JOIN"))
+    10.0 + SMALL.width("SPLIT")
 }
 
-/// Whether a frame's SPLIT is in its row of keys, left of MUTE (its first section is a stereo pair
-/// with a volume: room for both under its knobs), rather than on its band.
+/// The section of a frame whose row of keys holds the frame's SPLIT, left of MUTE: its first
+/// stereo pair with a volume. A frame with none has its SPLIT on its band (2026-11-30: whether a
+/// frame has a volume says where, not which of its sections comes first).
+fn split_holder(dev: &Device, gi: usize) -> Option<usize> {
+    sections(dev, gi).into_iter().find(|s| dev.groups[*s].mix.is_some() && dev.groups[*s].stereo)
+}
+
+/// Whether a frame's SPLIT is under a volume (`split_holder`) rather than on its band.
 fn split_below(dev: &Device, gi: usize) -> bool {
-    splits(dev, gi) && sections(dev, gi).first().is_some_and(|f| dev.groups[*f].mix.is_some() && dev.groups[*f].stereo)
+    split_holder(dev, gi).is_some()
 }
 
 /// Whether a frame has a SPLIT key: one of its sections is a stereo pair.
@@ -1133,8 +1146,8 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
             if rows {
                 // (its rows in the middle of their room, as one row's jacks are)
                 let longest = jd.iter().enumerate().filter(|(_, j)| j.group == gi).map(|(i, _)| slots(counts[i])).max().unwrap_or(1);
-                let off = ((jw - rw - (ROW_X + (longest - 1) as f64 * JP + 36.0)) / 2.0).max(0.0);
-                geo.jacks[i] = (x + off + ROW_X, oy + if accents { ROWS_BAND } else { ROWS }[r]);
+                let off = ((jw - rw - (row_x(dev, gi) + (longest - 1) as f64 * JP + 36.0)) / 2.0).max(0.0);
+                geo.jacks[i] = (x + off + row_x(dev, gi), oy + if accents { ROWS_BAND } else { ROWS }[r]);
             } else {
                 // (its mult in the middle of its room)
                 let (k, cw) = (slots(counts[i]), cell_w(dev, gi, jd, i, slots(counts[i])));
@@ -1157,7 +1170,7 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
             let w = if stereo { 96.0 } else { 58.0 };
             // MUTE under the knobs; the frame's SPLIT beside it at the left, the two halves of
             // the row (as MIXER's keys)
-            let first = sections(dev, gi).first() == Some(&gi) && split_below(dev, gi);
+            let first = split_holder(dev, gi) == Some(gi);
             // a surround node's part has no MUTE (PipeWire mutes only the node, its MASTER does):
             // SPLIT has the row to itself, or there is none (ADR 0025)
             let muted = !g.channels_part();
@@ -1188,16 +1201,15 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
             geo.meters.push((gi, mx, oy, cols));
         }
         geo.groups[gi] = (x, gw, jw, oy);
-        // a frame's first section: its name on the band (`graph`), and the frame's one
-        // SPLIT (every stereo pair in the frame, a MONITOR inside it too)
+        // a frame's first section: its name on the band (`graph`; a click on it opens ENGINE
+        // with this block, it was a key, #180), and, on a frame without a volume, the frame's one
+        // SPLIT before it (every stereo pair in the frame)
         if sections(dev, gi).first() == Some(&gi) {
-            {
-                // the name: a click on it opens ENGINE with this block (it was a key, #180)
-                let nx = x + 9.0 + if splits(dev, gi) && !split_below(dev, gi) { split_key_w() + 4.0 } else { 0.0 };
-                geo.graph.push((dev.groups[gi].node, [nx - 3.0, oy + 20.0, label_w(&name(dev, gi)) + 6.0, 14.0]));
-            }
-            if splits(dev, gi) && !split_below(dev, gi) {
-                geo.switches.push((gi, [x + 6.0, oy + 21.0, split_key_w(), 12.0]));
+            let band = splits(dev, gi) && !split_below(dev, gi);
+            let nx = x + 9.0 + if band { split_key_w() + 6.0 } else { 0.0 };
+            geo.graph.push((dev.groups[gi].node, [nx - 3.0, oy + 20.0, label_w(&name(dev, gi)) + 6.0, 14.0]));
+            if band {
+                geo.switches.push((gi, [x + 7.0, oy + 20.5, split_key_w(), 13.0]));
             }
         }
         x + gw + gap_after(dev, gi)
@@ -1366,6 +1378,19 @@ fn mix_panel(m: &MixGeo, print: &str, band: bool, edge: &str) -> String {
         super::mixer::key_hole(&mut s, row);
     }
     if oy != 0.0 { format!(r#"<g transform="translate(0,{oy})">{s}</g>"#) } else { s }
+}
+
+/// Whether a frame's SPLIT (`geo.switches`) is on its band, drawn by `band_key_pic`.
+pub fn band_split(dev: &Device, gi: usize) -> bool {
+    !split_below(dev, gi)
+}
+
+/// A frame's SPLIT on its band, as an SVG document covering the key (`[x, y, w, h]` on the face):
+/// lit while the frame is split, down while held. Drawn again as it changes, without the face.
+pub fn band_key_pic([x, y, w, h]: [f64; 4], on: bool, held: bool) -> String {
+    let mut s = String::new();
+    super::mixer::lit_key(&mut s, [x, y, w, h], "SPLIT", "#ffb02e", on, held);
+    format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="{x} {y} {w} {h}"><defs>{}</defs>{s}</svg>"#, super::mixer::glass_defs())
 }
 
 /// The knobs and the MUTE LED of a VOLUME section, as an SVG document covering the section
@@ -1656,7 +1681,7 @@ pub fn raster(opt: &usvg::Options, svg: &str, skin: &Skin, scale: f64) -> Option
 /// The face as an SVG document, `FACE_PAD` larger on every side than the face itself, and what
 /// goes under it (`Skin`: draw the two with `raster`). `rack_w`: in a rack, the rack's width (the
 /// face fills it). `accents`: each group on a band of its kind's colour.
-pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], split: &[bool], rack_w: Option<f64>, accents: bool) -> (String, Geometry, Skin) {
+pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>, accents: bool) -> (String, Geometry, Skin) {
     let f = fin(dev.finish);
     let rack = rack_w.is_some();
     let ear = if rack { EAR } else { 0.0 };
@@ -1738,7 +1763,7 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], split: &[bool], rack
             }
             // the name at the left, after SPLIT when that is on the band: a click on it opens ENGINE
             // with this frame's block (`geo.graph`)
-            let nx = fx + 9.0 + if splits(dev, gi) && !split_below(dev, gi) { split_key_w() + 4.0 } else { 0.0 };
+            let nx = fx + 9.0 + if splits(dev, gi) && !split_below(dev, gi) { split_key_w() + 6.0 } else { 0.0 };
             body.push_str(&SECTION.text(nx, 31.0, ink, "start", &name(dev, gi)));
         } else {
             // (between its sections, IN and OUT: in the frame's own colour, as its edge and the
@@ -1760,7 +1785,11 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], split: &[bool], rack
             }
             // the jacks themselves are pictures of their own, laid over the face (see `jack_pic`)
             if rows {
-                let t = format!("{word} {}", j.label);
+                // (a pair's name too, beside a frame's other pair: IN · PROBE L)
+                let t = match &g.client {
+                    Some(c) => format!("{word} · {c} {}", j.label),
+                    None => format!("{word} {}", j.label),
+                };
                 body.push_str(&port_tag(jx - 21.0 - (SMALL.width(&t) + 10.0) / 2.0, jy, &t, &f));
             } else {
                 let cx = jx + (k - 1) as f64 * JP / 2.0;
@@ -1774,20 +1803,15 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], split: &[bool], rack
             body.push_str("</g>");
         }
     }
-    // a frame's SPLIT: a dark key on the band (or a lit one in the row: `mix_pic`); JOIN while its
-    // pairs are split
-    for (gi, [bx, by, bw, bh]) in &geo.switches {
-        // in the row of keys: drawn with MUTE over the knobs (`mix_pic`), which is drawn again
-        // as it is pressed
+    // a frame's SPLIT without a volume: on its band, the same lit key in a hole of its own as the
+    // one beside MUTE under a volume (that one is drawn with MUTE over the knobs, `mix_pic`); lit
+    // while the frame's pairs are split
+    for (gi, r) in &geo.switches {
         if split_below(dev, *gi) {
             continue;
         }
-        let on = sections(dev, *gi).iter().find(|s| dev.groups[**s].stereo).and_then(|s| split.get(*s)).copied().unwrap_or(false);
-        let _ = write!(
-            body,
-            r##"<rect x="{bx}" y="{by}" width="{bw}" height="{bh}" rx="2" fill="#1b1c1e" stroke="rgba(0,0,0,.45)"/>{}"##,
-            SMALL.text(bx + bw / 2.0, by + bh / 2.0 + 3.0, "#e6e7e8", "middle", if on { "JOIN" } else { "SPLIT" })
-        );
+        // (the key itself a picture of its own, `band_key_pic`: it goes down while held)
+        super::mixer::key_hole(&mut body, *r);
     }
     for (gi, m) in &geo.mix {
         // the rule before its knobs in the frame's own colour, as its edge (the print without bands)

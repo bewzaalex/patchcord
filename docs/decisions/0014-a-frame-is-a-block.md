@@ -74,7 +74,7 @@ of PipeWire's or WirePlumber's olive `#66683F` (print `#F1F1E6`; since 2026-11-2
 `#2C312C`, tried a day, passed for the black).
 
 **The frame**, as the face draws it, with these changes:
-- The band: the name (after SPLIT on a frame without a stereo volume), at the left on every frame; VOLUME · BAL (GAIN on a source or a recording stream) and SIG
+- The band: the name (after SPLIT on a frame without a volume), at the left on every frame; VOLUME · BAL (GAIN on a source or a recording stream) and SIG
   where there are. No IN or OUT tag on the band.
 - GRAPH: a click on the frame's name opens ENGINE with that block chosen and in view; the
   status bar over it says the node's number, `#180` (the id ENGINE's block shows). No animation.
@@ -84,14 +84,17 @@ of PipeWire's or WirePlumber's olive `#66683F` (print `#F1F1E6`; since 2026-11-2
   split; a bridge's client, or a channel of several jacks side by side, in its tag
   (IN · HYDROGEN, OUT · OUT5, MON · FC): nothing hangs under the tags. STEREO and MONO go:
   SPLIT says it.
-- SPLIT: one key a frame. On a frame whose first section is a stereo pair with a volume, it is
-  in the row of keys under the knobs, the left half of it, MUTE the right half; both keys
-  as MIXER's, lit while on (SPLIT amber, MUTE red) (2026-11-26: on the band it made the band, and
-  so the frame, wider than what is under it). Elsewhere it stays on the band before the name, as
-  wide whether it says SPLIT or JOIN. Before that (2026-11-23) on the band right of GRAPH, and earlier a key
-  beside MUTE, or a little switch under the jacks that ran over the frame's edge. It splits every stereo pair in the frame and the MONITOR inside it together
-  (MON L over MON R, beside IN L over IN R); none on a frame without a stereo pair
-  (mono, MIDI, video).
+- SPLIT: one key a frame. A frame with a volume has it under the volume (its first stereo pair
+  with one), in the row of keys under the knobs, the left half of it, MUTE the right half; both
+  keys as MIXER's, lit while on (SPLIT amber, MUTE red) (2026-11-26: on the band it made the band,
+  and so the frame, wider than what is under it). A frame without a volume has it on its band
+  before the name, the same lit key in a hole of its own, down while held and done when let go
+  over it, as MUTE (2026-11-30; it was a dark key saying SPLIT or JOIN, done on the press). Tried for a day (2026-11-30) and dropped: a key a pair, in the row of its tags
+  before its meter. Before that (2026-11-23) on the band right of GRAPH, and earlier a key beside
+  MUTE, or a little switch under the jacks that ran over the frame's edge. It splits every stereo
+  pair in the frame and the MONITOR inside it together (MON L over MON R, beside IN L over IN R);
+  a pair of a frame's several says its name in its rows (IN · PROBE L). None on a frame without a
+  stereo pair (mono, MIDI, video).
 
 **Still off the rack** (HIDDEN, marked SYSTEM; in ENGINE): Patchcord's own meters and cue, other
 programs' level-meter streams, and a Bluetooth headset's internal capture stream (in A2DP the real

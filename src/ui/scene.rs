@@ -250,6 +250,8 @@ pub struct DevView {
     pub bal: HashMap<usize, BalKnob>,
     /// each group's knobs and MUTE LED, and what they were drawn for
     mix_pics: Vec<(usize, u64, Layer)>,
+    /// each band SPLIT's key (`face::band_key_pic`): its frame's group, the state it shows
+    key_pics: Vec<(usize, u64, Layer)>,
     /// a group's own meter (on a device with two app streams): its lit LEDs, falling smoothly
     glevel: HashMap<usize, [f32; 2]>,
     /// a key in a frame's row held down (the frame's group, which key): it shows pressed, and
@@ -277,7 +279,7 @@ impl DevView {
 
     /// A device as first seen: at `at`, nothing drawn yet.
     fn new(dev: Device, split: Vec<bool>, geo: Geometry, (x, y): (f64, f64)) -> Self {
-        DevView { dev, split, defs: Vec::new(), counts: Vec::new(), geo, x, y, tx: x, ty: y, dx: x, dy: y, face: None, shade: None, face_sig: 0, face_scale: 0.0, face_want: None, spare: None, shade_want: None, lcd: None, lcd_want: None, mix_want: HashMap::new(), mix_local: HashMap::new(), mix_note: None, bal: HashMap::new(), mix_pics: Vec::new(), glevel: HashMap::new(), pressed: None, gmeters: Vec::new() }
+        DevView { dev, split, defs: Vec::new(), counts: Vec::new(), geo, x, y, tx: x, ty: y, dx: x, dy: y, face: None, shade: None, face_sig: 0, face_scale: 0.0, face_want: None, spare: None, shade_want: None, lcd: None, lcd_want: None, mix_want: HashMap::new(), mix_local: HashMap::new(), mix_note: None, bal: HashMap::new(), mix_pics: Vec::new(), key_pics: Vec::new(), glevel: HashMap::new(), pressed: None, gmeters: Vec::new() }
     }
 
     /// How high the face is: a unit for each row of frames (one before it is first drawn).
@@ -312,6 +314,7 @@ impl DevView {
             .into_iter()
             .flatten()
             .chain(self.mix_pics.iter().map(|(_, _, l)| l))
+            .chain(self.key_pics.iter().map(|(_, _, l)| l))
             .chain(self.gmeters.iter().map(|(_, _, l)| l))
     }
 
@@ -320,6 +323,7 @@ impl DevView {
             .into_iter()
             .flatten()
             .chain(self.mix_pics.iter_mut().map(|(_, _, l)| l))
+            .chain(self.key_pics.iter_mut().map(|(_, _, l)| l))
             .chain(self.gmeters.iter_mut().map(|(_, _, l)| l))
     }
 }
@@ -2048,13 +2052,6 @@ impl Scene {
         })
     }
 
-    /// A frame's SPLIT in its row of keys (beside MUTE) under a world point: its device and group.
-    pub fn row_split_at(&self, x: f64, y: f64) -> Option<(usize, usize)> {
-        self.devs.iter().enumerate().rev().find_map(|(di, d)| {
-            d.geo.mix.iter().find_map(|(gi, m)| m.split.filter(|[kx, ky, kw, kh]| x >= d.x + kx && x <= d.x + kx + kw && y >= d.y + ky && y <= d.y + ky + kh).map(|_| (di, *gi)))
-        })
-    }
-
     /// Any of an app stream's controls under a world point.
     pub fn mix_control_at(&self, x: f64, y: f64) -> bool {
         self.knob_at(x, y).or(self.bal_at(x, y)).or(self.mute_at(x, y)).is_some()
@@ -2401,7 +2398,7 @@ impl Scene {
         self.devs.iter().enumerate().rev().find_map(|(di, d)| d.geo.profile.filter(|[kx, ky, kw, kh]| x >= d.x + kx && x <= d.x + kx + kw && y >= d.y + ky && y <= d.y + ky + kh).map(|_| di))
     }
 
-    /// The SPLIT/JOIN switch under a world point: (device, group).
+    /// The SPLIT key under a world point: (device, group).
     pub fn switch_at(&self, x: f64, y: f64) -> Option<(usize, usize)> {
         self.devs.iter().enumerate().rev().find_map(|(di, d)| {
             d.geo.switches.iter().find_map(|(g, [bx, by, bw, bh])| (x >= d.x + bx && x <= d.x + bx + bw && y >= d.y + by && y <= d.y + by + bh).then_some((di, *g)))
@@ -3094,7 +3091,7 @@ fn prepare_dev(d: &mut DevView, n: usize, c: &DevCtx, inbox: &mut painter::Inbox
     if (d.face.is_none() || want != painter::sig(d.face_sig, d.face_scale)) && d.face_want.map(|w| w.0) != Some(want) {
         // its geometry (where its jacks and knobs are) changes at once; its picture follows
         let t0 = Instant::now();
-        let (svg, geo, skin) = face::face(&d.dev, &d.defs, &d.counts, &d.split, c.rack_w, c.accents);
+        let (svg, geo, skin) = face::face(&d.dev, &d.defs, &d.counts, c.rack_w, c.accents);
         t.svg += t0.elapsed();
         // (by the face shown: its geometry may have changed already, as the rack's width does). Only
         // a new height moves its frames (they go on to another unit): a face only wider or
@@ -3166,6 +3163,22 @@ fn prepare_dev(d: &mut DevView, n: usize, c: &DevCtx, inbox: &mut painter::Inbox
         }
     }
     d.mix_pics = pics;
+    // each band SPLIT's key, drawn again (small: here, at once) as it is lit or held
+    let mut keys = Vec::new();
+    for &(gi, r) in d.geo.switches.iter().filter(|(gi, _)| face::band_split(&d.dev, *gi)) {
+        let on = face::sections(&d.dev, gi).iter().find(|s| d.dev.groups[**s].stereo).and_then(|s| d.split.get(*s)).copied().unwrap_or(false);
+        let held = d.pressed == Some((gi, face::RowKey::Split));
+        let mut h = DefaultHasher::new();
+        (on, held, c.scale.to_bits(), r.map(f64::to_bits)).hash(&mut h);
+        let sig = h.finish();
+        if let Some(i) = d.key_pics.iter().position(|(g, s, _)| *g == gi && *s == sig) {
+            keys.push(d.key_pics.swap_remove(i));
+        } else {
+            let pm = rasterize(c.opt, &face::band_key_pic(r, on, held), c.scale);
+            keys.push((gi, sig, Layer { id: next_id(), pm, x: r[0], y: r[1], w: r[2], h: r[3] }));
+        }
+    }
+    d.key_pics = keys;
     let wsig = d.geo.w.to_bits() ^ d.geo.h.to_bits().rotate_left(17) ^ c.rack_w.is_some() as u64;
     if d.shade.as_ref().is_none_or(|(s, _)| *s != wsig) && d.shade_want.map(|w| w.0) != Some(wsig) {
         // a blur: drawn at a small fixed scale and stretched, so zooming never redraws it
@@ -3743,6 +3756,39 @@ mod tests {
         assert_eq!(dirs.len(), 2, "FRONT holds its inputs and outputs");
     }
 
+    /// A node of stereo pairs without a volume (Easy Effects' gate: FL, FR and a side input
+    /// PROBE_FL, PROBE_FR) is one frame: a stereo section a pair (IN, IN · PROBE), the frame's one
+    /// SPLIT on its band splitting them all.
+    #[test]
+    fn stereo_pairs_without_a_volume_share_a_frame() {
+        let mut ev = gate_events();
+        ev.push(Event::Synced);
+        let mut s = Scene::new();
+        s.apply(ev);
+        let di = s.devs.iter().position(|d| d.dev.groups.iter().any(|g| g.node == 70)).expect("the gate");
+        let d = &s.devs[di].dev;
+        let mine: Vec<usize> = (0..d.groups.len()).filter(|g| d.groups[*g].node == 70).collect();
+        let shown: Vec<(Dir, Option<&str>, bool)> = mine.iter().map(|g| (d.groups[*g].dir, d.groups[*g].client.as_deref(), d.groups[*g].stereo)).collect();
+        assert_eq!(shown, [(Dir::In, None, true), (Dir::In, Some("PROBE"), true), (Dir::Out, None, true)]);
+        assert_eq!(face::sections(d, mine[0]), mine, "one frame");
+        s.toggle_split(di, mine[1]);
+        assert!(mine.iter().all(|g| s.devs[di].split[*g]), "the frame's one SPLIT splits every pair");
+    }
+
+    /// Easy Effects' gate, node 70: stereo in and out without a volume, and a stereo side input
+    /// PROBE_FL, PROBE_FR.
+    fn gate_events() -> Vec<Event> {
+        use crate::pw::{Kind, Props};
+        let props = |kv: &[(&str, &str)]| kv.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<Props>();
+        let p = props(&[("node.name", "ee_sie_gate"), ("node.description", "Gate (Mic)")]);
+        let mut ev = vec![Event::Added { id: 70, kind: Kind::Node, props: p.clone() }, Event::Info { id: 70, props: p, state: Some("running") }];
+        let ports = [("in", "input_FL", "FL"), ("in", "input_FR", "FR"), ("in", "probe_FL", "PROBE_FL"), ("in", "probe_FR", "PROBE_FR"), ("out", "output_FL", "FL"), ("out", "output_FR", "FR")];
+        for (k, (dir, name, ch)) in ports.iter().enumerate() {
+            ev.push(Event::Added { id: 7001 + k as u32, kind: Kind::Port, props: props(&[("node.id", "70"), ("port.id", &k.to_string()), ("port.direction", dir), ("port.name", name), ("audio.channel", ch), ("format.dsp", "32 bit float mono audio")]) });
+        }
+        ev
+    }
+
     /// A surround node's parts are frames of their own on the rack: they wrap onto units side by
     /// side, not one a unit (a Pro Audio sink of eight AUX channels, MASTER beside them).
     #[test]
@@ -3780,7 +3826,7 @@ mod tests {
         assert!(geo.groups.iter().all(|g| g.3 > 0.0 || g.1 == 0.0), "no frame in the first unit");
         let [_, _, tw, _] = geo.title.expect("the name runs on");
         assert!(tw > 190.0 && tw < geo.title_w, "{tw}");
-        let (svg, _, _) = face::face(&d.dev, &d.defs, &d.counts, &[], Some(1200.0), true);
+        let (svg, _, _) = face::face(&d.dev, &d.defs, &d.counts, Some(1200.0), true);
         assert!(svg.contains("RADEON HIGH DEFINITION AUDIO CONTROLLER"), "the name in full");
     }
 
@@ -3875,8 +3921,18 @@ mod tests {
             ev.push(Event::Tone { id: 70, freq: 440.0 });
             ev.push(Event::Synced);
         }
+        // PATCHCORD_PIC_GATE: Easy Effects' gate too, two stereo pairs in, split
+        let gate = std::env::var_os("PATCHCORD_PIC_GATE").is_some();
+        if gate {
+            ev.extend(gate_events());
+            ev.push(Event::Synced);
+        }
         let mut s = Scene::new();
         s.apply(ev);
+        if gate && let Some(di) = s.devs.iter().position(|d| d.dev.groups.iter().any(|g| g.node == 70)) {
+            let probe = s.devs[di].dev.groups.iter().position(|g| g.client.as_deref() == Some("PROBE")).expect("PROBE");
+            s.toggle_split(di, probe);
+        }
         if tone {
             for d in &mut s.devs {
                 d.glevel.insert(0, [5.0, 5.0]);
@@ -3900,7 +3956,7 @@ mod tests {
             && let Some(d) = s.devs.first()
         {
             let rack_w = s.rack_room().0;
-            let (svg, geo, _) = face::face(&d.dev, &d.defs, &d.counts, &[false], Some(rack_w), true);
+            let (svg, geo, _) = face::face(&d.dev, &d.defs, &d.counts, Some(rack_w), true);
             std::fs::write(dir.join("face.svg"), &svg).expect("written");
             let m = geo.mix[0].1;
             let mix = face::mix_pic(&m, 0.1, 0.0, false, face::BalKnob::Out, false, None);
@@ -3961,7 +4017,7 @@ mod tests {
         s.set_rack_room(1450.0, 900.0);
         let opt = text::svg_options();
         for d in s.devs.iter().take(3) {
-            let (svg, geo, skin) = face::face(&d.dev, &d.defs, &d.counts, &d.split, s.rack_w, s.accents);
+            let (svg, geo, skin) = face::face(&d.dev, &d.defs, &d.counts, s.rack_w, s.accents);
             let time = |doc: &str| {
                 let t = Instant::now();
                 for _ in 0..5 {
@@ -3984,7 +4040,7 @@ mod tests {
             s.set_rack(rack);
             s.set_rack_room(1000.0, 900.0);
             for d in &s.devs {
-                let (svg, _, skin) = face::face(&d.dev, &d.defs, &d.counts, &d.split, s.rack_w, s.accents);
+                let (svg, _, skin) = face::face(&d.dev, &d.defs, &d.counts, s.rack_w, s.accents);
                 let pm = face::raster(&opt, &svg, &skin, 1.0).expect("drawn");
                 let (w, h) = (pm.width() as usize, pm.height() as usize);
                 let alpha = |x: usize, y: usize| pm.data()[(y * w + x) * 4 + 3];
