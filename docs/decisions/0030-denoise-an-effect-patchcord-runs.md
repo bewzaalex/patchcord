@@ -100,7 +100,7 @@ how to set it, as one tunes gear with a scope.
 - MIX's ends as RAW … CLEAN, or the knob named CLEAN: DRY … WET is what studio gear says.
 
 ## Links
-Code: `denoise.rs` (`Dsp`, `Shared`, `KNOBS`, `verdict`, `learn`), `pw.rs` (`Denoiser`, `Cmd::MakeDenoise`,
+Code: `denoise.rs` (`Dsp`, `Shared`, `KNOBS`, `verdict`, `learn`), `pw.rs` (`Effect::denoise`, `Cmd::MakeDenoise`,
 `Event::Denoise`, `Cmd::Destroy` letting it go), `graph::is_denoise`, `Group.denoise`,
 `face::FxGeo`, `fx_panel`, `fx_keys_pic`, `fx_knobs_pic`, `scene.rs` (`fx_at`, `scope_layer`, `fx_line`, `learnt`),
 `panel::Unit` (ADD DEVICE ▾, ADR 0033); tests in `denoise.rs`, `a_denoise_is_a_unit_of_its_own`; the rack's

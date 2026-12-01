@@ -23,7 +23,7 @@
 
 use std::sync::atomic::{AtomicU8, AtomicU32, Ordering::Relaxed};
 
-use crate::dsp::{FS, Lp, Pink, Rng};
+use crate::dsp::{Allpass, Comb, FS, Lp, Pink, Rng, Svf, soft};
 
 /// The scenes, as its switch names them (top to bottom).
 pub const SCENES: [&str; 6] = ["WIND", "SEA", "RAIN", "STREAM", "FIRE", "CRICKETS"];
@@ -63,29 +63,6 @@ impl Shared {
     /// What a knob is at, as under it and on the screen: 60%.
     pub fn knob_text(&self, k: usize) -> String {
         format!("{:.0}%", self.knob(k) * 100.0)
-    }
-}
-
-/// A state-variable filter (topology-preserving): its band-pass, steady at any setting.
-#[derive(Clone, Copy, Default)]
-struct Svf {
-    ic1: f32,
-    ic2: f32,
-}
-
-impl Svf {
-    /// The band-pass at `hz`, as sharp as `q`; its peak at 1.
-    fn bp(&mut self, x: f32, hz: f32, q: f32) -> f32 {
-        let g = (std::f32::consts::PI * hz.clamp(20.0, FS * 0.45) / FS).tan();
-        let k = 1.0 / q.max(0.3);
-        let a1 = 1.0 / (1.0 + g * (g + k));
-        let (a2, v3) = (g * a1, x - self.ic2);
-        let a3 = g * a2;
-        let v1 = a1 * self.ic1 + a2 * v3;
-        let v2 = self.ic2 + a2 * self.ic1 + a3 * v3;
-        self.ic1 = 2.0 * v1 - self.ic1;
-        self.ic2 = 2.0 * v2 - self.ic2;
-        v1 * k
     }
 }
 
@@ -458,38 +435,6 @@ const CRICKETS: usize = 12;
 const PULSE: f32 = 0.014 * FS;
 const GAP: f32 = 0.011 * FS;
 
-/// An echo of the space: a delay fed back through a gentle low-pass (Schroeder's, as Freeverb's).
-struct Comb {
-    buf: Vec<f32>,
-    i: usize,
-    store: f32,
-}
-
-impl Comb {
-    fn tick(&mut self, x: f32) -> f32 {
-        let y = self.buf[self.i];
-        self.store = y * 0.65 + self.store * 0.35;
-        self.buf[self.i] = x + self.store * 0.8;
-        self.i = (self.i + 1) % self.buf.len();
-        y
-    }
-}
-
-/// A diffuser: an all-pass delay, smearing the echoes into a wash.
-struct Allpass {
-    buf: Vec<f32>,
-    i: usize,
-}
-
-impl Allpass {
-    fn tick(&mut self, x: f32) -> f32 {
-        let b = self.buf[self.i];
-        self.buf[self.i] = x + b * 0.5;
-        self.i = (self.i + 1) % self.buf.len();
-        b - x
-    }
-}
-
 /// The space round a side: four echoes and two diffusers, of lengths a little apart from the
 /// other side's, so the two sides' space differs (as outdoors: sound from everywhere at once).
 /// Its buffers made when the device is, not on the real-time thread.
@@ -501,12 +446,12 @@ struct Space {
 impl Space {
     fn new(spread: usize) -> Space {
         Space {
-            combs: [1836, 1743, 1623, 1548].map(|n| Comb { buf: vec![0.0; n + spread], i: 0, store: 0.0 }),
-            aps: [605, 480].map(|n| Allpass { buf: vec![0.0; n + spread], i: 0 }),
+            combs: [1836, 1743, 1623, 1548].map(|n| Comb::new(n + spread)),
+            aps: [605, 480].map(|n| Allpass::new(n + spread)),
         }
     }
     fn tick(&mut self, x: f32) -> f32 {
-        let mut y = self.combs.iter_mut().map(|c| c.tick(x * 0.25)).sum::<f32>() * 0.3;
+        let mut y = self.combs.iter_mut().map(|c| c.tick(x * 0.25, c.cap(), 0.8, 0.35)).sum::<f32>() * 0.3;
         for a in &mut self.aps {
             y = a.tick(y);
         }
@@ -551,12 +496,6 @@ impl Default for Gen {
         });
         Gen { sides: [Side::new(0x9e37_79b9), Side::new(0x85eb_ca6b)], space: [Space::new(0), Space::new(27)], crickets, night: [Lp::default(); 2], scene: usize::MAX, fade: 0.0, k: KNOB_DEFAULTS }
     }
-}
-
-/// Over 0.8, rounded off towards 1: a loud moment never clips.
-fn soft(x: f32) -> f32 {
-    let a = x.abs();
-    if a < 0.8 { x } else { x.signum() * (0.8 + 0.2 * ((a - 0.8) / 0.2).tanh()) }
 }
 
 impl Gen {

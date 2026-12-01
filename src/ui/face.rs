@@ -168,6 +168,8 @@ pub struct Geometry {
     pub ambs: Vec<(usize, AmbGeo)>,
     /// an ON AIR's block (ADR 0036), by its input's group
     pub airs: Vec<(usize, AirGeo)>,
+    /// a MIMIC's block, by its input's group
+    pub mims: Vec<(usize, MimGeo)>,
     /// an ON AIR's key, under its screen beside REMOVE: what it is, a click to choose it
     pub hotkey: Option<[f64; 4]>,
     /// an ON AIR's NOTICE's switch, by its output's group
@@ -182,7 +184,7 @@ pub struct Geometry {
 
 impl Geometry {
     /// Where group `gi`'s blocks are (from, to, how far down their unit): a DENOISE's two pieces,
-    /// a WAVEMAKER's, an AMBIENCE's, an ON AIR's, its NOTICE's.
+    /// a MIMIC's two, a WAVEMAKER's, an AMBIENCE's, an ON AIR's, its NOTICE's.
     fn block_spans(&self, gi: usize) -> Vec<(f64, f64, f64)> {
         fn of<T: Copy>(v: &[(usize, T)], gi: usize) -> Option<T> {
             v.iter().find(|(g, _)| *g == gi).map(|(_, b)| *b)
@@ -191,6 +193,10 @@ impl Geometry {
         if let Some(f) = of(&self.fx, gi) {
             out.push((f.x, f.x + fx_w(), f.y));
             out.push((f.kx, f.kx + FX_KNOBS_W, f.ky));
+        }
+        if let Some(m) = of(&self.mims, gi) {
+            out.push((m.x, m.x + MIM_W, m.y));
+            out.push((m.kx, m.kx + MIM_KNOBS_W, m.ky));
         }
         out.extend(of(&self.gens, gi).map(|b| (b.x, b.x + GEN_W, b.y)));
         out.extend(of(&self.ambs, gi).map(|b| (b.x, b.x + AMB_W, b.y)));
@@ -369,6 +375,9 @@ const GEN: usize = 1 << 26;
 /// output's: `NOTE`)
 const AIR: usize = 1 << 27;
 const NOTE: usize = 1 << 28;
+/// (and a MIMIC's GROUP and PRESET (`MIM`) and its knobs (`MIM_KNOBS`), after its input's group)
+const MIM: usize = 1 << 29;
+const MIM_KNOBS: usize = 1 << 30;
 
 /// A frame's pieces: each group, a DENOISE's scope and knobs after its input, a WAVEMAKER's block
 /// before its output.
@@ -385,6 +394,8 @@ fn pieces(dev: &Device, gs: &[usize]) -> Vec<usize> {
             };
             let after = if gr.denoise {
                 vec![g | FX, g | FX_KNOBS]
+            } else if gr.mimic {
+                vec![g | MIM, g | MIM_KNOBS]
             } else if gr.onair {
                 vec![g | AIR]
             } else {
@@ -397,7 +408,7 @@ fn pieces(dev: &Device, gs: &[usize]) -> Vec<usize> {
 
 /// The group a piece is, or is a block of.
 fn piece_group(p: usize) -> usize {
-    p & !(FX | FX_KNOBS | GEN | AIR | NOTE)
+    p & !(FX | FX_KNOBS | GEN | AIR | NOTE | MIM | MIM_KNOBS)
 }
 
 fn piece_w(dev: &Device, p: usize, jd: &[JackDef], counts: &[usize]) -> f64 {
@@ -411,15 +422,20 @@ fn piece_w(dev: &Device, p: usize, jd: &[JackDef], counts: &[usize]) -> f64 {
         fx_w()
     } else if p & FX_KNOBS != 0 {
         FX_KNOBS_W
+    } else if p & MIM != 0 {
+        MIM_W
+    } else if p & MIM_KNOBS != 0 {
+        MIM_KNOBS_W
     } else {
         group_w(dev, p, jd, counts)
     }
 }
 
 /// The room after a piece: none inside a frame (between its sections, and before a DENOISE's
-/// scope and knobs), 10 after a frame.
+/// or a MIMIC's blocks), 10 after a frame.
 fn piece_gap(dev: &Device, p: usize) -> f64 {
-    if p & (FX | GEN | AIR | NOTE) != 0 || (p & (FX_KNOBS | AIR) == 0 && (dev.groups[p].denoise || dev.groups[p].onair)) { 0.0 } else { gap_after(dev, piece_group(p)) }
+    let g = &dev.groups[piece_group(p)];
+    if p & (FX | GEN | AIR | NOTE | MIM) != 0 || (p & (FX_KNOBS | MIM_KNOBS) == 0 && (g.denoise || g.onair || g.mimic)) { 0.0 } else { gap_after(dev, piece_group(p)) }
 }
 
 /// Every audio frame has a meter of its own, inside it, at its right (MIDI none): a device
@@ -513,6 +529,8 @@ fn fin(f: Finish) -> Fin {
         Finish::Ambience => Fin { base: "#2c2540", noise: 0.8, print: "#d5d7d9" },
         Finish::Denoise => Fin { base: "#1a3340", noise: 0.8, print: "#d5d7d9" },
         Finish::OnAir => Fin { base: "#3d1a1c", noise: 0.8, print: "#d5d7d9" },
+        // MIMIC indigo (docs/design/unit-paint, docs/design/mimic)
+        Finish::Mimic => Fin { base: "#262446", noise: 0.8, print: "#d5d7d9" },
     }
 }
 
@@ -1226,7 +1244,7 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
     };
     // (an ON AIR's key after it, the rest of the room: ADR 0036)
     let air = dev.groups.iter().any(|g| g.onair);
-    let remove = dev.groups.iter().any(|g| g.wave || g.ambience || g.denoise || g.onair).then_some(if air { [kx, KEY_Y, REMOVE_W, KEY_H] } else { [kx, KEY_Y, room, KEY_H] });
+    let remove = dev.groups.iter().any(|g| g.wave || g.ambience || g.denoise || g.mimic || g.onair).then_some(if air { [kx, KEY_Y, REMOVE_W, KEY_H] } else { [kx, KEY_Y, room, KEY_H] });
     let hotkey = air.then_some([kx + REMOVE_W + KEY_GAP, KEY_Y, room - REMOVE_W - KEY_GAP, KEY_H]);
     let rows_of = if rack {
         let (room, more) = rack_room(w);
@@ -1237,7 +1255,7 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
     // (in the rack a face fills its units but for the gap to the next one)
     let units = rows_of.len().max(1) as f64;
     let h = if rack { RACK_U * units - RACK_GAP } else { DEV_H * units };
-    let mut geo = Geometry { w, h, jacks: vec![(0.0, 0.0); jd.len()], switches: Vec::new(), hide, left: ear, groups: vec![(0.0, 0.0, 0.0, 0.0); dev.groups.len()], grille: None, profile, remove, port, mix: Vec::new(), fx: Vec::new(), gens: Vec::new(), ambs: Vec::new(), airs: Vec::new(), hotkey, notes: Vec::new(), meters: Vec::new(), vents: Vec::new(), title_w: IDW, title: None, graph: Vec::new() };
+    let mut geo = Geometry { w, h, jacks: vec![(0.0, 0.0); jd.len()], switches: Vec::new(), hide, left: ear, groups: vec![(0.0, 0.0, 0.0, 0.0); dev.groups.len()], grille: None, profile, remove, port, mix: Vec::new(), fx: Vec::new(), gens: Vec::new(), ambs: Vec::new(), airs: Vec::new(), mims: Vec::new(), hotkey, notes: Vec::new(), meters: Vec::new(), vents: Vec::new(), title_w: IDW, title: None, graph: Vec::new() };
     // in the rack, a first unit with no frames: the name on over it to the right edge
     if rack && rows_of.first().is_none_or(|r| r.left.is_empty() && r.right.is_empty()) {
         geo.title_w = w - 2.0 * (ear + PAD);
@@ -1376,6 +1394,16 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
             }
             return x + FX_KNOBS_W + gap_after(dev, gi);
         }
+        if p & MIM != 0 {
+            geo.mims.push((gi, MimGeo::at(x, oy)));
+            return x + MIM_W;
+        }
+        if p & MIM_KNOBS != 0 {
+            if let Some((_, m)) = geo.mims.iter_mut().find(|(g, _)| *g == gi) {
+                m.knobs_at(x, oy);
+            }
+            return x + MIM_KNOBS_W + gap_after(dev, gi);
+        }
         place(p, x, oy, geo)
     };
     // in the rack each unit on its own: its frames from the left (beside the name and screen in
@@ -1402,6 +1430,7 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
             }
             geo.vents.push([a, b0 - 10.0, oy]);
         }
+        mim_bypass(dev, jd, counts, &mut geo);
         keep_vents(&mut geo.vents, if rack { RACK_U } else { DEV_H });
         return geo;
     }
@@ -1458,6 +1487,25 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
         ox = place(*g, ox, -LIFT, &mut geo);
     }
     geo
+}
+
+/// A MIMIC's BYPASS: on the band of the unit its OUT is on (the second when the frame is torn
+/// before it), centred over OUT's jacks (the middle of its mult's outline), as wide as the
+/// mockup's (docs/design/mimic, e.png) and as high as SPLIT's.
+fn mim_bypass(dev: &Device, jd: &[JackDef], counts: &[usize], geo: &mut Geometry) {
+    for (gi, m) in &mut geo.mims {
+        let node = dev.groups[*gi].node;
+        let Some(out) = dev.groups.iter().position(|g| g.node == node && g.dir == Dir::Out) else { continue };
+        let (lo, hi) = jd.iter().enumerate().filter(|(_, j)| j.group == out).fold((f64::MAX, f64::MIN), |(lo, hi), (i, _)| {
+            let jx = geo.jacks[i].0;
+            (lo.min(jx), hi.max(jx + (slots(counts[i]) - 1) as f64 * JP))
+        });
+        if lo > hi {
+            continue;
+        }
+        let oy = geo.groups[out].3;
+        m.bypass = [(lo + hi) / 2.0 - 26.0, oy + 20.5, 52.0, 13.0];
+    }
 }
 
 /// A knob's shadow on the panel, the same for every knob (the rack's, MIXER's): lit from the top
@@ -1609,11 +1657,16 @@ fn knob_scale(s: &mut String, (cx, cy): (f64, f64), (lo, hi): (&str, &str), name
         let end = i == 0 || i == 12;
         let _ = write!(s, r#"<path d="M{} L{}" stroke="{print}" stroke-width="{}" opacity="{}"/>"#, polar(cx, cy, a, KNOB_BIG + 3.5), polar(cx, cy, a, KNOB_BIG + if end { 7.0 } else { 5.5 }), if end { 1.4 } else { 0.9 }, if end { 1.0 } else { 0.6 });
     }
+    knob_ends(s, (cx, cy), (lo, hi), print);
+    s.push_str(&SECTION.text(cx, 31.0, band, "middle", name));
+}
+
+/// A big knob's ends' words (`ends`) by its scale's ends.
+fn knob_ends(s: &mut String, (cx, cy): (f64, f64), (lo, hi): (&str, &str), print: &str) {
     let (lx, ly) = polar_xy(cx, cy, -135.0, KNOB_BIG + 9.0);
     let (hx, hy) = polar_xy(cx, cy, 135.0, KNOB_BIG + 9.0);
     s.push_str(&SMALL.text(lx + 1.0, ly + 7.0, print, "end", lo));
     s.push_str(&SMALL.text(hx - 1.0, hy + 7.0, print, "start", hi));
-    s.push_str(&SECTION.text(cx, 31.0, band, "middle", name));
 }
 
 /// A dark key's cap (HIDE, PROFILE, REMOVE, an ON AIR's key, ADD DEVICE).
@@ -1654,6 +1707,9 @@ const WAVE_LOOK: LeverLook = LeverLook { tick: 6.0, name_dx: 18.0, name_dy: 2.8,
 const SCENE_LOOK: LeverLook = LeverLook { tick: 5.0, name_dx: 16.0, name_dy: 2.6, glyph: Some((66.0, scene_glyph)), reach: 84.0, half: 5.25 };
 const MODE_LOOK: LeverLook = LeverLook { tick: 5.0, name_dx: 16.0, name_dy: 2.8, glyph: None, reach: 52.0, half: 10.0 };
 const SOUND_LOOK: LeverLook = LeverLook { tick: 5.0, name_dx: 16.0, name_dy: 2.6, glyph: Some((70.0, sound_glyph)), reach: 90.0, half: 5.5 };
+const GROUP_LOOK: LeverLook = LeverLook { tick: 5.0, name_dx: 16.0, name_dy: 2.6, glyph: None, reach: 66.0, half: 5.25 };
+/// (PRESET's names are on its window, beside it: a click there finds them too)
+const PRESET_LOOK: LeverLook = LeverLook { tick: 5.0, name_dx: 16.0, name_dy: 2.6, glyph: None, reach: 94.0, half: 7.0 };
 
 impl<const N: usize> Lever<N> {
     /// Its slot, printed on the face.
@@ -2081,6 +2137,150 @@ pub fn hotkey_pic(r: [f64; 4], key: &str) -> String {
     format!(r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="{x} {y} {w} {h}">{}</svg>"##, dark_key(r, &t))
 }
 
+/// A MIMIC's block (docs/design/mimic, a.png): two pieces after its input, each whole on a unit:
+/// GROUP and PRESET (two vertical switches, PRESET's names on an amber window beside it, the
+/// chosen one dark on amber, as a radio's band switch and its dial); then AMOUNT, CHARACTER, MIX
+/// (their names on the band, their ends round them, what they are at under them; CHARACTER's ends
+/// and name its character's own: 90 apart, as AMBIENCE's, so its ends have room beside theirs).
+pub const MIM_W: f64 = 202.0;
+pub const MIM_KNOBS_W: f64 = 270.0;
+
+/// The ink on the amber window, and a chosen name's on it (as the LCD's).
+const LCD_INK: &str = "#3a2408";
+const LCD_LIT: &str = "#ffb956";
+
+/// Where a MIMIC's block has its parts. GROUP and PRESET are on the unit `y` down, its knobs on the
+/// unit `ky` down (the same, or the next when the frame is torn between them); the points are on
+/// their unit (add its offset for the face).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MimGeo {
+    pub x: f64,
+    pub y: f64,
+    /// GROUP's switch (`mimic::GROUPS`' order), PRESET's (its group's four)
+    pub group: Lever<5>,
+    pub preset: Lever<4>,
+    /// PRESET's window (x, y, w, h)
+    pub window: [f64; 4],
+    /// the knobs' piece, from `kx` on the unit `ky` down; AMOUNT's, CHARACTER's and MIX's centres
+    pub kx: f64,
+    pub ky: f64,
+    pub knobs: [(f64, f64); 3],
+    /// BYPASS on the frame's band, over OUT's jacks (docs/design/mimic, e.png): on the face (its
+    /// unit's offset in it), set once OUT is placed (`mim_bypass`)
+    pub bypass: [f64; 4],
+}
+
+/// What of a MIMIC's block is where: a GROUP or a PRESET position, a knob (`mimic::KNOBS`),
+/// BYPASS.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum MimHit {
+    Group(usize),
+    Preset(usize),
+    Knob(usize),
+    Bypass,
+}
+
+impl MimGeo {
+    /// GROUP and PRESET at `x` on the unit `y` down (its knobs beside them until `knobs_at`).
+    fn at(x: f64, y: f64) -> MimGeo {
+        let preset = Lever { x: x + 98.0, ys: std::array::from_fn(|k| 51.0 + 14.0 * k as f64) };
+        let mut m = MimGeo {
+            x,
+            y,
+            group: Lever { x: x + 20.0, ys: std::array::from_fn(|k| 51.0 + 10.5 * k as f64) },
+            preset,
+            window: [x + 114.0, preset.ys[0] - 7.0, 76.0, preset.ys[3] - preset.ys[0] + 14.0],
+            kx: 0.0,
+            ky: 0.0,
+            knobs: [(0.0, 0.0); 3],
+            bypass: [0.0; 4],
+        };
+        m.knobs_at(x + MIM_W, y);
+        m
+    }
+
+    /// Its knobs' piece at `x` on the unit `y` down.
+    fn knobs_at(&mut self, x: f64, y: f64) {
+        (self.kx, self.ky) = (x, y);
+        self.knobs = std::array::from_fn(|k| (x + 45.0 + 90.0 * k as f64, 60.0));
+    }
+
+    /// What is at (lx, ly) on the face (its pieces' units taken off here).
+    pub fn hit(&self, lx: f64, ly: f64) -> Option<MimHit> {
+        if self.bypass[2] > 0.0 && super::inside(self.bypass, lx, ly) {
+            return Some(MimHit::Bypass);
+        }
+        let ky = ly - self.ky;
+        if let Some(k) = self.knobs.iter().position(|(cx, cy)| (lx - cx).hypot(ky - cy) <= KNOB_R) {
+            return Some(MimHit::Knob(k));
+        }
+        let y = ly - self.y;
+        if let Some(k) = self.group.hit(lx, y, &GROUP_LOOK) {
+            return Some(MimHit::Group(k));
+        }
+        self.preset.hit(lx, y, &PRESET_LOOK).map(MimHit::Preset)
+    }
+}
+
+/// The printed part of a MIMIC's block: the rules before its pieces (none where a piece starts a
+/// torn frame's part), GROUP and PRESET on the band, their slots, the window's bezel; the knobs'
+/// names on the band, their scales and ends (CHARACTER's name and ends are its character's,
+/// `mim_knobs_pic`).
+/// (The levers, their positions and the window's names are a picture of their own, `mim_pic`.)
+fn mim_panel(m: &MimGeo, print: &str, edge: &str, band: &str, rules: [bool; 2]) -> String {
+    let mut s = if rules[0] { rule(m.x + 1.0, edge) } else { String::new() };
+    s.push_str(&SECTION.text(m.x + 40.0, 31.0, band, "middle", "GROUP"));
+    let [wx, wy, ww, wh] = m.window;
+    s.push_str(&SECTION.text(wx + ww / 2.0 - 8.0, 31.0, band, "middle", "PRESET"));
+    s += &m.group.slot();
+    s += &m.preset.slot();
+    let _ = write!(s, r##"<rect x="{}" y="{}" width="{}" height="{}" rx="3" fill="#0b0c0d"/>"##, wx - 2.0, wy - 2.0, ww + 4.0, wh + 4.0);
+    let mut k = if rules[1] { rule(m.kx, edge) } else { String::new() };
+    for (n, &c) in m.knobs.iter().enumerate() {
+        // (CHARACTER's name on the band is what it does in the character: `mim_knobs_pic`)
+        knob_scale(&mut k, c, crate::mimic::KNOB_ENDS[n], if n == 1 { "" } else { crate::mimic::KNOBS[n] }, print, band);
+    }
+    // BYPASS's hole on the band, over OUT (the key itself a picture of its own, `mim_bypass_pic`)
+    let mut b = String::new();
+    if m.bypass[2] > 0.0 {
+        super::mixer::key_hole(&mut b, m.bypass);
+    }
+    on_unit(s, m.y) + &on_unit(k, m.ky) + &b
+}
+
+/// A MIMIC's GROUP and PRESET where they are (their positions lit, their levers there), and its
+/// group's four characters on PRESET's window, the chosen one dark on amber, as an SVG document
+/// covering its piece (`MIX_Y` down, `MIX_H` high): drawn again as they change, without the face.
+pub fn mim_pic(m: &MimGeo, group: usize, preset: usize, print: &str) -> String {
+    let mut s = m.group.pic(group, crate::mimic::GROUPS, print, &GROUP_LOOK);
+    s += &m.preset.pic(preset, [""; 4], print, &PRESET_LOOK);
+    let [wx, wy, ww, wh] = m.window;
+    let _ = write!(s, r##"<linearGradient id="gWin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7bb62"/><stop offset="1" stop-color="#e38c2a"/></linearGradient><rect x="{wx}" y="{wy}" width="{ww}" height="{wh}" rx="2" fill="url(#gWin)"/>"##);
+    let names = crate::mimic::PRESETS[group.min(4)];
+    for (k, &y) in m.preset.ys.iter().enumerate() {
+        let on = k == preset;
+        if on {
+            let _ = write!(s, r#"<rect x="{}" y="{}" width="{}" height="11" rx="1" fill="{LCD_INK}"/>"#, wx + 2.0, y - 5.5, ww - 4.0);
+        }
+        let _ = write!(s, r#"<text x="{}" y="{}" font-family="Noto Sans Mono" font-size="8" font-weight="bold" fill="{}">{}</text>"#, wx + 6.0, y + 3.0, if on { LCD_LIT } else { LCD_INK }, esc(names[k]));
+    }
+    block_svg(m.x, MIM_W, &s, false)
+}
+
+/// A MIMIC's knobs (0…1 of their way) and what they are at under them (CHARACTER's value, or a
+/// dash), CHARACTER's name on the band (`name`: what it does in the character, NOISE) and its ends
+/// its character's, as an SVG document covering its knobs' piece: drawn again as they change,
+/// without the face. `band`: the band's lettering.
+pub fn mim_knobs_pic(m: &MimGeo, at: [f64; 3], text: &[String; 3], name: &str, ends: (&str, &str), print: &str, band: &str) -> String {
+    let mut s = String::new();
+    s.push_str(&SECTION.text(m.knobs[1].0, 31.0, band, "middle", name));
+    knob_ends(&mut s, m.knobs[1], ends, print);
+    for (k, v) in at.into_iter().enumerate() {
+        knob_pic(&mut s, m.knobs[k], KNOB_BIG, 2.5, v, &text[k], print);
+    }
+    block_svg(m.kx, MIM_KNOBS_W, &s, false)
+}
+
 /// A DENOISE's block (ADR 0030, docs/design/denoise, variant G as drawn in
 /// docs/design/frame-break): two pieces after its input, each whole on a unit: the scope of the
 /// last 8 s (THRESHOLD a line on it to drag) with BYPASS, LEARN and the lamps in the row of keys
@@ -2277,9 +2477,19 @@ pub fn band_split(dev: &Device, gi: usize) -> bool {
 
 /// A frame's SPLIT on its band, as an SVG document covering the key (`[x, y, w, h]` on the face):
 /// lit while the frame is split, down while held. Drawn again as it changes, without the face.
-pub fn band_key_pic([x, y, w, h]: [f64; 4], on: bool, held: bool) -> String {
+pub fn band_key_pic(r: [f64; 4], on: bool, held: bool) -> String {
+    band_lit_key(r, "SPLIT", AMBER, on, held)
+}
+
+/// A MIMIC's BYPASS on its band, over OUT (docs/design/mimic, e.png): lit red while on (as
+/// DENOISE's), down while held. As `band_key_pic`.
+pub fn mim_bypass_pic(r: [f64; 4], on: bool, held: bool) -> String {
+    band_lit_key(r, "BYPASS", "#ff4a32", on, held)
+}
+
+fn band_lit_key([x, y, w, h]: [f64; 4], label: &str, colour: &str, on: bool, held: bool) -> String {
     let mut s = String::new();
-    super::mixer::lit_key(&mut s, [x, y, w, h], "SPLIT", AMBER, on, held);
+    super::mixer::lit_key(&mut s, [x, y, w, h], label, colour, on, held);
     format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="{x} {y} {w} {h}"><defs>{}</defs>{s}</svg>"#, super::mixer::glass_defs())
 }
 
@@ -2711,6 +2921,10 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
         let (edge, band) = tones(*gi);
         body.push_str(&fx_panel(x, f.print, edge, band, [!starts.contains(&(x.x, x.y)), !starts.contains(&(x.kx, x.ky))]));
     }
+    for (gi, m) in &geo.mims {
+        let (edge, band) = tones(*gi);
+        body.push_str(&mim_panel(m, f.print, edge, band, [!starts.contains(&(m.x, m.y)), !starts.contains(&(m.kx, m.ky))]));
+    }
     // every audio frame's meter: SIG on its heading, the dark LEDs (lit ones are layers of their own)
     for &(gi, mx, oy, cols) in &geo.meters {
         let ink = if accents { band_ink(dev.groups[gi].kind) } else { f.print };
@@ -2908,6 +3122,20 @@ fn base64(data: &[u8]) -> String {
 
 #[cfg(test)]
 mod tests {
+
+    /// A MIMIC's CHARACTER, whatever its character, has its ends' words beside AMOUNT's and MIX's,
+    /// not over them.
+    #[test]
+    fn a_mimic_s_ends_have_room() {
+        let m = super::MimGeo::at(0.0, 0.0);
+        let lo = |c: (f64, f64), w: &str| super::polar_xy(c.0, c.1, -135.0, super::KNOB_BIG + 9.0).0 + 1.0 - super::SMALL.width(w);
+        let reach = |c: (f64, f64), w: &str| super::polar_xy(c.0, c.1, 135.0, super::KNOB_BIG + 9.0).0 - 1.0 + super::SMALL.width(w);
+        let [a, c, x] = m.knobs;
+        for ch in crate::mimic::CHARACTERS {
+            assert!(reach(a, "MAX") + 2.0 < lo(c, ch.ends.0), "{} {}", ch.name, ch.ends.0);
+            assert!(reach(c, ch.ends.1) + 2.0 < lo(x, "DRY"), "{} {}", ch.name, ch.ends.1);
+        }
+    }
 
     /// The rules of a torn frame (docs/design/frame-break, rules.png): whole on the next unit
     /// when that takes no more units; torn only where whole it would need another.

@@ -212,6 +212,8 @@ pub enum Event {
     /// A DENOISE made (ADR 0030): its node, and what its face shares with its sound (the knobs,
     /// the scope's points).
     Denoise { id: u32, shared: Arc<crate::denoise::Shared> },
+    /// A MIMIC made: its node, and what its face shares with its sound (its character, its knobs).
+    Mimic { id: u32, shared: Arc<crate::mimic::Shared> },
     /// Peak level of each meter's channels since the last report, 0…1.
     Levels(Vec<(u32, Vec<f32>)>),
     /// A value of PipeWire's "settings" metadata (clock.rate, clock.quantum…).
@@ -276,8 +278,10 @@ pub enum Cmd {
     /// Make a DENOISE (ADR 0030): a node of Patchcord's own, rnnoise on one channel, while
     /// Patchcord runs.
     MakeDenoise,
-    /// Take an object away (a WAVEMAKER's, AMBIENCE's or DENOISE's node is Patchcord's own: let go
-    /// here).
+    /// Make a MIMIC: a node of Patchcord's own, voice characters on a pair, while Patchcord runs.
+    MakeMimic,
+    /// Take an object away (a WAVEMAKER's, AMBIENCE's, DENOISE's or MIMIC's node is Patchcord's
+    /// own: let go here).
     Destroy(u32),
     Quit,
 }
@@ -1020,39 +1024,68 @@ fn monitor_mute_param(mute: bool) -> Option<Vec<u8>> {
     props_param(vec![prop(spa::sys::SPA_PROP_monitorMute, spa::pod::Value::Bool(mute))])
 }
 
-/// DENOISE (ADR 0030): a node of Patchcord's own, made with `pw_filter` (pipewire-rs has no
-/// binding for it: the C interface, as the profiler's), one mono input and one mono output, rnnoise
-/// between them (`denoise::Dsp`) on PipeWire's real-time thread. It goes when Patchcord does.
+/// An effect Patchcord runs (DENOISE, ADR 0030; MIMIC): a node of Patchcord's own, made with
+/// `pw_filter` (pipewire-rs has no binding for it: the C interface, as the profiler's), its inputs
+/// and outputs one port a channel, its sound between them on PipeWire's real-time thread. It goes
+/// when Patchcord does.
 ///
 /// Two listeners, each with what it alone touches: the real-time one (`process`: the sound) and
 /// the main loop's (`state_changed`: its node's id, once PipeWire gives it, to the app).
-struct Denoiser {
+struct Effect {
     filter: *mut pw::sys::pw_filter,
-    rt: *mut DenoiseRt,
-    main: *mut DenoiseMain,
+    rt: *mut EffectRt,
+    main: *mut EffectMain,
     // (where PipeWire keeps the listeners: they stay put until the filter goes)
     _hooks: [Box<spa::sys::spa_hook>; 2],
-    /// its number among the DENOISEs (Denoise 2)
+    /// what it is (its mark, `patchcord.made`) and its number among those (Denoise 2)
+    made: &'static str,
     n: u32,
 }
 
-/// What the real-time side has: the sound, its ports, silence for an input nothing plays into.
-struct DenoiseRt {
-    dsp: crate::denoise::Dsp,
-    inp: *mut std::ffi::c_void,
-    out: *mut std::ffi::c_void,
+/// An effect's sound: DENOISE's (one channel) or MIMIC's (a pair), each boxed (their sizes far
+/// apart).
+enum EffectDsp {
+    Denoise(Box<crate::denoise::Dsp>),
+    Mimic(Box<crate::mimic::Dsp>),
+}
+
+/// What an effect's face shares with its sound, sent to the app once its node has an id.
+#[derive(Clone)]
+enum EffectShared {
+    Denoise(Arc<crate::denoise::Shared>),
+    Mimic(Arc<crate::mimic::Shared>),
+}
+
+impl EffectShared {
+    fn event(&self, id: u32) -> Event {
+        match self {
+            EffectShared::Denoise(shared) => Event::Denoise { id, shared: shared.clone() },
+            EffectShared::Mimic(shared) => Event::Mimic { id, shared: shared.clone() },
+        }
+    }
+}
+
+/// What the real-time side has: the sound, its ports (in channel order), silence for an input
+/// nothing plays into, room for an output PipeWire gives no buffer.
+struct EffectRt {
+    dsp: EffectDsp,
+    ins: Vec<*mut std::ffi::c_void>,
+    outs: Vec<*mut std::ffi::c_void>,
     zeros: Vec<f32>,
+    spare: Vec<f32>,
 }
 
 /// What the main loop's side has.
-struct DenoiseMain {
+struct EffectMain {
     filter: *mut pw::sys::pw_filter,
-    shared: Arc<crate::denoise::Shared>,
+    shared: EffectShared,
+    /// its name in errors (DENOISE)
+    what: &'static str,
     events: Sender,
     id: Option<u32>,
 }
 
-static DENOISE_RT: pw::sys::pw_filter_events = pw::sys::pw_filter_events {
+static EFFECT_RT: pw::sys::pw_filter_events = pw::sys::pw_filter_events {
     version: pw::sys::PW_VERSION_FILTER_EVENTS,
     destroy: None,
     state_changed: None,
@@ -1060,15 +1093,15 @@ static DENOISE_RT: pw::sys::pw_filter_events = pw::sys::pw_filter_events {
     param_changed: None,
     add_buffer: None,
     remove_buffer: None,
-    process: Some(denoise_process),
+    process: Some(effect_process),
     drained: None,
     command: None,
 };
 
-static DENOISE_MAIN: pw::sys::pw_filter_events = pw::sys::pw_filter_events {
+static EFFECT_MAIN: pw::sys::pw_filter_events = pw::sys::pw_filter_events {
     version: pw::sys::PW_VERSION_FILTER_EVENTS,
     destroy: None,
-    state_changed: Some(denoise_state),
+    state_changed: Some(effect_state),
     io_changed: None,
     param_changed: None,
     add_buffer: None,
@@ -1078,55 +1111,101 @@ static DENOISE_MAIN: pw::sys::pw_filter_events = pw::sys::pw_filter_events {
     command: None,
 };
 
-/// A cycle of DENOISE's sound, on the real-time thread.
-unsafe extern "C" fn denoise_process(data: *mut std::ffi::c_void, position: *mut spa::sys::spa_io_position) {
-    // SAFETY: `data` is the `DenoiseRt` given with this listener, alive until the filter goes, and
-    // touched by this thread alone; `position` is PipeWire's for this cycle
+/// A cycle of an effect's sound, on the real-time thread.
+unsafe extern "C" fn effect_process(data: *mut std::ffi::c_void, position: *mut spa::sys::spa_io_position) {
+    // SAFETY: `data` is the `EffectRt` given with this listener, alive until the filter goes, and
+    // touched by this thread alone; `position` is PipeWire's for this cycle; each port's buffer is
+    // its own (no two slices over one)
     unsafe {
-        let Some(rt) = (data as *mut DenoiseRt).as_mut() else { return };
+        let Some(rt) = (data as *mut EffectRt).as_mut() else { return };
         let Some(pos) = position.as_ref() else { return };
         let n = pos.clock.duration as usize;
         let rate = pos.clock.rate.denom;
-        let o = pw::sys::pw_filter_get_dsp_buffer(rt.out, n as u32) as *mut f32;
-        if o.is_null() || n == 0 {
+        if n == 0 || n > rt.zeros.len() {
             return;
         }
-        let out = std::slice::from_raw_parts_mut(o, n);
-        let i = pw::sys::pw_filter_get_dsp_buffer(rt.inp, n as u32) as *const f32;
-        let inp: &[f32] = if i.is_null() { &rt.zeros[..n.min(rt.zeros.len())] } else { std::slice::from_raw_parts(i, n) };
-        rt.dsp.run(inp, out, rate);
-    }
-}
-
-/// DENOISE's state, on the main loop: its node's id to the app once PipeWire has given it.
-unsafe extern "C" fn denoise_state(data: *mut std::ffi::c_void, _old: pw::sys::pw_filter_state, state: pw::sys::pw_filter_state, error: *const std::ffi::c_char) {
-    // SAFETY: `data` is the `DenoiseMain` given with this listener, alive until the filter goes,
-    // touched on the main loop alone; `error` is PipeWire's string or null
-    unsafe {
-        let Some(m) = (data as *mut DenoiseMain).as_mut() else { return };
-        if state == pw::sys::pw_filter_state_PW_FILTER_STATE_ERROR {
-            let why = if error.is_null() { "?".into() } else { std::ffi::CStr::from_ptr(error).to_string_lossy().into_owned() };
-            m.events.send(Event::Error(format!("DENOISE: {why}")));
+        /// An input port's `n` samples (silence when nothing plays into it).
+        unsafe fn input(port: *mut std::ffi::c_void, n: usize, zeros: &[f32]) -> &[f32] {
+            // SAFETY: a port of a live filter, in its process; PipeWire's buffer holds `n`
+            unsafe {
+                let i = pw::sys::pw_filter_get_dsp_buffer(port, n as u32) as *const f32;
+                if i.is_null() { &zeros[..n] } else { std::slice::from_raw_parts(i, n) }
+            }
         }
-        if m.id.is_none() && (state == pw::sys::pw_filter_state_PW_FILTER_STATE_PAUSED || state == pw::sys::pw_filter_state_PW_FILTER_STATE_STREAMING) {
-            let id = pw::sys::pw_filter_get_node_id(m.filter);
-            if id != spa::sys::SPA_ID_INVALID {
-                m.id = Some(id);
-                m.events.send(Event::Denoise { id, shared: m.shared.clone() });
+        /// An output port's room for `n` samples, if PipeWire gave it some.
+        unsafe fn output<'a>(port: *mut std::ffi::c_void, n: usize) -> Option<&'a mut [f32]> {
+            // SAFETY: as `input`; each port's buffer its own
+            unsafe {
+                let o = pw::sys::pw_filter_get_dsp_buffer(port, n as u32) as *mut f32;
+                (!o.is_null()).then(|| std::slice::from_raw_parts_mut(o, n))
+            }
+        }
+        match &mut rt.dsp {
+            EffectDsp::Denoise(dsp) => {
+                let Some(out) = output(rt.outs[0], n) else { return };
+                dsp.run(input(rt.ins[0], n, &rt.zeros), out, rate);
+            }
+            EffectDsp::Mimic(dsp) => {
+                // (an output without a buffer: played into the spare room, and lost)
+                let (l, r) = (output(rt.outs[0], n), output(rt.outs[1], n));
+                let (spare, zeros) = (&mut rt.spare[..n], &rt.zeros);
+                let (l, r) = match (l, r) {
+                    (Some(l), Some(r)) => (l, r),
+                    (Some(l), None) => (l, spare),
+                    (None, Some(r)) => (spare, r),
+                    (None, None) => return,
+                };
+                dsp.run([input(rt.ins[0], n, zeros), input(rt.ins[1], n, zeros)], [l, r], rate);
             }
         }
     }
 }
 
-impl Denoiser {
-    /// Makes DENOISE number `n`: its node and ports, connected; its id comes later
+/// An effect's state, on the main loop: its node's id to the app once PipeWire has given it.
+unsafe extern "C" fn effect_state(data: *mut std::ffi::c_void, _old: pw::sys::pw_filter_state, state: pw::sys::pw_filter_state, error: *const std::ffi::c_char) {
+    // SAFETY: `data` is the `EffectMain` given with this listener, alive until the filter goes,
+    // touched on the main loop alone; `error` is PipeWire's string or null
+    unsafe {
+        let Some(m) = (data as *mut EffectMain).as_mut() else { return };
+        if state == pw::sys::pw_filter_state_PW_FILTER_STATE_ERROR {
+            let why = if error.is_null() { "?".into() } else { std::ffi::CStr::from_ptr(error).to_string_lossy().into_owned() };
+            m.events.send(Event::Error(format!("{}: {why}", m.what)));
+        }
+        if m.id.is_none() && (state == pw::sys::pw_filter_state_PW_FILTER_STATE_PAUSED || state == pw::sys::pw_filter_state_PW_FILTER_STATE_STREAMING) {
+            let id = pw::sys::pw_filter_get_node_id(m.filter);
+            if id != spa::sys::SPA_ID_INVALID {
+                m.id = Some(id);
+                m.events.send(m.shared.event(id));
+            }
+        }
+    }
+}
+
+impl Effect {
+    /// Makes DENOISE number `n` (ADR 0030): rnnoise on one channel. Its id comes later
     /// (`Event::Denoise`).
-    fn make(core: &pw::core::CoreRc, n: u32, events: &Sender) -> Result<Denoiser, String> {
-        let name = format!("patchcord.denoise.{n}");
-        let description = numbered("Denoise", n);
+    fn denoise(core: &pw::core::CoreRc, n: u32, events: &Sender) -> Result<Effect, String> {
+        let shared = Arc::new(crate::denoise::Shared::default());
+        let dsp = EffectDsp::Denoise(Box::new(crate::denoise::Dsp::new(shared.clone())));
+        Effect::make(core, n, events, crate::graph::DENOISE, "Denoise", &["MONO"], dsp, EffectShared::Denoise(shared))
+    }
+
+    /// Makes MIMIC number `n`: voice characters on a pair. Its id comes later (`Event::Mimic`).
+    fn mimic(core: &pw::core::CoreRc, n: u32, events: &Sender) -> Result<Effect, String> {
+        let shared = Arc::new(crate::mimic::Shared::default());
+        let dsp = EffectDsp::Mimic(Box::new(crate::mimic::Dsp::new(shared.clone())));
+        Effect::make(core, n, events, crate::graph::MIMIC, "Mimic", &["FL", "FR"], dsp, EffectShared::Mimic(shared))
+    }
+
+    /// Makes effect `made` number `n` (named `base`, as other programs see it): its node and its
+    /// ports in and out, a pair for each of `channels`, connected.
+    #[allow(clippy::too_many_arguments)]
+    fn make(core: &pw::core::CoreRc, n: u32, events: &Sender, made: &'static str, base: &str, channels: &[&str], dsp: EffectDsp, shared: EffectShared) -> Result<Effect, String> {
+        let name = format!("patchcord.{made}.{n}");
+        let description = numbered(base, n);
         // a recording stream to WirePlumber, so it switches a Bluetooth headset to its
-        // microphone's profile when a DENOISE takes its MIC (it does so only for
-        // Stream/Input/Audio); linked by nobody but the user (ADR 0030)
+        // microphone's profile when an effect takes its MIC (it does so only for
+        // Stream/Input/Audio); linked by nobody but the user (ADR 0030, 0035)
         let props = pw::properties::properties! {
             "media.type" => "Audio",
             "media.class" => "Stream/Input/Audio",
@@ -1136,10 +1215,13 @@ impl Denoiser {
             "node.name" => name.as_str(),
             "node.description" => description.as_str(),
             "media.name" => description.as_str(),
-            crate::graph::MADE => crate::graph::DENOISE,
+            crate::graph::MADE => made,
         };
         let cname = std::ffi::CString::new(name).map_err(|e| e.to_string())?;
-        let shared = Arc::new(crate::denoise::Shared::default());
+        let what = match made {
+            crate::graph::MIMIC => "MIMIC",
+            _ => "DENOISE",
+        };
         // SAFETY: the core is alive; the filter takes the properties; the listeners' data and
         // hooks are boxed and outlive the filter (`Drop` destroys it first)
         unsafe {
@@ -1147,23 +1229,24 @@ impl Denoiser {
             if filter.is_null() {
                 return Err("PipeWire made no filter".into());
             }
-            let port = |dir: spa::sys::spa_direction, name: &str| {
+            let port = |dir: spa::sys::spa_direction, name: &str, channel: &str| {
                 let props = pw::properties::properties! {
                     "format.dsp" => "32 bit float mono audio",
                     "port.name" => name,
-                    "audio.channel" => "MONO",
+                    "audio.channel" => channel,
                 };
                 pw::sys::pw_filter_add_port(filter, dir, pw::sys::pw_filter_port_flags_PW_FILTER_PORT_FLAG_MAP_BUFFERS, 8, props.into_raw(), std::ptr::null_mut(), 0)
             };
-            let inp = port(spa::sys::SPA_DIRECTION_INPUT, "input_MONO");
-            let out = port(spa::sys::SPA_DIRECTION_OUTPUT, "output_MONO");
-            let main = Box::into_raw(Box::new(DenoiseMain { filter, shared: shared.clone(), events: events.clone(), id: None }));
-            let rt = Box::into_raw(Box::new(DenoiseRt { dsp: crate::denoise::Dsp::new(shared), inp, out, zeros: vec![0.0; 16_384] }));
+            let ins: Vec<_> = channels.iter().map(|c| port(spa::sys::SPA_DIRECTION_INPUT, &format!("input_{c}"), c)).collect();
+            let outs: Vec<_> = channels.iter().map(|c| port(spa::sys::SPA_DIRECTION_OUTPUT, &format!("output_{c}"), c)).collect();
+            let ported = ins.iter().chain(&outs).all(|p| !p.is_null());
+            let main = Box::into_raw(Box::new(EffectMain { filter, shared, what, events: events.clone(), id: None }));
+            let rt = Box::into_raw(Box::new(EffectRt { dsp, ins, outs, zeros: vec![0.0; 16_384], spare: vec![0.0; 16_384] }));
             let mut hooks: [Box<spa::sys::spa_hook>; 2] = [Box::new(std::mem::zeroed()), Box::new(std::mem::zeroed())];
-            pw::sys::pw_filter_add_listener(filter, &mut *hooks[0], &DENOISE_MAIN, main as *mut std::ffi::c_void);
-            pw::sys::pw_filter_add_listener(filter, &mut *hooks[1], &DENOISE_RT, rt as *mut std::ffi::c_void);
-            let me = Denoiser { filter, rt, main, _hooks: hooks, n };
-            if inp.is_null() || out.is_null() {
+            pw::sys::pw_filter_add_listener(filter, &mut *hooks[0], &EFFECT_MAIN, main as *mut std::ffi::c_void);
+            pw::sys::pw_filter_add_listener(filter, &mut *hooks[1], &EFFECT_RT, rt as *mut std::ffi::c_void);
+            let me = Effect { filter, rt, main, _hooks: hooks, made, n };
+            if !ported {
                 return Err("PipeWire made no ports".into());
             }
             let r = pw::sys::pw_filter_connect(me.filter, pw::sys::pw_filter_flags_PW_FILTER_FLAG_RT_PROCESS, std::ptr::null_mut(), 0);
@@ -1181,7 +1264,7 @@ impl Denoiser {
     }
 }
 
-impl Drop for Denoiser {
+impl Drop for Effect {
     fn drop(&mut self) {
         // SAFETY: the filter goes first (off the real-time thread, its listeners with it), then
         // what they were given
@@ -1961,10 +2044,12 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
     // links we made, while the server makes them: with object.linger they stay once it has (and
     // after we quit), so a proxy is let go a while later
     let made: RefCell<Vec<(Instant, pw::link::Link)>> = Default::default();
-    // the WAVEMAKERs and AMBIENCEs there are (ADR 0032, 0034), and the DENOISEs (ADR 0030); a new
-    // one takes the lowest number its kind has free (Wavemaker 2 again once it is removed)
+    // the WAVEMAKERs and AMBIENCEs there are (ADR 0032, 0034), and the effects (DENOISE, ADR
+    // 0030; MIMIC); a new one takes the lowest number its kind has free (Wavemaker 2 again once it
+    // is removed)
     let players: RefCell<Vec<Player>> = Default::default();
-    let denoisers: RefCell<Vec<Denoiser>> = Default::default();
+    let effects: RefCell<Vec<Effect>> = Default::default();
+    let free_effect = |effects: &RefCell<Vec<Effect>>, made: &str| lowest_free(effects.borrow().iter().filter(|e| e.made == made).map(|e| e.n));
     let onairs: RefCell<Vec<OnAir>> = Default::default();
     let free_player = |players: &RefCell<Vec<Player>>, made: &str| lowest_free(players.borrow().iter().filter(|p| p.made == made).map(|p| p.n));
     let _commands = cmds.attach(mainloop.loop_(), {
@@ -1984,10 +2069,10 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                 registry.destroy_global(id);
             }
             Cmd::Destroy(id) => {
-                // a DENOISE is ours: its filter goes (and its node with it); anything else the
-                // server takes away
+                // an effect (DENOISE, MIMIC) is ours: its filter goes (and its node with it);
+                // anything else the server takes away
                 // (an ON AIR's input and its NOTICE together)
-                let ours = take(&mut denoisers.borrow_mut(), |x| x.id() == Some(id))
+                let ours = take(&mut effects.borrow_mut(), |x| x.id() == Some(id))
                     || take(&mut players.borrow_mut(), |x| x.id.get() == Some(id))
                     || take(&mut onairs.borrow_mut(), |x| x.id.get() == Some(id) || x.click.id.get() == Some(id));
                 if !ours {
@@ -2026,10 +2111,17 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                 }
             }
             Cmd::MakeDenoise => {
-                let n = lowest_free(denoisers.borrow().iter().map(|d| d.n));
-                match Denoiser::make(&core, n, &events) {
-                    Ok(d) => denoisers.borrow_mut().push(d),
+                let n = free_effect(&effects, crate::graph::DENOISE);
+                match Effect::denoise(&core, n, &events) {
+                    Ok(d) => effects.borrow_mut().push(d),
                     Err(e) => events.send(Event::Error(format!("cannot make a DENOISE: {e}"))),
+                }
+            }
+            Cmd::MakeMimic => {
+                let n = free_effect(&effects, crate::graph::MIMIC);
+                match Effect::mimic(&core, n, &events) {
+                    Ok(m) => effects.borrow_mut().push(m),
+                    Err(e) => events.send(Event::Error(format!("cannot make a MIMIC: {e}"))),
                 }
             }
             Cmd::Meter { id, ports, channels, name } => match meter(&core, id, &channels, &name) {

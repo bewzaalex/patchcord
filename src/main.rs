@@ -7,6 +7,7 @@ mod dirs;
 mod dsp;
 mod graph;
 mod mem;
+mod mimic;
 mod onair;
 mod portal;
 mod pw;

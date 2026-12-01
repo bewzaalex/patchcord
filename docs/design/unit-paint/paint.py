@@ -8,6 +8,7 @@
 #   WAVEMAKER  its frame TONE a playback stream's brown (#bb5a2a): cool paints against it
 #   AMBIENCE   its frame NATURE brown too: paints of nature, not brown
 #   DENOISE    its frame RNNOISE a recording stream's green (#427935): reds and violets
+#   MIMIC      its frame VOICE the same green: warm paints, and away from the units' five
 #   ON AIR     its frames TX blue (#2f6fa8) and NOTICE brown: paints between the two
 #
 #   python3 paint.py   (writes wavemaker.png, ambience.png, denoise.png, on-air.png next to it:
@@ -19,18 +20,22 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DESIGN = os.path.join(HERE, "..")
-for sub in ("denoise", "testtone", "ambience", "on-air"):
+for sub in ("denoise", "testtone", "ambience", "on-air", "mimic"):
     sys.path.insert(0, os.path.join(DESIGN, sub))
 import denoise as d  # noqa: E402
 import waves  # noqa: E402
 import ambience  # noqa: E402
 import on_air  # noqa: E402
+import mimic  # noqa: E402
 
 PAINTS = {
     "wavemaker": [("TEAL", "#1d3a3c"), ("SLATE", "#3a3f46"), ("AUBERGINE", "#2f2438"), ("FOREST", "#1f3527"), ("WARM GREY", "#3d3935")],
     "ambience": [("FOREST", "#1d3424"), ("SEA", "#17383d"), ("DUSK", "#2c2540"), ("STONE", "#3b3e43"), ("DEEP WATER", "#142b3a")],
     "denoise": [("BURGUNDY", "#3f1d25"), ("AUBERGINE", "#2d2140"), ("GRAPHITE", "#37302b"), ("PETROL", "#1a3340"), ("RUST", "#4a2a1e")],
     "on-air": [("MAROON", "#3d1a1c"), ("PLUM", "#331f34"), ("CHARCOAL", "#35302b"), ("BOTTLE", "#1d3127"), ("DEEP TEAL", "#193536")],
+    # (2026-12-01) its frame green as DENOISE's: apart from the five there are now (slate, dusk,
+    # petrol, maroon too)
+    "mimic": [("RUST", "#4a2a1e"), ("ESPRESSO", "#33261f"), ("WINE", "#3a1a2e"), ("OCHRE", "#463818"), ("INDIGO", "#262446")],
 }
 
 
@@ -89,6 +94,9 @@ def render(kind, k):
         return os.path.join(ambience.HERE, f"{out}.png")
     if kind == "denoise":
         return denoise_face(out)
+    if kind == "mimic":
+        mimic.device(out, mimic.chooser_a)
+        return os.path.join(mimic.HERE, f"{out}.png")
     on_air.device(out, on_air.block_a, [f"VIRTUAL INPUT{' ' * 7}ON AIR", "STEREO · PTT", "2 NODES  6 PORTS  3 LINKS"], True, 1)
     return os.path.join(on_air.HERE, f"{out}.png")
 
@@ -122,5 +130,5 @@ def sheet(kind):
 
 
 if __name__ == "__main__":
-    for kind in PAINTS:
+    for kind in (sys.argv[1:] or PAINTS):
         sheet(kind)

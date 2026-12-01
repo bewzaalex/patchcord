@@ -90,11 +90,13 @@ pub struct Group {
     /// a DENOISE's input (ADR 0030): its scope, LEARN, lamps and knobs after it, before its
     /// output
     pub denoise: bool,
+    /// a MIMIC's input: its GROUP, PRESET and knobs after it, before its output
+    pub mimic: bool,
 }
 
 /// The property Patchcord marks the nodes it makes with, so they can be told from the rest (its
-/// meters, its cue, a WAVEMAKER, an AMBIENCE, a DENOISE: `meter`, `cue`, `wavemaker`, `ambience`,
-/// `denoise`). PipeWire has no standard key for
+/// meters, its cue, a WAVEMAKER, an AMBIENCE, a DENOISE, a MIMIC: `meter`, `cue`, `wavemaker`,
+/// `ambience`, `denoise`, `mimic`). PipeWire has no standard key for
 /// an object's maker; an application's own keys go under its name, as `alsa.*` and `pulse.*` do.
 pub const MADE: &str = "patchcord.made";
 
@@ -102,6 +104,8 @@ pub const MADE: &str = "patchcord.made";
 pub const WAVEMAKER: &str = "wavemaker";
 /// What `MADE` says on a DENOISE (ADR 0030).
 pub const DENOISE: &str = "denoise";
+/// What `MADE` says on a MIMIC.
+pub const MIMIC: &str = "mimic";
 /// What `MADE` says on an AMBIENCE (ADR 0034).
 pub const AMBIENCE: &str = "ambience";
 /// What `MADE` says on an ON AIR's virtual input, and on its NOTICE's stream (ADR 0036).
@@ -117,6 +121,7 @@ enum Made {
     Wave,
     Ambience,
     Denoise,
+    Mimic,
     OnAir,
     /// an ON AIR's NOTICE
     Notice,
@@ -128,6 +133,7 @@ fn made(p: &Props) -> Option<Made> {
         WAVEMAKER => Some(Made::Wave),
         AMBIENCE => Some(Made::Ambience),
         DENOISE => Some(Made::Denoise),
+        MIMIC => Some(Made::Mimic),
         ONAIR => Some(Made::OnAir),
         ONAIR_CLICK => Some(Made::Notice),
         _ => None,
@@ -137,12 +143,13 @@ fn made(p: &Props) -> Option<Made> {
 impl Made {
     /// Its frame's label: what does its work, not the unit's name again, which is over its screen
     /// (DENOISE: rnnoise, ADR 0030; WAVEMAKER: TONE, ADR 0032; AMBIENCE: what its scenes are, ADR
-    /// 0034; ON AIR: TX, its input, and NOTICE, ADR 0036).
+    /// 0034; ON AIR: TX, its input, and NOTICE, ADR 0036; MIMIC: VOICE, what it works on).
     fn label(self) -> &'static str {
         match self {
             Made::Wave => "TONE",
             Made::Ambience => "NATURE",
             Made::Denoise => "RNNOISE",
+            Made::Mimic => "VOICE",
             Made::OnAir => "TX",
             Made::Notice => "NOTICE",
         }
@@ -152,7 +159,7 @@ impl Made {
         match self {
             Made::Wave | Made::Ambience => "GENERATOR",
             Made::OnAir | Made::Notice => "VIRTUAL INPUT",
-            Made::Denoise => "EFFECT",
+            Made::Denoise | Made::Mimic => "EFFECT",
         }
     }
     /// Its paint (ADR 0037).
@@ -161,6 +168,7 @@ impl Made {
             Made::Wave => Finish::Wavemaker,
             Made::Ambience => Finish::Ambience,
             Made::Denoise => Finish::Denoise,
+            Made::Mimic => Finish::Mimic,
             Made::OnAir | Made::Notice => Finish::OnAir,
         }
     }
@@ -174,7 +182,7 @@ pub fn is_onair_click(p: &Props) -> bool {
     made(p) == Some(Made::Notice)
 }
 
-/// Whether a node is a unit Patchcord made (a WAVEMAKER, an AMBIENCE, a DENOISE, an ON AIR and
+/// Whether a node is a unit Patchcord made (a WAVEMAKER, an AMBIENCE, a DENOISE, a MIMIC, an ON AIR and
 /// its NOTICE): a device of its own, not Patchcord's streams, shown at once.
 pub fn is_unit(p: &Props) -> bool {
     made(p).is_some()
@@ -193,6 +201,11 @@ pub fn is_wave(p: &Props) -> bool {
 /// Whether a node's properties say it is a DENOISE Patchcord made (ADR 0030).
 pub fn is_denoise(p: &Props) -> bool {
     made(p) == Some(Made::Denoise)
+}
+
+/// Whether a node's properties say it is a MIMIC Patchcord made.
+pub fn is_mimic(p: &Props) -> bool {
+    made(p) == Some(Made::Mimic)
 }
 
 impl Group {
@@ -299,6 +312,7 @@ pub enum Finish {
     Wavemaker,
     Ambience,
     Denoise,
+    Mimic,
     OnAir,
 }
 
@@ -587,7 +601,7 @@ impl Graph {
                 new || changed_state || before != after
             }
             Event::Failed { id, why } => self.failed.insert(*id, why.clone()).as_deref() != Some(why.as_str()),
-            Event::Levels(_) | Event::Setting { .. } | Event::Version(_) | Event::Meta { .. } | Event::Profile(_) | Event::Param { .. } | Event::Fields { .. } | Event::Object { .. } | Event::Wave { .. } | Event::Ambience { .. } | Event::OnAir { .. } | Event::Denoise { .. } => false,
+            Event::Levels(_) | Event::Setting { .. } | Event::Version(_) | Event::Meta { .. } | Event::Profile(_) | Event::Param { .. } | Event::Fields { .. } | Event::Object { .. } | Event::Wave { .. } | Event::Ambience { .. } | Event::OnAir { .. } | Event::Denoise { .. } | Event::Mimic { .. } => false,
             Event::Synced => {
                 self.synced = true;
                 true
@@ -1231,7 +1245,7 @@ impl Graph {
             None => Vec::new(),
         };
         let nick = some(np.get("node.nick")).cloned();
-        let mut g = Group { label, client, nick, role, kind: block_kind(class), dir, ports: ps, stereo, meter, mix, ports_to, stream: 0, node, part: None, wave: dir == Dir::Out && is_wave(np), ambience: dir == Dir::Out && is_ambience(np), onair: dir == Dir::In && is_onair(np), notice: dir == Dir::Out && is_onair_click(np), denoise: dir == Dir::In && is_denoise(np) };
+        let mut g = Group { label, client, nick, role, kind: block_kind(class), dir, ports: ps, stereo, meter, mix, ports_to, stream: 0, node, part: None, wave: dir == Dir::Out && is_wave(np), ambience: dir == Dir::Out && is_ambience(np), onair: dir == Dir::In && is_onair(np), notice: dir == Dir::Out && is_onair_click(np), denoise: dir == Dir::In && is_denoise(np), mimic: dir == Dir::In && is_mimic(np) };
         if let Some(m) = made(np) {
             g.label = m.label().into();
         }

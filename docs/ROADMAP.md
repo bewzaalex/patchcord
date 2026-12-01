@@ -24,8 +24,8 @@ ships; what was turned down goes under **Not now** with the ADR that says why.
 Features beyond what pavucontrol does, roughly in the order they fit "a rack of gear".
 
 - **Virtual devices from the rack**: WAVEMAKER, a signal generator (ADR 0032), AMBIENCE,
-  background sounds (ADR 0034), DENOISE (ADR 0030) and ON AIR, a virtual input with push-to-talk
-  (ADR 0036), are in, nodes of Patchcord's own, marked `patchcord.made`; next a null sink (a bus apps
+  background sounds (ADR 0034), DENOISE (ADR 0030), ON AIR, a virtual input with push-to-talk
+  (ADR 0036), and MIMIC, voice characters (ADR 0038), are in, nodes of Patchcord's own, marked `patchcord.made`; next a null sink (a bus apps
   play into, patched on) and a loopback (one device into another, a mic into headphones) first.
 - **A sample of one's own with AMBIENCE**: a file mixed with its scene (a SAMPLE block and MIX
   in its frame) or a LOOPER of its own patched into the same input (docs/design/ambience, d.png,
@@ -44,10 +44,10 @@ Features beyond what pavucontrol does, roughly in the order they fit "a rack of 
     (`combine.latency-compensate`: Bluetooth lags wired speakers by 150–250 ms); several devices as
     the channels of one (two cards as front and rear). Keeping the clocks together is no reason:
     PipeWire resamples a follower on links just the same.
-- **Effects as rack units**: the first, DENOISE (rnnoise on a mic, its scope and LEARN), is in
-  (ADR 0030: a node of Patchcord's own, `pw_filter`, the sound worked out by Patchcord). Next,
-  the same way, a voice's effects (a phone's or a radio's voice, a megaphone, echo, a room,
-  another pitch), street or café noise behind it, a parametric EQ, WebRTC echo cancelling. Each a
+- **Effects as rack units**: DENOISE (rnnoise on a mic, its scope and LEARN) and MIMIC (a voice's
+  characters: a radio, a phone, a room, a robot, another pitch) are in (ADR 0030, 0038: nodes of
+  Patchcord's own, `pw_filter`, the sound worked out by Patchcord). Next, the same way, street or
+  café noise behind a voice, a parametric EQ, WebRTC echo cancelling. Each a
   device with its own face, patched between a mic or an app and where it goes. Also wanted:
   DENOISE and its settings made again at the next start; favourites in ADD DEVICE ▾'s list on the
   rack's free unit (ADR 0033: devices made as set up before); a face drawn from an LV2 plugin's description, for a plugin

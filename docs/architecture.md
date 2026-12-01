@@ -83,14 +83,23 @@ PipeWire ──(pw.rs thread)── Event ──► Graph (graph.rs) ──devic
 - DENOISE, an effect Patchcord runs (ADR 0030): **`denoise.rs`** is its sound (rnnoise through
   `nnnoiseless`, the gate, MIX) and what its face shows (the scope's points in a ring of atomics,
   the lamps' `verdict`, `learn`), testable without PipeWire. `pw.rs` makes its node with
-  `pw_filter` through the C interface (`Denoiser`: its `process` on the real-time thread,
+  `pw_filter` through the C interface (`Effect`, as MIMIC's: its `process` on the real-time thread,
   `Event::Denoise` with the shared state once its node has an id; `Cmd::Destroy` lets it go).
   `graph.rs` knows it by `patchcord.made` (`graph::is_denoise`, `Group.denoise`), `face.rs` lays
   out and prints its block (`FxGeo`, `fx_panel`, `fx_pic`), `scene.rs` draws its scope
   (`scope_layer`), its screen's line (`fx_line`) and runs LEARN (`learnt`).
+- MIMIC, voice characters (ADR 0038): **`mimic.rs`** is its sound (`Dsp`: twenty characters in
+  five groups, each a chain of filters, drive, delay, reverb and pitch, stereo, planar, nothing
+  allocated as it runs; a change fades) and settings (`Shared`: GROUP, PRESET, AMOUNT, CHARACTER,
+  MIX as atomics; `CHARACTERS`: what CHARACTER does for each), testable without PipeWire. `pw.rs`
+  makes its node as DENOISE's (`Effect::mimic`, `Cmd::MakeMimic`, `Event::Mimic`); `graph.rs`
+  knows it by `patchcord.made` (`graph::is_mimic`, `Group.mimic`), `face.rs` lays out its two
+  pieces after its IN (`MimGeo`, `mim_panel`, `mim_pic`, `mim_knobs_pic`), `scene.rs` sets it
+  (`mim_at`, `set_mim_group`, `set_mim_preset`, `set_mim_knob`). The filters, delay lines and
+  reverb's combs it and AMBIENCE use are `dsp.rs`'s.
 - The rack's free unit (ADR 0033): `Scene::place_rack` puts it after the last device
   (`Scene::slot`), `face::free_unit` draws it, its ADD DEVICE ▾ opens `panel::add_menu`
-  (`App::adding`), whose rows (`panel::Unit`) make a WAVEMAKER or a DENOISE.
+  (`App::adding`), whose rows (`panel::Unit`) make a WAVEMAKER, an AMBIENCE, a DENOISE, an ON AIR or a MIMIC.
 - In the rack, `face.rs` lays a face's frames out in pieces (`pieces`: sections and a DENOISE's
   block): whole where they fit (`from_below`, `from_above`), torn over two units only where that
   takes fewer units (`torn_rows`), each part drawn with its torn edge (`frame_part`, `rip`,

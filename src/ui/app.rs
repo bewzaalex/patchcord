@@ -86,6 +86,8 @@ enum UnitKnob {
     Amb(usize),
     /// a DENOISE's knob `k`: HOLD, RANGE, MIX (ADR 0030)
     Fx(usize),
+    /// a MIMIC's knob `k`: AMOUNT, CHARACTER, MIX
+    Mim(usize),
 }
 
 /// Which lever of a unit Patchcord made is held.
@@ -99,6 +101,9 @@ enum LeverKind {
     /// an ON AIR's MODE and NOTICE (ADR 0036)
     Mode,
     Sound,
+    /// a MIMIC's GROUP and PRESET
+    MimGroup,
+    MimPreset,
 }
 
 /// How far the pointer moves (logical pixels) to turn a knob all the way.
@@ -2138,6 +2143,27 @@ impl App {
             }
             return self.redraw();
         }
+        // a MIMIC: GROUP's and PRESET's levers go where they are pressed (PRESET's at a name on
+        // its window too), and follow the pointer while held; its knobs turn (a double click: as
+        // they start); BYPASS down while held
+        if let Some((node, (di, gi), hit)) = self.scene.mim_at(w.0, w.1) {
+            use crate::ui::face::MimHit;
+            match hit {
+                MimHit::Bypass => {
+                    let which = crate::ui::face::RowKey::Bypass;
+                    self.scene.devs[di].pressed = Some((gi, which));
+                    self.drag = Some(Drag::RowKey { key: self.scene.devs[di].dev.key.clone(), gi, which });
+                }
+                MimHit::Group(k) => self.hold_lever(node, LeverKind::MimGroup, k),
+                MimHit::Preset(k) => self.hold_lever(node, LeverKind::MimPreset, k),
+                MimHit::Knob(k) if double => self.scene.set_mim_knob(node, k, crate::mimic::KNOB_DEFAULTS[k.min(2)]),
+                MimHit::Knob(k) => {
+                    let raw = self.scene.mim_knob(node, k);
+                    self.drag = Some(Drag::UnitKnob { node, knob: UnitKnob::Mim(k), last: self.cursor.1, raw });
+                }
+            }
+            return self.redraw();
+        }
         // REMOVE on a device Patchcord made: it goes from PipeWire
         if let Some(di) = self.scene.remove_key_at(w.0, w.1) {
             self.scene.remove_unit(di);
@@ -2247,7 +2273,8 @@ impl App {
                         }
                     }
                     crate::ui::face::RowKey::Bypass => {
-                        if fx_over(&self.scene, scene::FxHit::Bypass) {
+                        let mim_over = self.scene.mim_at(w.0, w.1).filter(|(_, _, x)| *x == crate::ui::face::MimHit::Bypass).map(|(_, at, _)| at) == Some((di, gi));
+                        if fx_over(&self.scene, scene::FxHit::Bypass) || mim_over {
                             self.scene.toggle_bypass(node(&self.scene));
                         }
                     }
@@ -2338,7 +2365,7 @@ impl App {
     /// The position of unit `node`'s `lever` at world point `w`, if it is there (of the same
     /// lever).
     fn lever_pos(&self, node: u32, lever: LeverKind, w: (f64, f64)) -> Option<usize> {
-        use crate::ui::face::{AirHit, AmbHit, GenHit};
+        use crate::ui::face::{AirHit, AmbHit, GenHit, MimHit};
         let (x, y) = w;
         match lever {
             LeverKind::Range => match self.scene.gen_at(x, y) {
@@ -2358,6 +2385,14 @@ impl App {
                 _ => None,
             },
             LeverKind::Sound => self.scene.note_at(x, y).filter(|(n, _)| *n == node).map(|(_, k)| k),
+            LeverKind::MimGroup => match self.scene.mim_at(x, y) {
+                Some((n, _, MimHit::Group(k))) if n == node => Some(k),
+                _ => None,
+            },
+            LeverKind::MimPreset => match self.scene.mim_at(x, y) {
+                Some((n, _, MimHit::Preset(k))) if n == node => Some(k),
+                _ => None,
+            },
         }
     }
 
@@ -2369,6 +2404,8 @@ impl App {
             LeverKind::Scene => self.scene.set_amb_scene(node, k),
             LeverKind::Mode => self.scene.set_air_mode(node, k),
             LeverKind::Sound => self.scene.set_air_sound(node, k),
+            LeverKind::MimGroup => self.scene.set_mim_group(node, k),
+            LeverKind::MimPreset => self.scene.set_mim_preset(node, k),
         }
     }
 
@@ -2397,7 +2434,7 @@ impl App {
     /// FREQ a sixtieth of its way, Shift a 270th), a lever a position (up: the one over it). False
     /// when there is no unit there.
     fn wheel_unit(&mut self, w: (f64, f64), clicks: i32, fine: bool) -> bool {
-        use crate::ui::face::{AirHit, AmbHit, GenHit};
+        use crate::ui::face::{AirHit, AmbHit, GenHit, MimHit};
         let up = clicks > 0;
         let sign: f32 = if up { 1.0 } else { -1.0 };
         let nudge = sign * if fine { 0.01 } else { 0.05 };
@@ -2432,6 +2469,20 @@ impl App {
                     AirHit::Tail => sc.set_air_tail(node, tail + nudge),
                     AirHit::Mode(_) => sc.set_air_mode(node, step_pos(mode, crate::onair::MODES.len(), up)),
                     AirHit::Talk => {}
+                }
+                false
+            })
+        } else if let Some((node, _, hit)) = sc.mim_at(w.0, w.1) {
+            // a MIMIC's knob, and its levers
+            sc.mimics.get(&node).map(|sh| (sh.group(), sh.preset())).filter(|_| clicks != 0).map(|(group, preset)| {
+                match hit {
+                    MimHit::Knob(k) => {
+                        let v = sc.mim_knob(node, k);
+                        sc.set_mim_knob(node, k, v + nudge);
+                    }
+                    MimHit::Group(_) => sc.set_mim_group(node, step_pos(group, crate::mimic::GROUPS.len(), up)),
+                    MimHit::Preset(_) => sc.set_mim_preset(node, step_pos(preset, 4, up)),
+                    MimHit::Bypass => {}
                 }
                 false
             })
@@ -2537,6 +2588,7 @@ impl App {
                     UnitKnob::Tail => self.scene.set_air_tail(node, raw),
                     UnitKnob::Amb(k) => self.scene.set_amb_knob(node, k, raw),
                     UnitKnob::Fx(k) => self.scene.set_fx_knob(node, k, raw),
+                    UnitKnob::Mim(k) => self.scene.set_mim_knob(node, k, raw),
                 }
                 // (FREQ shows its value on its own screen)
                 if knob != UnitKnob::Freq {
@@ -2826,9 +2878,9 @@ impl App {
             CursorIcon::Grab
         } else if self.scene.free_jack_at(w.0, w.1).is_some() {
             CursorIcon::Crosshair
-        } else if matches!(self.scene.fx_at(w.0, w.1), Some((_, _, scene::FxHit::Scope(_) | scene::FxHit::Knob(_)))) || self.scene.knob_at(w.0, w.1).is_some() || matches!(self.scene.gen_at(w.0, w.1), Some((_, _, crate::ui::face::GenHit::Knob))) || matches!(self.scene.amb_at(w.0, w.1), Some((_, _, crate::ui::face::AmbHit::Knob(_)))) || matches!(self.scene.air_at(w.0, w.1), Some((_, _, crate::ui::face::AirHit::Tail))) || self.scene.bal_at(w.0, w.1).is_some_and(|(di, gi)| self.scene.devs[di].bal(gi) == BalKnob::Out) {
+        } else if matches!(self.scene.fx_at(w.0, w.1), Some((_, _, scene::FxHit::Scope(_) | scene::FxHit::Knob(_)))) || self.scene.knob_at(w.0, w.1).is_some() || matches!(self.scene.gen_at(w.0, w.1), Some((_, _, crate::ui::face::GenHit::Knob))) || matches!(self.scene.amb_at(w.0, w.1), Some((_, _, crate::ui::face::AmbHit::Knob(_)))) || matches!(self.scene.mim_at(w.0, w.1), Some((_, _, crate::ui::face::MimHit::Knob(_)))) || matches!(self.scene.air_at(w.0, w.1), Some((_, _, crate::ui::face::AirHit::Tail))) || self.scene.bal_at(w.0, w.1).is_some_and(|(di, gi)| self.scene.devs[di].bal(gi) == BalKnob::Out) {
             CursorIcon::NsResize
-        } else if self.scene.slot_key_at(w.0, w.1) || self.scene.fx_at(w.0, w.1).is_some() || self.scene.gen_at(w.0, w.1).is_some() || self.scene.amb_at(w.0, w.1).is_some() || self.scene.air_at(w.0, w.1).is_some() || self.scene.note_at(w.0, w.1).is_some() || self.scene.hotkey_at(w.0, w.1).is_some() || self.scene.remove_key_at(w.0, w.1).is_some() || self.scene.switch_at(w.0, w.1).is_some() || self.scene.hide_key_at(w.0, w.1).is_some() || self.scene.graph_key_at(w.0, w.1).is_some() || self.scene.profile_key_at(w.0, w.1).is_some() || self.scene.port_key_at(w.0, w.1).is_some() || self.scene.mix_control_at(w.0, w.1) {
+        } else if self.scene.slot_key_at(w.0, w.1) || self.scene.fx_at(w.0, w.1).is_some() || self.scene.gen_at(w.0, w.1).is_some() || self.scene.amb_at(w.0, w.1).is_some() || self.scene.mim_at(w.0, w.1).is_some() || self.scene.air_at(w.0, w.1).is_some() || self.scene.note_at(w.0, w.1).is_some() || self.scene.hotkey_at(w.0, w.1).is_some() || self.scene.remove_key_at(w.0, w.1).is_some() || self.scene.switch_at(w.0, w.1).is_some() || self.scene.hide_key_at(w.0, w.1).is_some() || self.scene.graph_key_at(w.0, w.1).is_some() || self.scene.profile_key_at(w.0, w.1).is_some() || self.scene.port_key_at(w.0, w.1).is_some() || self.scene.mix_control_at(w.0, w.1) {
             CursorIcon::Pointer
         } else if self.scene.device_at(w.0, w.1).is_some() && !self.panel.state.locked {
             CursorIcon::Move

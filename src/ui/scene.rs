@@ -271,6 +271,9 @@ pub struct DevView {
     gen_pics: Vec<(usize, u64, Layer)>,
     /// an AMBIENCE's block (`face::amb_pic`): by its output's group, what it shows
     amb_pics: Vec<(usize, u64, Layer)>,
+    /// a MIMIC's GROUP and PRESET (`face::mim_pic`) and its knobs (`face::mim_knobs_pic`): by its
+    /// input's group (`gi * 2 + part`), what they show
+    mim_pics: Vec<(usize, u64, Layer)>,
     /// an ON AIR's block (`face::air_pic`), and its key under its screen (`face::hotkey_pic`)
     air_pics: Vec<(usize, u64, Layer)>,
     hotkey_pic: Option<(u64, Layer)>,
@@ -297,7 +300,7 @@ impl DevView {
 
     /// A device as first seen: at `at`, nothing drawn yet.
     fn new(dev: Device, split: Vec<bool>, geo: Geometry, (x, y): (f64, f64)) -> Self {
-        DevView { dev, split, defs: Vec::new(), counts: Vec::new(), geo, x, y, tx: x, ty: y, dx: x, dy: y, face: None, shade: None, face_sig: 0, face_scale: 0.0, face_want: None, spare: None, shade_want: None, lcd: None, lcd_want: None, mix_want: HashMap::new(), mix_local: HashMap::new(), mix_note: None, bal: HashMap::new(), mix_pics: Vec::new(), key_pics: Vec::new(), glevel: HashMap::new(), pressed: None, gmeters: Vec::new(), fx_pics: Vec::new(), scopes: Vec::new(), fx_lamps: HashMap::new(), gen_pics: Vec::new(), amb_pics: Vec::new(), air_pics: Vec::new(), hotkey_pic: None, note_pics: Vec::new() }
+        DevView { dev, split, defs: Vec::new(), counts: Vec::new(), geo, x, y, tx: x, ty: y, dx: x, dy: y, face: None, shade: None, face_sig: 0, face_scale: 0.0, face_want: None, spare: None, shade_want: None, lcd: None, lcd_want: None, mix_want: HashMap::new(), mix_local: HashMap::new(), mix_note: None, bal: HashMap::new(), mix_pics: Vec::new(), key_pics: Vec::new(), glevel: HashMap::new(), pressed: None, gmeters: Vec::new(), fx_pics: Vec::new(), scopes: Vec::new(), fx_lamps: HashMap::new(), gen_pics: Vec::new(), amb_pics: Vec::new(), mim_pics: Vec::new(), air_pics: Vec::new(), hotkey_pic: None, note_pics: Vec::new() }
     }
 
     /// How high the face is: a unit for each row of frames (one before it is first drawn).
@@ -337,6 +340,7 @@ impl DevView {
             .chain(self.fx_pics.iter().map(|(_, _, l)| l))
             .chain(self.gen_pics.iter().map(|(_, _, l)| l))
             .chain(self.amb_pics.iter().map(|(_, _, l)| l))
+            .chain(self.mim_pics.iter().map(|(_, _, l)| l))
             .chain(self.air_pics.iter().map(|(_, _, l)| l))
             .chain(self.hotkey_pic.iter().map(|(_, l)| l))
             .chain(self.note_pics.iter().map(|(_, _, l)| l))
@@ -353,6 +357,7 @@ impl DevView {
             .chain(self.fx_pics.iter_mut().map(|(_, _, l)| l))
             .chain(self.gen_pics.iter_mut().map(|(_, _, l)| l))
             .chain(self.amb_pics.iter_mut().map(|(_, _, l)| l))
+            .chain(self.mim_pics.iter_mut().map(|(_, _, l)| l))
             .chain(self.air_pics.iter_mut().map(|(_, _, l)| l))
             .chain(self.hotkey_pic.iter_mut().map(|(_, l)| l))
             .chain(self.note_pics.iter_mut().map(|(_, _, l)| l))
@@ -448,6 +453,8 @@ pub struct Scene {
     pub waves: HashMap<u32, Arc<crate::wave::Shared>>,
     /// each AMBIENCE's settings, by its node (ADR 0034)
     pub ambiences: HashMap<u32, Arc<crate::ambience::Shared>>,
+    /// each MIMIC's character and knobs, by its node
+    pub mimics: HashMap<u32, Arc<crate::mimic::Shared>>,
     /// each ON AIR, by its input's node (ADR 0036)
     pub onair: HashMap<u32, OnAir>,
     /// the rack's free unit under its last device (x, y, w, h: ADR 0033), and its picture
@@ -600,6 +607,7 @@ impl Scene {
             fx: HashMap::new(),
             waves: HashMap::new(),
             ambiences: HashMap::new(),
+            mimics: HashMap::new(),
             onair: HashMap::new(),
             slot: None,
             slot_pic: None,
@@ -698,6 +706,10 @@ impl Scene {
                     self.ambiences.insert(*id, shared.clone());
                     changed = true;
                 }
+                Event::Mimic { id, shared } => {
+                    self.mimics.insert(*id, shared.clone());
+                    changed = true;
+                }
                 Event::OnAir { id, n } => {
                     self.onair.insert(*id, OnAir { n: *n, gate: crate::onair::Gate::default(), key: String::new(), sound: crate::onair::START_SOUND });
                     changed = true;
@@ -706,6 +718,7 @@ impl Scene {
                     self.fx.remove(id);
                     self.waves.remove(id);
                     self.ambiences.remove(id);
+                    self.mimics.remove(id);
                     self.onair.remove(id);
                     self.learning.remove(id);
                 }
@@ -1350,7 +1363,7 @@ impl Scene {
             // frames' names (TX, NOTICE) mean nothing outside it)
             let name = self.devs.iter().find(|d| d.dev.key == dev.dev).map_or_else(String::new, |d| {
                 let gi = dev.groups.first().copied().unwrap_or(0);
-                let unit = d.dev.groups.iter().any(|g| g.wave || g.ambience || g.denoise || g.onair || g.notice);
+                let unit = d.dev.groups.iter().any(|g| g.wave || g.ambience || g.denoise || g.mimic || g.onair || g.notice);
                 if d.dev.groups.len() > 1 && !unit { format!("{}, {}", d.dev.name, spoken(&face::name(&d.dev, gi))) } else { d.dev.name.clone() }
             });
             self.meter_dev.insert(id, dev);
@@ -1930,7 +1943,7 @@ impl Scene {
             }
         }
         // each device's pictures: the faces and shadows asked of the painter's threads
-        let c = DevCtx { opt: &self.opt, fx: &self.fx, waves: &self.waves, ambiences: &self.ambiences, onair: &self.onair, learning: &self.learning, rack_w: self.rack_w, accents: self.accents, scale, ms };
+        let c = DevCtx { opt: &self.opt, fx: &self.fx, waves: &self.waves, ambiences: &self.ambiences, mimics: &self.mimics, onair: &self.onair, learning: &self.learning, rack_w: self.rack_w, accents: self.accents, scale, ms };
         let mut t = Times::default();
         for (di, d) in self.devs.iter_mut().enumerate() {
             prepare_dev(d, links.get(&di).copied().unwrap_or(0), &c, &mut self.inbox, &mut t);
@@ -2171,9 +2184,11 @@ impl Scene {
         self.fx_note(node, crate::denoise::KNOBS[k.min(2)], &sh.knob_text(k));
     }
 
-    /// BYPASS on a DENOISE pressed: the sound as it came in, or processed again.
+    /// BYPASS on a DENOISE or a MIMIC pressed: the sound as it came in, or processed again.
     pub fn toggle_bypass(&mut self, node: u32) {
         if let Some(sh) = self.fx.get(&node) {
+            sh.set_bypass(!sh.bypass());
+        } else if let Some(sh) = self.mimics.get(&node) {
             sh.set_bypass(!sh.bypass());
         }
     }
@@ -2319,6 +2334,39 @@ impl Scene {
         self.unit_note(node, |g| g.ambience, true, what, value);
     }
 
+    /// A MIMIC's part under a world point: its node, the device's index and group, and what (a
+    /// GROUP or PRESET position, a knob, BYPASS).
+    pub fn mim_at(&self, x: f64, y: f64) -> Option<(u32, (usize, usize), face::MimHit)> {
+        self.block_at(x, y, |g| &g.mims, |_, m, lx, ly| m.hit(lx, ly))
+    }
+
+    /// A MIMIC's GROUP and PRESET (the character), and its knobs (0…1). Its screen says it.
+    pub fn set_mim_group(&mut self, node: u32, k: usize) {
+        let Some(sh) = self.mimics.get(&node).cloned() else { return };
+        sh.set_group(k);
+        self.mim_note(node, "GROUP", crate::mimic::GROUPS[sh.group()]);
+    }
+    pub fn set_mim_preset(&mut self, node: u32, k: usize) {
+        let Some(sh) = self.mimics.get(&node).cloned() else { return };
+        sh.set_preset(k);
+        self.mim_note(node, "PRESET", sh.voice_name());
+    }
+    pub fn mim_knob(&self, node: u32, k: usize) -> f32 {
+        self.mimics.get(&node).map_or(0.0, |sh| sh.knob(k))
+    }
+    pub fn set_mim_knob(&mut self, node: u32, k: usize, v: f32) {
+        let Some(sh) = self.mimics.get(&node).cloned() else { return };
+        sh.set_knob(k, v);
+        // (CHARACTER by what it does here: NOISE, PITCH)
+        let what = if k == 1 && sh.character().says != crate::mimic::Says::Nothing { sh.character().name } else { crate::mimic::KNOBS[k.min(2)] };
+        self.mim_note(node, what, &sh.knob_text(k));
+    }
+
+    /// A note on a MIMIC's screen: what is set, and to what.
+    fn mim_note(&mut self, node: u32, what: &str, value: &str) {
+        self.unit_note(node, |g| g.mimic, false, what, value);
+    }
+
     /// An ON AIR's part under a world point (ADR 0036): its input's node, the device's index and
     /// group, and what (TALK, TAIL, a MODE position).
     pub fn air_at(&self, x: f64, y: f64) -> Option<(u32, (usize, usize), face::AirHit)> {
@@ -2409,12 +2457,12 @@ impl Scene {
         self.unit_note(node, |g| g.onair, true, what, value);
     }
 
-    /// Takes away a device Patchcord made (a WAVEMAKER, an AMBIENCE, a DENOISE, an ON AIR): its
+    /// Takes away a device Patchcord made (a WAVEMAKER, an AMBIENCE, a DENOISE, a MIMIC, an ON AIR): its
     /// node goes.
     pub fn remove_unit(&mut self, di: usize) {
         let Some(d) = self.devs.get(di) else { return };
         // (an ON AIR by its input: its NOTICE goes with it)
-        let mut nodes: Vec<u32> = d.dev.groups.iter().filter(|g| g.wave || g.ambience || g.denoise || g.onair).map(|g| g.node).collect();
+        let mut nodes: Vec<u32> = d.dev.groups.iter().filter(|g| g.wave || g.ambience || g.denoise || g.mimic || g.onair).map(|g| g.node).collect();
         nodes.dedup();
         for node in nodes {
             self.outbox.push(Cmd::Destroy(node));
@@ -3409,6 +3457,29 @@ impl Scene {
                 ),
             };
         }
+        // a MIMIC's
+        if let Some((node, _, hit)) = self.mim_at(x, y)
+            && let Some(sh) = self.mimics.get(&node)
+        {
+            return match hit {
+                face::MimHit::Group(k) => format!("{}: {}  ·  click or drag the lever, wheel", crate::mimic::GROUPS[k], crate::mimic::PRESETS[k].join(", ")),
+                face::MimHit::Preset(k) => format!("{}: the voice's character  ·  click or drag the lever, or click its name; wheel", crate::mimic::PRESETS[sh.group()][k]),
+                face::MimHit::Knob(1) => {
+                    let c = sh.character();
+                    if c.says == crate::mimic::Says::Nothing {
+                        format!("CHARACTER: {} has no use for it", sh.voice_name())
+                    } else {
+                        format!("{} {}: {}'s own, {} … {}  ·  drag up/down (Shift: fine), wheel  ·  double-click: as it starts", c.name, sh.knob_text(1), sh.voice_name(), c.ends.0, c.ends.1)
+                    }
+                }
+                face::MimHit::Bypass => format!("BYPASS: the voice as it came in, nothing done to it, to hear the difference  ·  click: {}", if sh.bypass() { "its character again" } else { "bypass" }),
+                face::MimHit::Knob(k) => {
+                    let (lo, hi) = crate::mimic::KNOB_ENDS[k.min(2)];
+                    let what = if k == 0 { "how much of the character" } else { "the voice as it came in against the character" };
+                    format!("{} {}: {what}, {lo} … {hi}  ·  drag up/down (Shift: fine), wheel  ·  double-click: as it starts", crate::mimic::KNOBS[k.min(2)], sh.knob_text(k))
+                }
+            };
+        }
         // an AMBIENCE's (ADR 0034)
         if let Some((node, _, hit)) = self.amb_at(x, y)
             && let Some(sh) = self.ambiences.get(&node)
@@ -3584,6 +3655,7 @@ struct DevCtx<'a> {
     fx: &'a HashMap<u32, Arc<crate::denoise::Shared>>,
     waves: &'a HashMap<u32, Arc<crate::wave::Shared>>,
     ambiences: &'a HashMap<u32, Arc<crate::ambience::Shared>>,
+    mimics: &'a HashMap<u32, Arc<crate::mimic::Shared>>,
     onair: &'a HashMap<u32, OnAir>,
     learning: &'a HashMap<u32, usize>,
     rack_w: Option<f64>,
@@ -3761,6 +3833,41 @@ fn prepare_dev(d: &mut DevView, n: usize, c: &DevCtx, inbox: &mut painter::Inbox
         }));
     }
     d.amb_pics = amb_pics;
+    // a MIMIC's GROUP, PRESET and window, its knobs, and BYPASS (`gi * 3 + part`)
+    let mut mim_pics = Vec::new();
+    for &(gi, m) in &d.geo.mims {
+        let Some(sh) = d.dev.groups.get(gi).and_then(|gr| c.mimics.get(&gr.node)) else { continue };
+        let (group, preset, at) = (sh.group(), sh.preset(), [0, 1, 2].map(|k| sh.knob(k) as f64));
+        let sig = painter::sig((group, preset, m.x.to_bits(), m.y.to_bits()), c.scale);
+        mim_pics.push(keep_or_draw(&mut d.mim_pics, gi * 3, sig, || {
+            let t0 = Instant::now();
+            let pm = rasterize(c.opt, &face::mim_pic(&m, group, preset, print), c.scale);
+            t.knobs += t0.elapsed();
+            Layer { id: next_id(), pm, x: m.x, y: m.y + MIX_Y, w: face::MIM_W, h: MIX_H }
+        }));
+        // (CHARACTER's ends and its name on the band follow the character; the band's lettering as
+        // the face's, `face::face`)
+        let band = if c.accents { face::band_ink(d.dev.groups[gi].kind) } else { print };
+        let sig = painter::sig((sh.voice(), at.map(f64::to_bits), m.kx.to_bits(), m.ky.to_bits(), band), c.scale);
+        mim_pics.push(keep_or_draw(&mut d.mim_pics, gi * 3 + 1, sig, || {
+            let t0 = Instant::now();
+            let text = [0, 1, 2].map(|k| sh.knob_label(k));
+            let pm = rasterize(c.opt, &face::mim_knobs_pic(&m, at, &text, sh.heading(), sh.character().ends, print, band), c.scale);
+            t.knobs += t0.elapsed();
+            Layer { id: next_id(), pm, x: m.kx, y: m.ky + MIX_Y, w: face::MIM_KNOBS_W, h: MIX_H }
+        }));
+        // (BYPASS: small, drawn here at once as it is lit or held)
+        let r = m.bypass;
+        if r[2] > 0.0 {
+            let (on, held) = (sh.bypass(), d.pressed == Some((gi, face::RowKey::Bypass)));
+            let sig = painter::sig((on, held, r.map(f64::to_bits)), c.scale);
+            mim_pics.push(keep_or_draw(&mut d.mim_pics, gi * 3 + 2, sig, || {
+                let pm = rasterize(c.opt, &face::mim_bypass_pic(r, on, held), c.scale);
+                Layer { id: next_id(), pm, x: r[0], y: r[1], w: r[2], h: r[3] }
+            }));
+        }
+    }
+    d.mim_pics = mim_pics;
     // an ON AIR's sign, TALK, TAIL and MODE, and its key (ADR 0036)
     let mut air_pics = Vec::new();
     for &(gi, a) in &d.geo.airs {
@@ -3859,6 +3966,14 @@ fn prepare_dev(d: &mut DevView, n: usize, c: &DevCtx, inbox: &mut painter::Inbox
     } else if let Some(sh) = d.dev.groups.iter().find(|g| g.ambience).and_then(|g| c.ambiences.get(&g.node)) {
         // (an AMBIENCE: two channels, and its scene)
         format!("STEREO · {}", crate::ambience::SCENES[sh.scene()])
+    } else if let Some(sh) = d.dev.groups.iter().find(|g| g.mimic).and_then(|g| c.mimics.get(&g.node)) {
+        // (a MIMIC: two channels, its group and its character; scrolling where it is long:
+        // CREATURE · CHIPMUNK; bypassed, that, as DENOISE's)
+        if sh.bypass() {
+            "BYPASS · AS IT CAME IN".to_owned()
+        } else {
+            face::marquee(&format!("STEREO · {} · {}", crate::mimic::GROUPS[sh.group()], sh.voice_name()), c.ms)
+        }
     } else {
         match &d.dev.card {
             Some(card) => face::marquee(&card.summary(), c.ms),
@@ -4299,6 +4414,7 @@ mod tests {
             onair: false,
             notice: false,
             denoise: false,
+            mimic: false,
         };
         let mut s = desk(&[(0.0, 0.0, 300.0), (400.0, 0.0, 300.0), (400.0, 200.0, 300.0)]);
         for (d, g) in s.devs.iter_mut().zip([group("OUTPUT", Dir::Out, [1, 2]), group("PLAYBACK", Dir::In, [3, 4]), group("PLAYBACK", Dir::In, [5, 6])]) {
@@ -4340,6 +4456,7 @@ mod tests {
             onair: false,
             notice: false,
             denoise: false,
+            mimic: false,
         };
         let mut s = desk(&[(0.0, 0.0, 300.0)]);
         s.devs[0].dev.groups = vec![group("PLAYBACK", Dir::In, [1, 2], true), group("MONITOR", Dir::Out, [3, 4], false)];
@@ -4375,6 +4492,7 @@ mod tests {
             onair: false,
             notice: false,
             denoise: false,
+            mimic: false,
         };
         let mut s = desk(&[(0.0, 0.0, 300.0), (500.0, 0.0, 300.0)]);
         for (d, g) in s.devs.iter_mut().zip([group("OUTPUT", Dir::Out, [1, 2]), group("PLAYBACK", Dir::In, [3, 4])]) {
@@ -4651,6 +4769,107 @@ mod tests {
         ev
     }
 
+    /// A MIMIC Patchcord made, node 85: stereo in and out, no volume; its character LINE · RADIO,
+    /// CHARACTER at 40% (as docs/design/mimic, a.png).
+    fn mimic_events() -> Vec<Event> {
+        use crate::pw::{Kind, Props};
+        let props = |kv: &[(&str, &str)]| kv.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<Props>();
+        let p = props(&[("node.name", "patchcord.mimic.1"), ("node.description", "Mimic"), ("media.type", "Audio"), ("media.class", "Stream/Input/Audio"), ("media.category", "Filter"), (crate::graph::MADE, crate::graph::MIMIC)]);
+        let mut ev = vec![Event::Added { id: 85, kind: Kind::Node, props: p.clone() }, Event::Info { id: 85, props: p, state: Some("running") }];
+        for (k, (dir, name, ch)) in [("in", "input_FL", "FL"), ("in", "input_FR", "FR"), ("out", "output_FL", "FL"), ("out", "output_FR", "FR")].iter().enumerate() {
+            ev.push(Event::Added { id: 8501 + k as u32, kind: Kind::Port, props: props(&[("node.id", "85"), ("port.id", &(k % 2).to_string()), ("port.direction", dir), ("port.name", name), ("audio.channel", ch), ("format.dsp", "32 bit float mono audio")]) });
+        }
+        let shared = Arc::new(crate::mimic::Shared::default());
+        shared.set_knob(1, 0.4);
+        ev.push(Event::Mimic { id: 85, shared });
+        ev
+    }
+
+    /// A MIMIC: known by its mark, a unit of its own (indigo, EFFECT), its frame VOICE, stereo
+    /// without a volume (SPLIT on its band), its block between its IN and OUT; its levers and knobs
+    /// do what they say, its screen says its character, REMOVE takes it away.
+    #[test]
+    fn a_mimic_is_a_unit_of_its_own() {
+        let mut ev = mimic_events();
+        ev.push(Event::Synced);
+        let mut s = Scene::new();
+        s.apply(ev);
+        let di = s.devs.iter().position(|d| d.dev.groups.iter().any(|g| g.node == 85)).expect("the MIMIC");
+        let d = &s.devs[di];
+        assert_eq!((d.dev.kind, d.dev.finish, d.dev.name.as_str()), ("EFFECT", crate::graph::Finish::Mimic, "Mimic"));
+        assert_eq!(d.dev.groups.len(), 2);
+        let g = &d.dev.groups[0];
+        assert_eq!(g.label, "VOICE");
+        assert!(g.mimic && !d.dev.groups[1].mimic && g.stereo && g.mix.is_none(), "stereo, no volume, the block after its input");
+        assert_eq!(face::sections(&d.dev, 0), vec![0, 1], "one frame");
+        let geo = face::face_geometry(&d.dev, &d.defs, &d.counts, Some(1600.0), true);
+        let (_, m) = geo.mims[0];
+        assert!(geo.groups[0].0 < m.x && m.kx < geo.groups[1].0, "between its IN and OUT");
+        assert!(geo.switches.iter().any(|(gi, _)| *gi == 0), "SPLIT on its band");
+        assert!(geo.remove.is_some());
+        let (x, y) = (s.devs[di].x, s.devs[di].y);
+        s.devs[di].geo = geo.clone();
+        // SPACE on GROUP, CAVE's name on PRESET's window, then CHARACTER's knob
+        let (node, _, hit) = s.mim_at(x + m.group.x + 30.0, y + m.y + m.group.ys[2]).expect("a group");
+        assert_eq!(hit, face::MimHit::Group(2));
+        s.set_mim_group(node, 2);
+        let (_, _, hit) = s.mim_at(x + m.window[0] + 20.0, y + m.y + m.preset.ys[2]).expect("a preset");
+        assert_eq!(hit, face::MimHit::Preset(2));
+        s.set_mim_preset(node, 2);
+        assert_eq!(s.mimics[&85].voice_name(), "CAVE");
+        let (_, _, hit) = s.mim_at(x + m.knobs[1].0, y + m.ky + m.knobs[1].1).expect("a knob");
+        assert_eq!(hit, face::MimHit::Knob(1));
+        s.set_mim_knob(node, 1, 0.6);
+        assert_eq!((s.mimics[&85].heading(), s.mimics[&85].knob_label(1)), ("DECAY", "4.2 s".to_owned()));
+        let (_, note) = s.devs[di].mix_note.clone().expect("a note");
+        assert_eq!(note, lcd_note("DECAY", "4.2 s"), "the screen says what is turned");
+        s.remove_unit(di);
+        assert!(s.outbox.iter().any(|c| matches!(c, Cmd::Destroy(85))));
+    }
+
+    /// A MIMIC's BYPASS is on its frame's band over OUT's jacks (docs/design/mimic, e.png), on
+    /// OUT's unit when the frame is torn, clear of MIX's name at any rack width; a click on it
+    /// gives the voice as it came in, its screen says so.
+    #[test]
+    fn a_mimic_s_bypass_is_over_its_out() {
+        let mut ev = mimic_events();
+        ev.push(Event::Synced);
+        let mut s = Scene::new();
+        s.apply(ev);
+        let di = s.devs.iter().position(|d| d.dev.groups.iter().any(|g| g.node == 85)).expect("the MIMIC");
+        let d = &s.devs[di];
+        let min = face::rack_min_w(&d.dev, &d.defs, &d.counts);
+        let mix_w = crate::ui::print::SECTION.width("MIX");
+        let mut torn = false;
+        for w in (min as i32..2400).step_by(7) {
+            let geo = face::face_geometry(&d.dev, &d.defs, &d.counts, Some(w as f64), true);
+            let (_, m) = geo.mims[0];
+            let (ox, gw, _, oy) = geo.groups[1];
+            let [bx, by, bw, bh] = m.bypass;
+            assert_eq!((bw, bh, by), (52.0, 13.0, oy + 20.5), "on OUT's band at {w}");
+            assert!(bx > ox && bx + bw < ox + gw, "over OUT at {w}");
+            let i = d.defs.iter().position(|j| j.group == 1).expect("OUT's jacks");
+            let mid = geo.jacks[i].0 + (face::slots(d.counts[i]) - 1) as f64 * face::JP / 2.0;
+            assert_eq!(bx + bw / 2.0, mid, "centred over its mult at {w}");
+            torn |= oy != m.ky;
+            if oy == m.ky {
+                // (the key's hole 1.5 round it)
+                assert!(m.knobs[2].0 + mix_w / 2.0 + 4.0 < bx - 1.5, "clear of MIX at {w}");
+            }
+        }
+        assert!(torn, "torn somewhere");
+        let geo = face::face_geometry(&d.dev, &d.defs, &d.counts, Some(1600.0), true);
+        let [bx, by, bw, bh] = geo.mims[0].1.bypass;
+        let (x, y) = (s.devs[di].x, s.devs[di].y);
+        s.devs[di].geo = geo;
+        let (node, _, hit) = s.mim_at(x + bx + bw / 2.0, y + by + bh / 2.0).expect("BYPASS");
+        assert_eq!(hit, face::MimHit::Bypass);
+        assert!(!s.mimics[&85].bypass());
+        s.toggle_bypass(node);
+        assert!(s.mimics[&85].bypass());
+        assert!(s.hint_at(x + bx + bw / 2.0, y + by + bh / 2.0, false).starts_with("BYPASS: the voice as it came in"));
+    }
+
     /// A DENOISE is a black unit of its own (Patchcord's node), its IN and OUT one frame with the
     /// block between them, REMOVE under its screen; its screen at rest says what it carries, and
     /// while it learns what to do and how long yet.
@@ -4858,6 +5077,12 @@ mod tests {
             ev.extend(denoise_events(200));
             ev.push(Event::Synced);
         }
+        // PATCHCORD_PIC_MIMIC: a MIMIC too, at LINE · RADIO, BYPASS on
+        let mimic = std::env::var_os("PATCHCORD_PIC_MIMIC").is_some();
+        if mimic {
+            ev.extend(mimic_events());
+            ev.push(Event::Synced);
+        }
         // PATCHCORD_PIC_GATE: Easy Effects' gate too, two stereo pairs in, split
         let gate = std::env::var_os("PATCHCORD_PIC_GATE").is_some();
         if gate {
@@ -4866,6 +5091,9 @@ mod tests {
         }
         let mut s = Scene::new();
         s.apply(ev);
+        if mimic && let Some(sh) = s.mimics.get(&85) {
+            sh.set_bypass(true);
+        }
         if gate && let Some(di) = s.devs.iter().position(|d| d.dev.groups.iter().any(|g| g.node == 70)) {
             let probe = s.devs[di].dev.groups.iter().position(|g| g.client.as_deref() == Some("PROBE")).expect("PROBE");
             s.toggle_split(di, probe);

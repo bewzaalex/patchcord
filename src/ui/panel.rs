@@ -321,18 +321,21 @@ pub enum Unit {
     Ambience,
     /// rnnoise on a mic (ADR 0030)
     Denoise,
+    /// voice characters on a mic
+    Mimic,
     /// a virtual input, push to talk (ADR 0036)
     OnAir,
 }
 
 impl Unit {
-    pub const ALL: [Unit; 4] = [Unit::Wavemaker, Unit::Ambience, Unit::Denoise, Unit::OnAir];
+    pub const ALL: [Unit; 5] = [Unit::Wavemaker, Unit::Ambience, Unit::Denoise, Unit::Mimic, Unit::OnAir];
 
     pub fn name(self) -> &'static str {
         match self {
             Unit::Wavemaker => "WAVEMAKER",
             Unit::Ambience => "AMBIENCE",
             Unit::Denoise => "DENOISE",
+            Unit::Mimic => "MIMIC",
             Unit::OnAir => "ON AIR",
         }
     }
@@ -343,18 +346,20 @@ impl Unit {
             Unit::Wavemaker => "test tone or noise: hear where the sound goes",
             Unit::Ambience => "nature sounds: wind, sea, rain, stream, fire, crickets",
             Unit::Denoise => "clears background noise from your microphone",
+            Unit::Mimic => "voice characters for calls and streams: radio, phone, robot, cave…",
             Unit::OnAir => "push-to-talk mic for calls and games; mix in anything",
         }
     }
 
     /// What makes it: a WAVEMAKER and an AMBIENCE are streams in the default output, at 50% and
     /// muted (ADR 0035, `pw::Player`); an ON AIR a virtual input and its NOTICE, shut until its
-    /// key is held; a DENOISE a node on a mic.
+    /// key is held; a DENOISE and a MIMIC a node on a mic.
     pub fn make(self) -> crate::pw::Cmd {
         match self {
             Unit::Wavemaker => crate::pw::Cmd::MakeWave,
             Unit::Ambience => crate::pw::Cmd::MakeAmbience,
             Unit::Denoise => crate::pw::Cmd::MakeDenoise,
+            Unit::Mimic => crate::pw::Cmd::MakeMimic,
             Unit::OnAir => crate::pw::Cmd::MakeOnAir,
         }
     }
@@ -365,6 +370,7 @@ impl Unit {
             Unit::Wavemaker => "WAVEMAKER made: in the default output, muted: press MUTE to hear it (it goes when Patchcord closes; REMOVE takes it away)",
             Unit::Ambience => "AMBIENCE made: in the default output, muted: press MUTE to hear it (it goes when Patchcord closes; REMOVE takes it away)",
             Unit::Denoise => "DENOISE made: patch the mic into its IN, and its OUT where the voice goes (it goes when Patchcord closes)",
+            Unit::Mimic => "MIMIC made: patch the mic into its IN, and its OUT where the voice goes (it goes when Patchcord closes)",
             Unit::OnAir => "ON AIR made: patch what it sends into its IN, choose it as the microphone in an app, and its KEY under its screen (TALK works with the mouse)",
         }
     }
