@@ -42,8 +42,15 @@ few knobs for every voice and change only what they do.
   one dark on amber (a radio's band switch and its dial: the second switch's names change with
   the first); then the three knobs, then OUT. BYPASS on the band over OUT, centred on its jacks
   (as SPLIT on the band's left): the voice as it came in, to hear the difference, lit red while on
-  as DENOISE's; it fades both ways. Its paint INDIGO #262446 (ADR 0037's way: five
-  tried, docs/design/unit-paint/mimic.png).
+  as DENOISE's; it fades both ways.
+- **A look of its own** (docs/design/mimic, f.png, drawn by the maintainer, 2026-12-01), so it is
+  known at once, not by its paint alone: steel blue #435465; inside its frame a light panel
+  (#cdc7bd) printed dark, its band navy (#243c4e) lettered light, its outline light, whatever the
+  frames' colours (ACCENTS) say; its knobs' pointers cream, a switch's lit position a darker amber
+  (read on the panel); a red stripe at the name's height, each side of the name and over the
+  grille; the grille long slots in rows, under the band, for the honeycomb. The jacks keep their
+  kind's rings. (`face::Panel`; INDIGO #262446 for a day, ADR 0037's way: five tried,
+  docs/design/unit-paint/mimic.png.)
 - **Its name**: MIMIC (it speaks in another's voice); other programs see Mimic, Mimic 2…
   (docs/design/mimic, names.png, names-2.png).
 
@@ -57,13 +64,17 @@ few knobs for every voice and change only what they do.
 - BYPASS a column of its own after MIX (D): the face wider for one key; at the band's right end:
   over OUT it says what it lets through.
 - Mono, as DENOISE: microphones may be stereo.
+- An icon by its name (docs/design/unit-icons: a mask, theatre's masks, speech bubbles, lips, a
+  head): at the name's size a mask was a smudge or a smiley; the look of its own says more. The
+  paint alone (INDIGO): one more dark paint among the others.
 - Names: VOICE (dry, and its frame's), VOICEBOX, MASK, ALTER EGO, CHAMELEON, VOICE CHANGER,
   MORPH, MOUTHPIECE, PERSONA, DISGUISE, SHAPESHIFTER, VOICE FX, TRANSFORMER. Paints: RUST,
   ESPRESSO, WINE (near ON AIR's maroon), OCHRE (near PipeWire's olive).
 
 ## Links
 Code: `mimic.rs`, `pw.rs` (`Cmd::MakeMimic`, `Event::Mimic`), `graph::Made::Mimic`,
-`graph::Finish::Mimic`, `face.rs` (`MimGeo`, `mim_panel`, `mim_pic`, `mim_knobs_pic`), `scene.rs`
+`graph::Finish::Mimic`, `face.rs` (`MimGeo`, `mim_panel`, `mim_pic`, `mim_knobs_pic`, `Panel`,
+`inks`), `scene.rs`
 (`mim_at`, `set_mim_*`), `app.rs`, `panel::Unit::Mimic`; tests in `mimic.rs`,
 `a_mimic_is_a_unit_of_its_own`; the rack's picture with `PATCHCORD_PIC_MIMIC=1`.
-docs/design/mimic, docs/design/unit-paint (mimic.png), ADR 0030, 0033, 0035, 0037.
+docs/design/mimic (f.png), docs/design/unit-paint (mimic.png), docs/design/unit-icons, ADR 0030, 0033, 0035, 0037.

@@ -94,7 +94,7 @@ PipeWire ──(pw.rs thread)── Event ──► Graph (graph.rs) ──devic
   MIX as atomics; `CHARACTERS`: what CHARACTER does for each), testable without PipeWire. `pw.rs`
   makes its node as DENOISE's (`Effect::mimic`, `Cmd::MakeMimic`, `Event::Mimic`); `graph.rs`
   knows it by `patchcord.made` (`graph::is_mimic`, `Group.mimic`), `face.rs` lays out its two
-  pieces after its IN (`MimGeo`, `mim_panel`, `mim_pic`, `mim_knobs_pic`), `scene.rs` sets it
+  pieces after its IN (`MimGeo`, `mim_panel`, `mim_pic`, `mim_knobs_pic`; its look, `Panel`, `inks`), `scene.rs` sets it
   (`mim_at`, `set_mim_group`, `set_mim_preset`, `set_mim_knob`). The filters, delay lines and
   reverb's combs it and AMBIENCE use are `dsp.rs`'s.
 - The rack's free unit (ADR 0033): `Scene::place_rack` puts it after the last device

@@ -76,7 +76,8 @@ PipeWire, and push-to-talk where it goes out, so the mic stays the mic for every
   BAL, SPLIT, MUTE. Then NOTICE (a playing stream's brown): its sound on a vertical switch, each
   named with a little picture of it (the frame's name over it, no heading of its own), then OUT,
   VOLUME · BAL, SPLIT, MUTE, SIG. Under the
-  screen: REMOVE, then its key, a dark key as REMOVE saying KEY: and the key's name (KEY: SET while
+  screen: REMOVE, then its key, the two as wide (2026-12-01; REMOVE narrower first), a dark key as
+  REMOVE saying KEY: and the key's name (KEY: SET while
   it has none; KEY printed beside it first; a click opens
   the desktop's place to choose it; first, REMOVE after it).
 

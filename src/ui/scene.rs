@@ -3838,21 +3838,21 @@ fn prepare_dev(d: &mut DevView, n: usize, c: &DevCtx, inbox: &mut painter::Inbox
     for &(gi, m) in &d.geo.mims {
         let Some(sh) = d.dev.groups.get(gi).and_then(|gr| c.mimics.get(&gr.node)) else { continue };
         let (group, preset, at) = (sh.group(), sh.preset(), [0, 1, 2].map(|k| sh.knob(k) as f64));
+        // (its frame's inks as the face's, `face::face`: dark on its light panel)
+        let inks = face::inks(d.dev.finish, d.dev.groups[gi].kind, c.accents);
         let sig = painter::sig((group, preset, m.x.to_bits(), m.y.to_bits()), c.scale);
         mim_pics.push(keep_or_draw(&mut d.mim_pics, gi * 3, sig, || {
             let t0 = Instant::now();
-            let pm = rasterize(c.opt, &face::mim_pic(&m, group, preset, print), c.scale);
+            let pm = rasterize(c.opt, &face::mim_pic(&m, group, preset, inks), c.scale);
             t.knobs += t0.elapsed();
             Layer { id: next_id(), pm, x: m.x, y: m.y + MIX_Y, w: face::MIM_W, h: MIX_H }
         }));
-        // (CHARACTER's ends and its name on the band follow the character; the band's lettering as
-        // the face's, `face::face`)
-        let band = if c.accents { face::band_ink(d.dev.groups[gi].kind) } else { print };
-        let sig = painter::sig((sh.voice(), at.map(f64::to_bits), m.kx.to_bits(), m.ky.to_bits(), band), c.scale);
+        // (CHARACTER's ends and its name on the band follow the character)
+        let sig = painter::sig((sh.voice(), at.map(f64::to_bits), m.kx.to_bits(), m.ky.to_bits(), inks.band), c.scale);
         mim_pics.push(keep_or_draw(&mut d.mim_pics, gi * 3 + 1, sig, || {
             let t0 = Instant::now();
             let text = [0, 1, 2].map(|k| sh.knob_label(k));
-            let pm = rasterize(c.opt, &face::mim_knobs_pic(&m, at, &text, sh.heading(), sh.character().ends, print, band), c.scale);
+            let pm = rasterize(c.opt, &face::mim_knobs_pic(&m, at, &text, sh.heading(), sh.character().ends, inks), c.scale);
             t.knobs += t0.elapsed();
             Layer { id: next_id(), pm, x: m.kx, y: m.ky + MIX_Y, w: face::MIM_KNOBS_W, h: MIX_H }
         }));
@@ -4785,7 +4785,7 @@ mod tests {
         ev
     }
 
-    /// A MIMIC: known by its mark, a unit of its own (indigo, EFFECT), its frame VOICE, stereo
+    /// A MIMIC: known by its mark, a unit of its own (its own look, EFFECT), its frame VOICE, stereo
     /// without a volume (SPLIT on its band), its block between its IN and OUT; its levers and knobs
     /// do what they say, its screen says its character, REMOVE takes it away.
     #[test]

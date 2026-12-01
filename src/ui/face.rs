@@ -529,9 +529,55 @@ fn fin(f: Finish) -> Fin {
         Finish::Ambience => Fin { base: "#2c2540", noise: 0.8, print: "#d5d7d9" },
         Finish::Denoise => Fin { base: "#1a3340", noise: 0.8, print: "#d5d7d9" },
         Finish::OnAir => Fin { base: "#3d1a1c", noise: 0.8, print: "#d5d7d9" },
-        // MIMIC indigo (docs/design/unit-paint, docs/design/mimic)
-        Finish::Mimic => Fin { base: "#262446", noise: 0.8, print: "#d5d7d9" },
+        // MIMIC steel blue, with a look of its own (`Panel`, docs/design/mimic, f.png)
+        Finish::Mimic => Fin { base: "#435465", noise: 0.8, print: "#d5d7d9" },
     }
+}
+
+/// A face whose frames are a light panel (MIMIC's, docs/design/mimic, f.png, drawn by the
+/// maintainer): the panel inside its frames, their band and outline, the print on the panel and on
+/// the band, its knobs' pointers, a red stripe at the name's height (each side of the name, over
+/// the grille), and a grille of slots for the honeycomb.
+pub struct Panel {
+    face: &'static str,
+    band: &'static str,
+    edge: &'static str,
+    stripe: &'static str,
+    inks: Inks,
+}
+
+/// The inks of a frame's drawing: its print, its band's lettering, its knobs' pointers, a
+/// switch's lit position.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Inks {
+    pub print: &'static str,
+    pub band: &'static str,
+    pub pointer: &'static str,
+    pub lit: &'static str,
+}
+
+const MIMIC_PANEL: Panel = Panel {
+    face: "#cdc7bd",
+    band: "#243c4e",
+    edge: "#c4c2be",
+    stripe: "#c83234",
+    // (lit: amber, darker, to be read on the light panel)
+    inks: Inks { print: "#2b2926", band: BAND_INK, pointer: "#efe2ba", lit: "#b35f00" },
+};
+
+fn panel_of(f: Finish) -> Option<&'static Panel> {
+    (f == Finish::Mimic).then_some(&MIMIC_PANEL)
+}
+
+/// What a frame of `kind` on a face of the paint `f` is drawn in: its panel's inks where it has
+/// one, else the paint's print, the band's lettering where frames are coloured (`accents`), the
+/// pointers amber.
+pub fn inks(f: Finish, kind: &str, accents: bool) -> Inks {
+    if let Some(p) = panel_of(f) {
+        return p.inks;
+    }
+    let print = fin(f).print;
+    Inks { print, band: if accents { band_ink(kind) } else { print }, pointer: AMBER, lit: AMBER }
 }
 
 /// A device's paint as MIXER's module wears it: what goes under its drawing (`raster`), and the
@@ -543,6 +589,14 @@ pub fn paint(f: Finish, w: f64, h: f64, r: f64) -> (Skin, &'static str) {
 
 /// A vent's hole: its hexagon's radius.
 const VENT_R: f64 = 5.2;
+
+/// A panel's grille's slot: its width and height (`honeycomb`).
+const SLOT: (f64, f64) = (9.0, 4.5);
+
+/// A panel's red stripe: its middle's height, the name's capitals' middle (`TITLE_Y`), and where
+/// it starts from the face's left edge.
+const STRIPE_Y: f64 = TITLE_Y - 5.0;
+const STRIPE_IN: f64 = 3.0;
 
 /// The free spans worth vents: wide ones, and a narrow one (a frame's end to the face's) that
 /// runs on into a wide one in the unit over or under it, so the field goes on there; a narrow
@@ -557,9 +611,12 @@ fn keep_vents(vents: &mut Vec<[f64; 3]>, pitch: f64) {
 /// holes run on with it and a multi-unit device reads as one. In each unit the field is as high
 /// as the frames, its first and last rows touching their top and bottom; between two units' fields
 /// two rows more. Only whole holes: a hole an edge would cut is left out. `pitch`: a unit's.
-fn honeycomb(geo: &Geometry, pitch: f64) -> String {
+/// `slots`: a panel's grille (docs/design/mimic, f.png): long slots in rows and columns, under the
+/// band's height (a stripe goes over them).
+fn honeycomb(geo: &Geometry, pitch: f64, slots: bool) -> String {
     const R: f64 = VENT_R;
-    // a frame's top and bottom in its unit's own numbers, and how many rows apart they are
+    // a frame's top and bottom in its unit's own numbers (slots under the band's bottom in the
+    // first unit, where the stripe goes over them), and how many rows apart they are
     const TOP: f64 = 18.0;
     const BOTTOM: f64 = 110.0;
     const ROWS: usize = 8;
@@ -568,9 +625,12 @@ fn honeycomb(geo: &Geometry, pitch: f64) -> String {
     if spans.is_empty() {
         return String::new();
     }
+    let first = spans.iter().map(|v| v[2]).fold(f64::MAX, f64::min);
+    let top = if slots { 36.0 } else { TOP };
+    let top_of = |oy: f64| if oy == first { top } else { TOP };
     // each span as high as a frame, and where two spans one above the other overlap, the room
     // between them too
-    let mut rects: Vec<[f64; 4]> = spans.iter().map(|v| [v[0], v[2] + TOP, v[1], v[2] + BOTTOM]).collect();
+    let mut rects: Vec<[f64; 4]> = spans.iter().map(|v| [v[0], v[2] + top_of(v[2]), v[1], v[2] + BOTTOM]).collect();
     for v in &spans {
         for w in spans.iter().filter(|w| (w[2] - v[2] - pitch).abs() < 1.0) {
             let (x0, x1) = (v[0].max(w[0]), v[1].min(w[1]));
@@ -580,13 +640,22 @@ fn honeycomb(geo: &Geometry, pitch: f64) -> String {
         }
     }
     // the rows, from the first unit's down to the last's
-    let first = spans.iter().map(|v| v[2]).fold(f64::MAX, f64::min);
     let units = spans.iter().map(|v| ((v[2] - first) / pitch).round() as usize).max().unwrap_or(0) + 1;
-    let step = (BOTTOM - TOP - 2.0 * R) / ROWS as f64;
-    let gap = (pitch - (BOTTOM - TOP) + 2.0 * R) / BETWEEN as f64;
+    let step = (BOTTOM - top - 2.0 * R) / ROWS as f64;
+    let gap = (pitch - (BOTTOM - top) + 2.0 * R) / BETWEEN as f64;
     let mut rows = Vec::new();
-    for u in 0..units {
-        let y = first + u as f64 * pitch + TOP + R;
+    // (slots: one step all the way down, a twelfth of a unit, so every unit has its rows where
+    // the others have theirs: ten in a frame's height, as far from its top as from its bottom; the
+    // units' fields one grille, the rows between them the same step)
+    let (half_w, half_h) = if slots { (SLOT.0 / 2.0, SLOT.1 / 2.0) } else { (R, R) };
+    if slots {
+        let step = pitch / 12.0;
+        let margin = (BOTTOM - TOP - SLOT.1 - 9.0 * step) / 2.0;
+        let end = first + (units - 1) as f64 * pitch + BOTTOM;
+        rows.extend((0..).map(|j| first + TOP + half_h + margin + j as f64 * step).take_while(|y| *y + half_h <= end + 0.01));
+    }
+    for u in (0..units).filter(|_| !slots) {
+        let y = first + u as f64 * pitch + top + R;
         rows.extend((0..=ROWS).map(|j| y + j as f64 * step));
         if u + 1 < units {
             let last = y + ROWS as f64 * step;
@@ -596,18 +665,21 @@ fn honeycomb(geo: &Geometry, pitch: f64) -> String {
     let on = |x: f64, y: f64| rects.iter().any(|r| r[0] <= x && x <= r[2] && r[1] - 0.01 <= y && y <= r[3] + 0.01);
     // (a name run on over the first unit: no hole under it, nor within a frame's gap of it)
     let under_title = |x: f64, y: f64| geo.title.is_some_and(|[tx, ty, tw, th]| x + R > tx - 10.0 && x - R < tx + tw + 10.0 && y + R > ty - 6.0 && y - R < ty + th + 6.0);
-    let dx = R * 3f64.sqrt() + 2.4;
+    let dx = if slots { SLOT.0 + 3.0 } else { R * 3f64.sqrt() + 2.4 };
     let (x_min, x_max) = rects.iter().fold((f64::MAX, f64::MIN), |(a, b), r| (a.min(r[0]), b.max(r[2])));
     // the hexagon's corners round its middle (a point up)
     let corners: Vec<(f64, f64)> = (0..6).map(|k| (30.0 + 60.0 * k as f64).to_radians()).map(|a| (R * a.cos(), R * a.sin())).collect();
     let mut d = String::new();
     for (j, &y) in rows.iter().enumerate() {
-        let off = if j % 2 != 0 { dx / 2.0 } else { 0.0 };
+        let off = if j % 2 != 0 && !slots { dx / 2.0 } else { 0.0 };
         let mut i = ((x_min - off) / dx).floor() as i64;
         while i as f64 * dx + off <= x_max {
             let x = i as f64 * dx + off;
-            let fits = on(x, y) && [(-R, -R), (R, -R), (-R, R), (R, R)].iter().all(|(a, b)| on(x + a, y + b)) && !under_title(x, y);
-            if fits {
+            let fits = on(x, y) && [(-half_w, -half_h), (half_w, -half_h), (-half_w, half_h), (half_w, half_h)].iter().all(|(a, b)| on(x + a, y + b)) && !under_title(x, y);
+            if fits && slots {
+                let ((sw, sh), r) = (SLOT, SLOT.1 / 3.0);
+                let _ = write!(d, "M{:.1},{:.1} h{:.1} q{r:.1},0 {r:.1},{r:.1} v{:.1} q0,{r:.1} -{r:.1},{r:.1} h-{:.1} q-{r:.1},0 -{r:.1},-{r:.1} v-{:.1} q0,-{r:.1} {r:.1},-{r:.1}Z", x - sw / 2.0 + r, y - sh / 2.0, sw - 2.0 * r, sh - 2.0 * r, sw - 2.0 * r, sh - 2.0 * r);
+            } else if fits {
                 for (k, (a, b)) in corners.iter().enumerate() {
                     let _ = write!(d, "{}{:.1},{:.1}", if k == 0 { "M" } else { "L" }, x + a, y + b);
                 }
@@ -1242,10 +1314,11 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
     } else {
         (dev.card.is_some().then_some([kx, KEY_Y, room, KEY_H]), None)
     };
-    // (an ON AIR's key after it, the rest of the room: ADR 0036)
+    // (an ON AIR's key after it, ADR 0036: the room shared, the two as wide, as PROFILE and PORT)
     let air = dev.groups.iter().any(|g| g.onair);
-    let remove = dev.groups.iter().any(|g| g.wave || g.ambience || g.denoise || g.mimic || g.onair).then_some(if air { [kx, KEY_Y, REMOVE_W, KEY_H] } else { [kx, KEY_Y, room, KEY_H] });
-    let hotkey = air.then_some([kx + REMOVE_W + KEY_GAP, KEY_Y, room - REMOVE_W - KEY_GAP, KEY_H]);
+    let half = (room - KEY_GAP) / 2.0;
+    let remove = dev.groups.iter().any(|g| g.wave || g.ambience || g.denoise || g.mimic || g.onair).then_some(if air { [kx, KEY_Y, half, KEY_H] } else { [kx, KEY_Y, room, KEY_H] });
+    let hotkey = air.then_some([kx + half + KEY_GAP, KEY_Y, half, KEY_H]);
     let rows_of = if rack {
         let (room, more) = rack_room(w);
         rack_rows(dev, jd, counts, room, more)
@@ -1517,8 +1590,13 @@ pub(crate) fn knob_shadow(x: f64, y: f64, r: f64, lift: f64) -> String {
 /// A knob `r` round at (x, y), its pointer at `a` (degrees from straight up), the rack's and
 /// MIXER's alike (its gradient `gVol`).
 pub(crate) fn knob(x: f64, y: f64, r: f64, a: f64) -> String {
+    knob_with(x, y, r, a, AMBER)
+}
+
+/// `knob`, its pointer `pointer`'s colour.
+fn knob_with(x: f64, y: f64, r: f64, a: f64, pointer: &str) -> String {
     format!(
-        r##"<circle cx="{x}" cy="{y}" r="{r}" fill="url(#gVol)" stroke="#0c0c0d"/><circle cx="{x}" cy="{y}" r="{}" fill="none" stroke="rgba(255,255,255,.08)"/><path d="M{} L{}" stroke="{AMBER}" stroke-width="{}" stroke-linecap="round"/>"##,
+        r##"<circle cx="{x}" cy="{y}" r="{r}" fill="url(#gVol)" stroke="#0c0c0d"/><circle cx="{x}" cy="{y}" r="{}" fill="none" stroke="rgba(255,255,255,.08)"/><path d="M{} L{}" stroke="{pointer}" stroke-width="{}" stroke-linecap="round"/>"##,
         r * 0.75,
         polar(x, y, a, r * 0.29),
         polar(x, y, a, r * 0.86),
@@ -1553,9 +1631,10 @@ fn rip(seed: u64) -> Vec<(f64, f64)> {
 
 /// A frame's part on a unit (`oy` down), from `x` `w` wide: its outline (rounded where it is
 /// whole, torn on a side where it goes on into the next unit or comes from the one above), its
-/// band in its kind's colour (`acc`) clipped to it. Its `node` seeds the rip, `k` which part.
+/// band in its kind's colour (`acc`) clipped to it; on a face with a `panel`, the panel inside it,
+/// the band and the outline the panel's. Its `node` seeds the rip, `k` which part.
 #[allow(clippy::too_many_arguments)]
-fn frame_part(x: f64, w: f64, oy: f64, cut_left: bool, cut_right: bool, acc: Option<&str>, node: u32, k: usize) -> String {
+fn frame_part(x: f64, w: f64, oy: f64, cut_left: bool, cut_right: bool, acc: Option<&str>, panel: Option<&Panel>, node: u32, k: usize) -> String {
     let (y0, h) = (18.0 + oy, 92.0);
     let r = rip(node as u64);
     let mut d = format!("M{},{y0} H{} ", x + if cut_left { 0.0 } else { 6.0 }, x + w - if cut_right { 0.0 } else { 6.0 });
@@ -1576,16 +1655,21 @@ fn frame_part(x: f64, w: f64, oy: f64, cut_left: bool, cut_right: bool, acc: Opt
         let _ = write!(d, "a6,6 0 0 1 -6,-6 V{} a6,6 0 0 1 6,-6 Z", y0 + 6.0);
     }
     let mut s = format!(r#"<path d="{d}" fill="none" stroke="rgba(0,0,0,.3)"/><path d="M{},{} h{}" stroke="rgba(255,255,255,.14)"/>"#, x + 6.0, y0 + h + 0.6, w - 12.0);
+    let acc = panel.map(|p| p.band).or(acc);
+    if let Some(p) = panel {
+        let _ = write!(s, r#"<path d="{d}" fill="{}"/>"#, p.face);
+    }
     if let Some(c) = acc {
         let id = format!("fp{node}_{k}");
         let _ = write!(
             s,
-            r#"<clipPath id="{id}"><path d="{d}"/></clipPath><rect x="{}" y="{y0}" width="{}" height="18" fill="{c}" clip-path="url(#{id})"/><path d="M{},{} H{}" stroke="rgba(0,0,0,.35)" clip-path="url(#{id})"/><path d="{d}" fill="none" stroke="{c}" stroke-width="1.2" stroke-linejoin="round" opacity=".9"/>"#,
+            r#"<clipPath id="{id}"><path d="{d}"/></clipPath><rect x="{}" y="{y0}" width="{}" height="18" fill="{c}" clip-path="url(#{id})"/><path d="M{},{} H{}" stroke="rgba(0,0,0,.35)" clip-path="url(#{id})"/><path d="{d}" fill="none" stroke="{}" stroke-width="1.2" stroke-linejoin="round" opacity=".9"/>"#,
             x - 5.0,
             w + 10.0,
             x - 5.0,
             y0 + 18.5,
-            x + w + 5.0
+            x + w + 5.0,
+            panel.map_or(c, |p| p.edge)
         );
     }
     s
@@ -1642,10 +1726,10 @@ fn on_unit(s: String, oy: f64) -> String {
 }
 
 /// A big or small knob (`r`) at its centre with its shadow (`lift`), its pointer 0…1 of its way
-/// (`at`), and what it is at under it.
-fn knob_pic(s: &mut String, (cx, cy): (f64, f64), r: f64, lift: f64, at: f64, value: &str, print: &str) {
+/// (`at`), and what it is at under it; printed in `print`, its pointer `pointer`.
+fn knob_pic(s: &mut String, (cx, cy): (f64, f64), r: f64, lift: f64, at: f64, value: &str, (print, pointer): (&str, &str)) {
     s.push_str(&knob_shadow(cx, cy, r, lift));
-    s.push_str(&knob(cx, cy, r, -135.0 + 270.0 * at.clamp(0.0, 1.0)));
+    s.push_str(&knob_with(cx, cy, r, -135.0 + 270.0 * at.clamp(0.0, 1.0), pointer));
     s.push_str(&SMALL.text(cx, KEY_ROW + 2.8, print, "middle", value));
 }
 
@@ -1729,12 +1813,13 @@ impl<const N: usize> Lever<N> {
         )
     }
 
-    /// Its positions, each named (`names`), the one it is at (`at`) lit, and its lever there.
-    fn pic(&self, at: usize, names: [&str; N], print: &str, look: &LeverLook) -> String {
+    /// Its positions, each named (`names`) in `print`, the one it is at (`at`) lit in `lit`, and
+    /// its lever there.
+    fn pic(&self, at: usize, names: [&str; N], (print, lit): (&str, &str), look: &LeverLook) -> String {
         let mut s = String::new();
         for (k, &y) in self.ys.iter().enumerate() {
             let on = k == at;
-            let ink = if on { AMBER } else { print };
+            let ink = if on { lit } else { print };
             let op = if on { 1.0 } else { 0.7 };
             let _ = write!(s, r#"<path d="M{},{y} h{}" stroke="{ink}" stroke-width="{}" opacity="{op}"/>"#, self.x + 8.0, look.tick, if on { 1.4 } else { 0.9 });
             s.push_str(&SMALL.text(self.x + look.name_dx, y + look.name_dy, ink, "start", names[k]));
@@ -1875,10 +1960,10 @@ pub fn gen_pic(g: &GenGeo, at: f64, hz: f32, range: usize, wave: usize, print: &
         let anchor = if a < -5.0 { "end" } else if a > 5.0 { "start" } else { "middle" };
         f.push_str(&SMALL.text(lx, ly + 2.8, if on { AMBER } else { print }, anchor, &crate::wave::stop_text(shz)));
     }
-    knob_pic(&mut f, g.knob, KNOB_BIG, 2.5, at, &crate::wave::hz_text(hz), print);
+    knob_pic(&mut f, g.knob, KNOB_BIG, 2.5, at, &crate::wave::hz_text(hz), (print, AMBER));
     let mut s = if wave >= 3 { format!(r#"<g opacity=".35">{f}</g>"#) } else { f };
-    s += &g.range.pic(range, crate::wave::RANGES.map(|r| r.2), print, &RANGE_LOOK);
-    s += &g.wave.pic(wave, crate::wave::WAVES, print, &WAVE_LOOK);
+    s += &g.range.pic(range, crate::wave::RANGES.map(|r| r.2), (print, AMBER), &RANGE_LOOK);
+    s += &g.wave.pic(wave, crate::wave::WAVES, (print, AMBER), &WAVE_LOOK);
     block_svg(g.x, GEN_W, &s, false)
 }
 
@@ -1959,15 +2044,12 @@ fn scene_glyph(k: usize, x: f64, y: f64, ink: &str, op: f64) -> String {
 /// their way) with what they are at under them, as an SVG document covering its block (`MIX_Y`
 /// down, `MIX_H` high): drawn again as they change, without the face.
 pub fn amb_pic(a: &AmbGeo, scene: usize, at: [f64; 3], text: &[String; 3], print: &str) -> String {
-    let mut s = a.scene.pic(scene, crate::ambience::SCENES, print, &SCENE_LOOK);
+    let mut s = a.scene.pic(scene, crate::ambience::SCENES, (print, AMBER), &SCENE_LOOK);
     for (k, v) in at.into_iter().enumerate() {
-        knob_pic(&mut s, a.knobs[k], KNOB_BIG, 2.5, v, &text[k], print);
+        knob_pic(&mut s, a.knobs[k], KNOB_BIG, 2.5, v, &text[k], (print, AMBER));
     }
     block_svg(a.x, AMB_W, &s, false)
 }
-
-/// REMOVE before an ON AIR's key.
-const REMOVE_W: f64 = 60.0;
 
 /// An ON AIR's block (ADR 0036, docs/design/on-air, a.png), after its IN: its sign, TALK under it;
 /// TAIL; MODE on a vertical switch.
@@ -2058,8 +2140,8 @@ pub fn air_pic(a: &AirGeo, on: &AirShows, print: &str) -> String {
     let [x, y, w, h] = a.sign;
     s.push_str(&Style { size: 15.0, spacing: 2.4 }.text(x + w / 2.0, y + h / 2.0 + 5.4, if on.heard { "#ff3b2f" } else { "#3a1513" }, "middle", "ON AIR"));
     super::mixer::lit_key(&mut s, a.talk, "TALK", "#5fd4ff", on.talk_lit, on.held);
-    knob_pic(&mut s, a.tail, KNOB_SMALL, 2.0, on.tail, on.tail_text, print);
-    s += &a.mode.pic(on.mode, crate::onair::MODES, print, &MODE_LOOK);
+    knob_pic(&mut s, a.tail, KNOB_SMALL, 2.0, on.tail, on.tail_text, (print, AMBER));
+    s += &a.mode.pic(on.mode, crate::onair::MODES, (print, AMBER), &MODE_LOOK);
     block_svg(a.x, AIR_W, &s, true)
 }
 
@@ -2120,7 +2202,7 @@ fn sound_glyph(k: usize, x: f64, y: f64, ink: &str, op: f64) -> String {
 /// A NOTICE's switch where it is: its sound lit, its lever there, as an SVG document covering its
 /// block (`MIX_Y` down, `MIX_H` high): drawn again as it changes, without the face.
 pub fn note_pic(a: &NoteGeo, sound: usize, print: &str) -> String {
-    block_svg(a.x, NOTE_W, &a.sound.pic(sound, crate::onair::SOUNDS, print, &SOUND_LOOK), false)
+    block_svg(a.x, NOTE_W, &a.sound.pic(sound, crate::onair::SOUNDS, (print, AMBER), &SOUND_LOOK), false)
 }
 
 /// An ON AIR's key under its screen: a dark key, as REMOVE, saying KEY: and the key's name (SET
@@ -2250,10 +2332,11 @@ fn mim_panel(m: &MimGeo, print: &str, edge: &str, band: &str, rules: [bool; 2]) 
 
 /// A MIMIC's GROUP and PRESET where they are (their positions lit, their levers there), and its
 /// group's four characters on PRESET's window, the chosen one dark on amber, as an SVG document
-/// covering its piece (`MIX_Y` down, `MIX_H` high): drawn again as they change, without the face.
-pub fn mim_pic(m: &MimGeo, group: usize, preset: usize, print: &str) -> String {
-    let mut s = m.group.pic(group, crate::mimic::GROUPS, print, &GROUP_LOOK);
-    s += &m.preset.pic(preset, [""; 4], print, &PRESET_LOOK);
+/// covering its piece (`MIX_Y` down, `MIX_H` high), in its frame's `inks`: drawn again as they
+/// change, without the face.
+pub fn mim_pic(m: &MimGeo, group: usize, preset: usize, inks: Inks) -> String {
+    let mut s = m.group.pic(group, crate::mimic::GROUPS, (inks.print, inks.lit), &GROUP_LOOK);
+    s += &m.preset.pic(preset, [""; 4], (inks.print, inks.lit), &PRESET_LOOK);
     let [wx, wy, ww, wh] = m.window;
     let _ = write!(s, r##"<linearGradient id="gWin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7bb62"/><stop offset="1" stop-color="#e38c2a"/></linearGradient><rect x="{wx}" y="{wy}" width="{ww}" height="{wh}" rx="2" fill="url(#gWin)"/>"##);
     let names = crate::mimic::PRESETS[group.min(4)];
@@ -2270,13 +2353,13 @@ pub fn mim_pic(m: &MimGeo, group: usize, preset: usize, print: &str) -> String {
 /// A MIMIC's knobs (0…1 of their way) and what they are at under them (CHARACTER's value, or a
 /// dash), CHARACTER's name on the band (`name`: what it does in the character, NOISE) and its ends
 /// its character's, as an SVG document covering its knobs' piece: drawn again as they change,
-/// without the face. `band`: the band's lettering.
-pub fn mim_knobs_pic(m: &MimGeo, at: [f64; 3], text: &[String; 3], name: &str, ends: (&str, &str), print: &str, band: &str) -> String {
+/// without the face, in its frame's `inks`.
+pub fn mim_knobs_pic(m: &MimGeo, at: [f64; 3], text: &[String; 3], name: &str, ends: (&str, &str), inks: Inks) -> String {
     let mut s = String::new();
-    s.push_str(&SECTION.text(m.knobs[1].0, 31.0, band, "middle", name));
-    knob_ends(&mut s, m.knobs[1], ends, print);
+    s.push_str(&SECTION.text(m.knobs[1].0, 31.0, inks.band, "middle", name));
+    knob_ends(&mut s, m.knobs[1], ends, inks.print);
     for (k, v) in at.into_iter().enumerate() {
-        knob_pic(&mut s, m.knobs[k], KNOB_BIG, 2.5, v, &text[k], print);
+        knob_pic(&mut s, m.knobs[k], KNOB_BIG, 2.5, v, &text[k], (inks.print, inks.pointer));
     }
     block_svg(m.kx, MIM_KNOBS_W, &s, false)
 }
@@ -2415,7 +2498,7 @@ pub fn fx_keys_pic(f: &FxGeo, bypass: bool, learning: bool, held: Option<RowKey>
 pub fn fx_knobs_pic(f: &FxGeo, at: [f64; 3], text: &[String; 3], print: &str) -> String {
     let mut s = String::new();
     for (k, v) in at.into_iter().enumerate() {
-        knob_pic(&mut s, f.knobs[k], KNOB_BIG, 2.5, v, &text[k], print);
+        knob_pic(&mut s, f.knobs[k], KNOB_BIG, 2.5, v, &text[k], (print, AMBER));
     }
     block_svg(f.kx, FX_KNOBS_W, &s, false)
 }
@@ -2757,6 +2840,9 @@ pub fn raster(opt: &usvg::Options, svg: &str, skin: &Skin, scale: f64) -> Option
 /// face fills it). `accents`: each group on a band of its kind's colour.
 pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>, accents: bool) -> (String, Geometry, Skin) {
     let f = fin(dev.finish);
+    // (a light panel in its frames: printed dark on it, `Panel`)
+    let panel = panel_of(dev.finish);
+    let print_in = panel.map_or(f.print, |p| p.inks.print);
     let rack = rack_w.is_some();
     let ear = if rack { EAR } else { 0.0 };
     let x0 = ear + PAD;
@@ -2787,7 +2873,7 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
             if k > 0 {
                 starts.push((a, oy));
             }
-            body.push_str(&frame_part(a, b - a, oy, k > 0, k + 1 < n, acc, dev.groups[gi].node, k));
+            body.push_str(&frame_part(a, b - a, oy, k > 0, k + 1 < n, acc, panel, dev.groups[gi].node, k));
         }
     }
     // (a face of several units is one panel: no groove between its units, 2026-11-27; it made it
@@ -2806,24 +2892,24 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
             };
             let rx = if start < f64::MAX && start > end { (end + start) / 2.0 } else { x + 2.0 };
             // (printed, as the tags are, dashed: what it copies is the input's own sound)
-            let mut s = format!(r#"<path d="M{rx},{} V{}" stroke="{}" stroke-width=".9" stroke-dasharray="4 3"/>"#, if accents { RULE.0 } else { 34.0 }, RULE.1, f.print);
+            let mut s = format!(r#"<path d="M{rx},{} V{}" stroke="{print_in}" stroke-width=".9" stroke-dasharray="4 3"/>"#, if accents || panel.is_some() { RULE.0 } else { 34.0 }, RULE.1);
             for (i, _) in jd.iter().enumerate().filter(|(_, j)| j.group == gi) {
                 let k = slots(counts[i]);
                 let (jx, jy) = (geo.jacks[i].0, geo.jacks[i].1 - oy);
                 let split = stacked(dev, gi, jd);
                 let hm = if split { 32.0 } else { 42.0 };
                 if k > 1 {
-                    let _ = write!(s, r#"<rect x="{}" y="{}" width="{}" height="{hm}" rx="{}" fill="rgba(0,0,0,.08)" stroke="{}" stroke-width=".9" opacity=".5"/>"#, jx - hm / 2.0, jy - hm / 2.0, (k - 1) as f64 * JP + hm, hm / 2.0, f.print);
+                    let _ = write!(s, r#"<rect x="{}" y="{}" width="{}" height="{hm}" rx="{}" fill="rgba(0,0,0,.08)" stroke="{print_in}" stroke-width=".9" opacity=".5"/>"#, jx - hm / 2.0, jy - hm / 2.0, (k - 1) as f64 * JP + hm, hm / 2.0);
                 }
                 // split with its input: its rows' tags at their left, MON L, MON R
                 if split {
                     let t = format!("MON {}", jd[i].label);
-                    s.push_str(&port_tag(jx - 21.0 - (SMALL.width(&t) + 10.0) / 2.0, jy, &t, &f));
+                    s.push_str(&port_tag(jx - 21.0 - (SMALL.width(&t) + 10.0) / 2.0, jy, &t, print_in));
                     continue;
                 }
                 // what it is, under it (ADR 0014); several (5.1): each its channel in the tag
                 let cx = jx + (k - 1) as f64 * JP / 2.0;
-                s.push_str(&port_tag(cx, KEY_ROW, &jack_tag(dev, gi, jd, i), &f));
+                s.push_str(&port_tag(cx, KEY_ROW, &jack_tag(dev, gi, jd, i), print_in));
             }
             body.push_str(&on_unit(s, oy));
             continue;
@@ -2831,7 +2917,7 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
         // drawn as in the top unit, then moved down to its own
         let at = body.len();
         let acc = accents.then(|| kind_colour(g.kind));
-        let ink = if acc.is_some() { band_ink(g.kind) } else { f.print };
+        let ink = inks(dev.finish, g.kind, accents).band;
         // a frame is a node (ADR 0014): its first section draws the frame round them all, the band
         // in its block's colour, the name once; the others a dotted rule before them
         let secs = sections(dev, gi);
@@ -2845,7 +2931,7 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
         } else if !starts.contains(&(x, oy)) {
             // (between its sections, IN and OUT: in the frame's own colour, as its edge and the
             // rule before its knobs; none where a torn frame's part starts its unit)
-            body.push_str(&rule(x, acc.unwrap_or(f.print)));
+            body.push_str(&rule(x, if panel.is_some() { print_in } else { acc.unwrap_or(f.print) }));
         }
         // under its jacks, what each port is: IN, OUT, outlined (ADR 0014); a split group's
         // rows IN L, IN R at their left; a MIDI client's name, or a channel, under the tag
@@ -2858,7 +2944,7 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
             // in a row of a split stereo group, which has less room)
             let h = if rows { 32.0 } else { 42.0 };
             if k > 1 {
-                let _ = write!(body, r#"<rect x="{}" y="{}" width="{}" height="{h}" rx="{}" fill="rgba(0,0,0,.08)" stroke="{}" stroke-width=".9" opacity=".5"/>"#, jx - h / 2.0, jy - h / 2.0, (k - 1) as f64 * JP + h, h / 2.0, f.print);
+                let _ = write!(body, r#"<rect x="{}" y="{}" width="{}" height="{h}" rx="{}" fill="rgba(0,0,0,.08)" stroke="{print_in}" stroke-width=".9" opacity=".5"/>"#, jx - h / 2.0, jy - h / 2.0, (k - 1) as f64 * JP + h, h / 2.0);
             }
             // the jacks themselves are pictures of their own, laid over the face (see `jack_pic`)
             if rows {
@@ -2867,12 +2953,12 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
                     Some(c) => format!("{word} · {c} {}", j.label),
                     None => format!("{word} {}", j.label),
                 };
-                body.push_str(&port_tag(jx - 21.0 - (SMALL.width(&t) + 10.0) / 2.0, jy, &t, &f));
+                body.push_str(&port_tag(jx - 21.0 - (SMALL.width(&t) + 10.0) / 2.0, jy, &t, print_in));
             } else {
                 let cx = jx + (k - 1) as f64 * JP / 2.0;
                 // in one row with the keys, below a mult's outline (21 under the jacks' centre); a
                 // MIDI client's name, or a channel, in the tag (IN · HYDROGEN, OUT · OUT5)
-                body.push_str(&port_tag(cx, KEY_ROW, &jack_tag(dev, gi, jd, i), &f));
+                body.push_str(&port_tag(cx, KEY_ROW, &jack_tag(dev, gi, jd, i), print_in));
             }
         }
         if oy != 0.0 {
@@ -2892,14 +2978,15 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
     }
     for (gi, m) in &geo.mix {
         // the rule before its knobs in the frame's own colour, as its edge (the print without bands)
-        let edge = if accents { kind_colour(dev.groups[*gi].kind) } else { f.print };
-        body.push_str(&mix_panel(m, f.print, accents, edge));
+        let edge = if panel.is_some() { print_in } else if accents { kind_colour(dev.groups[*gi].kind) } else { f.print };
+        body.push_str(&mix_panel(m, print_in, accents, edge));
     }
     // a block's rules in its frame's own colour, its names on the band in the band's lettering
     // (the print without bands)
     let tones = |gi: usize| {
         let kind = dev.groups[gi].kind;
-        if accents { (kind_colour(kind), band_ink(kind)) } else { (f.print, f.print) }
+        let edge = if panel.is_some() { print_in } else if accents { kind_colour(kind) } else { f.print };
+        (edge, inks(dev.finish, kind, accents).band)
     };
     for (gi, x) in &geo.gens {
         let (edge, band) = tones(*gi);
@@ -2923,18 +3010,27 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
     }
     for (gi, m) in &geo.mims {
         let (edge, band) = tones(*gi);
-        body.push_str(&mim_panel(m, f.print, edge, band, [!starts.contains(&(m.x, m.y)), !starts.contains(&(m.kx, m.ky))]));
+        body.push_str(&mim_panel(m, print_in, edge, band, [!starts.contains(&(m.x, m.y)), !starts.contains(&(m.kx, m.ky))]));
     }
     // every audio frame's meter: SIG on its heading, the dark LEDs (lit ones are layers of their own)
     for &(gi, mx, oy, cols) in &geo.meters {
-        let ink = if accents { band_ink(dev.groups[gi].kind) } else { f.print };
+        let ink = inks(dev.finish, dev.groups[gi].kind, accents).band;
         // (a pair's band has its name across it: no SIG)
         let sig = if sections(dev, gi).len() > 1 { String::new() } else { SMALL.text(mx + 7.0, 31.0, ink, "middle", "SIG") };
         let _ = write!(body, r#"<g transform="translate(0,{oy})">{sig}{}</g>"#, Leds::strip(mx, 0.0, cols, accents).dark());
     }
     // the vents: between a 1U device's inputs and outputs in a rack, and wherever a multi-unit
     // face has nothing to show (docs/design/vents, variant 1)
-    let grille = honeycomb(&geo, if rack { RACK_U } else { DEV_H });
+    let grille = honeycomb(&geo, if rack { RACK_U } else { DEV_H }, panel.is_some());
+    // a panel's red stripe at the name's height: from the face's edge to the name, from it to the
+    // first frame, and over the grille on the first unit (docs/design/mimic, f.png)
+    let stripe = panel.map_or(String::new(), |p| {
+        let tw = text::width(text::BLACK, &fit_title(&dev.name, geo.title_w), TITLE, 0.0);
+        let first = geo.groups.iter().filter(|g| g.1 > 0.0 && g.3 == -LIFT).map(|g| g.0).fold(x0 + IDW + 1.5 + 10.0, f64::min);
+        let over = geo.grille.into_iter().chain(geo.vents.iter().filter(|v| v[2] == -LIFT).map(|v| (v[0], v[1])));
+        let d: String = [(STRIPE_IN, x0 - 6.0), (x0 + tw + 6.0, first - 6.0)].into_iter().chain(over).filter(|(a, b)| b > a).map(|(a, b)| format!("M{a:.1},{STRIPE_Y} H{b:.1}")).collect();
+        format!(r#"<path d="{d}" stroke="{}" stroke-width="4"/>"#, p.stripe)
+    });
 
     let r = if rack { 3.0 } else { 12.0 };
     let title = format!(r#"<text x="{x0}" y="{TITLE_Y}" font-size="{TITLE}">{}</text>"#, esc(&fit_title(&dev.name, geo.title_w)));
@@ -3005,7 +3101,7 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
 <rect x="{a}" y=".75" width="{b}" height="{c}" rx="{r}" fill="none" stroke="rgba(255,255,255,.2)"/>
 <rect x="0" y="0" width="{w}" height="{h}" rx="{r}" fill="none" stroke="rgba(0,0,0,.65)"/>
 </g>
-{screws}
+{stripe}{screws}
 <g font-weight="900" fill="{print}">{title}</g>
 <rect x="{lx}" y="{fy}" width="{lw}" height="{fh}" rx="4" fill="#111214"/>
 <rect x="{ix}" y="{LCD_Y}" width="{iw}" height="{lh}" rx="2" fill="url(#gLcd)"/>
@@ -3031,12 +3127,12 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
 }
 
 /// A port's tag under its jacks, centred on (cx, cy): IN, OUT, MONITOR alike, outlined in the
-/// paint's print (a filled one passed for a key, as SPLIT and MUTE).
-fn port_tag(cx: f64, cy: f64, t: &str, f: &Fin) -> String {
+/// frame's print (a filled one passed for a key, as SPLIT and MUTE).
+fn port_tag(cx: f64, cy: f64, t: &str, print: &str) -> String {
     let w = SMALL.width(t) + 10.0;
     // as high as the keys (SPLIT, MUTE), so under the jacks they make one row with them
     let (x, y) = (cx - w / 2.0, cy - KEY_H / 2.0);
-    format!(r#"<rect x="{x}" y="{y}" width="{w}" height="{KEY_H}" rx="2.5" fill="none" stroke="{}" stroke-width=".9"/>{}"#, f.print, SMALL.text(cx, cy + 2.8, f.print, "middle", t))
+    format!(r#"<rect x="{x}" y="{y}" width="{w}" height="{KEY_H}" rx="2.5" fill="none" stroke="{print}" stroke-width=".9"/>{}"#, SMALL.text(cx, cy + 2.8, print, "middle", t))
 }
 
 /// The row of a frame's keys (SPLIT, MUTE: `oy + 89`, `KEY_H` high): its middle, where the tags
