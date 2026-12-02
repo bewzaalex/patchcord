@@ -4,6 +4,7 @@
 //! right (in a rack the outputs sit against the signal meter, with a grille between). Each port
 //! is a mult: one jack per cord plugged in, plus one free jack.
 
+use std::borrow::Cow;
 use std::fmt::Write;
 use std::sync::OnceLock;
 
@@ -223,8 +224,9 @@ pub struct MixGeo {
     pub mute: [f64; 4],
     /// the frame's SPLIT, left of MUTE (x, y, w, h), when it is under a volume (`split_below`)
     pub split: Option<[f64; 4]>,
-    /// a surround node's MASTER (ADR 0025): no jacks before it, so no rule; and no VOLUME heading,
-    /// its name says what it is (the name runs on over the knob)
+    /// a surround node's MASTER (ADR 0025), or a frame on the rack's front (ADR 0041): no jacks
+    /// before it, so no rule; and no VOLUME heading, its name says what it is (the name runs on
+    /// over the knob)
     pub bare: bool,
 }
 
@@ -564,6 +566,8 @@ enum ScreenFrame {
     Bezel,
     Sunk,
     Ridge,
+    /// no screen: a plate of what the device is (a rack's rear, ADR 0041)
+    Plate,
 }
 
 /// What a look's paint is like over its colour (docs/design/unit-skins).
@@ -586,6 +590,8 @@ enum FrameLook {
     /// the frame a field sunk in the face, darker, the face's edge throwing a shadow in at its top
     /// and left, its bottom edge lit; its band (WAVEMAKER's, AMBIENCE's, docs/design/unit-skins)
     Sunk { field: &'static str, band: &'static str },
+    /// the frame only printed, dashed, no band: a rack's rear (ADR 0041)
+    Printed,
     /// the frame a cast ridge (`base`: its colour, the paint lighter), the face inside it as
     /// outside it; its band (ON AIR's, docs/design/unit-skins, ridge-ref-2.png); its screen in a
     /// ridge too
@@ -701,6 +707,104 @@ const ONAIR_PANEL: Panel = Panel {
     inks: Inks { print: "#efe6cf", band: "#efe6cf", pointer: "#efe6cf", lit: AMBER },
     ..LOOK
 };
+
+/// A rack's rear (ADR 0041, docs/design/rear-panel, rear-b.png), whatever the device's front: plain
+/// metal, the frames only printed (dashed, their names), no screen but a plate of what it is.
+const REAR_PANEL: Panel = Panel {
+    frame: FrameLook::Printed,
+    rule: REAR_PRINT,
+    lcd: None,
+    screen: ScreenFrame::Plate,
+    edges: true,
+    inks: Inks { print: REAR_PRINT, band: REAR_PRINT, pointer: AMBER, lit: AMBER },
+    ..LOOK
+};
+
+/// A rear's metal and what is printed on it.
+const REAR_METAL: &str = "#34373b";
+const REAR_PRINT: &str = "#aeb2b7";
+
+/// The device as its rear has it (ADR 0041): its frames without what is on the front (no volume,
+/// no meter, no unit's block), so only their jacks are laid out, packed from the left.
+pub fn rear_of(dev: &Device) -> Device {
+    let mut d = dev.clone();
+    for g in &mut d.groups {
+        g.mix = None;
+        g.meter = false;
+        (g.wave, g.ambience, g.onair, g.notice, g.denoise, g.mimic) = (false, false, false, false, false, false);
+    }
+    d.card = None;
+    d
+}
+
+/// Which of a device's sides is shown (ADR 0041): on the desk the whole of it; in the rack its
+/// front (its controls, no jacks) or its rear (its jacks, no controls).
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
+pub enum Side {
+    #[default]
+    Whole,
+    Front,
+    Rear,
+}
+
+impl Side {
+    /// What of a device this side lays out: the device (its rear without the front's controls),
+    /// its jacks and their cords' counts (none on the front).
+    pub fn of<'a>(self, dev: &'a Device, jd: &'a [JackDef], counts: &'a [usize]) -> (Cow<'a, Device>, &'a [JackDef], &'a [usize]) {
+        match self {
+            Side::Whole => (Cow::Borrowed(dev), jd, counts),
+            Side::Front => (Cow::Borrowed(dev), &[], &[]),
+            Side::Rear => (Cow::Owned(rear_of(dev)), jd, counts),
+        }
+    }
+
+    /// How many units the device takes in a rack `rack_w` wide. A side in the rack as many as the
+    /// other: a device is where it is, seen from the front or from behind.
+    pub fn units(self, dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: f64) -> usize {
+        match self {
+            Side::Whole => rack_units(dev, jd, counts, rack_w),
+            _ => rack_units(dev, &[], &[], rack_w).max(rack_units(&rear_of(dev), jd, counts, rack_w)),
+        }
+    }
+
+    /// The narrowest a rack can be for the device (`rack_min_w`): for either side in the rack.
+    pub fn min_w(self, dev: &Device, jd: &[JackDef], counts: &[usize]) -> f64 {
+        match self {
+            Side::Whole => rack_min_w(dev, jd, counts),
+            _ => rack_min_w(dev, &[], &[]).max(rack_min_w(&rear_of(dev), jd, counts)),
+        }
+    }
+
+    /// The width the device needs (`natural_w`): for either side in the rack.
+    pub fn natural_w(self, dev: &Device, jd: &[JackDef], counts: &[usize], rack: bool) -> f64 {
+        match self {
+            Side::Whole => natural_w(dev, jd, counts, rack),
+            _ => natural_w(dev, &[], &[], rack).max(natural_w(&rear_of(dev), jd, counts, rack)),
+        }
+    }
+}
+
+/// Where things are on a side of a device (ADR 0041). The front: as the whole, without its jacks
+/// or SPLIT (HIDE still away while it has cords, on the rear). The rear: its jacks and SPLIT, no
+/// keys under its screen.
+pub fn geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>, accents: bool, side: Side) -> Geometry {
+    let cords = counts.iter().any(|c| *c > 0);
+    // (in the rack as many units as the other side, its own at the top)
+    let units = rack_w.filter(|_| side != Side::Whole).map(|w| side.units(dev, jd, counts, w.max(side.min_w(dev, jd, counts))));
+    let (dev, jd, counts) = side.of(dev, jd, counts);
+    let mut geo = layout(&dev, jd, counts, rack_w, accents, cords);
+    if let Some(u) = units {
+        geo.h = geo.h.max(RACK_U * u as f64 - RACK_GAP);
+    }
+    if side == Side::Rear {
+        // plain metal: no keys under a screen, no vents; SPLIT on its band (it is where the jacks
+        // are)
+        geo.hide = [geo.hide[0], geo.hide[1], 0.0, 0.0];
+        (geo.profile, geo.port, geo.remove, geo.hotkey) = (None, None, None, None);
+        (geo.vents, geo.grille) = (Vec::new(), None);
+    }
+    geo
+}
 
 /// DENOISE's cyan: its knobs' pointers, its scope.
 pub const CYAN: &str = "#6cc8dc";
@@ -1184,7 +1288,7 @@ fn rec_of(dev: &Device, gi: usize) -> Option<usize> {
 
 /// Room for MONITOR in a frame: its jacks and the rule before them.
 fn rec_w(dev: &Device, gi: usize, jd: &[JackDef], counts: &[usize]) -> f64 {
-    rec_of(dev, gi).map_or(0.0, |m| {
+    rec_of(dev, gi).filter(|m| has_jacks(jd, *m)).map_or(0.0, |m| {
         let mine = || jd.iter().enumerate().filter(|(_, j)| j.group == m).map(|(i, _)| slots(counts[i]));
         if stacked(dev, m, jd) {
             // split with its input: L over R, its tags at their left, the longest row
@@ -1243,7 +1347,10 @@ fn cell_w(dev: &Device, gi: usize, jd: &[JackDef], i: usize, slots_n: usize) -> 
 
 fn jacks_w(dev: &Device, gi: usize, jd: &[JackDef], counts: &[usize]) -> f64 {
     let mine = || jd.iter().enumerate().filter(|(_, j)| j.group == gi).map(|(i, _)| slots(counts[i]));
-    let jacks = if stacked(dev, gi, jd) {
+    let jacks = if !has_jacks(jd, gi) {
+        // (none on this face: the rack's front)
+        0.0
+    } else if stacked(dev, gi, jd) {
         // the longest row
         row_x(dev, gi) + (mine().max().unwrap_or(1) - 1) as f64 * JP + 36.0
     } else {
@@ -1256,12 +1363,18 @@ fn jacks_w(dev: &Device, gi: usize, jd: &[JackDef], counts: &[usize]) -> f64 {
         let knobs = knobs_w(g.stereo);
         return (label_w(&name(dev, gi)) + 21.0 - knobs).max(4.0).ceil();
     }
+    // a frame of one section with no jacks on this face (the rack's front, ADR 0041): as MASTER,
+    // its name runs on over its knobs (no heading, no rule), after a key on its band
+    if !has_jacks(jd, gi) && g.mix.is_some() && sections(dev, gi).len() == 1 {
+        let knobs = knobs_w(g.stereo);
+        return (band_key_w(dev, gi, jd) + label_w(&name(dev, gi)) + 21.0 - knobs).max(4.0).ceil();
+    }
     // the name spans the MON too: room for it is found over both
     let rec = rec_w(dev, gi, jd, counts);
     // room on the band for SPLIT and the name (a frame of several sections has them once,
     // across them all)
     let n = sections(dev, gi).len().max(1) as f64;
-    let keys = if splits(dev, gi) && !split_below(dev, gi) { split_key_w() + 6.0 } else { 0.0 };
+    let keys = band_key_w(dev, gi, jd);
     // (9 before the name; after it 12 to what is on the band at its right, the volume's heading or
     // SIG, or 25 to the frame's edge where nothing is)
     let g = &dev.groups[gi];
@@ -1296,10 +1409,37 @@ fn split_below(dev: &Device, gi: usize) -> bool {
     split_holder(dev, gi).is_some()
 }
 
-/// Whether a frame has a SPLIT key: one of its sections is a stereo pair.
-fn splits(dev: &Device, gi: usize) -> bool {
-    sections(dev, gi).iter().any(|s| dev.groups[*s].stereo)
+/// Whether a frame has a SPLIT key: one of its sections is a stereo pair whose jacks are on this
+/// face (none on the rack's front: SPLIT is where the jacks are, ADR 0041).
+fn splits(dev: &Device, gi: usize, jd: &[JackDef]) -> bool {
+    sections(dev, gi).iter().any(|s| dev.groups[*s].stereo && has_jacks(jd, *s))
 }
+
+/// Whether group `gi` has jacks on this face (none on the rack's front).
+fn has_jacks(jd: &[JackDef], gi: usize) -> bool {
+    jd.iter().any(|j| j.group == gi)
+}
+
+/// Room on a frame's band before its name for a key there: its SPLIT, or a MIMIC's BYPASS where
+/// its OUT has no jacks to stand over (the rack's front, `mim_bypass`).
+fn band_key_w(dev: &Device, gi: usize, jd: &[JackDef]) -> f64 {
+    if splits(dev, gi, jd) && !split_below(dev, gi) {
+        split_key_w() + 6.0
+    } else if mim_out(dev, gi).is_some_and(|o| !has_jacks(jd, o)) {
+        MIM_BYPASS_W + 6.0
+    } else {
+        0.0
+    }
+}
+
+/// A MIMIC's OUT, from any of its frame's sections.
+fn mim_out(dev: &Device, gi: usize) -> Option<usize> {
+    let node = dev.groups[gi].node;
+    dev.groups.iter().any(|g| g.node == node && g.mimic).then(|| dev.groups.iter().position(|g| g.node == node && g.dir == Dir::Out)).flatten()
+}
+
+/// A MIMIC's BYPASS's width (docs/design/mimic, e.png).
+const MIM_BYPASS_W: f64 = 52.0;
 
 /// At most this many frames (inputs, outputs, monitors…) side by side: the next starts a new
 /// unit under them, as a 2U or 3U device.
@@ -1648,7 +1788,8 @@ pub fn natural_w(dev: &Device, jd: &[JackDef], counts: &[usize], rack: bool) -> 
 }
 
 /// Where everything goes, without drawing it.
-pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>, accents: bool) -> Geometry {
+/// `cords`: whether the device has cords (HIDE is away then).
+fn layout(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>, accents: bool, cords: bool) -> Geometry {
     let rack = rack_w.is_some();
     let ear = if rack { EAR } else { 0.0 };
     let natural = natural_w(dev, jd, counts, rack);
@@ -1657,7 +1798,6 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
     let ports = dev.card.is_some() && dev.groups.iter().any(|g| g.ports_to.len() > 1);
     // (no HIDE while it has cords: it can't be hidden then, the key isn't there, and PROFILE and
     // PORT take its room)
-    let cords = counts.iter().any(|c| *c > 0);
     let hide = [ear + PAD + KEY_IN, KEY_Y, if cords { 0.0 } else { HIDE_W }, if cords { 0.0 } else { KEY_H }];
     let taken = if cords { 0.0 } else { HIDE_W + KEY_GAP };
     let (kx, room) = (hide[0] + taken, IDW - 2.0 * KEY_IN - taken);
@@ -1744,7 +1884,7 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
             let w = knobs_w(stereo);
             // MUTE under the knobs; the frame's SPLIT beside it at the left, the two halves of
             // the row (as MIXER's keys)
-            let first = split_holder(dev, gi) == Some(gi);
+            let first = split_holder(dev, gi) == Some(gi) && splits(dev, gi, jd);
             // a surround node's part has no MUTE (PipeWire mutes only the node, its MASTER does):
             // SPLIT has the row to itself, or there is none (ADR 0025)
             let muted = !g.channels_part();
@@ -1764,7 +1904,7 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
                 bal: bal.then_some((ox + 75.0, oy + 56.0)),
                 mute,
                 split: first.then_some([ox + 7.0, oy + 89.0, kw, 14.0]),
-                bare: g.part.as_deref() == Some(crate::graph::MASTER),
+                bare: g.part.as_deref() == Some(crate::graph::MASTER) || !has_jacks(jd, gi),
             }));
         }
         // its meter: after its knobs, or (without) right of its jacks
@@ -1777,8 +1917,8 @@ pub fn face_geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Opt
         // with this block, it was a key, #180), and, on a frame without a volume, the frame's one
         // SPLIT before it (every stereo pair in the frame)
         if sections(dev, gi).first() == Some(&gi) && !dev.groups[gi].wave && !dev.groups[gi].ambience && !dev.groups[gi].notice {
-            let band = splits(dev, gi) && !split_below(dev, gi);
-            let nx = x + 9.0 + if band { split_key_w() + 6.0 } else { 0.0 };
+            let band = splits(dev, gi, jd) && !split_below(dev, gi);
+            let nx = x + 9.0 + band_key_w(dev, gi, jd);
             geo.graph.push((dev.groups[gi].node, [nx - 3.0, oy + 20.0, label_w(&name(dev, gi)) + 6.0, 14.0]));
             if band {
                 geo.switches.push((gi, [x + 7.0, oy + 20.5, split_key_w(), 13.0]));
@@ -1922,6 +2062,12 @@ fn mim_bypass(dev: &Device, jd: &[JackDef], counts: &[usize], geo: &mut Geometry
     for (gi, m) in &mut geo.mims {
         let node = dev.groups[*gi].node;
         let Some(out) = dev.groups.iter().position(|g| g.node == node && g.dir == Dir::Out) else { continue };
+        // (no jacks to stand over, the rack's front: on the band before the frame's name)
+        if !has_jacks(jd, out) {
+            let (x, _, _, oy) = geo.groups[sections(dev, out)[0]];
+            m.bypass = [x + 7.0, oy + 20.5, MIM_BYPASS_W, 13.0];
+            continue;
+        }
         let (lo, hi) = jd.iter().enumerate().filter(|(_, j)| j.group == out).fold((f64::MAX, f64::MIN), |(lo, hi), (i, _)| {
             let jx = geo.jacks[i].0;
             (lo.min(jx), hi.max(jx + (slots(counts[i]) - 1) as f64 * JP))
@@ -1930,7 +2076,7 @@ fn mim_bypass(dev: &Device, jd: &[JackDef], counts: &[usize], geo: &mut Geometry
             continue;
         }
         let oy = geo.groups[out].3;
-        m.bypass = [(lo + hi) / 2.0 - 26.0, oy + 20.5, 52.0, 13.0];
+        m.bypass = [(lo + hi) / 2.0 - MIM_BYPASS_W / 2.0, oy + 20.5, MIM_BYPASS_W, 13.0];
     }
 }
 
@@ -2067,6 +2213,8 @@ fn frame_part(x: f64, w: f64, oy: f64, cut_left: bool, cut_right: bool, acc: Opt
             );
             (Some(band), Some(band))
         }
+        // (no band: its name printed in it)
+        Some(&FrameLook::Printed) => return edge(format!(r#"<path d="{d}" fill="none" stroke="{REAR_PRINT}" stroke-opacity=".55" stroke-dasharray="4 3"/>"#)) + &tear,
         Some(&FrameLook::Ridge { band, .. }) => {
             s.push_str(&edge(ridge(&d, &id, panel.map_or("#808080", |p| p.ridge_base()))));
             (Some(band), None)
@@ -2221,9 +2369,10 @@ fn screen_frame(panel: Option<&Panel>, x0: f64) -> String {
             LCD_Y + LCD_H + 4.6,
             ix + iw + 1.0
         ),
+        ScreenFrame::Plate => String::new(),
         ScreenFrame::Ridge => {
-            // (hugging the glass: under it, the keys' row)
-            let (rx, ry, rw, rh, c) = (ix - 1.5, LCD_Y - 1.5, iw + 3.0, LCD_H + 3.0, 2.5);
+            // (round the glass, no gap between: under it, the keys' row)
+            let (rx, ry, rw, rh, c) = (ix, LCD_Y, iw, LCD_H, 2.0);
             let d = format!("M{},{ry} H{} a{c},{c} 0 0 1 {c},{c} V{} a{c},{c} 0 0 1 -{c},{c} H{} a{c},{c} 0 0 1 -{c},-{c} V{} a{c},{c} 0 0 1 {c},-{c} Z", rx + c, rx + rw - c, ry + rh - c, rx + c, ry + c);
             ridge(&d, "scr", panel.map_or("#808080", |p| p.ridge_base()))
         }
@@ -3231,8 +3380,9 @@ fn mix_panel(m: &MixGeo, print: &str, band: bool, edge: &str) -> String {
 }
 
 /// Whether a frame's SPLIT (`geo.switches`) is on its band, drawn by `band_key_pic`.
-pub fn band_split(dev: &Device, gi: usize) -> bool {
-    !split_below(dev, gi)
+/// (On a rack's rear always: no volume there to have it under, ADR 0041.)
+pub fn band_split(dev: &Device, gi: usize, side: Side) -> bool {
+    side == Side::Rear || !split_below(dev, gi)
 }
 
 /// A frame's SPLIT on its band, as an SVG document covering the key (`[x, y, w, h]` on the face):
@@ -3516,15 +3666,20 @@ pub fn raster(opt: &usvg::Options, svg: &str, skin: &Skin, scale: f64) -> Option
 /// The face as an SVG document, `FACE_PAD` larger on every side than the face itself, and what
 /// goes under it (`Skin`: draw the two with `raster`). `rack_w`: in a rack, the rack's width (the
 /// face fills it). `accents`: each group on a band of its kind's colour.
-pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>, accents: bool) -> (String, Geometry, Skin) {
-    let f = fin(dev.finish);
+pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>, accents: bool, side: Side) -> (String, Geometry, Skin) {
+    // (the side shown, ADR 0041: the front without jacks; the rear without the front's controls,
+    // plain metal)
+    let geo = geometry(dev, jd, counts, rack_w, accents, side);
+    let (dev, jd, counts) = side.of(dev, jd, counts);
+    let dev = &*dev;
+    let rear = side == Side::Rear;
+    let f = if rear { Fin { base: REAR_METAL, noise: 0.8, print: REAR_PRINT } } else { fin(dev.finish) };
     // (a light panel in its frames: printed dark on it, `Panel`)
-    let panel = panel_of(dev.finish);
+    let panel = if rear { Some(&REAR_PANEL) } else { panel_of(dev.finish) };
     let print_in = panel.map_or(f.print, |p| p.inks.print);
     let rack = rack_w.is_some();
     let ear = if rack { EAR } else { 0.0 };
     let x0 = ear + PAD;
-    let geo = face_geometry(dev, jd, counts, rack_w, accents);
     let (w, h) = (geo.w, geo.h);
     let mut body = String::new();
     // each frame's outline and band, a part on each unit it is on (torn where it goes on into the
@@ -3558,7 +3713,11 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
     // look like two devices stacked)
     for (gi, g) in dev.groups.iter().enumerate() {
         let (x, _, _, oy) = geo.groups[gi];
-        // MONITOR, inside its host's frame: a dotted rule, and under its jacks their name
+        // MONITOR, inside its host's frame: a dotted rule, and under its jacks their name (nothing
+        // without its jacks: the rack's front)
+        if host(dev, gi).is_some() && !has_jacks(jd, gi) {
+            continue;
+        }
         if let Some(hg) = host(dev, gi) {
             // the rule halfway between the input's jacks (their mult's outline) and MONITOR's
             let mut ends = jd.iter().enumerate().filter(|(_, j)| j.group == hg).map(|(i, _)| geo.jacks[i].0 + (slots(counts[i]) - 1) as f64 * JP + 21.0);
@@ -3604,7 +3763,7 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
             let fx = x;
             // the name at the left, after SPLIT when that is on the band: a click on it opens ENGINE
             // with this frame's block (`geo.graph`)
-            let nx = fx + 9.0 + if splits(dev, gi) && !split_below(dev, gi) { split_key_w() + 6.0 } else { 0.0 };
+            let nx = fx + 9.0 + band_key_w(dev, gi, jd);
             body.push_str(&SECTION.text(nx, 31.0, ink, "start", &name(dev, gi)));
         } else if !starts.contains(&(x, oy)) {
             // (between its sections, IN and OUT: in the frame's own colour, as its edge and the
@@ -3722,6 +3881,18 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
         None => {
             let t = fit_title(&dev.name, geo.title_w);
             match panel.and_then(|p| p.badge) {
+                // the rear: its name stencilled small, a plate of what it is where its screen is
+                _ if rear => (
+                    format!(
+                        r##"<rect x="{x0}" y="{}" width="{}" height="34" rx="2" fill="#26282b" stroke="#55595f" stroke-width=".6"/>{}{}"##,
+                        LCD_Y + 4.0,
+                        // (as wide as the front's screen, its words inside it)
+                        IDW.max(SMALL.width("SEE THE FRONT FOR ITS CONTROLS") + 16.0),
+                        SMALL.text(x0 + 8.0, LCD_Y + 18.0, REAR_PRINT, "start", "PATCHCORD"),
+                        SMALL.text(x0 + 8.0, LCD_Y + 30.0, "#7d8186", "start", "SEE THE FRONT FOR ITS CONTROLS")
+                    ),
+                    format!(r#"<text x="{x0}" y="{TITLE_Y}" font-size="10" letter-spacing="1.5" font-weight="bold">{}</text>"#, esc(&t)),
+                ),
                 Some((fill, ink)) => (badge(x0, &t, fill), format!(r#"<text x="{x0}" y="{TITLE_Y}" font-size="{TITLE}" fill="{ink}">{}</text>"#, esc(&t))),
                 None => (String::new(), format!(r#"<text x="{x0}" y="{TITLE_Y}" font-size="{TITLE}">{}</text>"#, esc(&t))),
             }
@@ -3734,13 +3905,14 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
             s += &cheeks(w, h);
         }
         if p.edges {
-            let _ = write!(s, r##"<path d="M3,.8 H{}" stroke="#fff" stroke-opacity=".28"/><path d="M3,{} H{}" stroke="#000" stroke-opacity=".45"/>"##, w - 3.0, h - 0.8, w - 3.0);
+            // (between its round corners: not out past them)
+            let _ = write!(s, r##"<path d="M{r},.8 H{}" stroke="#fff" stroke-opacity=".28"/><path d="M{r},{} H{}" stroke="#000" stroke-opacity=".45"/>"##, w - r, h - 0.8, w - r);
         }
         s
     });
     let screen_frame = screen_frame(panel, x0);
     // the dark keys under the screen, each in its hole (ADR 0039): HIDE (not there while the
-    // device has cords: only an unused one can be hidden, `face_geometry`), a card's PROFILE and
+    // device has cords: only an unused one can be hidden, `geometry`), a card's PROFILE and
     // PORT, REMOVE on a device Patchcord made, an ON AIR's KEY (its cap a picture of its own,
     // `hotkey_pic`); a key held down is a picture of its own over it (`dark_key_pic`)
     let key: String = DarkKey::ALL
@@ -3793,8 +3965,9 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
 </g>
 </svg>"##,
         defs = defs(),
-        // (its look's glass, or the amber LCD with its rim)
+        // (its look's glass, or the amber LCD with its rim; none on a rear)
         glass = match panel.and_then(|p| p.lcd) {
+            _ if rear => String::new(),
             Some((glass, _)) => format!(r#"<rect x="{}" y="{LCD_Y}" width="{}" height="{LCD_H}" rx="2" fill="{glass}"/>"#, x0 + 1.5, IDW - 3.0),
             None => format!(r#"<rect x="{0}" y="{LCD_Y}" width="{1}" height="{LCD_H}" rx="2" fill="url(#gLcd)"/><rect x="{0}" y="{LCD_Y}" width="{1}" height="{LCD_H}" rx="2" fill="none" stroke="rgba(110,45,0,.35)" stroke-width="3"/>"#, x0 + 1.5, IDW - 3.0),
         },

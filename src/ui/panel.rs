@@ -65,6 +65,8 @@ pub enum Key {
     Hidden,
     /// the light in the cords, showing which way they go
     Flow,
+    /// the rack's front (its controls) or its rear (its jacks and cords), ADR 0041
+    Rear,
     Lcd,
     /// the screen of the default output and input
     Defaults,
@@ -79,7 +81,7 @@ impl Key {
     /// A key for the desk and the rack only, off in ENGINE. (CUE and its LEVEL work there too:
     /// ENGINE shows the cue, and its key turns it off.)
     pub fn desk_only(self) -> bool {
-        matches!(self, Key::Lock | Key::Align | Key::Cables | Key::CablesAt(_) | Key::Views | Key::ViewsAt(_) | Key::Arrange | Key::Flow | Key::Hidden)
+        matches!(self, Key::Lock | Key::Align | Key::Cables | Key::CablesAt(_) | Key::Views | Key::ViewsAt(_) | Key::Arrange | Key::Flow | Key::Hidden | Key::Rear)
     }
 
     /// What it does, for the status bar.
@@ -102,6 +104,7 @@ impl Key {
             Key::ViewsAt(_) => "The devices anywhere on a desk",
             Key::Arrange => "Arrange devices by signal flow (A)",
             Key::Fit => "Fit everything in the window; in the rack: back to its top (F)",
+            Key::Rear => "The rack from the front (its controls) or from behind (its jacks and cords) (Tab)",
             Key::Flow => "Show which way the cords go: a light runs along each from its output to its input (W)",
             Key::Hidden => "Hidden devices: click to show them again (a device's HIDE key, or H over it, hides an unused one)",
             Key::Lcd => "Presets",
@@ -137,6 +140,8 @@ pub struct State {
     pub hidden: usize,
     /// the light in the cords
     pub flow: bool,
+    /// the rack seen from behind (ADR 0041)
+    pub rear: bool,
     pub pressed: Option<Key>,
     /// MORE's drop-down is open
     pub more: bool,
@@ -146,7 +151,7 @@ impl State {
     /// A key this screen can't use, left off the panel: the desk's keys in ENGINE and MIXER, ALIGN
     /// in the rack.
     pub fn off(&self, k: Key) -> bool {
-        ((self.engine || self.mixer) && k.desk_only()) || (self.rack && !self.engine && !self.mixer && k == Key::Align)
+        ((self.engine || self.mixer) && k.desk_only()) || (self.rack && !self.engine && !self.mixer && k == Key::Align) || (!self.rack && k == Key::Rear)
     }
 }
 
@@ -508,6 +513,7 @@ const ICONS: &[(Key, &str)] = &[
     (Key::Arrange, r#"<rect x="4" y="4" width="6.5" height="5" rx="1"/><rect x="4" y="15" width="6.5" height="5" rx="1"/><rect x="13.5" y="9.5" width="6.5" height="5" rx="1"/><path d="M10.5 6.5h1.5v11h-1.5M12 12h1.5"/>"#),
     (Key::Fit, r#"<path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/>"#),
     (Key::Flow, r#"<path d="M4 17c2.7-6 5.3-6 8 0s5.3 6 8 0"/><path d="M5 7h12"/><path d="m14 4 3 3-3 3"/>"#),
+    (Key::Rear, r#"<path d="M4 9h14"/><path d="m15 6 3 3-3 3"/><path d="M20 15H6"/><path d="m9 12-3 3 3 3"/>"#),
     (Key::Hidden, r#"<path d="M4 12s3.1-6 8-6 8 6 8 6-3.1 6-8 6-8-6-8-6z"/><circle cx="12" cy="12" r="2.4"/><path d="M5 19 19 5"/>"#),
     (Key::Cue, r#"<path d="M5 15v-3a7 7 0 0 1 14 0v3"/><rect x="4" y="14" width="4.5" height="7" rx="1.5"/><rect x="15.5" y="14" width="4.5" height="7" rx="1.5"/>"#),
 ];
@@ -827,7 +833,7 @@ impl Panel {
                 88.0
             }
             Part::View => {
-                let keys: Vec<_> = [(Key::Arrange, None, None), (Key::Fit, None, None), (Key::Flow, None, Some(st.flow)), (Key::Hidden, None, None)].into_iter().filter(keep).collect();
+                let keys: Vec<_> = [(Key::Arrange, None, None), (Key::Fit, None, None), (Key::Rear, None, Some(st.rear)), (Key::Flow, None, Some(st.flow)), (Key::Hidden, None, None)].into_iter().filter(keep).collect();
                 let mut pw = group(st, &mut o, &mut rects, x, &keys, "");
                 // the rack's view switch after the keys: two click positions, RAILS and DESK,
                 // printed at its sides as CABLES' are
@@ -1387,7 +1393,7 @@ mod tests {
     use super::*;
 
     fn state(rack: bool, engine: bool) -> State {
-        State { rack, engine, mixer: false, locked: false, align: true, cables: 0, lcd: ["NO PRESET".into(), "48 kHz · 1024 · 21.3 ms".into()], defaults: ["JLab GO Work 2".into(), "Ryzen HD Audio Controller".into()], cue_led: false, cue_level: 70, hidden: 2, flow: true, pressed: None, more: false }
+        State { rack, engine, mixer: false, locked: false, align: true, cables: 0, lcd: ["NO PRESET".into(), "48 kHz · 1024 · 21.3 ms".into()], defaults: ["JLab GO Work 2".into(), "Ryzen HD Audio Controller".into()], cue_led: false, cue_level: 70, hidden: 2, flow: true, rear: false, pressed: None, more: false }
     }
 
     /// what folds, at a width, on each screen

@@ -45,7 +45,7 @@ PipeWire, and push-to-talk where it goes out, so the mic stays the mic for every
   any source's (other programs' panels show them). MUTE comes first: muted, nothing is heard,
   TALK held or not, and the sign stays dark.
 - **Its modes**: OPEN (always on air), PTT (on air while the key is held), PTM (on air but while
-  it is held). Off is MUTE (an OFF mode was the same thing twice). It starts in PTT, shut. TAIL
+  it is held). Off is MUTE (an OFF mode was the same thing twice). It starts in OPEN, on air (2026-12-02; PTT first, shut, which left a new ON AIR silent until a key was chosen and held). TAIL
   keeps it on air 0 … 1 s after the key is let go in PTT (250 ms to start), so the last word isn't
   cut.
 - **Its key**: each ON AIR its own, chosen by the user in the desktop's own dialog: the XDG portal

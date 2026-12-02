@@ -18,8 +18,9 @@ use crate::dsp::{FS, Lp, RATE, Rng};
 /// Its modes, as its switch names them (top to bottom): heard always; heard while its key is held
 /// (push to talk); heard but while it is held (push to mute).
 pub const MODES: [&str; 3] = ["OPEN", "PTT", "PTM"];
-/// The mode it starts in: push to talk, so it is shut until the key is held.
-pub const START_MODE: usize = 1;
+/// The mode it starts in: OPEN, so it is heard as soon as it is made (2026-12-02; PTT first, which
+/// left it silent until a key was chosen and held).
+pub const START_MODE: usize = 0;
 /// TAIL: how long it stays open after the key is let go (push to talk), so the last word isn't cut:
 /// 0 … 1 s, 250 ms to start.
 pub const TAIL_MAX: f32 = 1.0;
@@ -42,7 +43,7 @@ pub struct Gate {
 
 impl Default for Gate {
     fn default() -> Self {
-        Gate { mode: START_MODE, tail: START_TAIL / TAIL_MAX, key: false, mouse: false, open: false, shut_at: None }
+        Gate { mode: START_MODE, tail: START_TAIL / TAIL_MAX, key: false, mouse: false, open: START_MODE == 0, shut_at: None }
     }
 }
 
@@ -298,7 +299,8 @@ mod tests {
         let t0 = Instant::now();
         let ms = |n: u64| t0 + Duration::from_millis(n);
         let mut g = Gate::default();
-        assert_eq!((g.mode, g.open, g.tail_text()), (1, false, "250 ms".to_owned()));
+        assert_eq!((g.mode, g.open, g.tail_text()), (0, true, "250 ms".to_owned()), "OPEN to start: on air");
+        assert_eq!(g.set_mode(1, ms(0)), Some(false), "push to talk, nothing held: shut");
         assert_eq!(g.set_key(true, ms(0)), Some(true));
         assert_eq!(g.set_key(false, ms(100)), None, "TAIL keeps it open");
         assert_eq!(g.due(), Some(ms(350)));

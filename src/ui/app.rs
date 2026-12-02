@@ -267,6 +267,7 @@ impl App {
         scene.cables = settings.cables;
         scene.saved_pos = settings.pos.clone().into_iter().collect();
         scene.rack = settings.rack;
+        scene.rear = settings.rear;
         scene.align = settings.align;
         scene.accents = settings.accents;
         scene.flow = settings.flow;
@@ -304,7 +305,7 @@ impl App {
             prof: super::prof::Prof::new(),
             next_frame: now,
             last_press: (now, (0.0, 0.0)),
-            panel: Panel::new(panel::State { rack: false, engine: false, mixer: false, locked: settings.lock, align: settings.align, cables: settings.cables, lcd: [String::new(), String::new()], defaults: [String::new(), String::new()], cue_led: false, cue_level: settings.cue_level.min(100), hidden: 0, flow: true, pressed: None, more: false }),
+            panel: Panel::new(panel::State { rack: false, engine: false, mixer: false, locked: settings.lock, align: settings.align, cables: settings.cables, lcd: [String::new(), String::new()], defaults: [String::new(), String::new()], cue_led: false, cue_level: settings.cue_level.min(100), hidden: 0, flow: true, rear: false, pressed: None, more: false }),
             hint: String::new(),
             status: None,
             notice: None,
@@ -335,6 +336,7 @@ impl App {
         s.align = self.scene.align;
         s.accents = self.scene.accents;
         s.flow = self.scene.flow;
+        s.rear = self.scene.rear;
         s.rack = self.scene.rack;
         s.mixer = self.mixer.on;
         s.engine = self.engine.on;
@@ -775,6 +777,14 @@ impl App {
                 self.fit(true);
             }
             Key::Hidden => self.open_hidden(true),
+            // the rack's front or rear (ADR 0041): at once, no animation
+            Key::Rear => {
+                if self.scene.rack && !self.engine.on && !self.mixer.on {
+                    self.scene.set_rear(!self.scene.rear);
+                    self.say(if self.scene.rear { "The rack's rear: its jacks and cords" } else { "The rack's front: its controls" });
+                    self.save_settings();
+                }
+            }
             Key::Flow => {
                 self.scene.flow = !self.scene.flow;
                 self.say(if self.scene.flow { "Cord directions: on" } else { "Cord directions: off" });
@@ -1445,6 +1455,7 @@ impl App {
         self.panel.state.cue_level = (self.cue.level * 100.0).round() as u8;
         self.panel.state.hidden = self.scene.hidden_devs.len();
         self.panel.state.flow = self.scene.flow;
+        self.panel.state.rear = self.scene.rear;
         // hidden devices that got a cord came back by themselves
         if !self.scene.shown_again.is_empty() {
             let names = std::mem::take(&mut self.scene.shown_again).join(", ");
@@ -1520,7 +1531,7 @@ impl App {
         let mixer_on = self.mixer_shown();
         let cue = if self.engine.on || mixer_on { Vec::new() } else { self.cue_marks() };
         // the cords are triangles for the GPU
-        let mesh = (!self.engine.on && !mixer_on).then(|| super::mesh::cords(&self.scene.cords, |c| self.scene.cord_alpha(c), self.view));
+        let mesh = (!self.engine.on && !mixer_on && self.scene.cords_shown()).then(|| super::mesh::cords(&self.scene.cords, |c| self.scene.cord_alpha(c), self.view));
         self.prof.mark("cords");
 
         // the badge beside the pointer while listening, over the field
@@ -3009,6 +3020,8 @@ impl App {
             KeyCode::KeyA => self.panel_key(Key::Arrange),
             // the light running in the cords that carry sound, on and off
             KeyCode::KeyW => self.panel_key(Key::Flow),
+            // the rack's front and rear
+            KeyCode::Tab => self.panel_key(Key::Rear),
             // H: hide the device under the pointer, or (over nothing) the list of hidden ones
             KeyCode::KeyH => {
                 let w = self.world(self.cursor);

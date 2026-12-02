@@ -20,8 +20,9 @@ already in place.
   `state.restore-target` false): a new one always comes the same way, to where the sound goes
   now.
 - **DENOISE stays linked nowhere.** Autoconnected, WirePlumber would link the default microphone
-  into its IN: a Bluetooth headset would switch to its headset profile (worse sound in the ears)
-  as soon as a DENOISE was made. Its OUT would go nowhere by itself anyway. It is patched by hand.
+  into its IN. (A Bluetooth headset switched to its headset profile, worse sound in the ears, as
+  soon as a DENOISE took its MIC, until 2026-12-02: an effect is now a filter to WirePlumber, and
+  the headset switches only when something records what comes out of it, ADR 0030.) Its OUT would go nowhere by itself anyway. It is patched by hand.
 - The status bar says so when one is made: in the default output, muted, press MUTE to hear it.
 
 ## Rejected

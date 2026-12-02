@@ -291,9 +291,9 @@ const MIX_NOTE: Duration = Duration::from_millis(1500);
 
 impl DevView {
     /// What its face is drawn from: drawn again when this changes.
-    fn sig(&self, rack_w: Option<f64>, accents: bool) -> u64 {
+    fn sig(&self, rack_w: Option<f64>, accents: bool, side: face::Side) -> u64 {
         let mut h = DefaultHasher::new();
-        (&self.counts, &self.split, &self.dev.name, &self.dev.model, self.dev.state, rack_w.map(f64::to_bits), accents, self.dev.chain).hash(&mut h);
+        (&self.counts, &self.split, &self.dev.name, &self.dev.model, self.dev.state, rack_w.map(f64::to_bits), accents, self.dev.chain, side).hash(&mut h);
         self.dev.groups.iter().for_each(|g| g.mix.as_ref().map(|m| m.volumes.len()).hash(&mut h));
         // the frames' names: they follow the port in use (SPEAKERS, HEADPHONES…), and the
         // layout their width
@@ -506,6 +506,8 @@ pub struct Scene {
     pub saved_pos: HashMap<String, (f64, f64)>,
     /// devices in a 19" rack instead of on the desk; the rack's order, width and height
     pub rack: bool,
+    /// the rack seen from behind: its jacks and cords; from the front, its controls (ADR 0041)
+    pub rear: bool,
     pub rack_order: Vec<String>,
     rack_w: Option<f64>,
     /// how far down the devices reach in the rack: the bottom of the last one's units (of the
@@ -647,6 +649,7 @@ impl Scene {
             cables: 0,
             saved_pos: HashMap::new(),
             rack: false,
+            rear: false,
             rack_order: Vec::new(),
             rack_w: None,
             rack_h: 0.0,
@@ -890,11 +893,12 @@ impl Scene {
     /// needs). Without a window (pictures): as wide as the widest face needs.
     fn regeo(&mut self) {
         self.rack_w = self.rack.then(|| {
-            let least = self.devs.iter().map(|d| face::rack_min_w(&d.dev, &d.defs, &d.counts)).fold(0.0, f64::max);
+            let side = self.side();
+            let least = self.devs.iter().map(|d| side.min_w(&d.dev, &d.defs, &d.counts)).fold(0.0, f64::max);
             let (room, tall) = self.rack_room;
             if room <= 0.0 {
                 self.racks = 1;
-                return self.devs.iter().map(|d| face::natural_w(&d.dev, &d.defs, &d.counts, true)).fold(RACK_MIN, f64::max);
+                return self.devs.iter().map(|d| side.natural_w(&d.dev, &d.defs, &d.counts, true)).fold(RACK_MIN, f64::max);
             }
             // one rack while the devices fit the window's height in it; else as many side by side
             // as it takes to fit (each still as wide as its widest device needs), or, if no number
@@ -902,7 +906,7 @@ impl Scene {
             let fit = |n: usize| room / n as f64 - 2.0 * RAIL_NUMS;
             let order = self.rack_keys();
             let tallest = |n: usize| {
-                let hs: Vec<f64> = order.iter().filter_map(|k| self.devs.iter().find(|d| d.dev.key == *k)).map(|d| face::rack_units(&d.dev, &d.defs, &d.counts, fit(n)) as f64 * RACK_U).collect();
+                let hs: Vec<f64> = order.iter().filter_map(|k| self.devs.iter().find(|d| d.dev.key == *k)).map(|d| side.units(&d.dev, &d.defs, &d.counts, fit(n)) as f64 * RACK_U).collect();
                 let col = columns(&hs, n);
                 (0..n).map(|c| hs.iter().zip(&col).filter(|(_, k)| **k == c).map(|(h, _)| h).sum::<f64>()).fold(0.0, f64::max) + RACK_GAP / 2.0
             };
@@ -918,8 +922,40 @@ impl Scene {
             self.racks = n;
             fit(n).max(least)
         });
+        let side = self.side();
         for d in &mut self.devs {
-            d.geo = face::face_geometry(&d.dev, &d.defs, &d.counts, self.rack_w, self.accents);
+            d.geo = face::geometry(&d.dev, &d.defs, &d.counts, self.rack_w, self.accents, side);
+        }
+    }
+
+    /// Which side of the devices shows: on the desk the whole of them; in the rack the front or
+    /// the rear (ADR 0041).
+    pub fn side(&self) -> face::Side {
+        match (self.rack, self.rear) {
+            (false, _) => face::Side::Whole,
+            (true, false) => face::Side::Front,
+            (true, true) => face::Side::Rear,
+        }
+    }
+
+    /// Whether cords show (and are taken in the hand): not on the rack's front (ADR 0041).
+    pub fn cords_shown(&self) -> bool {
+        self.side() != face::Side::Front
+    }
+
+    /// The rack seen from behind (its jacks and cords) or from the front (its controls), at once:
+    /// no animation; the cords come at rest (ADR 0041).
+    pub fn set_rear(&mut self, on: bool) {
+        if on == self.rear {
+            return;
+        }
+        self.rear = on;
+        self.regeo();
+        if self.rack {
+            self.layout_rack(None);
+            for d in &mut self.devs {
+                (d.x, d.y) = (d.tx, d.ty);
+            }
         }
     }
 
@@ -1990,7 +2026,7 @@ impl Scene {
             }
         }
         // each device's pictures: the faces and shadows asked of the painter's threads
-        let c = DevCtx { opt: &self.opt, fx: &self.fx, waves: &self.waves, ambiences: &self.ambiences, mimics: &self.mimics, onair: &self.onair, learning: &self.learning, rack_w: self.rack_w, accents: self.accents, scale, ms };
+        let c = DevCtx { opt: &self.opt, fx: &self.fx, waves: &self.waves, ambiences: &self.ambiences, mimics: &self.mimics, onair: &self.onair, learning: &self.learning, rack_w: self.rack_w, accents: self.accents, side: self.side(), scale, ms };
         let mut t = Times::default();
         for (di, d) in self.devs.iter_mut().enumerate() {
             prepare_dev(d, links.get(&di).copied().unwrap_or(0), &c, &mut self.inbox, &mut t);
@@ -2079,6 +2115,9 @@ impl Scene {
     /// The cords and their lights drawn on the CPU, in window pixels, for pictures without a GPU
     /// (on screen the GPU draws them: see `mesh`).
     pub fn cord_layer(&self, view: View, win: (u32, u32)) -> Option<(Pixmap, i32, i32)> {
+        if !self.cords_shown() {
+            return None;
+        }
         let (x0, y0, x1, y1) = cords_box(self.cords.iter())?;
         if ![x0, y0, x1, y1].iter().all(|v| v.is_finite() && v.abs() < 1e12) {
             return None;
@@ -2107,6 +2146,9 @@ impl Scene {
 
     /// The seated plug under a world point: (cord, its input end?).
     pub fn plug_at(&self, x: f64, y: f64) -> Option<(usize, bool)> {
+        if !self.cords_shown() {
+            return None;
+        }
         let mut best = None;
         let mut bd = 15.0f32;
         for (i, c) in self.cords.iter().enumerate() {
@@ -3333,6 +3375,9 @@ impl Scene {
 
     /// The cord under a world point (within a few units), and its nearest point.
     pub fn cord_at(&self, x: f64, y: f64) -> Option<(usize, usize)> {
+        if !self.cords_shown() {
+            return None;
+        }
         (0..self.cords.len()).rev().find_map(|i| {
             let c = &self.cords[i];
             if c.dying.is_some() {
@@ -3702,6 +3747,8 @@ struct DevCtx<'a> {
     learning: &'a HashMap<u32, usize>,
     rack_w: Option<f64>,
     accents: bool,
+    /// which side of the devices shows (ADR 0041)
+    side: face::Side,
     scale: f64,
     ms: u128,
 }
@@ -3710,12 +3757,12 @@ struct DevCtx<'a> {
 /// the painter (the old ones show meanwhile), its knobs, LCD and meters drawn here (they are
 /// small). `n`: how many cords it has.
 fn prepare_dev(d: &mut DevView, n: usize, c: &DevCtx, inbox: &mut painter::Inbox, t: &mut Times) {
-    let sig = d.sig(c.rack_w, c.accents);
+    let sig = d.sig(c.rack_w, c.accents, c.side);
     let want = painter::sig(sig, c.scale);
     if (d.face.is_none() || want != painter::sig(d.face_sig, d.face_scale)) && d.face_want.map(|w| w.0) != Some(want) {
         // its geometry (where its jacks and knobs are) changes at once; its picture follows
         let t0 = Instant::now();
-        let (svg, geo, skin) = face::face(&d.dev, &d.defs, &d.counts, c.rack_w, c.accents);
+        let (svg, geo, skin) = face::face(&d.dev, &d.defs, &d.counts, c.rack_w, c.accents, c.side);
         t.svg += t0.elapsed();
         // (by the face shown: its geometry may have changed already, as the rack's width does). Only
         // a new height moves its frames (they go on to another unit): a face only wider or
@@ -3787,7 +3834,7 @@ fn prepare_dev(d: &mut DevView, n: usize, c: &DevCtx, inbox: &mut painter::Inbox
     let air = d.dev.groups.iter().find(|g| g.onair).and_then(|g| c.onair.get(&g.node).map(|o| (g.node, o)));
     // each band SPLIT's key, drawn again (small: here, at once) as it is lit or held
     let mut keys = Vec::new();
-    for &(gi, r) in d.geo.switches.iter().filter(|(gi, _)| face::band_split(&d.dev, *gi)) {
+    for &(gi, r) in d.geo.switches.iter().filter(|(gi, _)| face::band_split(&d.dev, *gi, c.side)) {
         let on = face::sections(&d.dev, gi).iter().find(|s| d.dev.groups[**s].stereo).and_then(|s| d.split.get(*s)).copied().unwrap_or(false);
         let held = d.pressed == Some((gi, face::RowKey::Split));
         let sig = painter::sig((on, held, r.map(f64::to_bits)), c.scale);
@@ -3980,6 +4027,11 @@ fn prepare_dev(d: &mut DevView, n: usize, c: &DevCtx, inbox: &mut painter::Inbox
         // a blur: drawn at a small fixed scale and stretched, so zooming never redraws it
         d.shade_want = Some((wsig, d.geo.w + 2.0 * SHADOW, d.geo.h + 2.0 * SHADOW));
         inbox.ask(painter::key("shade", &d.dev.key), wsig, face::shadow(d.geo.w, d.geo.h, c.rack_w.is_some()), SHADE_SCALE);
+    }
+    // the rear has no screen (ADR 0041)
+    if c.side == face::Side::Rear {
+        (d.lcd, d.lcd_want) = (None, None);
+        return;
     }
     // a note of two lines (which frame, then its value) takes the second line too
     let note = d.mix_note.as_ref().filter(|(until, _)| Instant::now() < *until).map(|(_, s)| s.clone());
@@ -4865,7 +4917,7 @@ mod tests {
         assert_eq!(g.label, "VOICE");
         assert!(g.mimic && !d.dev.groups[1].mimic && g.stereo && g.mix.is_none(), "stereo, no volume, the block after its input");
         assert_eq!(face::sections(&d.dev, 0), vec![0, 1], "one frame");
-        let geo = face::face_geometry(&d.dev, &d.defs, &d.counts, Some(1600.0), true);
+        let geo = face::geometry(&d.dev, &d.defs, &d.counts, Some(1600.0), true, face::Side::Whole);
         let (_, m) = geo.mims[0];
         assert!(geo.groups[0].0 < m.x && m.kx < geo.groups[1].0, "between its IN and OUT");
         assert!(geo.switches.iter().any(|(gi, _)| *gi == 0), "SPLIT on its band");
@@ -4905,7 +4957,7 @@ mod tests {
         let mix_w = crate::ui::print::SECTION.width("MIX");
         let mut torn = false;
         for w in (min as i32..2400).step_by(7) {
-            let geo = face::face_geometry(&d.dev, &d.defs, &d.counts, Some(w as f64), true);
+            let geo = face::geometry(&d.dev, &d.defs, &d.counts, Some(w as f64), true, face::Side::Whole);
             let (_, m) = geo.mims[0];
             let (ox, gw, _, oy) = geo.groups[1];
             let [bx, by, bw, bh] = m.bypass;
@@ -4921,7 +4973,7 @@ mod tests {
             }
         }
         assert!(torn, "torn somewhere");
-        let geo = face::face_geometry(&d.dev, &d.defs, &d.counts, Some(1600.0), true);
+        let geo = face::geometry(&d.dev, &d.defs, &d.counts, Some(1600.0), true, face::Side::Whole);
         let [bx, by, bw, bh] = geo.mims[0].1.bypass;
         let (x, y) = (s.devs[di].x, s.devs[di].y);
         s.devs[di].geo = geo;
@@ -4968,7 +5020,7 @@ mod tests {
         let d = s.devs.iter().find(|d| d.dev.groups.iter().any(|g| g.node == 80)).expect("the DENOISE");
         // the units its pieces are on: IN, the scope, the knobs, OUT
         let units = |w: f64| {
-            let g = face::face_geometry(&d.dev, &d.defs, &d.counts, Some(w), true);
+            let g = face::geometry(&d.dev, &d.defs, &d.counts, Some(w), true, face::Side::Whole);
             let (fx, f) = g.fx[0];
             [g.groups[fx].3, f.y, f.ky, g.groups[1].3]
         };
@@ -5013,7 +5065,7 @@ mod tests {
         assert!(units <= 5, "{units} units for {frames} frames");
         // three units or more: the first unit takes what fits beside the name and screen
         // (docs/design/rack-top, B), so the name stays the screen's width
-        let geo = face::face_geometry(&d.dev, &d.defs, &d.counts, Some(1200.0), true);
+        let geo = face::geometry(&d.dev, &d.defs, &d.counts, Some(1200.0), true, face::Side::Whole);
         let master = d.dev.groups.iter().position(|g| g.part.as_deref() == Some(crate::graph::MASTER)).expect("MASTER");
         assert_eq!(geo.groups[master].3, -face::LIFT, "MASTER beside the name");
         assert!(geo.title.is_none());
@@ -5030,11 +5082,11 @@ mod tests {
         let mut s = Scene::new();
         s.apply(ev);
         let d = s.devs.iter().find(|d| d.dev.groups.iter().any(|g| g.node == 30)).expect("the sink");
-        let geo = face::face_geometry(&d.dev, &d.defs, &d.counts, Some(1200.0), true);
+        let geo = face::geometry(&d.dev, &d.defs, &d.counts, Some(1200.0), true, face::Side::Whole);
         assert!(geo.groups.iter().all(|g| g.3 > 0.0 || g.1 == 0.0), "no frame in the first unit");
         let [_, _, tw, _] = geo.title.expect("the name runs on");
         assert!(tw > 190.0 && tw < geo.title_w, "{tw}");
-        let (svg, _, _) = face::face(&d.dev, &d.defs, &d.counts, Some(1200.0), true);
+        let (svg, _, _) = face::face(&d.dev, &d.defs, &d.counts, Some(1200.0), true, face::Side::Whole);
         assert!(svg.contains("RADEON HIGH DEFINITION AUDIO CONTROLLER"), "the name in full");
     }
 
@@ -5162,6 +5214,8 @@ mod tests {
             s.toggle_split(di, probe);
         }
         s.set_rack(true);
+        // PATCHCORD_PIC_REAR: the rack from behind, its jacks and cords (ADR 0041)
+        s.set_rear(std::env::var_os("PATCHCORD_PIC_REAR").is_some());
         s.set_rack_room(ww as f64, wh as f64 - 60.0 - 22.0);
         let (l, r, _) = s.rack_extent().expect("in the rack");
         let sc = ww as f64 / (r - l);
@@ -5195,13 +5249,23 @@ mod tests {
         if let Some((l, [x, y, w, h])) = s.slot_layer() {
             draw(&mut pm, l, (x, y, w, h));
         }
-        for d in &s.devs {
+        for (di, d) in s.devs.iter().enumerate() {
             for l in d.layers().skip(usize::from(s.rack && d.shade.is_some())) {
                 draw(&mut pm, l, (d.x + l.x, d.y + l.y, l.w, l.h));
+            }
+            // its jacks (on the rear: on the front it has none, ADR 0041)
+            for (pic, x, y, _) in s.jack_sprites(di, None) {
+                if let Some(l) = &s.jack_pics[pic] {
+                    draw(&mut pm, l, (x + l.x, y + l.y, l.w, l.h));
+                }
             }
         }
         // (the one light, on each device, as in the window)
         s.draw_light(&mut pm, |x, y| ((x * sc + v.x) as f32, (y * sc + v.y) as f32), sc);
+        // the cords (none on the front)
+        if let Some((cp, x, y)) = s.cord_layer(v, (ww, wh)) {
+            pm.draw_pixmap(x, y, cp.as_ref(), &resvg::tiny_skia::PixmapPaint::default(), Transform::identity(), None);
+        }
         // the top panel's place
         if let Some(rect) = Rect::from_xywh(0.0, 0.0, ww as f32, top as f32) {
             let mut p = Paint::default();
@@ -5223,7 +5287,7 @@ mod tests {
         s.set_rack_room(1450.0, 900.0);
         let opt = text::svg_options();
         for d in s.devs.iter().take(3) {
-            let (svg, geo, skin) = face::face(&d.dev, &d.defs, &d.counts, s.rack_w, s.accents);
+            let (svg, geo, skin) = face::face(&d.dev, &d.defs, &d.counts, s.rack_w, s.accents, s.side());
             let time = |doc: &str| {
                 let t = Instant::now();
                 for _ in 0..5 {
@@ -5246,7 +5310,7 @@ mod tests {
             s.set_rack(rack);
             s.set_rack_room(1000.0, 900.0);
             for d in &s.devs {
-                let (svg, _, skin) = face::face(&d.dev, &d.defs, &d.counts, s.rack_w, s.accents);
+                let (svg, _, skin) = face::face(&d.dev, &d.defs, &d.counts, s.rack_w, s.accents, s.side());
                 let pm = face::raster(&opt, &svg, &skin, 1.0).expect("drawn");
                 let (w, h) = (pm.width() as usize, pm.height() as usize);
                 let alpha = |x: usize, y: usize| pm.data()[(y * w + x) * 4 + 3];
@@ -5310,7 +5374,7 @@ mod tests {
         s.apply(ev);
         for w in (480..=1100).step_by(4) {
             for d in &s.devs {
-                let geo = face::face_geometry(&d.dev, &d.defs, &d.counts, Some(w as f64), true);
+                let geo = face::geometry(&d.dev, &d.defs, &d.counts, Some(w as f64), true, face::Side::Whole);
                 let mut ends: Vec<f64> = geo.groups.iter().filter(|g| g.1 > 0.0).map(|g| g.0 + g.1).collect();
                 ends.extend(geo.gens.iter().map(|(_, g)| g.x + face::GEN_W));
                 ends.extend(geo.ambs.iter().map(|(_, a)| a.x + face::AMB_W));
@@ -5341,7 +5405,7 @@ mod tests {
             let mut s = Scene::new();
             s.apply(ev);
             let d = s.devs.iter().find(|d| d.dev.groups.iter().any(|g| g.node == 95)).expect("the stream");
-            let geo = face::face_geometry(&d.dev, &d.defs, &d.counts, Some(1600.0), true);
+            let geo = face::geometry(&d.dev, &d.defs, &d.counts, Some(1600.0), true, face::Side::Whole);
             assert_eq!(geo.mix.first().map(|(_, m)| m.bal.is_some()), Some(bal), "{volumes:?}");
         }
     }
@@ -5357,6 +5421,41 @@ mod tests {
 
     /// An ON AIR's inner links (ADR 0036): its input side's monitor into its virtual source, a
     /// channel each, asked for once both have their ports, not again while PipeWire makes them.
+    /// The rack's two sides (ADR 0041): the front has the controls and no jacks, no cords to see or
+    /// take; the rear the jacks and cords and none of the controls; each device where it was, as
+    /// many units high, seen from either.
+    #[test]
+    fn the_racks_front_has_the_controls_and_its_rear_the_jacks() {
+        let mut s = Scene::new();
+        s.apply(demo_events());
+        s.set_rack(true);
+        s.set_rack_room(1200.0, 900.0);
+        assert_eq!(s.side(), face::Side::Front);
+        assert!(s.cords.iter().any(|c| c.live()), "the demo has cords");
+        for _ in 0..60 {
+            s.tick(1.0 / 60.0, None, None, false);
+        }
+        let front: Vec<(f64, f64)> = s.devs.iter().map(|d| (d.y, d.geo.h)).collect();
+        assert!(s.devs.iter().all(|d| d.geo.jacks.is_empty()), "no jacks on the front");
+        assert!(s.devs.iter().any(|d| !d.geo.meters.is_empty()), "its meters on the front");
+        assert!(!s.cords_shown());
+        let (x, y) = (s.cords[0].a.x as f64, s.cords[0].a.y as f64);
+        assert_eq!(s.plug_at(x, y), None, "no plug to take on the front");
+
+        s.set_rear(true);
+        assert_eq!(s.side(), face::Side::Rear);
+        assert!(s.cords_shown());
+        for d in &s.devs {
+            assert_eq!(d.geo.jacks.len(), d.defs.len(), "{}: its jacks on the rear", d.dev.name);
+            assert!(d.geo.mix.is_empty() && d.geo.meters.is_empty() && d.geo.profile.is_none() && d.geo.remove.is_none(), "{}: no controls on the rear", d.dev.name);
+        }
+        let rear: Vec<(f64, f64)> = s.devs.iter().map(|d| (d.y, d.geo.h)).collect();
+        assert_eq!(front, rear, "each device where it was, as high");
+        // and back: the cords are still there, at rest
+        s.set_rear(false);
+        assert!(s.cords.iter().any(|c| c.live()));
+    }
+
     #[test]
     fn an_on_airs_input_side_is_linked_into_it() {
         use crate::pw::{Kind, Props};
@@ -5393,7 +5492,7 @@ mod tests {
         let ins: Vec<u32> = d.dev.groups[0].ports.iter().map(|p| p.node).collect();
         assert_eq!(ins, [94, 94], "TX's IN is the input side's inputs (one filter to WirePlumber)");
         assert!(d.dev.groups[0].onair && d.dev.groups[1].mix.as_ref().is_some_and(|m| m.gain), "GAIN on what apps record");
-        let geo = face::face_geometry(&d.dev, &d.defs, &d.counts, Some(1600.0), true);
+        let geo = face::geometry(&d.dev, &d.defs, &d.counts, Some(1600.0), true, face::Side::Whole);
         let (gi, a) = geo.airs[0];
         assert_eq!(gi, 0);
         assert!(a.x > geo.groups[0].0 && a.x < geo.groups[1].0, "its block between IN and OUT");
@@ -5409,6 +5508,9 @@ mod tests {
         let [tx, ty, tw, th] = a.talk;
         let (node, _, hit) = s.air_at(x + tx + tw / 2.0, y + a.y + ty + th / 2.0).expect("TALK");
         assert_eq!((node, hit), (92, face::AirHit::Talk));
+        // (it starts in OPEN, on air: PTT for TALK)
+        assert!(s.onair[&92].gate.open, "OPEN to start: on air");
+        s.set_air_mode(92, 1);
         s.outbox.clear();
         s.air_talk(92, true);
         assert!(matches!(s.outbox.last(), Some(Cmd::OnAirGate { node: 92, open: true, click: true })));
@@ -5444,7 +5546,7 @@ mod tests {
         let g = &d.dev.groups[0];
         assert_eq!(g.label, "NATURE");
         assert!(g.ambience && g.stereo && g.mix.as_ref().is_some_and(|m| !m.gain), "stereo, VOLUME (not GAIN)");
-        let geo = face::face_geometry(&d.dev, &d.defs, &d.counts, Some(1600.0), true);
+        let geo = face::geometry(&d.dev, &d.defs, &d.counts, Some(1600.0), true, face::Side::Whole);
         let (_, a) = geo.ambs[0];
         assert!(a.x < geo.groups[0].0, "its block before its OUT");
         assert!(geo.remove.is_some());
@@ -5481,7 +5583,7 @@ mod tests {
         let g = &d.dev.groups[0];
         assert_eq!(g.label, "TONE");
         assert!(g.wave && g.mix.as_ref().is_some_and(|m| !m.gain), "VOLUME, not GAIN");
-        let geo = face::face_geometry(&d.dev, &d.defs, &d.counts, Some(1600.0), true);
+        let geo = face::geometry(&d.dev, &d.defs, &d.counts, Some(1600.0), true, face::Side::Whole);
         let (_, gg) = geo.gens[0];
         assert!(gg.x < geo.groups[0].0, "its block before its OUT");
         assert!(geo.remove.is_some());
@@ -5644,7 +5746,7 @@ mod tests {
                 m.split(&mut s, at);
             }
         }
-        let mut panel = super::super::panel::Panel::new(super::super::panel::State { rack: false, engine: false, mixer: true, locked: false, align: true, cables: 0, lcd: ["NO PRESET".into(), String::new()], defaults: ["Speakers".into(), "Microphone".into()], cue_led: false, cue_level: 70, hidden: 0, flow: true, pressed: None, more: false });
+        let mut panel = super::super::panel::Panel::new(super::super::panel::State { rack: false, engine: false, mixer: true, locked: false, align: true, cables: 0, lcd: ["NO PRESET".into(), String::new()], defaults: ["Speakers".into(), "Microphone".into()], cue_led: false, cue_level: 70, hidden: 0, flow: true, rear: false, pressed: None, more: false });
         let pm = crate::shot::compose_mixer(&mut m, &s, (w, h), 2.0, &mut panel);
         pm.save_png(out).expect("written");
     }

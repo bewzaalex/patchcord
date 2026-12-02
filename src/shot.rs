@@ -172,7 +172,7 @@ fn compose(scene: &Scene, view: View, size: (u32, u32), dpi: f64, held: Option<(
 }
 
 fn new_panel(scene: &Scene) -> Panel {
-    Panel::new(panel::State { rack: scene.rack, engine: false, mixer: false, locked: false, align: scene.align, cables: 0, defaults: [scene.default_shown(true), scene.default_shown(false)], cue_led: false, cue_level: 70, lcd: ["NO PRESET".into(), "48 kHz · 1024 · 21.3 ms".into()], hidden: scene.hidden_devs.len(), flow: scene.flow, pressed: None, more: false })
+    Panel::new(panel::State { rack: scene.rack, engine: false, mixer: false, locked: false, align: scene.align, cables: 0, defaults: [scene.default_shown(true), scene.default_shown(false)], cue_led: false, cue_level: 70, lcd: ["NO PRESET".into(), "48 kHz · 1024 · 21.3 ms".into()], hidden: scene.hidden_devs.len(), flow: scene.flow, rear: scene.rear, pressed: None, more: false })
 }
 
 /// The status bar: the graph in short, and `hint`.
@@ -226,10 +226,10 @@ fn draw_chrome(out: &mut Pixmap, panel: &Panel, status: &Layer, h: u32, dpi: f64
     }
 }
 
-/// `patchcord --render out.png [rack] [demo] [split] [hover | held] [save | presets | defaults |
+/// `patchcord --render out.png [rack [rear]] [demo] [split] [hover | held] [save | presets | defaults |
 /// hidden] [profile[=NAME]] [port[=NAME]] [only=NAME,NAME…] [size=WxH]`: draws the live graph to a PNG without opening a window, after
 /// letting the cords settle (PATCHCORD_SCALE sets the scale, 1.5 by default). "rack" puts the
-/// devices in the rack; "split" shows every stereo jack as L and R; "demo" adds a few cords to the
+/// devices in the rack (its front: "rear" shows it from behind, its jacks and cords, ADR 0041); "split" shows every stereo jack as L and R; "demo" adds a few cords to the
 /// picture (not to PipeWire); "hover" rests the pointer on the jack the first cord comes from;
 /// "held" pulls a cord out of the first output and holds its end in the air; "save", "presets",
 /// "defaults" or "hidden" opens that drop-down; "profile" opens a card's profile list (the named one's, else a
@@ -253,6 +253,8 @@ pub fn render(path: &str, opts: &[String]) -> Result<(), String> {
         scene.keep_only(&names.split(',').collect::<Vec<_>>());
     }
     scene.set_rack(opts.iter().any(|o| o == "rack"));
+    // the rack from behind (ADR 0041)
+    scene.set_rear(opts.iter().any(|o| o == "rear"));
     // every stereo jack as L above R
     if opts.iter().any(|o| o == "split") {
         for di in 0..scene.devs.len() {

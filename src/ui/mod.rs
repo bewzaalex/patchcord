@@ -49,7 +49,7 @@ pub fn face_jack_keys(dev: &crate::graph::Device) -> Vec<String> {
 #[cfg(test)]
 pub fn face_frames(dev: &crate::graph::Device) -> Vec<u32> {
     let jd = face::jacks(dev, &[]);
-    face::face_geometry(dev, &jd, &vec![0; jd.len()], None, true).graph.iter().map(|g| g.0).collect()
+    face::geometry(dev, &jd, &vec![0; jd.len()], None, true, face::Side::Whole).graph.iter().map(|g| g.0).collect()
 }
 
 /// A face's unit height (for the graph's tests of how faces are laid out).
@@ -60,7 +60,7 @@ pub const DEV_H: f64 = face::DEV_H;
 #[cfg(test)]
 pub fn face_layout(dev: &crate::graph::Device) -> ((f64, f64), Vec<(f64, f64)>) {
     let jd = face::jacks(dev, &[]);
-    let geo = face::face_geometry(dev, &jd, &vec![0; jd.len()], None, true);
+    let geo = face::geometry(dev, &jd, &vec![0; jd.len()], None, true, face::Side::Whole);
     // (each group's x, and the top of the unit it is in)
     ((geo.w, geo.h), geo.groups.iter().map(|g| (g.0, g.3 + face::LIFT)).collect())
 }

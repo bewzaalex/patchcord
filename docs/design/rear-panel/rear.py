@@ -15,12 +15,12 @@
 #           a port no longer where its frame is
 #
 # Settled (2026-12-02): the rack only, DESK as it is; no cords on the front, a cord is patched on
-# the rear only.
+# the rear only; REAR B; no lamps on the front (they were drawn: front-lamps.png).
 #
 # Sound still flows left to right on the rear (it isn't mirrored as a real rack's back would be:
 # docs/principles.md, "Sound flows left to right").
 #
-#   python3 rear.py   (writes front.png, rear-a.png, rear-b.png, key.png)
+#   python3 rear.py   (writes front.png, front-lamps.png, rear-a.png, rear-b.png, key.png)
 import json
 import math
 import os
@@ -80,9 +80,12 @@ def lamps(x, y, ports):
     return s
 
 
+LAMPS = False      # front-lamps.png: a lamp a port on each frame's band (not taken)
+
+
 def frame_front(fx, fw, f):
     s = d.frame_svg(fx, fw, 0, f["name"], split=False, band=f["band"], ink=f["ink"])
-    return s + lamps(fx + fw, d.FRAME_Y + 9, f["ports"])
+    return s + (lamps(fx + fw, d.FRAME_Y + 9, f["ports"]) if LAMPS else "")
 
 
 # what each frame has on its front
@@ -210,7 +213,7 @@ def front_layout():
         for f in dev["frames"]:
             _, w = f["front"](0)
             # (room on the band for its name and its lamps)
-            w = max(w, len(f["name"]) * 7.6 + 24 + 11 * len(f["ports"]))
+            w = max(w, len(f["name"]) * 7.6 + 24 + (11 * len(f["ports"]) if LAMPS else 0))
             row.append((x, w))
             x += w + 10
         out.append(row)
@@ -295,4 +298,9 @@ def key_png():
 if __name__ == "__main__":
     for k in ("front", "rear-a", "rear-b"):
         sheet(k)
+    LAMPS = True
+    sheet("front")
+    os.replace(os.path.join(HERE, "front.png"), os.path.join(HERE, "front-lamps.png"))
+    LAMPS = False
+    sheet("front")
     key_png()

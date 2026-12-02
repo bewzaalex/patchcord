@@ -12,6 +12,17 @@ ships; what was turned down goes under **Not now** with the ADR that says why.
 
 ## Later
 
+- **A program's patch kept, between calls and between runs** (2026-12-02): a call app (Teams)
+  makes new streams for each call, so what was patched to them is lost. Through WirePlumber, not
+  routing of Patchcord's own (ADR 0042): its memory of where a program plays (`target.object` in
+  the `default` metadata, kept per program by `node.stream.restore-target`, WirePlumber 0.5).
+  What was found: a target must be a device-like node (Audio/Sink, Audio/Source, …/Virtual): ON
+  AIR is, DENOISE and MIMIC (one `Stream/Input/Audio` node each) aren't, they would need a
+  source side as ON AIR has; one target a program and direction (all of Teams' outputs one); a
+  stream that names its device itself (Teams' and ocenaudio's input, `target.object` in its
+  properties) isn't given WirePlumber's remembered one; WirePlumber's memory outlives
+  Patchcord, so a patch kept so is kept between runs too.
+
 - **Faces drawn more on the GPU** (docs/research/how-gear-like-programs-are-drawn.md), measured
   first with `PATCHCORD_FRAMES=1`: moving parts (knobs, keys, lamps) as sprites rasterized once a
   scale and composed on the GPU, not rasterized again as they move; shadows blurred by a shader
@@ -78,6 +89,21 @@ Features beyond what pavucontrol does, roughly in the order they fit "a rack of 
   audio (AirPlay, RTP/AES67, ROC, remote PulseAudio), a Bluetooth headset's battery on its screen.
 
 ## Open problems
+
+- **An effect keeps a Bluetooth headset in its headset profile** (2026-12-02, not decided).
+  WirePlumber 0.5 switches it to HSP/HFP while both hold: its MIC is running, and a recording
+  app's stream is linked to it (through filters, by `node.link-group`). DENOISE and MIMIC run
+  all the time, so they keep MIC running; an app that opens its input as it starts and keeps it
+  linked without recording (ocenaudio) then holds the headset in HSP/HFP for as long as it is
+  open; MIC → DENOISE alone, or that app alone, doesn't. Calls are fine either way. Two ways:
+  - **Passive inputs**, as PipeWire's own `filter-chain/source-rnnoise.conf` (its capture side
+    `node.passive`): `port.passive` on the effects' input ports, so an effect wakes MIC only
+    while something reads what comes out of it. The headset is in HSP/HFP only while something
+    really records. The cost: an effect is still until then: its scope and meters empty, LEARN
+    hears nothing; to set it, record, call, or listen with CUE (the cue wakes the chain). To
+    check live that `port.passive` on a `pw_filter`'s ports works as on `filter-chain`'s node.
+  - **As it is**: an effect live all the time (its scope, LEARN), the headset in HSP/HFP while
+    such an app is open.
 
 - **WirePlumber links an app again** that Patchcord unplugged, on its next rescan (any new node):
   an unplug doesn't last.

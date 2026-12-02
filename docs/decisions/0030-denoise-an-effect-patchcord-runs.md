@@ -31,10 +31,14 @@ how to set it, as one tunes gear with a scope.
   a node Patchcord makes with `pw_filter` (pipewire-rs has no binding for it: the C interface):
   `patchcord.denoise.N`, `node.description` Denoise (Denoise 2…), `media.category` Filter,
   `media.role` DSP, marked `patchcord.made` = denoise (ADR 0029).
-- **A recording stream to WirePlumber**: `media.class` Stream/Input/Audio, `node.autoconnect`
-  false. WirePlumber switches a Bluetooth headset to its microphone's profile only when a
-  Stream/Input/Audio is linked to its MIC (autoswitch-bluetooth-profile.lua); without a class it
-  put the headset back to A2DP when a DENOISE took its MIC (2026-11-30). Not autoconnected: the
+- **A recording stream to WirePlumber**, a filter to it (2026-12-02): `media.class`
+  Stream/Input/Audio in a `node.link-group` of its own, `node.autoconnect` false. With the link
+  group a Bluetooth headset switches to its microphone's profile only when something records
+  what comes out of DENOISE (WirePlumber follows that app's link up through filters, link group
+  by link group, to the MIC); without it, DENOISE patched to the MIC held the headset in its
+  headset profile all the time, no call needed. WirePlumber counts only a Stream/Input/Audio
+  (autoswitch-bluetooth-profile.lua): with no class at all, as first made, a DENOISE taking the
+  MIC put the headset back to A2DP (2026-11-30). Not autoconnected: the
   user patches it. Its frame is therefore a recording stream's, green: no exception for it
   (ADR 0014). Patchcord shows it at once, known by its mark (not held back as a young stream).
 - **Mono.** One input and one output (`MONO`): rnnoise works on one channel. A stereo mic's cord

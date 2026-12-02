@@ -33,6 +33,10 @@ PipeWire ──(pw.rs thread)── Event ──► Graph (graph.rs) ──devic
   is a node (`face::sections`: its groups side by side, a MON inside the input it copies).
   It computes the face's `Geometry` (where jacks, keys, knobs and each frame's name, a click on which opens ENGINE, are)
   for hit-testing.
+  In the rack a device has two sides (ADR 0041, `face::Side`): `face::geometry` and `face::face`
+  lay out the front without jacks and the rear on `face::rear_of` (the device without its
+  front's controls), each as many units as the other (`Side::units`). `Scene.rear` says which
+  shows (Tab, `Key::Rear`); `Scene::cords_shown` keeps cords off the front.
 - **`ui/app.rs`** is the window: input, the top panel, drop-down lists (PROFILE, PORT),
   and switching between MIXER, RACK (its two views, rails and desk) and ENGINE.
 - **`ui/engine.rs`** is ENGINE: the real graph (nodes, ports, links by driver), the inspector,

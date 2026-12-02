@@ -6,7 +6,7 @@
 //! streams that Patchcord links to the ports it wants to measure.
 
 use std::any::Any;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 use std::sync::{Arc, mpsc};
@@ -644,6 +644,10 @@ impl Cue {
                 "node.description" => "Patchcord cue in",
                 "media.name" => "Cue — listening",
                 crate::graph::MADE => "cue",
+                // not remembered by WirePlumber (its volume, its target): Patchcord's own, made
+                // afresh each run, kept out of its memory of programs (ADR 0042)
+                "state.restore-props" => "false",
+                "state.restore-target" => "false",
                 // never moved by the session; not passive: a passive node makes every link into it
                 // passive, and what is listened to must wake (ADR 0009)
                 "stream.monitor" => "true",
@@ -684,6 +688,10 @@ impl Cue {
                 "node.description" => "Patchcord cue out",
                 "media.name" => "Cue — to your output",
                 crate::graph::MADE => "cue",
+                // not remembered by WirePlumber (its volume, its target): Patchcord's own, made
+                // afresh each run, kept out of its memory of programs (ADR 0042)
+                "state.restore-props" => "false",
+                "state.restore-target" => "false",
             };
             let stream = pw::stream::StreamRc::new(core.clone(), CUE_OUT, props)?;
             let level = self.level.clone();
@@ -864,6 +872,10 @@ impl Player {
             "state.restore-props" => "false",
             "state.restore-target" => "false",
             crate::graph::MADE => p.made,
+            // not remembered by WirePlumber (its volume, its target): Patchcord's own, made
+            // afresh each run, kept out of its memory of programs (ADR 0042)
+            "state.restore-props" => "false",
+            "state.restore-target" => "false",
         };
         let mut props = props;
         if let Some(u) = &p.unit {
@@ -989,6 +1001,10 @@ impl OnAir {
             "monitor.channel-volumes" => "true",
             "node.link-group" => name.as_str(),
             crate::graph::MADE => crate::graph::ONAIR,
+            // not remembered by WirePlumber (its volume, its target): Patchcord's own, made
+            // afresh each run, kept out of its memory of programs (ADR 0042)
+            "state.restore-props" => "false",
+            "state.restore-target" => "false",
             crate::graph::UNIT => unit.as_str(),
         };
         let tx: pw::node::Node = core.create_object("adapter", &props)?;
@@ -1004,6 +1020,10 @@ impl OnAir {
             "node.autoconnect" => "false",
             "node.link-group" => name.as_str(),
             crate::graph::MADE => crate::graph::ONAIR_IN,
+            // not remembered by WirePlumber (its volume, its target): Patchcord's own, made
+            // afresh each run, kept out of its memory of programs (ADR 0042)
+            "state.restore-props" => "false",
+            "state.restore-target" => "false",
             crate::graph::UNIT => unit.as_str(),
         };
         let rx: pw::node::Node = core.create_object("adapter", &rx_props)?;
@@ -1020,8 +1040,8 @@ impl OnAir {
                 }
             })
             .register();
-        // shut as it comes: its gate is opened by its key, its mode
-        with_pod(monitor_mute_param(true), |pod| tx.set_param(spa::param::ParamType::Props, 0, pod));
+        // as its mode starts (OPEN: on air; else shut until its key opens it)
+        with_pod(monitor_mute_param(crate::onair::START_MODE != 0), |pod| tx.set_param(spa::param::ParamType::Props, 0, pod));
         let clicks = Arc::new(crate::onair::ClickShared::default());
         let mut g = crate::onair::Click::default();
         let sh = clicks.clone();
@@ -1228,12 +1248,15 @@ impl Effect {
     fn make(core: &pw::core::CoreRc, n: u32, events: &Sender, made: &'static str, base: &str, channels: &[&str], dsp: EffectDsp, shared: EffectShared) -> Result<Effect, String> {
         let name = format!("patchcord.{made}.{n}");
         let description = numbered(base, n);
-        // a recording stream to WirePlumber, so it switches a Bluetooth headset to its
-        // microphone's profile when an effect takes its MIC (it does so only for
-        // Stream/Input/Audio); linked by nobody but the user (ADR 0030, 0035)
+        // a recording stream to WirePlumber in a link group of its own: a filter to it, so a
+        // Bluetooth headset goes to its microphone's profile when something records what comes
+        // out of it (WirePlumber follows a recording app's link up through filters to the MIC),
+        // not merely because it takes the MIC (2026-12-02); linked by nobody but the user (ADR
+        // 0030, 0035)
         let props = pw::properties::properties! {
             "media.type" => "Audio",
             "media.class" => "Stream/Input/Audio",
+            "node.link-group" => name.as_str(),
             "media.category" => "Filter",
             "media.role" => "DSP",
             "node.autoconnect" => "false",
@@ -1241,6 +1264,10 @@ impl Effect {
             "node.description" => description.as_str(),
             "media.name" => description.as_str(),
             crate::graph::MADE => made,
+            // not remembered by WirePlumber (its volume, its target): Patchcord's own, made
+            // afresh each run, kept out of its memory of programs (ADR 0042)
+            "state.restore-props" => "false",
+            "state.restore-target" => "false",
         };
         let cname = std::ffi::CString::new(name).map_err(|e| e.to_string())?;
         let what = match made {
@@ -1326,10 +1353,17 @@ fn pod_bytes(obj: spa::pod::Object) -> Option<Vec<u8>> {
 enum Linked {
     /// it only listens (a meter): never keeps anything awake
     Passive,
-    /// it wakes what it comes from while it is there (the cue), and goes with Patchcord
+    /// it wakes what it comes from while it is there (the cue, a cord), and goes with Patchcord:
+    /// closed, the graph is as it would be without it (ADR 0042)
     Active,
-    /// a cord: it stays after Patchcord quits
-    Lingering,
+}
+
+/// A cord's link, kept while it is there: a link Patchcord makes lives as long as its proxy
+/// (`Linked::Active`), so all go when Patchcord closes. Let go once the server has removed it.
+struct Cord {
+    _link: pw::link::Link,
+    _listener: pw::proxy::ProxyListener,
+    gone: Rc<Cell<bool>>,
 }
 
 /// Links an output port to an input port: (node, port) each.
@@ -1342,7 +1376,6 @@ fn make_link(core: &pw::core::CoreRc, (on, op): (u32, u32), (inn, ip): (u32, u32
     };
     match how {
         Linked::Passive => props.insert("link.passive", "true"),
-        Linked::Lingering => props.insert("object.linger", "true"),
         Linked::Active => {}
     }
     core.create_object::<pw::link::Link>("link-factory", &props)
@@ -2069,9 +2102,8 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
     });
     timer.update_timer(Some(Duration::from_millis(40)), Some(Duration::from_millis(40)));
 
-    // links we made, while the server makes them: with object.linger they stay once it has (and
-    // after we quit), so a proxy is let go a while later
-    let made: RefCell<Vec<(Instant, pw::link::Link)>> = Default::default();
+    // the cords' links we made: each lives while its proxy is kept, and goes when Patchcord closes
+    let made: RefCell<Vec<Cord>> = Default::default();
     // the WAVEMAKERs and AMBIENCEs there are (ADR 0032, 0034), and the effects (DENOISE, ADR
     // 0030; MIMIC); a new one takes the lowest number its kind has free (Wavemaker 2 again once it
     // is removed)
@@ -2084,11 +2116,19 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
         let mainloop = mainloop.clone();
         move |cmd| match cmd {
             Cmd::Link { out_node, out_port, in_node, in_port } => {
-                match make_link(&core, (out_node, out_port), (in_node, in_port), Linked::Lingering) {
+                match make_link(&core, (out_node, out_port), (in_node, in_port), Linked::Active) {
                     Ok(link) => {
                         let mut made = made.borrow_mut();
-                        made.retain(|(t, _)| t.elapsed() < Duration::from_secs(10));
-                        made.push((Instant::now(), link));
+                        made.retain(|c| !c.gone.get());
+                        let gone = Rc::new(Cell::new(false));
+                        let _listener = pw::proxy::ProxyT::upcast_ref(&link)
+                            .add_listener_local()
+                            .removed({
+                                let gone = gone.clone();
+                                move || gone.set(true)
+                            })
+                            .register();
+                        made.push(Cord { _link: link, _listener, gone });
                     }
                     Err(e) => events.send(Event::Error(format!("cannot create link: {e}"))),
                 }
@@ -2572,6 +2612,10 @@ fn meter(core: &pw::core::CoreRc, id: u32, channels: &[String], name: &str) -> R
         "node.name" => format!("{METER_PREFIX}{id}"),
         "node.description" => "Patchcord signal meter",
         crate::graph::MADE => "meter",
+        // not remembered by WirePlumber (its volume, its target): Patchcord's own, made
+        // afresh each run, kept out of its memory of programs (ADR 0042)
+        "state.restore-props" => "false",
+        "state.restore-target" => "false",
         // tells PipeWire (and desktop volume panels) it only watches, like their peak meters
         "stream.monitor" => "true",
         "node.passive" => "true",
