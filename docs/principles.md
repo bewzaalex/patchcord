@@ -42,7 +42,7 @@ agreed. The mockup stays in the repo as the record of why things look the way th
 
 ## Hardware, not a diagram
 
-Devices are gear: painted metal, screws, an amber LCD, 6.3 mm jacks. Cords are patch cables with
+Devices are gear: painted metal, screws, an amber LCD (a unit's look may have a screen of its own, ADR 0005), 6.3 mm jacks. Cords are patch cables with
 weight and sag. A jack takes one plug, and a port is a "mult" with one free jack always.
 Controls are knobs, keys and switches, not web widgets.
 

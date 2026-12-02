@@ -30,5 +30,5 @@ the split pair's tags. They lie over or under the jack as before, at the same si
 - Keeping the nut.
 
 ## Links
-`docs/design/jacks/` (every state, now and three ways), `face::jack_pic_ring`, `face::jack_parts`.
+`docs/design/jacks/` (every state, now and three ways), `face::jack_pic_ring`, `face::jack_pic_ring`.
 ADR 0014 (a frame's colours).

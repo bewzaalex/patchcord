@@ -70,6 +70,10 @@ enum Drag {
     Bal { key: String, gi: usize, y0: f64, last: f64, raw: f64, was: BalKnob, turned: bool },
     /// a key in a frame's row (MUTE, SPLIT) held down: it does what it does when let go over it
     RowKey { key: String, gi: usize, which: crate::ui::face::RowKey },
+    /// a dark key under a device's screen held down (ADR 0039): done when let go over it
+    DarkKey { key: String, which: crate::ui::face::DarkKey },
+    /// ADD DEVICE ▾ held down (ADR 0039): its list when let go over it
+    AddKey,
     /// a DENOISE's THRESHOLD dragged on its scope (ADR 0030): the world height of 0 on it, and
     /// how far up 1 is
     Threshold { node: u32, y0: f64, span: f64 },
@@ -1812,6 +1816,20 @@ impl App {
         pl.at = (x.min(self.size.0 as f64 - w - 6.0 * dpi).max(6.0 * dpi).round(), y.round());
     }
 
+    /// ADD DEVICE ▾'s list (ADR 0033), over its key (under it when there is no room above).
+    fn open_adding(&mut self) {
+        let Some([kx, ky, _, kh]) = self.scene.slot_key() else { return };
+        let (top, bottom) = self.field();
+        let dpi = self.dpi();
+        let (layer, hits) = panel::add_menu(dpi);
+        let v = self.view;
+        let (lw, lh) = (layer.w * dpi, layer.h * dpi);
+        let x = (kx * v.s + v.x).min(self.size.0 as f64 - lw - 6.0 * dpi).max(6.0 * dpi);
+        let above = ky * v.s + v.y - 4.0 * dpi - lh;
+        let y = if above >= top + 6.0 * dpi { above } else { ((ky + kh) * v.s + v.y + 4.0 * dpi).min(bottom - lh) };
+        self.adding = Some((layer, hits, (x.round(), y.round())));
+    }
+
     fn press(&mut self, button: MouseButton) {
         // the status bar's HIDE PANEL / SHOW PANEL key (ADR 0028)
         if button == MouseButton::Left && self.over_status_key() {
@@ -1873,19 +1891,11 @@ impl App {
                 None => self.redraw(),
             }
         }
-        // ADD DEVICE ▾ on the rack's free unit: its list, over the key (under it when there is
-        // no room above)
-        if button == MouseButton::Left
-            && let Some([kx, ky, _, kh]) = self.scene.slot_key().filter(|_| self.scene.slot_key_at(w.0, w.1))
-        {
-            let dpi = self.dpi();
-            let (layer, hits) = panel::add_menu(dpi);
-            let v = self.view;
-            let (lw, lh) = (layer.w * dpi, layer.h * dpi);
-            let x = (kx * v.s + v.x).min(self.size.0 as f64 - lw - 6.0 * dpi).max(6.0 * dpi);
-            let above = ky * v.s + v.y - 4.0 * dpi - lh;
-            let y = if above >= top + 6.0 * dpi { above } else { ((ky + kh) * v.s + v.y + 4.0 * dpi).min(bottom - lh) };
-            self.adding = Some((layer, hits, (x.round(), y.round())));
+        // ADD DEVICE ▾ on the rack's free unit: down while held, its list when let go over it
+        // (`release`, `open_adding`)
+        if button == MouseButton::Left && self.scene.slot_key_at(w.0, w.1) {
+            self.scene.slot_held = true;
+            self.drag = Some(Drag::AddKey);
             return self.redraw();
         }
         // a card's profile list takes the click; it stays open after a choice. A click anywhere
@@ -2102,12 +2112,16 @@ impl App {
             }
             return self.redraw();
         }
-        // an ON AIR (ADR 0036): TALK on air while held; MODE's lever where it is pressed; TAIL turns
-        // (a double click: as it starts); its key: the desktop's dialog to choose it
-        if let Some(node) = self.scene.hotkey_at(w.0, w.1) {
-            self.choose_key(node);
+        // the dark keys under a screen (HIDE, PROFILE, PORT, REMOVE, an ON AIR's key): down while
+        // held, done when let go over it (`release`)
+        if let Some((di, which)) = self.scene.dark_key_at(w.0, w.1) {
+            let d = &mut self.scene.devs[di];
+            d.dark_held = Some(which);
+            self.drag = Some(Drag::DarkKey { key: d.dev.key.clone(), which });
             return self.redraw();
         }
+        // an ON AIR (ADR 0036): TALK on air while held; MODE's lever where it is pressed; TAIL turns
+        // (a double click: as it starts)
         if let Some((node, k)) = self.scene.note_at(w.0, w.1) {
             self.hold_lever(node, LeverKind::Sound, k);
             return self.after_patch();
@@ -2164,11 +2178,6 @@ impl App {
             }
             return self.redraw();
         }
-        // REMOVE on a device Patchcord made: it goes from PipeWire
-        if let Some(di) = self.scene.remove_key_at(w.0, w.1) {
-            self.scene.remove_unit(di);
-            return self.after_patch();
-        }
         // an app's VOLUME controls (they work while devices are locked too)
         if let Some((di, gi)) = self.scene.knob_at(w.0, w.1) {
             if double {
@@ -2196,26 +2205,11 @@ impl App {
             self.drag = Some(Drag::RowKey { key: d.dev.key.clone(), gi, which });
             return self.redraw();
         }
-        // a device's HIDE key
-        if let Some(di) = self.scene.hide_key_at(w.0, w.1) {
-            return self.hide_device(di);
-        }
         // a frame's GRAPH key: its block in ENGINE, chosen and in view (a frame is a block)
         if let Some(node) = self.scene.graph_key_at(w.0, w.1) {
             self.set_engine(true);
             self.engine.show_node(node);
             return self.redraw();
-        }
-        // a card's PROFILE and PORT keys open their lists under them
-        if let Some((di, what)) = self
-            .scene
-            .port_key_at(w.0, w.1)
-            .map(|di| (di, ListOf::Ports))
-            .or(self.scene.profile_key_at(w.0, w.1).map(|di| (di, ListOf::Profiles)))
-        {
-            self.profiles = Some(ProfileList { key: self.scene.devs[di].dev.key.clone(), what, sig: 0, layer: None, hits: Vec::new(), at: (0.0, 0.0), anchor: None, group: None });
-            self.redraw();
-            return;
         }
         let plug = |scene: &mut Scene| -> Option<u64> {
             if let Some((ci, b)) = scene.plug_at(w.0, w.1) {
@@ -2248,6 +2242,46 @@ impl App {
 
     fn release(&mut self) {
         match self.drag.take() {
+            Some(Drag::AddKey) => {
+                self.scene.slot_held = false;
+                let w = self.world(self.cursor);
+                if self.scene.slot_key_at(w.0, w.1) {
+                    self.open_adding();
+                }
+                self.redraw();
+            }
+            Some(Drag::DarkKey { key, which }) => {
+                let Some(di) = self.scene.dev_index(&key) else { return };
+                self.scene.devs[di].dark_held = None;
+                let w = self.world(self.cursor);
+                // (done only when let go over it)
+                if self.scene.dark_key_at(w.0, w.1) != Some((di, which)) {
+                    return self.redraw();
+                }
+                use crate::ui::face::DarkKey;
+                match which {
+                    DarkKey::Hide => return self.hide_device(di),
+                    // REMOVE on a device Patchcord made: it goes from PipeWire
+                    DarkKey::Remove => {
+                        self.scene.remove_unit(di);
+                        return self.after_patch();
+                    }
+                    // a card's PROFILE and PORT open their lists under them
+                    DarkKey::Profile | DarkKey::Port => {
+                        let what = if which == DarkKey::Port { ListOf::Ports } else { ListOf::Profiles };
+                        self.profiles = Some(ProfileList { key, what, sig: 0, layer: None, hits: Vec::new(), at: (0.0, 0.0), anchor: None, group: None });
+                    }
+                    // an ON AIR's key: the desktop's dialog to choose it
+                    DarkKey::Hotkey => {
+                        if let Some(node) = self.scene.hotkey_at(w.0, w.1) {
+                            self.choose_key(node);
+                        }
+                    }
+                    // (not a device's: `Drag::AddKey`)
+                    DarkKey::Add => {}
+                }
+                self.redraw();
+            }
             Some(Drag::RowKey { key, gi, which }) => {
                 let Some(di) = self.scene.dev_index(&key) else { return };
                 self.scene.devs[di].pressed = None;
@@ -2565,7 +2599,7 @@ impl App {
                     self.after_patch();
                 }
             }
-            Some(Drag::Key | Drag::RowKey { .. }) => {}
+            Some(Drag::Key | Drag::RowKey { .. } | Drag::DarkKey { .. } | Drag::AddKey) => {}
             Some(Drag::CueLevel { from, v0 }) => {
                 let v = (v0 + (from - self.cursor.1) / (120.0 * self.dpi())).clamp(0.0, 1.0);
                 self.cue.level = (v * 100.0).round() / 100.0;
@@ -2880,7 +2914,7 @@ impl App {
             CursorIcon::Crosshair
         } else if matches!(self.scene.fx_at(w.0, w.1), Some((_, _, scene::FxHit::Scope(_) | scene::FxHit::Knob(_)))) || self.scene.knob_at(w.0, w.1).is_some() || matches!(self.scene.gen_at(w.0, w.1), Some((_, _, crate::ui::face::GenHit::Knob))) || matches!(self.scene.amb_at(w.0, w.1), Some((_, _, crate::ui::face::AmbHit::Knob(_)))) || matches!(self.scene.mim_at(w.0, w.1), Some((_, _, crate::ui::face::MimHit::Knob(_)))) || matches!(self.scene.air_at(w.0, w.1), Some((_, _, crate::ui::face::AirHit::Tail))) || self.scene.bal_at(w.0, w.1).is_some_and(|(di, gi)| self.scene.devs[di].bal(gi) == BalKnob::Out) {
             CursorIcon::NsResize
-        } else if self.scene.slot_key_at(w.0, w.1) || self.scene.fx_at(w.0, w.1).is_some() || self.scene.gen_at(w.0, w.1).is_some() || self.scene.amb_at(w.0, w.1).is_some() || self.scene.mim_at(w.0, w.1).is_some() || self.scene.air_at(w.0, w.1).is_some() || self.scene.note_at(w.0, w.1).is_some() || self.scene.hotkey_at(w.0, w.1).is_some() || self.scene.remove_key_at(w.0, w.1).is_some() || self.scene.switch_at(w.0, w.1).is_some() || self.scene.hide_key_at(w.0, w.1).is_some() || self.scene.graph_key_at(w.0, w.1).is_some() || self.scene.profile_key_at(w.0, w.1).is_some() || self.scene.port_key_at(w.0, w.1).is_some() || self.scene.mix_control_at(w.0, w.1) {
+        } else if self.scene.slot_key_at(w.0, w.1) || self.scene.fx_at(w.0, w.1).is_some() || self.scene.gen_at(w.0, w.1).is_some() || self.scene.amb_at(w.0, w.1).is_some() || self.scene.mim_at(w.0, w.1).is_some() || self.scene.air_at(w.0, w.1).is_some() || self.scene.note_at(w.0, w.1).is_some() || self.scene.dark_key_at(w.0, w.1).is_some() || self.scene.switch_at(w.0, w.1).is_some() || self.scene.graph_key_at(w.0, w.1).is_some() || self.scene.mix_control_at(w.0, w.1) {
             CursorIcon::Pointer
         } else if self.scene.device_at(w.0, w.1).is_some() && !self.panel.state.locked {
             CursorIcon::Move

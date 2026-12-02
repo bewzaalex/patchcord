@@ -12,6 +12,12 @@ ships; what was turned down goes under **Not now** with the ADR that says why.
 
 ## Later
 
+- **Faces drawn more on the GPU** (docs/research/how-gear-like-programs-are-drawn.md), measured
+  first with `PATCHCORD_FRAMES=1`: moving parts (knobs, keys, lamps) as sprites rasterized once a
+  scale and composed on the GPU, not rasterized again as they move; shadows blurred by a shader
+  (the "at its best" row of docs/design/unit-skins, ADR 0040); hammertone and brushed aluminium as
+  tiles, as the noise is. Later, if not enough: vello for resvg / tiny-skia.
+
 - **A printed border round a rack face**: a line through its four screws' middles, as the tags
   are outlined, broken wherever something is on the face (its name, screen, keys, frames, vents,
   the screws), a little room round each: the face reads as one piece of gear. Tried 2026-11-27
@@ -31,12 +37,10 @@ Features beyond what pavucontrol does, roughly in the order they fit "a rack of 
   in its frame) or a LOOPER of its own patched into the same input (docs/design/ambience, d.png,
   e.png): to decide. Formats past WAV need a decoder (`symphonia`); the file resampled to 48 kHz
   as it is opened, its loop's seam crossfaded.
-- **Patchcord's units without its window**: WAVEMAKER, AMBIENCE, DENOISE and ON AIR go when
-  Patchcord closes (an app recording from ON AIR then falls back to another input). A
+- **Patchcord's units without its window**: WAVEMAKER, AMBIENCE, DENOISE, ON AIR and MIMIC go
+  when Patchcord closes (an app recording from ON AIR then falls back to another input). A
   service of Patchcord's (its units, no window) would keep them, and make them again at the next
-  start, with their settings. An "add unit" key drops a new device in.
-  Patchcord would create nodes: that needs an ADR of its own (ADR 0015 turned it down for MIXER's
-  groups).
+  start, with their settings.
   - A combine sink (one output to several) comes last: playing on two outputs is a few links
     already (MIXER's PLAY ON keys). It earns its place only for what links can't do: being the
     default, so every new stream goes to all of them (WirePlumber gives a new stream one target);
@@ -49,7 +53,7 @@ Features beyond what pavucontrol does, roughly in the order they fit "a rack of 
   Patchcord's own, `pw_filter`, the sound worked out by Patchcord). Next, the same way, street or
   café noise behind a voice, a parametric EQ, WebRTC echo cancelling. Each a
   device with its own face, patched between a mic or an app and where it goes. Also wanted:
-  DENOISE and its settings made again at the next start; favourites in ADD DEVICE ▾'s list on the
+  favourites in ADD DEVICE ▾'s list on the
   rack's free unit (ADR 0033: devices made as set up before); a face drawn from an LV2 plugin's description, for a plugin
   without a face of Patchcord's.
 - **The engine's clock**: buffer size and sample rate (`clock.force-quantum`, `clock.force-rate`)

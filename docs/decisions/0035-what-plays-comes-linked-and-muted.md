@@ -30,5 +30,5 @@ already in place.
 - DENOISE autoconnected too: the headset switching profile when it is made.
 
 ## Links
-Code: `pw.rs` (`Player::make`, its `control_info`), `app.rs` (`add_tone`, `add_ambience`).
+Code: `pw.rs` (`Player::make`, its `control_info`), `app.rs` (`add_unit`).
 ADR 0029, 0032, 0034, 0030 (DENOISE).

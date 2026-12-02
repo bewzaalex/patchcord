@@ -379,8 +379,9 @@ const NOTE: usize = 1 << 28;
 const MIM: usize = 1 << 29;
 const MIM_KNOBS: usize = 1 << 30;
 
-/// A frame's pieces: each group, a DENOISE's scope and knobs after its input, a WAVEMAKER's block
-/// before its output.
+/// A frame's pieces: each group, and a unit's blocks: a DENOISE's scope and knobs and a MIMIC's
+/// GROUP and PRESET and knobs after its input, a WAVEMAKER's and an AMBIENCE's block before its
+/// output, an ON AIR's block and its NOTICE's.
 fn pieces(dev: &Device, gs: &[usize]) -> Vec<usize> {
     gs.iter()
         .flat_map(|&g| {
@@ -506,11 +507,6 @@ struct Fin {
     print: &'static str,
 }
 
-/// A paint's print: what is printed on a face of it (a DENOISE's knobs' values, drawn apart).
-pub fn print_of(f: Finish) -> &'static str {
-    fin(f).print
-}
-
 fn fin(f: Finish) -> Fin {
     match f {
         // ADR 0014 (docs/design/apps/paints.py, variant D): one paint a kind of device, light,
@@ -522,28 +518,90 @@ fn fin(f: Finish) -> Fin {
         // (a dark olive since 2026-11-27: the olive stood out beside the navy and the black, and a
         // graphite green after it passed for the black)
         Finish::Olive => Fin { base: "#45512f", noise: 0.8, print: "#ebedd9" },
-        // the units Patchcord makes, a paint each against their frames' colours, apart from the
-        // three above (ADR 0037, docs/design/unit-paint): WAVEMAKER slate, AMBIENCE dusk, DENOISE
-        // petrol, ON AIR maroon
-        Finish::Wavemaker => Fin { base: "#3a3f46", noise: 0.8, print: "#d5d7d9" },
-        Finish::Ambience => Fin { base: "#2c2540", noise: 0.8, print: "#d5d7d9" },
-        Finish::Denoise => Fin { base: "#1a3340", noise: 0.8, print: "#d5d7d9" },
-        Finish::OnAir => Fin { base: "#3d1a1c", noise: 0.8, print: "#d5d7d9" },
-        // MIMIC steel blue, with a look of its own (`Panel`, docs/design/mimic, f.png)
+        // the units Patchcord makes, each a look of its own, its paint in it (`Panel`; ADR 0030,
+        // 0038, 0040): WAVEMAKER instrument grey, AMBIENCE aluminium, DENOISE gunmetal, ON AIR
+        // hammertone, MIMIC steel blue (a paint each first, ADR 0037: slate, dusk, petrol, maroon,
+        // indigo)
+        Finish::Wavemaker => Fin { base: "#b7b4aa", noise: 0.35, print: "#1d1e20" },
+        Finish::Ambience => Fin { base: "#c3c6c9", noise: 0.25, print: "#1b1c1e" },
+        Finish::Denoise => Fin { base: "#272c30", noise: 0.8, print: "#d5d7d9" },
+        Finish::OnAir => Fin { base: "#4a5a50", noise: 1.0, print: "#efe6cf" },
         Finish::Mimic => Fin { base: "#435465", noise: 0.8, print: "#d5d7d9" },
     }
 }
 
-/// A face whose frames are a light panel (MIMIC's, docs/design/mimic, f.png, drawn by the
-/// maintainer): the panel inside its frames, their band and outline, the print on the panel and on
-/// the band, its knobs' pointers, a red stripe at the name's height (each side of the name, over
-/// the grille), and a grille of slots for the honeycomb.
+/// A look of its own, a unit's (ADR 0038, ADR 0030): how its frames are drawn, the print in them,
+/// its rules; a red stripe, its grille, a bezel with its name standing on a plate, its screen.
 pub struct Panel {
-    face: &'static str,
-    band: &'static str,
-    edge: &'static str,
-    stripe: &'static str,
+    frame: FrameLook,
+    /// the rules in its frames
+    rule: &'static str,
+    /// a stripe at the name's height, each side of the name and over the grille (MIMIC's red)
+    stripe: Option<&'static str>,
+    grille: Grille,
+    /// the face sunk in a rim of this colour, one piece with a plate along its top that the name
+    /// stands on in raised letters (DENOISE's, docs/design/denoise, skin-3.png)
+    bezel: Option<&'static str>,
+    /// its screen's glass and lettering, where not the amber LCD (DENOISE's black glass, MIMIC's
+    /// light one)
+    lcd: Option<(&'static str, &'static str)>,
+    /// how its screen is set in the face
+    screen: ScreenFrame,
+    /// the name on a badge standing out of the face: its colour, the name's
+    badge: Option<(&'static str, &'static str)>,
+    /// what the paint is like over its colour, and walnut cheeks at the face's ends
+    texture: Texture,
+    cheeks: bool,
+    /// the face's top edge lit, its bottom edge in shadow
+    edges: bool,
     inks: Inks,
+}
+
+/// How a look's screen is set in the face: in its black bezel (every face's), that bezel sunk in
+/// the face, or in a cast ridge instead of it.
+#[derive(Clone, Copy, PartialEq)]
+enum ScreenFrame {
+    Bezel,
+    Sunk,
+    Ridge,
+}
+
+/// What a look's paint is like over its colour (docs/design/unit-skins).
+#[derive(Clone, Copy, PartialEq)]
+enum Texture {
+    Plain,
+    /// brushed aluminium: fine lines across
+    Brushed,
+    /// hammertone enamel: soft dimples
+    Hammertone,
+}
+
+/// How a look's frames are drawn.
+enum FrameLook {
+    /// a light panel inside the frame, its band and outline (MIMIC's, docs/design/mimic, f.png)
+    Light { face: &'static str, band: &'static str, edge: &'static str },
+    /// the frame a raised plate, its band on it, the rest a well sunk in it (DENOISE's,
+    /// docs/design/denoise, skin-2.png)
+    Raised { plate: &'static str, well: &'static str },
+    /// the frame a field sunk in the face, darker, the face's edge throwing a shadow in at its top
+    /// and left, its bottom edge lit; its band (WAVEMAKER's, AMBIENCE's, docs/design/unit-skins)
+    Sunk { field: &'static str, band: &'static str },
+    /// the frame a cast ridge (`base`: its colour, the paint lighter), the face inside it as
+    /// outside it; its band (ON AIR's, docs/design/unit-skins, ridge-ref-2.png); its screen in a
+    /// ridge too
+    Ridge { band: &'static str, base: &'static str },
+}
+
+/// A look's grille: long slots (MIMIC's), slots slanting at 45° (DENOISE's), round holes
+/// (WAVEMAKER's), tall louvres (AMBIENCE's), chrome bars over a dark opening (ON AIR's), or the
+/// honeycomb, its holes `r` round (docs/design/unit-skins, vents.png).
+enum Grille {
+    Slots,
+    Diagonal,
+    Holes,
+    Louvres,
+    Bars,
+    Honeycomb(f64),
 }
 
 /// The inks of a frame's drawing: its print, its band's lettering, its knobs' pointers, a
@@ -556,17 +614,127 @@ pub struct Inks {
     pub lit: &'static str,
 }
 
-const MIMIC_PANEL: Panel = Panel {
-    face: "#cdc7bd",
-    band: "#243c4e",
-    edge: "#c4c2be",
-    stripe: "#c83234",
-    // (lit: amber, darker, to be read on the light panel)
-    inks: Inks { print: "#2b2926", band: BAND_INK, pointer: "#efe2ba", lit: "#b35f00" },
+/// What a look leaves as every face has it: no stripe, no bezel, the screen in its black bezel, the
+/// name printed, the paint plain, no cheeks, its edges unmarked (the rest each look sets).
+const LOOK: Panel = Panel {
+    frame: FrameLook::Light { face: "#cdc7bd", band: "#243c4e", edge: "#c4c2be" },
+    rule: "#2b2926",
+    stripe: None,
+    grille: Grille::Honeycomb(VENT_R),
+    bezel: None,
+    lcd: None,
+    screen: ScreenFrame::Bezel,
+    badge: None,
+    texture: Texture::Plain,
+    cheeks: false,
+    edges: false,
+    inks: Inks { print: "#2b2926", band: BAND_INK, pointer: AMBER, lit: AMBER },
 };
 
+const MIMIC_PANEL: Panel = Panel {
+    frame: FrameLook::Light { face: "#cdc7bd", band: "#243c4e", edge: "#c4c2be" },
+    rule: "#2b2926",
+    stripe: Some("#c83234"),
+    grille: Grille::Slots,
+    // (a light screen, its lines dark, as its panel: 2026-12-02; the amber LCD first)
+    lcd: Some(("#e6e2d8", "#2b2926")),
+    // (lit: amber, darker, to be read on the light panel)
+    inks: Inks { print: "#2b2926", band: BAND_INK, pointer: "#efe2ba", lit: "#b35f00" },
+    ..LOOK
+};
+
+/// DENOISE's (ADR 0030, docs/design/denoise, skin-3.png, the style drawn by the maintainer):
+/// gunmetal sunk in its rim, its frame raised, cyan where it shows the voice.
+const DENOISE_PANEL: Panel = Panel {
+    frame: FrameLook::Raised { plate: "#3c4248", well: "#23282c" },
+    rule: "#3a4046",
+    // (its slots slanting, 2026-12-02, docs/design/denoise, skin-4.png; a honeycomb of bigger holes
+    // first)
+    grille: Grille::Diagonal,
+    bezel: Some("#3a4046"),
+    lcd: Some(("#111416", "#e8ebed")),
+    inks: Inks { print: "#e1e3e5", band: "#e1e3e5", pointer: CYAN, lit: AMBER },
+    ..LOOK
+};
+
+/// WAVEMAKER's: a 1960s lab signal generator (docs/design/unit-skins, the second row):
+/// instrument grey, its frame a field sunk in it under a black band, its name on a black badge, a
+/// green phosphor screen sunk in the face, white pointers.
+const WAVEMAKER_PANEL: Panel = Panel {
+    frame: FrameLook::Sunk { field: "#9b988e", band: "#1f2022" },
+    rule: "#1f2022",
+    grille: Grille::Holes,
+    lcd: Some(("#0a1a10", "#7dff9a")),
+    screen: ScreenFrame::Sunk,
+    badge: Some(("#1f2022", "#ecebe6")),
+    edges: true,
+    inks: Inks { print: "#1d1e20", band: "#ecebe6", pointer: "#f4f4f2", lit: "#a85400" },
+    ..LOOK
+};
+
+/// AMBIENCE's: a 1970s hi-fi receiver: brushed aluminium between walnut cheeks, its frame black
+/// glass set in the metal, a tuner dial's blue-lit screen, silver pointers.
+const AMBIENCE_PANEL: Panel = Panel {
+    frame: FrameLook::Sunk { field: "#2a2d31", band: "#24262a" },
+    rule: "#24262a",
+    grille: Grille::Louvres,
+    lcd: Some(("#0b1d2e", "#9fdcff")),
+    screen: ScreenFrame::Sunk,
+    texture: Texture::Brushed,
+    cheeks: true,
+    edges: true,
+    inks: Inks { print: "#dfe3e7", band: "#e9ecef", pointer: "#e9ecef", lit: AMBER },
+    ..LOOK
+};
+
+/// ON AIR's: a 1950s broadcast studio: hammertone green-grey, its frames and screen in cast
+/// ridges, black bands, its name on a cream enamel badge, a nixie-orange screen, cream pointers.
+const ONAIR_PANEL: Panel = Panel {
+    frame: FrameLook::Ridge { band: "#141516", base: "#808b84" },
+    rule: "#141516",
+    grille: Grille::Bars,
+    lcd: Some(("#0d0907", "#ff8a3a")),
+    screen: ScreenFrame::Ridge,
+    badge: Some(("#e9dfc4", "#2a2420")),
+    texture: Texture::Hammertone,
+    edges: true,
+    inks: Inks { print: "#efe6cf", band: "#efe6cf", pointer: "#efe6cf", lit: AMBER },
+    ..LOOK
+};
+
+/// DENOISE's cyan: its knobs' pointers, its scope.
+pub const CYAN: &str = "#6cc8dc";
+
+impl Panel {
+    /// Its ridges' colour (`FrameLook::Ridge`).
+    fn ridge_base(&self) -> &'static str {
+        match self.frame {
+            FrameLook::Ridge { base, .. } => base,
+            _ => "#808080",
+        }
+    }
+}
+
 fn panel_of(f: Finish) -> Option<&'static Panel> {
-    (f == Finish::Mimic).then_some(&MIMIC_PANEL)
+    match f {
+        Finish::Mimic => Some(&MIMIC_PANEL),
+        Finish::Denoise => Some(&DENOISE_PANEL),
+        Finish::Wavemaker => Some(&WAVEMAKER_PANEL),
+        Finish::Ambience => Some(&AMBIENCE_PANEL),
+        Finish::OnAir => Some(&ONAIR_PANEL),
+        _ => None,
+    }
+}
+
+/// The lettering on a device's screen: the amber LCD's, or its look's (`Panel::lcd`).
+pub fn lcd_ink(f: Finish) -> &'static str {
+    screen_of(f).map_or(LCD_INK, |l| l.1)
+}
+
+/// A look's screen, its glass and lettering (`Panel::lcd`), where not the amber LCD: a MIMIC's
+/// PRESET window too.
+pub fn screen_of(f: Finish) -> Option<(&'static str, &'static str)> {
+    panel_of(f).and_then(|p| p.lcd)
 }
 
 /// What a frame of `kind` on a face of the paint `f` is drawn in: its panel's inks where it has
@@ -598,6 +766,61 @@ const SLOT: (f64, f64) = (9.0, 4.5);
 const STRIPE_Y: f64 = TITLE_Y - 5.0;
 const STRIPE_IN: f64 = 3.0;
 
+/// A bezel's plate: how far its cut slants (over its height), the plate's bottom.
+const BEZEL_SLANT: f64 = 24.0;
+const PLATE_Y: f64 = 27.5;
+
+/// A face (`w` × `h`, its corners `r` round) sunk in a rim of `rim`'s colour, one piece with a
+/// plate along its top to `end`, its right cut slanting down into the face (docs/design/denoise,
+/// skin-3.png): the plate's shadow on the face, the face's edge, the plate's lit edge. Also where
+/// its cut ends at the plate's bottom.
+fn bezel_pic(w: f64, h: f64, r: f64, end: f64, rim: &str) -> (String, f64) {
+    const IN: f64 = 3.5;
+    let (slant, c, rr) = (BEZEL_SLANT, 5.0, (r - IN).max(1.5));
+    let low = end - slant;
+    let n = slant.hypot(PLATE_Y - IN);
+    let (ux, uy) = (-slant / n, (PLATE_Y - IN) / n);
+    // the cut, and the plate's bottom to the left edge
+    let edge = format!("M{:.2},{:.2} L{:.2},{:.2} Q{low:.2},{PLATE_Y} {:.2},{PLATE_Y} H{IN}", end + c * ux, IN + c * uy, low - c * ux, PLATE_Y - c * uy, low - c);
+    // the sunk face's edge: down from under the plate, round, along the top to the cut
+    let well = format!(
+        "M{IN},{PLATE_Y} V{:.2} a{rr},{rr} 0 0 0 {rr},{rr} H{:.2} a{rr},{rr} 0 0 0 {rr},-{rr} V{:.2} a{rr},{rr} 0 0 0 -{rr},-{rr} H{:.2} Q{end:.2},{IN} {}",
+        h - IN - rr,
+        w - IN - rr,
+        IN + rr,
+        end + c,
+        &edge[1..]
+    );
+    let s = format!(
+        r##"<path d="M{r},0 H{} a{r},{r} 0 0 1 {r},{r} V{} a{r},{r} 0 0 1 -{r},{r} H{r} a{r},{r} 0 0 1 -{r},-{r} V{r} a{r},{r} 0 0 1 {r},-{r} Z {well}Z" fill="{rim}" fill-rule="evenodd"/><path d="{edge}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="2.4" transform="translate(.4,1.4)"/><path d="{well}Z" fill="none" stroke="#0d0f11"/><path d="{edge}" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width=".8" transform="translate(0,-.9)"/>"##,
+        w - r,
+        h - r
+    );
+    (s, low)
+}
+
+/// A name in raised letters on a bezel's plate, from `x` (as far as `max_x`), wide (an extended
+/// face drawn from Noto Sans), in the plate's middle up and down: their shadow, their side, their
+/// lit edges, their faces near flat (docs/design/denoise, skin-3.png).
+fn raised_title(name: &str, x: f64, max_x: f64) -> String {
+    const SIZE: f64 = 16.0;
+    const WIDE: f64 = 1.3;
+    const SPACING: f64 = 1.4;
+    // (fitted as the plain title is, at its size: so much narrower)
+    let t = esc(&fit_title(name, (max_x - x) / WIDE * TITLE / SIZE - SPACING * name.chars().count() as f64));
+    let y = PLATE_Y / 2.0 + (SIZE * 0.714 - 1.2) / 2.0;
+    let text = |dx: f64, dy: f64, fill: &str, op: f64| {
+        format!(r#"<text transform="translate({:.2},{:.2}) scale({WIDE},1)" font-size="{SIZE}" font-weight="bold" letter-spacing="{SPACING}" fill="{fill}" opacity="{op}">{t}</text>"#, x + dx, y + dy)
+    };
+    format!(
+        r##"<defs><linearGradient id="gName" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3f4f5"/><stop offset="1" stop-color="#d3d7db"/></linearGradient></defs>{}{}{}{}"##,
+        text(0.8, 1.1, "#000", 0.3),
+        text(0.35, 0.45, "#62676d", 1.0),
+        text(-0.25, -0.3, "#fff", 0.6),
+        text(0.0, 0.0, "url(#gName)", 1.0)
+    )
+}
+
 /// The free spans worth vents: wide ones, and a narrow one (a frame's end to the face's) that
 /// runs on into a wide one in the unit over or under it, so the field goes on there; a narrow
 /// one alone stays plain metal. `pitch`: a unit's.
@@ -612,9 +835,14 @@ fn keep_vents(vents: &mut Vec<[f64; 3]>, pitch: f64) {
 /// as the frames, its first and last rows touching their top and bottom; between two units' fields
 /// two rows more. Only whole holes: a hole an edge would cut is left out. `pitch`: a unit's.
 /// `slots`: a panel's grille (docs/design/mimic, f.png): long slots in rows and columns, under the
-/// band's height (a stripe goes over them).
-fn honeycomb(geo: &Geometry, pitch: f64, slots: bool) -> String {
-    const R: f64 = VENT_R;
+/// band's height (a stripe goes over them). Slanting slots: `diagonal`.
+fn honeycomb(geo: &Geometry, pitch: f64, grille: &Grille) -> String {
+    let (slots, r) = match *grille {
+        Grille::Honeycomb(r) => (false, r),
+        _ => (matches!(grille, Grille::Slots), VENT_R),
+    };
+    #[allow(non_snake_case)]
+    let R = r;
     // a frame's top and bottom in its unit's own numbers (slots under the band's bottom in the
     // first unit, where the stripe goes over them), and how many rows apart they are
     const TOP: f64 = 18.0;
@@ -639,6 +867,13 @@ fn honeycomb(geo: &Geometry, pitch: f64, slots: bool) -> String {
             }
         }
     }
+    match grille {
+        Grille::Diagonal => return diagonal(&rects),
+        Grille::Holes => return holes(&rects),
+        Grille::Louvres => return louvres(&rects),
+        Grille::Bars => return bars(&rects),
+        _ => {}
+    }
     // the rows, from the first unit's down to the last's
     let units = spans.iter().map(|v| ((v[2] - first) / pitch).round() as usize).max().unwrap_or(0) + 1;
     let step = (BOTTOM - top - 2.0 * R) / ROWS as f64;
@@ -662,7 +897,7 @@ fn honeycomb(geo: &Geometry, pitch: f64, slots: bool) -> String {
             rows.extend((1..BETWEEN).map(|j| last + j as f64 * gap));
         }
     }
-    let on = |x: f64, y: f64| rects.iter().any(|r| r[0] <= x && x <= r[2] && r[1] - 0.01 <= y && y <= r[3] + 0.01);
+    let on = |x: f64, y: f64| in_field(&rects, x, y);
     // (a name run on over the first unit: no hole under it, nor within a frame's gap of it)
     let under_title = |x: f64, y: f64| geo.title.is_some_and(|[tx, ty, tw, th]| x + R > tx - 10.0 && x - R < tx + tw + 10.0 && y + R > ty - 6.0 && y - R < ty + th + 6.0);
     let dx = if slots { SLOT.0 + 3.0 } else { R * 3f64.sqrt() + 2.4 };
@@ -691,6 +926,124 @@ fn honeycomb(geo: &Geometry, pitch: f64, slots: bool) -> String {
     // each hole's light edge (the light from the top left catches its far rim), then the holes
     // over it so only the rim shows
     format!(r##"<path d="{d}" fill="none" stroke="rgba(255,255,255,.12)" transform="translate(.4,.9)"/><path d="{d}" fill="#0b0c0d"/>"##)
+}
+
+/// A grille of slots slanting up to the right at 45° over a field made of `rects` (x0, y0, x1, y1),
+/// one beside or under another (docs/design/denoise, skin-4.png, vents-2u.png): each slot a line
+/// x + y = c on the face's own grid, cut where it leaves the field, so a slot going out of a
+/// unit's field at its bottom goes on in the next one's; its ends round, a little in from the
+/// field's edge; a piece too short for a slot a round hole. Lit at its far rim, as the honeycomb.
+fn diagonal(rects: &[[f64; 4]]) -> String {
+    const W: f64 = 4.6;
+    const STEP: f64 = 14.0;
+    const IN: f64 = 3.0;
+    let lo = rects.iter().map(|r| r[0] + r[1]).fold(f64::MAX, f64::min);
+    let hi = rects.iter().map(|r| r[2] + r[3]).fold(f64::MIN, f64::max);
+    let (mut d, mut dots) = (String::new(), String::new());
+    let end = W / 2.0 + IN;
+    let mut c = (lo / STEP).ceil() * STEP;
+    while c <= hi {
+        // where the line is in each rect (by x), joined where they touch
+        for (a, b) in joined(rects.iter().map(|&[x0, y0, x1, y1]| (x0.max(c - y1), x1.min(c - y0))).filter(|(a, b)| a < b).collect()) {
+            let (a2, b2) = (a + end, b - end);
+            if b2 > a2 {
+                let _ = write!(d, "M{a2:.2},{:.2} L{b2:.2},{:.2}", c - a2, c - b2);
+            } else if b - a > W * 0.9 {
+                let m = (a + b) / 2.0;
+                let _ = write!(dots, r#"<circle cx="{m:.2}" cy="{:.2}" r="{:.2}"/>"#, c - m, W * 0.4);
+            }
+        }
+        c += STEP;
+    }
+    format!(
+        r##"<g transform="translate(.4,.9)" opacity=".12"><path d="{d}" fill="none" stroke="#fff" stroke-width="{W}" stroke-linecap="round"/><g fill="#fff">{dots}</g></g><path d="{d}" fill="none" stroke="#08090a" stroke-width="{W}" stroke-linecap="round"/><g fill="#08090a">{dots}</g>"##
+    )
+}
+
+/// Whether (x, y) is in a field made of `rects` (x0, y0, x1, y1).
+fn in_field(rects: &[[f64; 4]], x: f64, y: f64) -> bool {
+    rects.iter().any(|r| r[0] <= x && x <= r[2] && r[1] - 0.01 <= y && y <= r[3] + 0.01)
+}
+
+/// A field's bounds (x0, y0, x1, y1), round its `rects`.
+fn bounds(rects: &[[f64; 4]]) -> [f64; 4] {
+    rects.iter().fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |b, r| [b[0].min(r[0]), b[1].min(r[1]), b[2].max(r[2]), b[3].max(r[3])])
+}
+
+/// Spans along a line (from, to), those that touch or overlap joined into one, in order.
+fn joined(mut spans: Vec<(f64, f64)>) -> Vec<(f64, f64)> {
+    spans.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let mut out: Vec<(f64, f64)> = Vec::new();
+    for (a, b) in spans {
+        match out.last_mut() {
+            Some(m) if a <= m.1 + 0.01 => m.1 = m.1.max(b),
+            _ => out.push((a, b)),
+        }
+    }
+    out
+}
+
+/// Round holes in rows and columns over a field made of `rects` (a lab instrument's perforation,
+/// WAVEMAKER's), on the face's own grid so a field going on into the next unit goes on with it;
+/// whole holes only, each lit at its far rim.
+fn holes(rects: &[[f64; 4]]) -> String {
+    const R: f64 = 2.6;
+    const STEP: f64 = 7.4;
+    let [x0, y0, x1, y1] = bounds(rects);
+    let mut d = String::new();
+    let mut y = (y0 / STEP).ceil() * STEP;
+    while y <= y1 {
+        let mut x = (x0 / STEP).ceil() * STEP;
+        while x <= x1 {
+            if [(-R, -R), (R, -R), (-R, R), (R, R)].iter().all(|(a, b)| in_field(rects, x + a, y + b)) {
+                let _ = write!(d, "M{:.1},{y:.1} a{R},{R} 0 1 0 {},0 a{R},{R} 0 1 0 -{},0", x - R, 2.0 * R, 2.0 * R);
+            }
+            x += STEP;
+        }
+        y += STEP;
+    }
+    format!(r##"<path d="{d}" fill="#fff" fill-opacity=".18" transform="translate(.3,.7)"/><path d="{d}" fill="#0b0c0d"/>"##)
+}
+
+/// Tall narrow slots side by side over a field made of `rects` (a hi-fi receiver's louvres,
+/// AMBIENCE's), each one slot from the field's top to its bottom, on through the next unit's where
+/// the field goes on; their ends round, a little in from its edge.
+fn louvres(rects: &[[f64; 4]]) -> String {
+    const W: f64 = 3.2;
+    const STEP: f64 = 7.0;
+    const IN: f64 = 3.0;
+    let end = IN + W / 2.0;
+    let [x0, _, x1, _] = bounds(rects);
+    let mut d = String::new();
+    let mut x = (x0 / STEP).ceil() * STEP;
+    while x <= x1 {
+        for (a, b) in joined(rects.iter().filter(|r| r[0] + end <= x && x <= r[2] - end).map(|r| (r[1], r[3])).collect()).into_iter().filter(|(a, b)| b - a > 2.0 * end) {
+            let _ = write!(d, "M{x:.1},{:.1} V{:.1}", a + end, b - end);
+        }
+        x += STEP;
+    }
+    format!(
+        r##"<path d="{d}" stroke="#fff" stroke-opacity=".16" stroke-width="{W}" stroke-linecap="round" transform="translate(.4,.8)"/><path d="{d}" stroke="#0b0c0d" stroke-width="{W}" stroke-linecap="round"/>"##
+    )
+}
+
+/// A dark opening the shape of a field made of `rects`, its corners round, behind chrome bars
+/// across it (an old radio's speaker grille, ON AIR's): one opening through the units it goes on
+/// through.
+fn bars(rects: &[[f64; 4]]) -> String {
+    let clip: String = rects.iter().map(|r| format!(r#"<rect x="{}" y="{}" width="{}" height="{}" rx="5"/>"#, r[0], r[1], r[2] - r[0], r[3] - r[1])).collect();
+    let [x0, y0, x1, y1] = bounds(rects);
+    let mut b = String::new();
+    let mut y = y0 + 5.0;
+    while y < y1 - 3.0 {
+        let _ = write!(b, r##"<rect x="{x0}" y="{y:.1}" width="{}" height="3.4" fill="url(#gBar)"/><path d="M{x0},{:.1} H{x1}" stroke="#000" stroke-opacity=".6" stroke-width=".9"/>"##, x1 - x0, y + 4.2);
+        y += 7.0;
+    }
+    format!(
+        r##"<defs><linearGradient id="gBar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f5f6"/><stop offset=".45" stop-color="#a7abaf"/><stop offset=".6" stop-color="#6e7276"/><stop offset="1" stop-color="#cfd2d5"/></linearGradient><clipPath id="grille">{clip}</clipPath></defs><g clip-path="url(#grille)"><rect x="{x0}" y="{y0}" width="{}" height="{}" fill="#0a0b0c"/>{b}</g>"##,
+        x1 - x0,
+        y1 - y0
+    )
 }
 
 /// How many jacks a mult shows for `count` cords: one each, and a free one.
@@ -1654,45 +2007,247 @@ fn frame_part(x: f64, w: f64, oy: f64, cut_left: bool, cut_right: bool, acc: Opt
     } else {
         let _ = write!(d, "a6,6 0 0 1 -6,-6 V{} a6,6 0 0 1 6,-6 Z", y0 + 6.0);
     }
-    let mut s = format!(r#"<path d="{d}" fill="none" stroke="rgba(0,0,0,.3)"/><path d="M{},{} h{}" stroke="rgba(255,255,255,.14)"/>"#, x + 6.0, y0 + h + 0.6, w - 12.0);
-    let acc = panel.map(|p| p.band).or(acc);
-    if let Some(p) = panel {
-        let _ = write!(s, r#"<path d="{d}" fill="{}"/>"#, p.face);
+    let id = format!("fp{node}_{k}");
+    // where it is torn, a tear, not a frame: its edge (an outline, a ridge, a plate's rim) stops a
+    // little short of the tear (`edge`), and the tear is a thin rough line of its own (`tear`)
+    let torn = cut_left || cut_right;
+    let (ex0, ex1) = (if cut_left { x + 3.6 } else { x - 20.0 }, if cut_right { x + w - 3.6 } else { x + w + 20.0 });
+    let edge = |e: String| if torn { format!(r#"<clipPath id="{id}t"><rect x="{ex0}" y="{}" width="{}" height="{}"/></clipPath><g clip-path="url(#{id}t)">{e}</g>"#, y0 - 20.0, ex1 - ex0, h + 40.0) } else { e };
+    let mut tear = String::new();
+    for (on, side) in [(cut_left, x), (cut_right, x + w)] {
+        if on {
+            let pts: Vec<String> = r.iter().map(|(y, dx)| format!("{:.2},{:.2}", side + dx, y0 + y)).collect();
+            let _ = write!(tear, r##"<polyline points="{}" fill="none" stroke="#000" stroke-opacity=".4" stroke-width=".8" stroke-linejoin="round"/>"##, pts.join(" "));
+        }
     }
+    // a raised frame: its shadow, the plate, lit along its top, the well sunk in it (dark at its
+    // top edge, lit at its bottom), clipped to the frame's outline where it is torn
+    if let Some(FrameLook::Raised { plate, well }) = panel.map(|p| &p.frame) {
+        let (wx, wy) = (x + if cut_left { 0.0 } else { 4.0 }, y0 + 19.0);
+        let (ww, wh) = (w - if cut_left { 0.0 } else { 4.0 } - if cut_right { 0.0 } else { 4.0 }, h - 23.0);
+        return format!(
+            r##"<path d="{d}" fill="#000" opacity=".45" transform="translate(.5,1.8)"/><path d="{d}" fill="{plate}"/>{}{tear}<path d="M{},{} H{}" stroke="#fff" stroke-opacity=".22" stroke-width=".9"/><clipPath id="{id}"><path d="{d}"/></clipPath><g clip-path="url(#{id})"><rect x="{wx}" y="{wy}" width="{ww}" height="{wh}" rx="5" fill="{well}"/><path d="M{},{} H{}" stroke="#000" stroke-opacity=".6" stroke-width="1.2"/><path d="M{},{} H{}" stroke="#fff" stroke-opacity=".14" stroke-width=".8"/></g>"##,
+            edge(format!(r##"<path d="{d}" fill="none" stroke="#121416" stroke-width=".9"/>"##)),
+            x + 7.0,
+            y0 + 0.9,
+            x + w - 7.0,
+            wx + 5.0,
+            wy + 0.6,
+            wx + ww - 5.0,
+            wx + 5.0,
+            wy + wh + 0.5,
+            wx + ww - 5.0
+        );
+    }
+    let mut s = String::new();
+    // its look's fill under it, its band, its outline (none for a ridge: the ridge is its edge)
+    let (band, outline) = match panel.map(|p| &p.frame) {
+        Some(&FrameLook::Light { face, band, edge }) => {
+            let _ = write!(s, r#"<path d="{d}" fill="{face}"/>"#);
+            (Some(band), Some(edge))
+        }
+        Some(&FrameLook::Sunk { field, band }) => {
+            // the field, the face's edge throwing a shadow in at its top and left, its bottom (and
+            // right, where it ends) edge lit
+            // (where torn, no edge: no shadow down its left, no light down its right)
+            let right = if cut_right { String::new() } else { format!(" M{},{} V{}", x + w + 0.8, y0 + 6.0, y0 + h - 6.0) };
+            let left = if cut_left { String::new() } else { format!(" M{},{y0} V{}", x + 1.6, y0 + h) };
+            let _ = write!(
+                s,
+                r##"<path d="{d}" fill="{field}"/><clipPath id="{id}s"><path d="{d}"/></clipPath><g clip-path="url(#{id}s)"><path d="M{},{} H{}{left}" stroke="#000" stroke-opacity=".5" stroke-width="3.2"/><path d="M{},{} H{}" stroke="#000" stroke-opacity=".18" stroke-width="2"/></g><path d="M{},{} H{}{right}" stroke="#fff" stroke-opacity=".45" stroke-width="1.1"/>"##,
+                x - 2.0,
+                y0 + 1.6,
+                x + w + 2.0,
+                x - 2.0,
+                y0 + 3.6,
+                x + w + 2.0,
+                x + 6.0,
+                y0 + h + 0.8,
+                x + w - 6.0
+            );
+            (Some(band), Some(band))
+        }
+        Some(&FrameLook::Ridge { band, .. }) => {
+            s.push_str(&edge(ridge(&d, &id, panel.map_or("#808080", |p| p.ridge_base()))));
+            (Some(band), None)
+        }
+        _ => {
+            s.push_str(&edge(format!(r#"<path d="{d}" fill="none" stroke="rgba(0,0,0,.3)"/>"#)));
+            let _ = write!(s, r#"<path d="M{},{} h{}" stroke="rgba(255,255,255,.14)"/>"#, x + 6.0, y0 + h + 0.6, w - 12.0);
+            (None, None)
+        }
+    };
+    let acc = band.or(acc);
     if let Some(c) = acc {
-        let id = format!("fp{node}_{k}");
         let _ = write!(
             s,
-            r#"<clipPath id="{id}"><path d="{d}"/></clipPath><rect x="{}" y="{y0}" width="{}" height="18" fill="{c}" clip-path="url(#{id})"/><path d="M{},{} H{}" stroke="rgba(0,0,0,.35)" clip-path="url(#{id})"/><path d="{d}" fill="none" stroke="{}" stroke-width="1.2" stroke-linejoin="round" opacity=".9"/>"#,
+            r#"<clipPath id="{id}"><path d="{d}"/></clipPath><rect x="{}" y="{y0}" width="{}" height="18" fill="{c}" clip-path="url(#{id})"/><path d="M{},{} H{}" stroke="rgba(0,0,0,.35)" clip-path="url(#{id})"/>"#,
             x - 5.0,
             w + 10.0,
             x - 5.0,
             y0 + 18.5,
-            x + w + 5.0,
-            panel.map_or(c, |p| p.edge)
+            x + w + 5.0
         );
+        // (its outline: its look's, else its band's colour; none round a ridge)
+        if panel.is_none() || outline.is_some() {
+            s.push_str(&edge(format!(r#"<path d="{d}" fill="none" stroke="{}" stroke-width="1.2" stroke-linejoin="round" opacity=".9"/>"#, outline.unwrap_or(c))));
+        }
     }
-    s
+    s + &tear
+}
+
+/// A cast frame's width (`ridge`).
+const RIDGE: f64 = 4.0;
+
+/// A cast frame round an opening whose edge is `d`, outside it, the face inside it as outside it
+/// (ON AIR's, docs/design/unit-skins, ridge-ref-2.png): a band of metal the same width all round,
+/// `base` (the paint, lighter), its edges crisp (a dark line along each, a light one just inside
+/// its outer edge), its hard shadow straight down. Each a stroke along `d` clipped to its outside
+/// (`id` names the clip), the band's lines laid over one another from the outside in. (Its slopes
+/// shaded across it first, uneven and soft, and small screws in its corners.)
+fn ridge(d: &str, id: &str, base: &str) -> String {
+    let stroke = |colour: &str, op: f64, half: f64| format!(r#"<path d="{d}" fill="none" stroke="{colour}" stroke-opacity="{op}" stroke-width="{:.2}"/>"#, 2.0 * half);
+    format!(
+        r##"<defs><clipPath id="{id}r" clip-rule="evenodd"><path d="M-9999,-9999 H9999 V9999 H-9999 Z {d}"/></clipPath></defs><g clip-path="url(#{id}r)"><path d="{d}" fill="none" stroke="#000" stroke-opacity=".45" stroke-width="{:.2}" transform="translate(0,1.3)"/>{}{}{}{}{}{}</g>"##,
+        2.0 * RIDGE,
+        stroke(base, 1.0, RIDGE),
+        stroke("#000", 0.6, RIDGE),
+        stroke(base, 1.0, RIDGE - 0.8),
+        stroke("#fff", 0.35, RIDGE - 0.95),
+        stroke(base, 1.0, RIDGE - 1.65),
+        stroke("#000", 0.6, 0.8)
+    )
+}
+
+/// A look's paint over its colour, the face `w` × `h` (`r` round): brushed aluminium's fine lines,
+/// or hammertone's dimples.
+fn texture(t: Texture, w: f64, h: f64, r: f64) -> String {
+    let clip = format!(r#"<clipPath id="tex"><rect width="{w}" height="{h}" rx="{r}"/></clipPath>"#);
+    match t {
+        Texture::Plain => String::new(),
+        Texture::Brushed => {
+            // (lines at three strengths, light and dark, uneven)
+            let mut d = [String::new(), String::new(), String::new()];
+            let n = (h * 2.2) as usize;
+            for k in 0..n {
+                let _ = write!(d[k % 3], "M0,{:.2} H{w}", k as f64 / 2.2);
+            }
+            format!(
+                r##"{clip}<g clip-path="url(#tex)" stroke-width=".35"><path d="{}" stroke="#000" stroke-opacity=".07"/><path d="{}" stroke="#fff" stroke-opacity=".09"/><path d="{}" stroke="#fff" stroke-opacity=".05"/></g>"##,
+                d[0], d[1], d[2]
+            )
+        }
+        Texture::Hammertone => {
+            let (mut light, mut dark) = (String::new(), String::new());
+            for k in 0..(w * h / 160.0) as usize {
+                // (scattered evenly, no rows: the plastic numbers' sequence)
+                let x = (0.5 + k as f64 * 0.754_877_666_2).fract() * w;
+                let y = (0.5 + k as f64 * 0.569_840_291_0).fract() * h;
+                let r = 2.2 + (k * 7 % 5) as f64 * 0.45;
+                let d = if k % 2 == 1 { &mut light } else { &mut dark };
+                let _ = write!(d, "M{:.1},{y:.1} a{r:.1},{r:.1} 0 1 0 {:.1},0 a{r:.1},{r:.1} 0 1 0 -{:.1},0", x - r, 2.0 * r, 2.0 * r);
+            }
+            format!(r##"{clip}<g clip-path="url(#tex)"><path d="{light}" fill="#fff" fill-opacity=".05"/><path d="{dark}" fill="#000" fill-opacity=".05"/></g>"##)
+        }
+    }
+}
+
+/// Walnut cheeks at the ends of a face `w` × `h` (a hi-fi's wooden sides), their grain running
+/// down, standing out of the metal: their shadow on it.
+fn cheeks(w: f64, h: f64) -> String {
+    const CHEEK: f64 = 7.0;
+    let cheek = |x0: f64| {
+        let mut s = format!(r##"<rect x="{x0}" y="0" width="{CHEEK}" height="{h}" fill="#7a4a2c"/>"##);
+        for k in 0..11 {
+            let x = x0 + 0.4 + k as f64 * (CHEEK - 0.8) / 10.0;
+            let _ = write!(
+                s,
+                r#"<path d="M{x:.2},0 C{:.2},{:.0} {:.2},{:.0} {:.2},{h}" stroke="{}" stroke-opacity=".45" stroke-width=".45" fill="none"/>"#,
+                x + 0.5,
+                h * 0.3,
+                x - 0.6,
+                h * 0.65,
+                x + 0.2,
+                if k % 2 == 1 { "#3d200f" } else { "#a06a43" }
+            );
+        }
+        s
+    };
+    format!(
+        r##"<rect x="{CHEEK}" y="0" width="3" height="{h}" fill="#000" opacity=".25"/><rect x="{}" y="0" width="3" height="{h}" fill="#000" opacity=".12"/>{}{}<path d="M{},0 V{h} M{},0 V{h}" stroke="#000" stroke-opacity=".55"/><path d="M{},0 V{h} M{},0 V{h}" stroke="#fff" stroke-opacity=".12"/>"##,
+        w - CHEEK - 3.0,
+        cheek(0.0),
+        cheek(w - CHEEK),
+        CHEEK + 0.5,
+        w - CHEEK - 0.5,
+        CHEEK - 0.4,
+        w - CHEEK + 0.4
+    )
+}
+
+/// A badge the name `t` (at `x`, on the title's baseline) stands on, out of the face, `fill`: its
+/// hard shadow straight down, between it and the screen's frame under it (so it stands above that
+/// frame, not level with it), its bevel (docs/design/unit-skins).
+fn badge(x: f64, t: &str, fill: &str) -> String {
+    let tw = text::width(text::BLACK, t, TITLE, 0.0);
+    let (bx, by, bw, bh) = (x - 6.0, TITLE_Y - 13.2, tw + 12.0, 16.0);
+    format!(
+        r##"<rect x="{bx}" y="{}" width="{bw}" height="{bh}" rx="2.5" fill="#000" opacity=".65"/><rect x="{bx}" y="{by}" width="{bw}" height="{bh}" rx="2.5" fill="{fill}"/><path d="M{},{} H{}" stroke="#fff" stroke-opacity=".35" stroke-width=".8"/><path d="M{},{} H{}" stroke="#000" stroke-opacity=".4" stroke-width=".8"/>"##,
+        by + 2.2,
+        bx + 2.5,
+        by + 0.6,
+        bx + bw - 2.5,
+        bx + 2.5,
+        by + bh - 0.5,
+        bx + bw - 2.5
+    )
+}
+
+/// The screen's frame on a face whose screen starts at `x0`: its black bezel (every face's), that
+/// bezel sunk in the face (a shadow round it, the face lit under it), or a cast ridge hugging the
+/// glass instead of it (its look's `ScreenFrame`).
+fn screen_frame(panel: Option<&Panel>, x0: f64) -> String {
+    let bezel = format!(r##"<rect x="{}" y="{}" width="{}" height="{}" rx="4" fill="#111214"/>"##, x0 - 1.5, LCD_Y - 3.0, IDW + 3.0, LCD_H + 6.0);
+    let (ix, iw) = (x0 + 1.5, IDW - 3.0);
+    match panel.map_or(ScreenFrame::Bezel, |p| p.screen) {
+        ScreenFrame::Bezel => bezel,
+        ScreenFrame::Sunk => format!(
+            r##"<rect x="{}" y="{}" width="{}" height="{}" rx="4" fill="#000" opacity=".22"/><path d="M{},{} H{}" stroke="#fff" stroke-opacity=".3"/>{bezel}"##,
+            ix - 5.0,
+            LCD_Y - 5.0,
+            iw + 10.0,
+            LCD_H + 10.0,
+            ix - 1.0,
+            LCD_Y + LCD_H + 4.6,
+            ix + iw + 1.0
+        ),
+        ScreenFrame::Ridge => {
+            // (hugging the glass: under it, the keys' row)
+            let (rx, ry, rw, rh, c) = (ix - 1.5, LCD_Y - 1.5, iw + 3.0, LCD_H + 3.0, 2.5);
+            let d = format!("M{},{ry} H{} a{c},{c} 0 0 1 {c},{c} V{} a{c},{c} 0 0 1 -{c},{c} H{} a{c},{c} 0 0 1 -{c},-{c} V{} a{c},{c} 0 0 1 {c},-{c} Z", rx + c, rx + rw - c, ry + rh - c, rx + c, ry + c);
+            ridge(&d, "scr", panel.map_or("#808080", |p| p.ridge_base()))
+        }
+    }
 }
 
 /// The rack's free unit under its last device (ADR 0033, docs/design/add-unit, variant D): no
 /// panel, the rack's dark as it is; its outline in dashed lines, two more where a device's ears
-/// end; ADD DEVICE ▾ in its middle. An SVG document `w` wide, a unit high.
-pub fn free_unit(w: f64, rail: f64) -> String {
+/// end; ADD DEVICE ▾ in its middle, a dark key as those under a screen (`held`: down). An SVG
+/// document `w` wide, a unit high.
+pub fn free_unit(w: f64, rail: f64, held: bool) -> String {
     let h = RACK_U - RACK_GAP;
     // (inside the rails: `rail` is how far in from the unit's edge a rail reaches)
     let (x0, x1) = (rail + 4.0, w - rail - 4.0);
     let [kx, ky, kw, kh] = free_unit_key(w);
     format!(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}"><rect x="{x0}" y="4" width="{}" height="{}" rx="4" fill="none" stroke="#4a4c50" stroke-width="1.2" stroke-dasharray="6 5"/><path d="M{},14 v{} M{},14 v{}" stroke="#3a3c40" stroke-dasharray="2 4"/>{}{}</svg>"##,
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" font-family="Noto Sans" font-weight="bold"><defs>{GKEY}</defs><rect x="{x0}" y="4" width="{}" height="{}" rx="4" fill="none" stroke="#4a4c50" stroke-width="1.2" stroke-dasharray="6 5"/><path d="M{},14 v{} M{},14 v{}" stroke="#3a3c40" stroke-dasharray="2 4"/>{}</svg>"##,
         x1 - x0,
         h - 8.0,
         x0 + 40.0,
         h - 28.0,
         x1 - 40.0,
         h - 28.0,
-        key_cap([kx, ky, kw, kh]),
-        SMALL.text(kx + kw / 2.0, ky + kh / 2.0 + 2.8, "#e6e7e8", "middle", "ADD DEVICE ▾")
+        key_hole([kx, ky, kw, kh]) + &dark_face([kx, ky, kw, kh], DarkKey::Add, DarkKey::Add.label(), held)
     )
 }
 
@@ -1753,15 +2308,123 @@ fn knob_ends(s: &mut String, (cx, cy): (f64, f64), (lo, hi): (&str, &str), print
     s.push_str(&SMALL.text(hx - 1.0, hy + 7.0, print, "start", hi));
 }
 
-/// A dark key's cap (HIDE, PROFILE, REMOVE, an ON AIR's key, ADD DEVICE).
-fn key_cap([x, y, w, h]: [f64; 4]) -> String {
-    format!(r##"<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="2.5" fill="#1b1c1e" stroke="rgba(255,255,255,.18)"/>"##)
+/// A dark key under a device's screen, or ADD DEVICE (ADR 0039): its hole (`key_hole`), its cap
+/// and what is on it (`dark_face`; docs/design/keys, 2026-12-02; a flat cap outlined light first).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DarkKey {
+    Hide,
+    Profile,
+    Port,
+    Remove,
+    /// an ON AIR's key (ADR 0036)
+    Hotkey,
+    /// ADD DEVICE ▾ on the rack's free unit (ADR 0033): not a device's
+    Add,
 }
 
-/// A dark key saying `label` in its middle (REMOVE, an ON AIR's key).
-fn dark_key(r: [f64; 4], label: &str) -> String {
-    key_cap(r) + &SWITCH.text(r[0] + r[2] / 2.0, r[1] + 9.8, "#e6e7e8", "middle", label)
+impl DarkKey {
+    pub const ALL: [DarkKey; 5] = [DarkKey::Hide, DarkKey::Profile, DarkKey::Port, DarkKey::Remove, DarkKey::Hotkey];
+
+    /// What it says (HIDE an eye struck through; an ON AIR's key its key's name, `hotkey_pic`).
+    pub fn label(self) -> &'static str {
+        match self {
+            DarkKey::Hide | DarkKey::Hotkey => "",
+            DarkKey::Profile => "PROFILE",
+            DarkKey::Port => "PORT",
+            DarkKey::Remove => "REMOVE",
+            DarkKey::Add => "ADD DEVICE ▾",
+        }
+    }
 }
+
+impl Geometry {
+    /// Where its dark key `k` is (x, y, w, h), if it has it.
+    pub fn dark_key(&self, k: DarkKey) -> Option<[f64; 4]> {
+        match k {
+            DarkKey::Hide => Some(self.hide).filter(|r| r[2] > 0.0),
+            DarkKey::Profile => self.profile,
+            DarkKey::Port => self.port,
+            DarkKey::Remove => self.remove,
+            DarkKey::Hotkey => self.hotkey,
+            DarkKey::Add => None,
+        }
+    }
+}
+
+/// A dark key's cap and what is on it (`label`; HIDE's eye; PROFILE's and PORT's ▾, their lists),
+/// up or down (`held`: its cap lower and darker, what is on it a little lower).
+fn dark_face(r: [f64; 4], k: DarkKey, label: &str, held: bool) -> String {
+    let [x, y, w, h] = r;
+    let dy = if held { 0.7 } else { 0.0 };
+    let ink = "#e6e7e8";
+    let mut s = key_face(r, held);
+    match k {
+        DarkKey::Hide => {
+            // an eye struck through
+            let (ex, ey) = (x + w / 2.0, y + h / 2.0 + dy);
+            let _ = write!(
+                s,
+                r##"<path d="M{},{ey} q6,-6 12,0 q-6,6 -12,0z" fill="none" stroke="{ink}" stroke-width="1.1"/><circle cx="{ex}" cy="{ey}" r="1.7" fill="{ink}"/><path d="M{},{} L{},{}" stroke="#25282b" stroke-width="2.6"/><path d="M{},{} L{},{}" stroke="{ink}" stroke-width="1.1"/>"##,
+                ex - 6.0,
+                ex - 5.5, ey + 4.5, ex + 5.5, ey - 4.5,
+                ex - 5.5, ey + 4.5, ex + 5.5, ey - 4.5
+            );
+        }
+        DarkKey::Profile | DarkKey::Port => {
+            // a small arrow after it, as the SPLIT switches'
+            let tx = x + w / 2.0 - 3.0;
+            s.push_str(&SWITCH.text(tx, y + h / 2.0 + 2.8 + dy, ink, "middle", label));
+            let _ = write!(s, r##"<path d="M{},{} l3.2,0 l-1.6,2.2 z" fill="{ink}"/>"##, tx + SWITCH.width(label) / 2.0 + 3.0, y + h / 2.0 - 1.0 + dy);
+        }
+        DarkKey::Remove | DarkKey::Hotkey | DarkKey::Add => s.push_str(&SWITCH.text(x + w / 2.0, y + h / 2.0 + 2.8 + dy, ink, "middle", label)),
+    }
+    s
+}
+
+/// A dark key under a screen held down (`k` at `r`, saying `label`), as an SVG document covering
+/// it, over the face's: drawn while it is held.
+pub fn dark_key_pic(r: [f64; 4], k: DarkKey, label: &str) -> String {
+    let [x, y, w, h] = r;
+    format!(r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="{x} {y} {w} {h}" font-family="Noto Sans" font-weight="bold"><defs>{GKEY}</defs>{}</svg>"##, dark_face(r, k, label, true))
+}
+
+/// A dark key's hole in the panel, a little bigger than its cap, the panel's lip under it catching
+/// the light.
+fn key_hole([x, y, w, h]: [f64; 4]) -> String {
+    format!(
+        r##"<rect x="{}" y="{}" width="{}" height="{}" rx="3.6" fill="#08090a"/><path d="M{},{} H{}" stroke="#fff" stroke-opacity=".09" stroke-width=".8"/>"##,
+        x - 1.3,
+        y - 1.3,
+        w + 2.6,
+        h + 2.6,
+        x + 2.0,
+        y + h + 2.2,
+        x + w - 2.0
+    )
+}
+
+/// A dark key's cap: its face lighter at the top than at the bottom (`gKey`), its top edge lit,
+/// its bottom edge dark; held down (`held`), sunk in its hole: darker (`gKeyDown`), its top edge
+/// in shadow, its bottom edge catching the light.
+fn key_face([x, y, w, h]: [f64; 4], held: bool) -> String {
+    let (fill, top, bottom) = if held { ("gKeyDown", ("#000", ".55"), ("#fff", ".1")) } else { ("gKey", ("#fff", ".2"), ("#000", ".45")) };
+    format!(
+        r##"<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="2.8" fill="url(#{fill})"/><path d="M{},{} H{}" stroke="{}" stroke-opacity="{}" stroke-width=".8"/><path d="M{},{} H{}" stroke="{}" stroke-opacity="{}" stroke-width=".8"/>"##,
+        x + 2.6,
+        y + 0.55,
+        x + w - 2.6,
+        top.0,
+        top.1,
+        x + 2.6,
+        y + h - 0.5,
+        x + w - 2.6,
+        bottom.0,
+        bottom.1
+    )
+}
+
+/// A dark key's gradients, up and held down (`key_face`), for a document's defs.
+const GKEY: &str = r##"<linearGradient id="gKey" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d3034"/><stop offset="1" stop-color="#1a1d20"/></linearGradient><linearGradient id="gKeyDown" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16181b"/><stop offset="1" stop-color="#202326"/></linearGradient>"##;
 
 /// A vertical lever switch (a WAVEMAKER's RANGE and WAVE, an AMBIENCE's scene, an ON AIR's MODE,
 /// its NOTICE's sound): its slot's x, and its positions' heights, top to bottom.
@@ -1936,7 +2599,8 @@ fn wave_glyph(w: usize, x: f64, y: f64, ink: &str, op: f64) -> String {
 /// it is at lit), what it is at under it (`hz`), and the RANGE and WAVE switches where they are
 /// (their position lit), as an SVG document covering its block (`MIX_Y` down, `MIX_H` high):
 /// drawn again as they change, without the face. FREQ dimmed for a noise (no pitch).
-pub fn gen_pic(g: &GenGeo, at: f64, hz: f32, range: usize, wave: usize, print: &str) -> String {
+pub fn gen_pic(g: &GenGeo, at: f64, hz: f32, range: usize, wave: usize, inks: Inks) -> String {
+    let (print, lit) = (inks.print, inks.lit);
     let mut f = String::new();
     let (cx, cy) = g.knob;
     let stops = crate::wave::stops(range);
@@ -1949,7 +2613,7 @@ pub fn gen_pic(g: &GenGeo, at: f64, hz: f32, range: usize, wave: usize, print: &
             r#"<path d="M{} L{}" stroke="{}" stroke-width="{}" opacity="{}"/>"#,
             polar(cx, cy, a, 17.5),
             polar(cx, cy, a, if stop.is_some() { 21.0 } else { 19.5 }),
-            if on { AMBER } else { print },
+            if on { lit } else { print },
             if on { 1.4 } else { 0.9 },
             if on { 1.0 } else { 0.6 }
         );
@@ -1958,12 +2622,12 @@ pub fn gen_pic(g: &GenGeo, at: f64, hz: f32, range: usize, wave: usize, print: &
         let on = (shz - hz).abs() < 0.5;
         let (lx, ly) = polar_xy(cx, cy, a, 26.0);
         let anchor = if a < -5.0 { "end" } else if a > 5.0 { "start" } else { "middle" };
-        f.push_str(&SMALL.text(lx, ly + 2.8, if on { AMBER } else { print }, anchor, &crate::wave::stop_text(shz)));
+        f.push_str(&SMALL.text(lx, ly + 2.8, if on { lit } else { print }, anchor, &crate::wave::stop_text(shz)));
     }
-    knob_pic(&mut f, g.knob, KNOB_BIG, 2.5, at, &crate::wave::hz_text(hz), (print, AMBER));
+    knob_pic(&mut f, g.knob, KNOB_BIG, 2.5, at, &crate::wave::hz_text(hz), (print, inks.pointer));
     let mut s = if wave >= 3 { format!(r#"<g opacity=".35">{f}</g>"#) } else { f };
-    s += &g.range.pic(range, crate::wave::RANGES.map(|r| r.2), (print, AMBER), &RANGE_LOOK);
-    s += &g.wave.pic(wave, crate::wave::WAVES, (print, AMBER), &WAVE_LOOK);
+    s += &g.range.pic(range, crate::wave::RANGES.map(|r| r.2), (print, lit), &RANGE_LOOK);
+    s += &g.wave.pic(wave, crate::wave::WAVES, (print, lit), &WAVE_LOOK);
     block_svg(g.x, GEN_W, &s, false)
 }
 
@@ -2043,10 +2707,10 @@ fn scene_glyph(k: usize, x: f64, y: f64, ink: &str, op: f64) -> String {
 /// An AMBIENCE's switch where it is (its position lit, its lever there) and its knobs (0…1 of
 /// their way) with what they are at under them, as an SVG document covering its block (`MIX_Y`
 /// down, `MIX_H` high): drawn again as they change, without the face.
-pub fn amb_pic(a: &AmbGeo, scene: usize, at: [f64; 3], text: &[String; 3], print: &str) -> String {
-    let mut s = a.scene.pic(scene, crate::ambience::SCENES, (print, AMBER), &SCENE_LOOK);
+pub fn amb_pic(a: &AmbGeo, scene: usize, at: [f64; 3], text: &[String; 3], inks: Inks) -> String {
+    let mut s = a.scene.pic(scene, crate::ambience::SCENES, (inks.print, inks.lit), &SCENE_LOOK);
     for (k, v) in at.into_iter().enumerate() {
-        knob_pic(&mut s, a.knobs[k], KNOB_BIG, 2.5, v, &text[k], (print, AMBER));
+        knob_pic(&mut s, a.knobs[k], KNOB_BIG, 2.5, v, &text[k], (inks.print, inks.pointer));
     }
     block_svg(a.x, AMB_W, &s, false)
 }
@@ -2135,13 +2799,13 @@ pub struct AirShows<'a> {
 /// held, as CUE's glass; down while `held`), TAIL's knob (0…1 of its way) and what it is at, MODE's
 /// position lit and its lever, as an SVG document covering its block (`MIX_Y` down, `MIX_H` high):
 /// drawn again as they change, without the face.
-pub fn air_pic(a: &AirGeo, on: &AirShows, print: &str) -> String {
+pub fn air_pic(a: &AirGeo, on: &AirShows, inks: Inks) -> String {
     let mut s = String::new();
     let [x, y, w, h] = a.sign;
     s.push_str(&Style { size: 15.0, spacing: 2.4 }.text(x + w / 2.0, y + h / 2.0 + 5.4, if on.heard { "#ff3b2f" } else { "#3a1513" }, "middle", "ON AIR"));
     super::mixer::lit_key(&mut s, a.talk, "TALK", "#5fd4ff", on.talk_lit, on.held);
-    knob_pic(&mut s, a.tail, KNOB_SMALL, 2.0, on.tail, on.tail_text, (print, AMBER));
-    s += &a.mode.pic(on.mode, crate::onair::MODES, (print, AMBER), &MODE_LOOK);
+    knob_pic(&mut s, a.tail, KNOB_SMALL, 2.0, on.tail, on.tail_text, (inks.print, inks.pointer));
+    s += &a.mode.pic(on.mode, crate::onair::MODES, (inks.print, inks.lit), &MODE_LOOK);
     block_svg(a.x, AIR_W, &s, true)
 }
 
@@ -2201,14 +2865,14 @@ fn sound_glyph(k: usize, x: f64, y: f64, ink: &str, op: f64) -> String {
 
 /// A NOTICE's switch where it is: its sound lit, its lever there, as an SVG document covering its
 /// block (`MIX_Y` down, `MIX_H` high): drawn again as it changes, without the face.
-pub fn note_pic(a: &NoteGeo, sound: usize, print: &str) -> String {
-    block_svg(a.x, NOTE_W, &a.sound.pic(sound, crate::onair::SOUNDS, (print, AMBER), &SOUND_LOOK), false)
+pub fn note_pic(a: &NoteGeo, sound: usize, inks: Inks) -> String {
+    block_svg(a.x, NOTE_W, &a.sound.pic(sound, crate::onair::SOUNDS, (inks.print, inks.lit), &SOUND_LOOK), false)
 }
 
 /// An ON AIR's key under its screen: a dark key, as REMOVE, saying KEY: and the key's name (SET
 /// while it has none; KEY printed outside it first), as an SVG document covering it: drawn again as
 /// it changes.
-pub fn hotkey_pic(r: [f64; 4], key: &str) -> String {
+pub fn hotkey_pic(r: [f64; 4], key: &str, held: bool) -> String {
     let [x, y, w, h] = r;
     let mut t = format!("KEY: {}", if key.is_empty() { "SET".to_owned() } else { key.to_uppercase() });
     while SWITCH.width(&t) > w - 10.0 && t.chars().count() > 4 {
@@ -2216,7 +2880,8 @@ pub fn hotkey_pic(r: [f64; 4], key: &str) -> String {
         c.pop();
         t = c.into_iter().collect::<String>() + "…";
     }
-    format!(r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="{x} {y} {w} {h}">{}</svg>"##, dark_key(r, &t))
+    // (its hole is the face's, `face`: this is its cap, up or held down)
+    format!(r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="{x} {y} {w} {h}" font-family="Noto Sans" font-weight="bold"><defs>{GKEY}</defs>{}</svg>"##, dark_face(r, DarkKey::Hotkey, &t, held))
 }
 
 /// A MIMIC's block (docs/design/mimic, a.png): two pieces after its input, each whole on a unit:
@@ -2331,21 +2996,32 @@ fn mim_panel(m: &MimGeo, print: &str, edge: &str, band: &str, rules: [bool; 2]) 
 }
 
 /// A MIMIC's GROUP and PRESET where they are (their positions lit, their levers there), and its
-/// group's four characters on PRESET's window, the chosen one dark on amber, as an SVG document
-/// covering its piece (`MIX_Y` down, `MIX_H` high), in its frame's `inks`: drawn again as they
+/// group's four characters on PRESET's window, the chosen one on a bar, as an SVG document
+/// covering its piece (`MIX_Y` down, `MIX_H` high), in its frame's `inks`, the window as its
+/// face's screen (`screen`: its look's glass and lettering, else amber): drawn again as they
 /// change, without the face.
-pub fn mim_pic(m: &MimGeo, group: usize, preset: usize, inks: Inks) -> String {
+pub fn mim_pic(m: &MimGeo, group: usize, preset: usize, inks: Inks, screen: Option<(&str, &str)>) -> String {
     let mut s = m.group.pic(group, crate::mimic::GROUPS, (inks.print, inks.lit), &GROUP_LOOK);
     s += &m.preset.pic(preset, [""; 4], (inks.print, inks.lit), &PRESET_LOOK);
     let [wx, wy, ww, wh] = m.window;
-    let _ = write!(s, r##"<linearGradient id="gWin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7bb62"/><stop offset="1" stop-color="#e38c2a"/></linearGradient><rect x="{wx}" y="{wy}" width="{ww}" height="{wh}" rx="2" fill="url(#gWin)"/>"##);
+    // (the chosen one in the glass's colour on a bar of the lettering's)
+    let (ink, lit) = match screen {
+        Some((glass, ink)) => {
+            let _ = write!(s, r##"<rect x="{wx}" y="{wy}" width="{ww}" height="{wh}" rx="2" fill="{glass}"/>"##);
+            (ink, glass)
+        }
+        None => {
+            let _ = write!(s, r##"<linearGradient id="gWin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7bb62"/><stop offset="1" stop-color="#e38c2a"/></linearGradient><rect x="{wx}" y="{wy}" width="{ww}" height="{wh}" rx="2" fill="url(#gWin)"/>"##);
+            (LCD_INK, LCD_LIT)
+        }
+    };
     let names = crate::mimic::PRESETS[group.min(4)];
     for (k, &y) in m.preset.ys.iter().enumerate() {
         let on = k == preset;
         if on {
-            let _ = write!(s, r#"<rect x="{}" y="{}" width="{}" height="11" rx="1" fill="{LCD_INK}"/>"#, wx + 2.0, y - 5.5, ww - 4.0);
+            let _ = write!(s, r#"<rect x="{}" y="{}" width="{}" height="11" rx="1" fill="{ink}"/>"#, wx + 2.0, y - 5.5, ww - 4.0);
         }
-        let _ = write!(s, r#"<text x="{}" y="{}" font-family="Noto Sans Mono" font-size="8" font-weight="bold" fill="{}">{}</text>"#, wx + 6.0, y + 3.0, if on { LCD_LIT } else { LCD_INK }, esc(names[k]));
+        let _ = write!(s, r#"<text x="{}" y="{}" font-family="Noto Sans Mono" font-size="8" font-weight="bold" fill="{}">{}</text>"#, wx + 6.0, y + 3.0, if on { lit } else { ink }, esc(names[k]));
     }
     block_svg(m.x, MIM_W, &s, false)
 }
@@ -2437,14 +3113,15 @@ impl FxGeo {
 fn fx_panel(f: &FxGeo, print: &str, edge: &str, band: &str, rules: [bool; 2]) -> String {
     let mut s = if rules[0] { rule(f.x + 1.0, edge) } else { String::new() };
     let [x, y, w, h] = f.scope;
-    let _ = write!(s, r##"<rect x="{}" y="{}" width="{}" height="{}" rx="3" fill="#0b0c0d"/><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="2" fill="#07110a"/>"##, x - 2.0, y - 2.0, w + 4.0, h + 4.0);
+    // (cyan on black glass, DENOISE's look: docs/design/denoise, skin-3.png; green first)
+    let _ = write!(s, r##"<rect x="{}" y="{}" width="{}" height="{}" rx="3" fill="#0b0c0d"/><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="2" fill="#0b0f12"/>"##, x - 2.0, y - 2.0, w + 4.0, h + 4.0);
     for k in 1..4 {
-        let _ = write!(s, r##"<path d="M{x},{:.2} h{w}" stroke="#1d3a25" stroke-width=".5"/>"##, y + h * k as f64 / 4.0);
+        let _ = write!(s, r##"<path d="M{x},{:.2} h{w}" stroke="#18262c" stroke-width=".5"/>"##, y + h * k as f64 / 4.0);
     }
     for k in 1..8 {
-        let _ = write!(s, r##"<path d="M{:.2},{y} v{h}" stroke="#1d3a25" stroke-width=".5"/>"##, x + w * k as f64 / 8.0);
+        let _ = write!(s, r##"<path d="M{:.2},{y} v{h}" stroke="#18262c" stroke-width=".5"/>"##, x + w * k as f64 / 8.0);
     }
-    s.push_str(&SMALL.text(x + 3.0, y + 8.0, "#5fbf7a", "start", "VOICE"));
+    s.push_str(&SMALL.text(x + 3.0, y + 8.0, CYAN, "start", "VOICE"));
     // what is set on it, on the band over it, as the knobs' names over them (2026-11-30)
     s.push_str(&SECTION.text(x + w / 2.0, 31.0, band, "middle", "THRESHOLD"));
     let [x, y, w, h] = f.strip;
@@ -2480,7 +3157,7 @@ pub fn fx_keys_pic(f: &FxGeo, bypass: bool, learning: bool, held: Option<RowKey>
         let [sx, sy, sw, sh] = f.scope;
         let ty = sy + sh - 2.0 - t as f64 * (sh - 4.0);
         let y = if ty > sy + 12.0 { ty - 3.0 } else { ty + 9.0 };
-        s.push_str(&SMALL.text(sx + sw - 4.0, y, AMBER, "end", &format!("{:.0}%", t * 100.0)));
+        s.push_str(&SMALL.text(sx + sw - 4.0, y, CYAN, "end", &format!("{:.0}%", t * 100.0)));
     }
     super::mixer::lit_key(&mut s, f.bypass, "BYPASS", "#ff4a32", bypass, held == Some(RowKey::Bypass));
     super::mixer::lit_key(&mut s, f.learn, "LEARN", AMBER, learning, held == Some(RowKey::Learn));
@@ -2494,11 +3171,11 @@ pub fn fx_keys_pic(f: &FxGeo, bypass: bool, learning: bool, held: Option<RowKey>
 }
 
 /// A DENOISE's knobs (0…1 of their way) and what they are at under them, as an SVG document
-/// covering its knobs' piece: drawn again as they move, without the face.
-pub fn fx_knobs_pic(f: &FxGeo, at: [f64; 3], text: &[String; 3], print: &str) -> String {
+/// covering its knobs' piece, in its frame's `inks`: drawn again as they move, without the face.
+pub fn fx_knobs_pic(f: &FxGeo, at: [f64; 3], text: &[String; 3], inks: Inks) -> String {
     let mut s = String::new();
     for (k, v) in at.into_iter().enumerate() {
-        knob_pic(&mut s, f.knobs[k], KNOB_BIG, 2.5, v, &text[k], (print, AMBER));
+        knob_pic(&mut s, f.knobs[k], KNOB_BIG, 2.5, v, &text[k], (inks.print, inks.pointer));
     }
     block_svg(f.kx, FX_KNOBS_W, &s, false)
 }
@@ -2577,12 +3254,13 @@ fn band_lit_key([x, y, w, h]: [f64; 4], label: &str, colour: &str, on: bool, hel
 }
 
 /// The knobs and the MUTE LED of a VOLUME section, as an SVG document covering the section
-/// (`MIX_Y` down from the face's top, `MIX_H` high): drawn again whenever they move, without the
-/// face.
-pub fn mix_pic(m: &MixGeo, volume: f64, balance: f64, mute: bool, bal: BalKnob, split: bool, held: Option<RowKey>) -> String {
+/// (`MIX_Y` down from the face's top, `MIX_H` high), its knobs' pointers `tip`: drawn again
+/// whenever they move, without the face.
+#[allow(clippy::too_many_arguments)]
+pub fn mix_pic(m: &MixGeo, volume: f64, balance: f64, mute: bool, bal: BalKnob, split: bool, held: Option<RowKey>, tip: &str) -> String {
     let m = &m.local();
     let (cx, cy) = m.knob;
-    let mut s = knob_shadow(cx, cy, KNOB_BIG, 2.5) + &knob(cx, cy, KNOB_BIG, vol_angle(volume));
+    let mut s = knob_shadow(cx, cy, KNOB_BIG, 2.5) + &knob_with(cx, cy, KNOB_BIG, vol_angle(volume), tip);
     if let Some((bx, by)) = m.bal {
         let a = balance.clamp(-1.0, 1.0) * 135.0;
         let pointer = |dy: f64, color: &str, w: f64, r0: f64, r1: f64| format!(r#"<path d="M{} L{}" stroke="{color}" stroke-width="{w}" stroke-linecap="round"/>"#, polar(bx, by + dy, a, r0), polar(bx, by + dy, a, r1));
@@ -2590,7 +3268,7 @@ pub fn mix_pic(m: &MixGeo, volume: f64, balance: f64, mute: bool, bal: BalKnob, 
             // held down: below flush, deeper in its well
             BalKnob::Held => format!(r##"<circle cx="{bx}" cy="{}" r="8.3" fill="#151618" stroke="#050506"/><circle cx="{bx}" cy="{}" r="8.6" fill="none" stroke="rgba(0,0,0,.7)" stroke-width="1.6"/>{}"##, by + 0.6, by - 0.4, pointer(0.6, "#6a5028", 1.7, 2.4, 6.6)),
             // out: a taller cap with a shadow under it
-            BalKnob::Out => format!(r##"{}<circle cx="{bx}" cy="{}" r="{KNOB_SMALL}" fill="#0d0e0f"/>{}"##, knob_shadow(bx, by, KNOB_SMALL, 2.5), by + 2.0, knob(bx, by, KNOB_SMALL, a)),
+            BalKnob::Out => format!(r##"{}<circle cx="{bx}" cy="{}" r="{KNOB_SMALL}" fill="#0d0e0f"/>{}"##, knob_shadow(bx, by, KNOB_SMALL, 2.5), by + 2.0, knob_with(bx, by, KNOB_SMALL, a, tip)),
             // in: flush, a dim pointer
             BalKnob::In => format!(r##"<circle cx="{bx}" cy="{by}" r="9" fill="#202124" stroke="#0c0c0d"/>{}"##, pointer(0.0, "#8a6a32", 1.8, 2.6, 7.4)),
         };
@@ -2931,7 +3609,7 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
         } else if !starts.contains(&(x, oy)) {
             // (between its sections, IN and OUT: in the frame's own colour, as its edge and the
             // rule before its knobs; none where a torn frame's part starts its unit)
-            body.push_str(&rule(x, if panel.is_some() { print_in } else { acc.unwrap_or(f.print) }));
+            body.push_str(&rule(x, panel.map_or(acc.unwrap_or(f.print), |p| p.rule)));
         }
         // under its jacks, what each port is: IN, OUT, outlined (ADR 0014); a split group's
         // rows IN L, IN R at their left; a MIDI client's name, or a channel, under the tag
@@ -2978,14 +3656,14 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
     }
     for (gi, m) in &geo.mix {
         // the rule before its knobs in the frame's own colour, as its edge (the print without bands)
-        let edge = if panel.is_some() { print_in } else if accents { kind_colour(dev.groups[*gi].kind) } else { f.print };
+        let edge = panel.map_or(if accents { kind_colour(dev.groups[*gi].kind) } else { f.print }, |p| p.rule);
         body.push_str(&mix_panel(m, print_in, accents, edge));
     }
     // a block's rules in its frame's own colour, its names on the band in the band's lettering
     // (the print without bands)
     let tones = |gi: usize| {
         let kind = dev.groups[gi].kind;
-        let edge = if panel.is_some() { print_in } else if accents { kind_colour(kind) } else { f.print };
+        let edge = panel.map_or(if accents { kind_colour(kind) } else { f.print }, |p| p.rule);
         (edge, inks(dev.finish, kind, accents).band)
     };
     for (gi, x) in &geo.gens {
@@ -2994,11 +3672,11 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
     }
     for (gi, a) in &geo.ambs {
         let (edge, band) = tones(*gi);
-        body.push_str(&amb_panel(a, &name(dev, *gi), f.print, edge, band));
+        body.push_str(&amb_panel(a, &name(dev, *gi), print_in, edge, band));
     }
     for (gi, a) in &geo.airs {
         let (edge, band) = tones(*gi);
-        body.push_str(&air_panel(a, f.print, edge, band, !starts.contains(&(a.x, a.y))));
+        body.push_str(&air_panel(a, print_in, edge, band, !starts.contains(&(a.x, a.y))));
     }
     for (gi, a) in &geo.notes {
         let (edge, band) = tones(*gi);
@@ -3006,7 +3684,7 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
     }
     for (gi, x) in &geo.fx {
         let (edge, band) = tones(*gi);
-        body.push_str(&fx_panel(x, f.print, edge, band, [!starts.contains(&(x.x, x.y)), !starts.contains(&(x.kx, x.ky))]));
+        body.push_str(&fx_panel(x, print_in, edge, band, [!starts.contains(&(x.x, x.y)), !starts.contains(&(x.kx, x.ky))]));
     }
     for (gi, m) in &geo.mims {
         let (edge, band) = tones(*gi);
@@ -3021,50 +3699,55 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
     }
     // the vents: between a 1U device's inputs and outputs in a rack, and wherever a multi-unit
     // face has nothing to show (docs/design/vents, variant 1)
-    let grille = honeycomb(&geo, if rack { RACK_U } else { DEV_H }, panel.is_some());
+    let grille = honeycomb(&geo, if rack { RACK_U } else { DEV_H }, panel.map_or(&Grille::Honeycomb(VENT_R), |p| &p.grille));
+    // the first frame's left on the first unit (or past the screen, where it has none)
+    let first = geo.groups.iter().filter(|g| g.1 > 0.0 && g.3 == -LIFT).map(|g| g.0).fold(x0 + IDW + 1.5 + 10.0, f64::min);
     // a panel's red stripe at the name's height: from the face's edge to the name, from it to the
     // first frame, and over the grille on the first unit (docs/design/mimic, f.png)
-    let stripe = panel.map_or(String::new(), |p| {
+    let stripe = panel.and_then(|p| p.stripe).map_or(String::new(), |colour| {
         let tw = text::width(text::BLACK, &fit_title(&dev.name, geo.title_w), TITLE, 0.0);
-        let first = geo.groups.iter().filter(|g| g.1 > 0.0 && g.3 == -LIFT).map(|g| g.0).fold(x0 + IDW + 1.5 + 10.0, f64::min);
         let over = geo.grille.into_iter().chain(geo.vents.iter().filter(|v| v[2] == -LIFT).map(|v| (v[0], v[1])));
         let d: String = [(STRIPE_IN, x0 - 6.0), (x0 + tw + 6.0, first - 6.0)].into_iter().chain(over).filter(|(a, b)| b > a).map(|(a, b)| format!("M{a:.1},{STRIPE_Y} H{b:.1}")).collect();
-        format!(r#"<path d="{d}" stroke="{}" stroke-width="4"/>"#, p.stripe)
+        format!(r#"<path d="{d}" stroke="{colour}" stroke-width="4"/>"#)
     });
 
     let r = if rack { 3.0 } else { 12.0 };
-    let title = format!(r#"<text x="{x0}" y="{TITLE_Y}" font-size="{TITLE}">{}</text>"#, esc(&fit_title(&dev.name, geo.title_w)));
-    // HIDE: a small key at the left of the row under the LCD, an eye struck through; not there
-    // while the device has cords (only an unused one can be hidden: `face_geometry`)
-    let hide = if geo.hide[2] == 0.0 {
-        String::new()
-    } else {
-        let [hx, hy, hw, hh] = geo.hide;
-        let (ex, ey) = (hx + hw / 2.0, hy + hh / 2.0);
-        format!(
-            r##"{}<path d="M{},{ey} q6,-6 12,0 q-6,6 -12,0z" fill="none" stroke="#e6e7e8" stroke-width="1.1"/><circle cx="{ex}" cy="{ey}" r="1.7" fill="#e6e7e8"/><path d="M{},{} L{},{}" stroke="#1b1c1e" stroke-width="2.6"/><path d="M{},{} L{},{}" stroke="#e6e7e8" stroke-width="1.1"/>"##,
-            key_cap(geo.hide),
-            ex - 6.0,
-            ex - 5.5, ey + 4.5, ex + 5.5, ey - 4.5,
-            ex - 5.5, ey + 4.5, ex + 5.5, ey - 4.5
-        )
+    // a bezel: the rim and the name's plate, the face sunk in them; the name in raised letters on
+    // the plate (docs/design/denoise, skin-3.png)
+    let (bezel, title) = match panel.and_then(|p| p.bezel) {
+        Some(rim) => {
+            let (b, low) = bezel_pic(w, h, r, first - 6.0, rim);
+            (b, raised_title(&dev.name, x0 + 3.5, low - 8.0))
+        }
+        None => {
+            let t = fit_title(&dev.name, geo.title_w);
+            match panel.and_then(|p| p.badge) {
+                Some((fill, ink)) => (badge(x0, &t, fill), format!(r#"<text x="{x0}" y="{TITLE_Y}" font-size="{TITLE}" fill="{ink}">{}</text>"#, esc(&t))),
+                None => (String::new(), format!(r#"<text x="{x0}" y="{TITLE_Y}" font-size="{TITLE}">{}</text>"#, esc(&t))),
+            }
+        }
     };
-    // a card's PROFILE and PORT keys: dark keys with a small arrow, like the SPLIT switches
-    let key_pic = |[kx, ky, kw, kh]: [f64; 4], name: &str| {
-        let tw = SWITCH.width(name);
-        let tx = kx + kw / 2.0 - 3.0;
-        format!(
-            r##"{}{}<path d="M{},{} l3.2,0 l-1.6,2.2 z" fill="#e6e7e8"/>"##,
-            key_cap([kx, ky, kw, kh]),
-            SWITCH.text(tx, ky + 9.8, "#e6e7e8", "middle", name),
-            tx + tw / 2.0 + 3.0,
-            ky + 6.0
-        )
-    };
-    let key = geo.profile.map_or(String::new(), |r| key_pic(r, "PROFILE")) + &geo.port.map_or(String::new(), |r| key_pic(r, "PORT"));
-    // REMOVE: as PROFILE's key, without the list's ▾ (it does at once)
-    let key = key
-        + &geo.remove.map_or(String::new(), |r| dark_key(r, "REMOVE"));
+    // its look's paint (its texture, walnut cheeks, its edges lit and in shadow), under the rest
+    let finish = panel.map_or(String::new(), |p| {
+        let mut s = texture(p.texture, w, h, r);
+        if p.cheeks {
+            s += &cheeks(w, h);
+        }
+        if p.edges {
+            let _ = write!(s, r##"<path d="M3,.8 H{}" stroke="#fff" stroke-opacity=".28"/><path d="M3,{} H{}" stroke="#000" stroke-opacity=".45"/>"##, w - 3.0, h - 0.8, w - 3.0);
+        }
+        s
+    });
+    let screen_frame = screen_frame(panel, x0);
+    // the dark keys under the screen, each in its hole (ADR 0039): HIDE (not there while the
+    // device has cords: only an unused one can be hidden, `face_geometry`), a card's PROFILE and
+    // PORT, REMOVE on a device Patchcord made, an ON AIR's KEY (its cap a picture of its own,
+    // `hotkey_pic`); a key held down is a picture of its own over it (`dark_key_pic`)
+    let key: String = DarkKey::ALL
+        .iter()
+        .filter_map(|&k| geo.dark_key(k).map(|r| (k, r)))
+        .map(|(k, r)| if k == DarkKey::Hotkey { key_hole(r) } else { key_hole(r) + &dark_face(r, k, k.label(), false) })
+        .collect();
     // in the rack the screws go through the face into the rails' holes, and are as big as those;
     // on the desk a face has none (nothing to screw it to; they sat over its name)
     let screws: String = if !rack {
@@ -3101,27 +3784,24 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
 <rect x="{a}" y=".75" width="{b}" height="{c}" rx="{r}" fill="none" stroke="rgba(255,255,255,.2)"/>
 <rect x="0" y="0" width="{w}" height="{h}" rx="{r}" fill="none" stroke="rgba(0,0,0,.65)"/>
 </g>
-{stripe}{screws}
+{finish}{bezel}{stripe}{screws}
 <g font-weight="900" fill="{print}">{title}</g>
-<rect x="{lx}" y="{fy}" width="{lw}" height="{fh}" rx="4" fill="#111214"/>
-<rect x="{ix}" y="{LCD_Y}" width="{iw}" height="{lh}" rx="2" fill="url(#gLcd)"/>
-<rect x="{ix}" y="{LCD_Y}" width="{iw}" height="{lh}" rx="2" fill="none" stroke="rgba(110,45,0,.35)" stroke-width="3"/>
-{key}{hide}
+{screen_frame}
+{glass}
+{key}
 {body}{grille}
 </g>
 </svg>"##,
         defs = defs(),
+        // (its look's glass, or the amber LCD with its rim)
+        glass = match panel.and_then(|p| p.lcd) {
+            Some((glass, _)) => format!(r#"<rect x="{}" y="{LCD_Y}" width="{}" height="{LCD_H}" rx="2" fill="{glass}"/>"#, x0 + 1.5, IDW - 3.0),
+            None => format!(r#"<rect x="{0}" y="{LCD_Y}" width="{1}" height="{LCD_H}" rx="2" fill="url(#gLcd)"/><rect x="{0}" y="{LCD_Y}" width="{1}" height="{LCD_H}" rx="2" fill="none" stroke="rgba(110,45,0,.35)" stroke-width="3"/>"#, x0 + 1.5, IDW - 3.0),
+        },
         a = 0.75,
         b = w - 1.5,
         c = h - 1.5,
         print = f.print,
-        lh = LCD_H,
-        fy = LCD_Y - 3.0,
-        fh = LCD_H + 6.0,
-        lx = x0 - 1.5,
-        lw = IDW + 3.0,
-        ix = x0 + 1.5,
-        iw = IDW - 3.0,
     );
     (svg, geo, under)
 }
@@ -3139,10 +3819,11 @@ fn port_tag(cx: f64, cy: f64, t: &str, print: &str) -> String {
 /// under the jacks go too.
 const KEY_ROW: f64 = 89.0 + KEY_H / 2.0;
 
-/// The LCD's three lines of text, as a document the size of the LCD's text area: the top one bold.
-pub fn lcd(lines: [&str; 3]) -> String {
+/// The LCD's three lines of text, as a document the size of the LCD's text area: the top one bold,
+/// in `ink` (`lcd_ink`).
+pub fn lcd(lines: [&str; 3], ink: &str) -> String {
     let (h, y1, step) = (LCD_H, 13.0, 13.5);
-    let mut out = format!(r##"<svg xmlns="http://www.w3.org/2000/svg" width="{LCD_W}" height="{h}" viewBox="0 0 {LCD_W} {h}" font-family="Noto Sans Mono" fill="#3a2408" xml:space="preserve">"##);
+    let mut out = format!(r##"<svg xmlns="http://www.w3.org/2000/svg" width="{LCD_W}" height="{h}" viewBox="0 0 {LCD_W} {h}" font-family="Noto Sans Mono" fill="{ink}" xml:space="preserve">"##);
     for (i, l) in lines.iter().enumerate() {
         let bold = if i == 0 { r#" font-weight="bold""# } else { "" };
         out += &format!(r#"<text x="7.5" y="{}" font-size="10.5"{bold}>{}</text>"#, y1 + i as f64 * step, esc(l));
@@ -3180,7 +3861,7 @@ fn defs() -> &'static str {
 <radialGradient id="gScrew" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#f4f5f6"/><stop offset=".45" stop-color="#b7babe"/><stop offset=".85" stop-color="#6d7075"/><stop offset="1" stop-color="#55585d"/></radialGradient>
 <g id="screwHead"><circle r="5.5" fill="#000" opacity=".45" transform="translate(.7,1.2)"/><circle r="5.2" fill="url(#gScrew)" stroke="#2c2d30" stroke-width=".6"/><circle r="4.3" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width=".5"/></g>
 <path id="screwCross" d="M-3,-.75 H-.75 V-3 H.75 V-.75 H3 V.75 H.75 V3 H-.75 V.75 H-3 Z"/>
-{HOLE}</defs>"##
+{HOLE}{GKEY}</defs>"##
         )
     })
 }

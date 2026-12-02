@@ -37,7 +37,7 @@ With DENOISE Patchcord makes sound itself; the generator can too, the same way, 
 - **Its sound** (`wave.rs`): SINE, SQUARE, SAW (band-limited with polyBLEP: no aliasing up high),
   WHITE and PINK noise (Paul Kellet's filter), at −6 dBFS before VOLUME. Its settings come in as
   atomics: nothing allocates, locks or waits on the real-time thread.
-- **Its face** (docs/design/testtone, `freq-3.png`): black (Patchcord's node), its frame a
+- **Its face** (docs/design/testtone, `freq-3.png`): black (Patchcord's node) (a look of its own since 2026-12-02, ADR 0040), its frame a
   playback stream's brown: FREQ, RANGE, WAVE, then its OUT, VOLUME with MUTE, its meter, as every
   frame has a port's controls.
   - **FREQ**: the big knob, across the decade RANGE chose, on an even scale; its values round it

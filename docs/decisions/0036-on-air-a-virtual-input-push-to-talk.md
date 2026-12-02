@@ -30,6 +30,17 @@ PipeWire, and push-to-talk where it goes out, so the mic stays the mic for every
   monitor, and without it its own mute and volume don't reach what apps record (2026-11-30, tried:
   a tone through one, `mute` and `channelVolumes` did nothing, `monitorMute` silenced it; with it,
   `mute` and `channelVolumes` work, and `monitorMute` still on its own).
+- **Its input side** (2026-12-02): a microphone is patched into a second null sink of the server's,
+  a recording stream (`Stream/Input/Audio`, `patchcord.onair.N.in`, `patchcord.made` = onair-in,
+  `node.autoconnect` false: nothing links it but the user), its monitor linked into the virtual
+  source by Patchcord as soon as both have their ports (`Scene::onair_inner`; by name in the link
+  factory, as they were made, it made nothing), the two one `node.link-group`.
+  So WirePlumber knows ON AIR as a filter, and a Bluetooth headset's microphone patched into it
+  while an app records from ON AIR is switched to its headset profile, as when the app records
+  from the headset itself (`autoswitch-bluetooth-profile.lua` follows a recording stream back
+  through a filter's link group; one node, a virtual source, it didn't: the headset stayed in A2DP,
+  its microphone silent). On its face nothing changes: TX's IN is the input side's inputs, the
+  link between the two inside it, on no face (ENGINE shows it).
 - **Its gate is `monitorMute`**; its MUTE and GAIN · BAL are PipeWire's own `mute` and volume, as
   any source's (other programs' panels show them). MUTE comes first: muted, nothing is heard,
   TALK held or not, and the sign stays dark.
@@ -68,7 +79,7 @@ PipeWire, and push-to-talk where it goes out, so the mic stays the mic for every
   unmuted, at 100% (an exception to ADR 0035's muted: it sounds only when its key is pressed, which
   is asked for), its MUTE the sound off, its VOLUME how loud: set on its stream, as WAVEMAKER's
   (ADR 0032; through the node's proxy, a first build hung Patchcord's PipeWire thread).
-- **Its face** (docs/design/on-air, a.png): black (Patchcord's node), VIRTUAL INPUT on its screen,
+- **Its face** (docs/design/on-air, a.png): black (Patchcord's node) (a look of its own since 2026-12-02, ADR 0040), VIRTUAL INPUT on its screen,
   its state ON AIR or MUTED, then STEREO · its mode, its links. Two frames: TX (a virtual
   source's blue; not ON AIR again): IN, then its block: a sign, ON AIR in red behind dark glass,
   lit while it is heard; TALK under it, a key as MUTE lit blue (CUE's glass) while it or the key
@@ -76,7 +87,7 @@ PipeWire, and push-to-talk where it goes out, so the mic stays the mic for every
   BAL, SPLIT, MUTE. Then NOTICE (a playing stream's brown): its sound on a vertical switch, each
   named with a little picture of it (the frame's name over it, no heading of its own), then OUT,
   VOLUME · BAL, SPLIT, MUTE, SIG. Under the
-  screen: REMOVE, then its key, the two as wide (2026-12-01; REMOVE narrower first), a dark key as
+  screen: REMOVE, then its key, the two as wide (2026-12-02; REMOVE narrower first), a dark key as
   REMOVE saying KEY: and the key's name (KEY: SET while
   it has none; KEY printed beside it first; a click opens
   the desktop's place to choose it; first, REMOVE after it).
@@ -92,10 +103,14 @@ PipeWire, and push-to-talk where it goes out, so the mic stays the mic for every
 - Living on when Patchcord closes (an app would fall back to the open mic, or a muted one stay):
   one scheme for every unit for now (ROADMAP).
 - Variant C (as WAVEMAKER's compact block): its ON AIR a small window, lost.
+- Switching a Bluetooth headset's profile by Patchcord itself, for ON AIR: WirePlumber switches
+  it back as soon as it looks again and sees no recording stream on the headset's microphone.
+- A loopback (`libpipewire-module-loopback`) in Patchcord's process for the input: its nodes ours,
+  their params set from our own proxies fail; the gate and GAIN would have to move into our code.
 
 ## Links
 Code: `onair.rs` (`Gate`, `Click`), `shortcuts.rs` (the portal), `pw.rs` (`OnAir`, `Cmd::MakeOnAir`,
-`Cmd::OnAirGate`, `Event::OnAir`), `graph::is_onair`, `UNIT`, `Group.onair`, `face::AirGeo`,
+`Cmd::OnAirGate`, `Event::OnAir`), `graph::is_onair`, `is_onair_in`, `ONAIR_IN`, `UNIT`, `Group.onair`, `face::AirGeo`,
 `air_panel`, `air_pic`, `hotkey_pic`, `scene.rs` (`air_at`, `hotkey_at`, `air_key`, `air_talk`,
 `set_air_mode`, `set_air_tail`), `app.rs` (`sync_keys`, `keys_said`, `choose_key`),
 `panel::Unit::OnAir`; tests in `onair.rs`, `an_on_air_is_a_unit_of_two_nodes`; the rack's picture

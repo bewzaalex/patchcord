@@ -115,7 +115,7 @@ mic is no node yet: its input waits for a switch to HSP/HFP, see [0003](0003-blu
   to, and its free input reads as the mic's.
 
 ## Links
-`docs/design/apps/nodes.png` (`nodes-rack.png`, `nodes-types.png`), `progframes.png`,
+`docs/design/apps/nodes-rack.png, nodes-types.png` (`nodes-rack.png`, `nodes-types.png`), `progframes.png`,
 `hwframes.png`, `kinds.png`, `paints.png`, `linkgroup.png`. Code: `graph::block_kind`,
 `graph::port_role`, `Finish`; `face::sections`, `face::kind_colour`, `face::role_colour`,
 `Geometry::graph`; `Engine::show_node`; the legend `docs/design/engine/legend2.py`.

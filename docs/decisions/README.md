@@ -44,3 +44,5 @@ General rules live in [principles](../principles.md). New ADRs start from [the t
 | 0036 | [ON AIR: a virtual input, push-to-talk built in](0036-on-air-a-virtual-input-push-to-talk.md) | 2026-11-30 |
 | 0037 | [A paint for each kind of unit Patchcord makes](0037-a-paint-for-each-unit-patchcord-makes.md) | 2026-11-30 |
 | 0038 | [MIMIC: voice characters, not effects to set up](0038-mimic-voice-characters-not-effects.md) | 2026-12-01 |
+| 0039 | [Dark keys sit in holes](0039-dark-keys-sit-in-holes.md) | 2026-12-02 |
+| 0040 | [WAVEMAKER, AMBIENCE and ON AIR: looks of their own](0040-wavemaker-ambience-on-air-looks-of-their-own.md) | 2026-12-02 |

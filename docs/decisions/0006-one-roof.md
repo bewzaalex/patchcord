@@ -52,4 +52,4 @@ showed as a VIRTUAL DEVICE named after its engine. A DAW would make a mess.
 
 ## Links
 `docs/design/apps/` (roof = variants, edges = B up close, flat = variant 1 and the rules on a
-live graph); `Graph::program`, `Device::inside`, `panel::inside_menu`.
+live graph); `Graph::program`, `Device::inside`, `panel::inside_menu` (gone, ADR 0012).

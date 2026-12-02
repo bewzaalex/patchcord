@@ -74,9 +74,11 @@ PipeWire ──(pw.rs thread)── Event ──► Graph (graph.rs) ──devic
 - ON AIR, a virtual input with push-to-talk (ADR 0036): **`onair.rs`** is when it is heard
   (`Gate`: MODE, its key, TALK, TAIL) and its NOTICE's sounds (`Click`, `SOUNDS`), testable without PipeWire;
   **`shortcuts.rs`** the desktop's global keys (the XDG portal GlobalShortcuts, on a thread of its
-  own: a key's press and release). `pw.rs` makes its node on the server (`OnAir`: a virtual source,
-  its gate `monitorMute`) and its NOTICE as a `Player`; both marked `patchcord.unit`, which
-  `graph.rs` makes one device of (`graph::UNIT`, `Group.onair`); `face.rs` lays out its block
+  own: a key's press and release). `pw.rs` makes its nodes on the server (`OnAir`: a virtual source,
+  its gate `monitorMute`, and its input side, a recording stream in its link group so WirePlumber
+  knows it as a filter, linked into it by `Scene::onair_inner`) and its NOTICE as a `Player`; both marked `patchcord.unit`, which
+  `graph.rs` makes one device of (`graph::UNIT`, `Group.onair`; TX's inputs the input side's,
+  `is_onair_in`); `face.rs` lays out its block
   after its IN and its key under the screen (`AirGeo`, `air_panel`, `air_pic`, `hotkey_pic`),
   `scene.rs` sets it (`air_at`, `air_key`, `air_talk`, `set_air_mode`, `set_air_tail`), `app.rs`
   asks the keys for each ON AIR (`sync_keys`, `keys_said`).
@@ -86,8 +88,8 @@ PipeWire ──(pw.rs thread)── Event ──► Graph (graph.rs) ──devic
   `pw_filter` through the C interface (`Effect`, as MIMIC's: its `process` on the real-time thread,
   `Event::Denoise` with the shared state once its node has an id; `Cmd::Destroy` lets it go).
   `graph.rs` knows it by `patchcord.made` (`graph::is_denoise`, `Group.denoise`), `face.rs` lays
-  out and prints its block (`FxGeo`, `fx_panel`, `fx_pic`), `scene.rs` draws its scope
-  (`scope_layer`), its screen's line (`fx_line`) and runs LEARN (`learnt`).
+  out and prints its block (`FxGeo`, `fx_panel`, `fx_keys_pic`, `fx_knobs_pic`), `scene.rs` draws its scope
+  (`scope_layer`), its screen's lines (`fx_lines`) and runs LEARN (`learnt`).
 - MIMIC, voice characters (ADR 0038): **`mimic.rs`** is its sound (`Dsp`: twenty characters in
   five groups, each a chain of filters, drive, delay, reverb and pitch, stereo, planar, nothing
   allocated as it runs; a change fades) and settings (`Shared`: GROUP, PRESET, AMOUNT, CHARACTER,
@@ -100,7 +102,20 @@ PipeWire ──(pw.rs thread)── Event ──► Graph (graph.rs) ──devic
 - The rack's free unit (ADR 0033): `Scene::place_rack` puts it after the last device
   (`Scene::slot`), `face::free_unit` draws it, its ADD DEVICE ▾ opens `panel::add_menu`
   (`App::adding`), whose rows (`panel::Unit`) make a WAVEMAKER, an AMBIENCE, a DENOISE, an ON AIR or a MIMIC.
-- In the rack, `face.rs` lays a face's frames out in pieces (`pieces`: sections and a DENOISE's
+- The units' looks (ADR 0030, 0038, 0040): `face::Panel` per unit (`MIMIC_PANEL`, `DENOISE_PANEL`,
+  `WAVEMAKER_PANEL`, `AMBIENCE_PANEL`, `ONAIR_PANEL`, each from `LOOK`): its frames (`FrameLook`:
+  light, raised, sunk, a cast `ridge`), its grille (`Grille`: `honeycomb`, slots, `diagonal`,
+  `holes`, `louvres`, `bars`), its screen (`ScreenFrame`, `screen_of`, `lcd_ink`), a `badge`,
+  DENOISE's `bezel_pic` and `raised_title`, a `texture`, walnut `cheeks`; what its frames are drawn
+  in, `Inks` (`face::inks`), which the controls' pictures take (`gen_pic`, `amb_pic`, `air_pic`,
+  `note_pic`, `mim_pic`, `mim_knobs_pic`, `fx_knobs_pic`, a VOLUME's `mix_pic`). A torn frame's edge
+  stops short of its tear (`frame_part`, ADR 0031).
+- The dark keys (ADR 0039): those under a screen are `face::DarkKey` (HIDE, PROFILE, PORT, REMOVE, an
+  ON AIR's KEY; and ADD DEVICE ▾), each in its hole (`key_hole`, `key_face`, `dark_face`, `GKEY`); one
+  held down is a picture over the face (`dark_key_pic`, `DevView::dark_held`, `Scene::slot_held`),
+  found by `scene::dark_key_at`, done in `App::release` when let go over it (`Drag::DarkKey`,
+  `Drag::AddKey`).
+- In the rack, `face.rs` lays a face's frames out in pieces (`pieces`: sections and a unit's
   block): whole where they fit (`from_below`, `from_above`), torn over two units only where that
   takes fewer units (`torn_rows`), each part drawn with its torn edge (`frame_part`, `rip`,
   ADR 0031).

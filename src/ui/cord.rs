@@ -201,6 +201,13 @@ impl Cord {
         }
     }
 
+    /// Gone at once, without falling: its link went by itself (its device went away, another
+    /// program took it out), not by the user's hand. (It fell and faded first: odd with both its
+    /// ends gone.)
+    pub fn vanish(&mut self) {
+        self.dying = Some(f32::MAX);
+    }
+
     /// True once it has faded out.
     pub fn gone(&self) -> bool {
         self.dying.is_some_and(|t| t > 1.1)

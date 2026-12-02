@@ -951,10 +951,19 @@ impl Player {
 /// reach what apps record from it, its monitor. Its gate is that monitor's mute (`monitorMute`,
 /// apart from its mute: 2026-11-30, tried on a virtual source). Its CLICK is a `Player` of its own,
 /// the same unit (`patchcord.unit`).
+///
+/// A microphone is patched into its input side (`rx`), another null sink but a recording stream
+/// (`Stream/Input/Audio`, linked by nobody but the user), its monitor linked into the virtual
+/// source (by the app, once their ports are there: `Scene::onair_inner`; by name in the link
+/// factory, it made nothing): the two one `node.link-group`, so WirePlumber knows them as a filter and, a Bluetooth
+/// headset's microphone patched in while an app records from ON AIR, switches it to its headset
+/// profile, as when the app records from it (2026-12-02: one node, it didn't).
 struct OnAir {
     /// its input's proxy (dropped, the server takes it away), and the listener telling its id
     _tx_listener: pw::proxy::ProxyListener,
     tx: pw::node::Node,
+    /// its input side (its monitor linked into the virtual source by the app: `Scene::onair_inner`)
+    _rx: pw::node::Node,
     id: Rc<std::cell::Cell<Option<u32>>>,
     n: u32,
     click: Player,
@@ -978,10 +987,26 @@ impl OnAir {
             "audio.position" => "FL,FR",
             "node.virtual" => "true",
             "monitor.channel-volumes" => "true",
+            "node.link-group" => name.as_str(),
             crate::graph::MADE => crate::graph::ONAIR,
             crate::graph::UNIT => unit.as_str(),
         };
         let tx: pw::node::Node = core.create_object("adapter", &props)?;
+        // its input side: a recording stream nothing links of itself, in the same link group
+        let rx_name = format!("{name}.in");
+        let rx_description = format!("{description} Input");
+        let rx_props = pw::properties::properties! {
+            "factory.name" => "support.null-audio-sink",
+            "node.name" => rx_name.as_str(),
+            "node.description" => rx_description.as_str(),
+            "media.class" => "Stream/Input/Audio",
+            "audio.position" => "FL,FR",
+            "node.autoconnect" => "false",
+            "node.link-group" => name.as_str(),
+            crate::graph::MADE => crate::graph::ONAIR_IN,
+            crate::graph::UNIT => unit.as_str(),
+        };
+        let rx: pw::node::Node = core.create_object("adapter", &rx_props)?;
         let id: Rc<std::cell::Cell<Option<u32>>> = Default::default();
         let tx_listener = pw::proxy::ProxyT::upcast_ref(&tx)
             .add_listener_local()
@@ -1002,7 +1027,7 @@ impl OnAir {
         let sh = clicks.clone();
         let p = Plays { name: format!("patchcord.onair.{n}.notice"), description: format!("{short} — Notice"), made: crate::graph::ONAIR_CLICK, n, channels: &["FL", "FR"], unit: Some(unit), muted: false, volume: 1.0 };
         let click = Player::make(core, p, move |out| g.run_stereo(&sh, out), |_| {})?;
-        Ok(OnAir { _tx_listener: tx_listener, tx, id, n, click, clicks })
+        Ok(OnAir { _tx_listener: tx_listener, tx, _rx: rx, id, n, click, clicks })
     }
 
     /// The ON AIR whose input is `node`.
@@ -1584,7 +1609,10 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
                             // mute, now and whenever they change (a card's real ones are on its routes)
                             // (a virtual source too, `Audio/Source/Virtual`: Easy Effects Source, ON AIR;
                             // without its volume it was no default input to choose)
-                            let app = props.get("media.class").is_some_and(|c| matches!(c.as_str(), "Stream/Output/Audio" | "Stream/Input/Audio" | "Audio/Sink" | "Audio/Source" | "Audio/Source/Virtual"));
+                            // (not an effect Patchcord runs, DENOISE, MIMIC: a filter, it has no volume
+                            // of its own, and asking for it only got PipeWire's "failed")
+                            let effect = props.get(crate::graph::MADE).is_some_and(|m| m == crate::graph::DENOISE || m == crate::graph::MIMIC);
+                            let app = !effect && props.get("media.class").is_some_and(|c| matches!(c.as_str(), "Stream/Output/Audio" | "Stream/Input/Audio" | "Audio/Sink" | "Audio/Source" | "Audio/Source/Virtual"));
                             let mev = events.clone();
                             let stale = stale.clone();
                             let inspect = inspect.clone();
@@ -1939,10 +1967,10 @@ fn run(events: Sender, cmds: pw::channel::Receiver<Cmd>) {
             move |id, _seq, res, message| {
                 // the meters' links are made again while PipeWire sets up their ports: a link
                 // made a moment too early fails to agree a format, one already gone is destroyed
-                // twice, and a meter of a stream not playing can't set its format until it plays.
-                // Harmless (they are made again, and set up once there is sound); shown only when
-                // debugging
-                let noise = (res == -2 && message.starts_with("unknown resource")) || (res == -22 && (message.contains("format") || message.contains("negotiation")));
+                // twice, and a meter of a stream not playing can't set its format until it plays;
+                // an object gone a moment before it was bound has "no global". Harmless (they are
+                // made again, set up once there is sound, or gone); shown only when debugging
+                let noise = (res == -2 && (message.starts_with("unknown resource") || message.starts_with("no global"))) || (res == -22 && (message.contains("format") || message.contains("negotiation")));
                 if !noise || std::env::var_os("PATCHCORD_DEBUG").is_some() {
                     events.send(Event::Error(format!("object {id}: {message} ({res})")));
                 }

@@ -35,6 +35,10 @@ Under the name a model line repeated what it was; an LED nobody looked at showed
   - A test tone's second line said what it played (440 Hz · 30%): it says what it carries now,
     its FREQ while turned.
 
+- **Every screen an amber LCD**, but those of the units with a look of their own (2026-12-02):
+  DENOISE's black glass, its lines light (ADR 0030); MIMIC's light, its lines dark (ADR 0038);
+  WAVEMAKER's green phosphor, AMBIENCE's blue-lit dial, ON AIR's nixie orange (ADR 0040).
+
 ## Open
 The profile line (now line 2) for non-cards (channel layout in IN/OUT words): to think about.
 

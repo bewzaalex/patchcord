@@ -76,6 +76,19 @@ how to set it, as one tunes gear with a scope.
     yet. (It said THRESHOLD 50% · OK at rest for a day: the scope and the lamps say that already.
     Its first line said DENOISE, its name again, for a day: it says what kind of device it is, as
     SOUND CARD or APP; a test tone's says GENERATOR.)
+- **A look of its own** (2026-12-02, docs/design/denoise, skin-3.png, D; the style drawn by the
+  maintainer, skin-ref*.png), so it is known at once, as MIMIC (ADR 0038): gunmetal (#272c30;
+  petrol first, ADR 0037), sunk in a rim, the rim one piece with a plate along its top whose right
+  cut slants down into the face, its corners rounded; on the plate the name in raised letters
+  (wide, as an extended face: Noto Sans drawn 1.3 wider; lit from the top left as their shadow
+  says, their faces near flat), from the screen's left, in the plate's middle; the screen black
+  glass, its lines light (an exception to ADR 0005's amber LCD); its frame a raised plate (no
+  coloured band or outline: the frames' colours, ACCENTS, don't show on it), its headings on the
+  plate, the rest a well sunk in it; the scope cyan on black (the voice's trace, THRESHOLD, the
+  strip), its knobs' pointers cyan; its grille slots slanting at 45°, each on a line
+  through the whole face, so on a face of several units they go on from one unit's field into the
+  next one's (E, skin-4.png, vents-2u.png; a honeycomb of bigger holes first). (`face::Panel`: B the amber
+  screen kept, C the frame raised first; a cyan outline round the frame first, A, B.)
   The scope is drawn again every 40 ms while there is a DENOISE (with tiny-skia, a small layer of
   its own, as the meters'); the keys and lamps, and the knobs, are two more small layers.
 - **It lives while Patchcord runs.** Its node is Patchcord's: closing Patchcord takes it away, and
@@ -102,7 +115,7 @@ how to set it, as one tunes gear with a scope.
 ## Links
 Code: `denoise.rs` (`Dsp`, `Shared`, `KNOBS`, `verdict`, `learn`), `pw.rs` (`Effect::denoise`, `Cmd::MakeDenoise`,
 `Event::Denoise`, `Cmd::Destroy` letting it go), `graph::is_denoise`, `Group.denoise`,
-`face::FxGeo`, `fx_panel`, `fx_keys_pic`, `fx_knobs_pic`, `scene.rs` (`fx_at`, `scope_layer`, `fx_line`, `learnt`),
+`face::FxGeo`, `fx_panel`, `fx_keys_pic`, `fx_knobs_pic`, `scene.rs` (`fx_at`, `scope_layer`, `fx_lines`, `learnt`),
 `panel::Unit` (ADD DEVICE ▾, ADR 0033); tests in `denoise.rs`, `a_denoise_is_a_unit_of_its_own`; the rack's
 picture with `PATCHCORD_PIC_DENOISE=1`.
 docs/design/denoise (variant D), ADR 0029 (what Patchcord makes, `patchcord.made`), ADR 0014.

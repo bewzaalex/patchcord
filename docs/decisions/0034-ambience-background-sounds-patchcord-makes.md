@@ -35,7 +35,7 @@ out. A background sound wants two sides apart: a mono rain sounds like a radio.
   full scale (rounded off over 0.8). A scene switched fades out over 20 ms and the next in over
   50 ms; a knob's turn goes over some ms. Its settings come in as atomics, its voices are a fixed
   pool: nothing allocates, locks or waits on the real-time thread.
-- **Its face** (docs/design/ambience, `a.png`): black (Patchcord's node), GENERATOR on its screen,
+- **Its face** (docs/design/ambience, `a.png`): black (Patchcord's node) (a look of its own since 2026-12-02, ADR 0040), GENERATOR on its screen,
   its frame a playback stream's brown, named NATURE (not AMBIENCE again):
   - the scene on a vertical switch, as WAVEMAKER's WAVE: six positions, each named with a little
     picture of it beside it, the one it is at lit;

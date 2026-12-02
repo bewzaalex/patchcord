@@ -110,6 +110,9 @@ pub const MIMIC: &str = "mimic";
 pub const AMBIENCE: &str = "ambience";
 /// What `MADE` says on an ON AIR's virtual input, and on its NOTICE's stream (ADR 0036).
 pub const ONAIR: &str = "onair";
+/// What `MADE` says on an ON AIR's input side (ADR 0036): the recording stream a microphone is
+/// patched into, its sound on into the virtual source (`ONAIR`), the two one filter to WirePlumber.
+pub const ONAIR_IN: &str = "onair-in";
 pub const ONAIR_CLICK: &str = "onair-click";
 /// The property that puts nodes Patchcord made into one device (an ON AIR's input and its NOTICE:
 /// `onair.1`), as a card's `device.id` does its nodes.
@@ -134,7 +137,7 @@ fn made(p: &Props) -> Option<Made> {
         AMBIENCE => Some(Made::Ambience),
         DENOISE => Some(Made::Denoise),
         MIMIC => Some(Made::Mimic),
-        ONAIR => Some(Made::OnAir),
+        ONAIR | ONAIR_IN => Some(Made::OnAir),
         ONAIR_CLICK => Some(Made::Notice),
         _ => None,
     }
@@ -174,9 +177,13 @@ impl Made {
     }
 }
 
-/// Whether a node's properties say it is an ON AIR's virtual input (ADR 0036), or its NOTICE.
+/// Whether a node's properties say it is an ON AIR's virtual input (ADR 0036), its input side
+/// (`ONAIR_IN`), or its NOTICE.
 pub fn is_onair(p: &Props) -> bool {
-    made(p) == Some(Made::OnAir)
+    made(p) == Some(Made::OnAir) && !is_onair_in(p)
+}
+pub fn is_onair_in(p: &Props) -> bool {
+    p.get(MADE).is_some_and(|m| m == ONAIR_IN)
 }
 pub fn is_onair_click(p: &Props) -> bool {
     made(p) == Some(Made::Notice)
@@ -953,6 +960,17 @@ impl Graph {
                         }
                     }
                     groups.extend(gs);
+                }
+                // an ON AIR's input is two nodes, one filter to WirePlumber (ADR 0036): its frame
+                // TX's inputs are its input side's (where a microphone is patched in); the link
+                // between them, the input side's monitor into the virtual source, is inside it,
+                // on no face (ENGINE shows it)
+                if let Some(rx) = nodes.iter().copied().find(|n| self.props(*n).is_some_and(is_onair_in)) {
+                    let ins = groups.iter().find(|g| g.node == rx && g.dir == Dir::In).map(|g| g.ports.clone());
+                    groups.retain(|g| g.node != rx);
+                    if let (Some(ins), Some(tx)) = (ins, groups.iter_mut().find(|g| g.onair)) {
+                        tx.ports = ins;
+                    }
                 }
                 // (a stream's monitors are on its frame too: the rack patches whatever PipeWire
                 // can link, ADR 0014)

@@ -46,7 +46,7 @@ few knobs for every voice and change only what they do.
 - **A look of its own** (docs/design/mimic, f.png, drawn by the maintainer, 2026-12-01), so it is
   known at once, not by its paint alone: steel blue #435465; inside its frame a light panel
   (#cdc7bd) printed dark, its band navy (#243c4e) lettered light, its outline light, whatever the
-  frames' colours (ACCENTS) say; its knobs' pointers cream, a switch's lit position a darker amber
+  frames' colours (ACCENTS) say; its screen light, its lines dark, PRESET's window too, the chosen one light on a dark bar (2026-12-02; amber first); its knobs' pointers cream, a switch's lit position a darker amber
   (read on the panel); a red stripe at the name's height, each side of the name and over the
   grille; the grille long slots in rows, under the band, for the honeycomb. The jacks keep their
   kind's rings. (`face::Panel`; INDIGO #262446 for a day, ADR 0037's way: five tried,
