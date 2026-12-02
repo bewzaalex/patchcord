@@ -13,17 +13,23 @@ racks have this solved: the controls are on the front, the jacks on the rear.
 - **Two sides**, `face::Side` (`Whole` on the desk, `Front` and `Rear` in the rack), switched with
   **Tab** or the **FRONT ⇄ REAR** key in the top panel's VIEW group (lit on the rear). At once:
   no animation, the cords come at rest. The side is kept in the settings (`side = front | rear`).
-- **The front**: each device as on the desk but without its jacks: its screen, keys, knobs,
-  meters and its units' blocks. No cords: none drawn, none to take (`Scene::cords_shown`), the
-  links all still there. HIDE stays away while a device has cords, as before.
-- **The rear** (docs/design/rear-panel, REAR B, `rear-b.png`): plain metal (#34373b), no vents,
-  no screen but a plate (PATCHCORD, SEE THE FRONT FOR ITS CONTROLS); the device's name printed
-  small; each frame only printed (dashed, its name in it, no band) round its jacks, packed from
-  the left, sound still left to right. The frames are the device's without its front's controls
-  (`face::rear_of`): no volume, meter or unit's block, so only their jacks are laid out. No keys
-  under a screen, no SPLIT (the front's). Cords are patched here.
+- **The front**: each device as on the desk but without its jacks and SPLIT: its screen, keys,
+  knobs, meters and its units' blocks. No cords: none drawn, none to take
+  (`Scene::cords_shown`), the links all still there. HIDE stays away while a device has cords, as
+  before. What its controls and meters are called: ADR 0044.
+- **The rear** (docs/design/rear-panel, REAR B, `rear-b.png`; docs/design/naming, `rear.png`):
+  plain metal (#34373b), no vents; the device's name as big as the front's, stencilled, and
+  where the front's screen is, plain metal (a plate there, PATCHCORD, SEE THE FRONT FOR ITS
+  CONTROLS, until 2026-12-02); each frame only printed (dashed, its name in it, no band) round
+  its jacks, centred in it, packed from the left, sound still left to right. The frames are the
+  device's without its front's controls (`face::rear_of`: its volumes known, not laid out, so a
+  frame is named and its MONITOR placed as on the front), so only their jacks are laid out. No
+  keys under a screen. SPLIT is here, where the jacks it splits are: a dark key as those under a
+  screen at the right end of a stereo frame's top, the top panel's red LED at its left, lit while
+  split (`rear-split.png`). Cords are patched here.
 - **A device takes as many units on either side** (`Side::units`): the more of the two. Turned
-  round, each device is where it was; a side with less on it has the rest of its units plain.
+  round, each device is where it was; on the front the rest of its units are vents, on the rear
+  plain metal.
 - **No lamps on the front** for patched ports (`front-lamps.png`): the screen already says how
   many links a device has.
 

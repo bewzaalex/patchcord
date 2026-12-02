@@ -36,7 +36,10 @@ PipeWire ──(pw.rs thread)── Event ──► Graph (graph.rs) ──devic
   In the rack a device has two sides (ADR 0041, `face::Side`): `face::geometry` and `face::face`
   lay out the front without jacks and the rear on `face::rear_of` (the device without its
   front's controls), each as many units as the other (`Side::units`). `Scene.rear` says which
-  shows (Tab, `Key::Rear`); `Scene::cords_shown` keeps cords off the front.
+  shows (Tab, `Key::Rear`); `Scene::cords_shown` keeps cords off the front. What a side shows
+  and calls things (ADR 0044): `face::shown` (a frame only with something on that side),
+  `face::named` (a frame's name only where its device can have more), `face::vol` (no volumes
+  laid out on the rear, `Device.rear`).
 - **`ui/app.rs`** is the window: input, the top panel, drop-down lists (PROFILE, PORT),
   and switching between MIXER, RACK (its two views, rails and desk) and ENGINE.
 - **`ui/engine.rs`** is ENGINE: the real graph (nodes, ports, links by driver), the inspector,

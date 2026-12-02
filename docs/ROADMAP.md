@@ -7,6 +7,33 @@ ships; what was turned down goes under **Not now** with the ADR that says why.
 
 ## Next
 
+- **ON AIR made plainer** (2026-12-02, first). Now two of the server's null sinks: its input
+  side's `monitor` linked into the virtual source's `input`, a link Patchcord keeps; GAIN is the
+  virtual source's volume, on what apps get, not on what comes in. Tested live: one node can't
+  be both a microphone apps can choose (`Audio/Source`) and what WirePlumber switches a Bluetooth
+  headset for (a `Stream/Input/Audio` in its link group): a lone virtual source leaves the
+  headset in A2DP, its microphone silent, and WirePlumber undoes a profile set by hand as soon as
+  something records; a lone recording stream isn't in programs' lists of microphones. Easy
+  Effects has the same: its source (a null sink) and its filters (`pw_filter`, no class), and
+  recording from it leaves a headset in A2DP. The way found (C): two streams of Patchcord's own,
+  an input stream (`Stream/Input/Audio`, GAIN its volume) and a virtual source, one link group,
+  the sound passed between them in Patchcord, no link between them; tested with `pw-loopback`:
+  the source is a microphone to programs, GAIN and the source's level and MUTE each work, a
+  headset switches while something records and back after. Still to check: a voice through it
+  (a quiet room), `Audio/Source/Virtual` made by our code (`pw-loopback` 1.6.9 crashes on it;
+  tested with `Audio/Source` and `node.virtual`), volumes set from our own process
+  (`pw_stream_set_control`), the delay it adds. But C hides the sound's way: the microphone goes
+  into the input and comes out of the source with no link between them in the graph, magic the
+  maintainer doesn't want (the graph is honest). Not taken as it is. To test instead: keep the
+  two null sinks and their visible link, and make GAIN the input side's own volume (does its
+  volume reach its monitor with `monitor.channel-volumes`?); name both nodes and their frames
+  for what they are. Mockup and ADR before code.
+- **One meter stream for one set of ports** (2026-12-02, right after ON AIR). A filter's input
+  can't be listened to, so its IN frame's meter taps the ports feeding it, the same ones the
+  frame before it already taps for its OUT: with Easy Effects running, 5 of 17 meter streams
+  measured what another did. Share one stream for each set of ports among the frames that show
+  it.
+
 - **The rack's view switch, a new look**: RAILS ⇄ DESK works (ADR 0016), but the two-position
   knob in VIEW isn't liked. Find another form for it. Mockup first.
 

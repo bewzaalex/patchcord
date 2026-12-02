@@ -348,6 +348,9 @@ pub struct Device {
     pub ports: usize,
     /// a sound card's profiles, when it has some
     pub card: Option<Card>,
+    /// the device as the rack's rear shows it (`face::rear_of`, ADR 0041): its volumes are still
+    /// known (a frame's name and where its MONITOR goes follow them), but not laid out
+    pub rear: bool,
 }
 
 /// The highest volume a knob or fader goes to: 150% (about +10.6 dB), as KDE's raised maximum; a
@@ -1034,6 +1037,7 @@ impl Graph {
                         let (profiles, current) = self.profiles.get(&id)?;
                         (!profiles.is_empty()).then(|| Card { id, profiles: profiles.clone(), current: *current })
                     }),
+                    rear: false,
                 };
                 (dev, if program.is_some() { born } else { u64::MAX })
             })

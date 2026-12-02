@@ -18,7 +18,8 @@
 #       as narrow as its name and meter (no room left for jacks that aren't there). A frame with
 #       nothing (MIDI) is not on the front: its device shows its screen, which says MIDI; its
 #       jacks are on the rear, as every frame's.
-#   N5  A frame torn onto the next unit says its name again on every part (TX, then TX).
+#   N5  A frame torn onto the next unit says its name once, at its start (2026-12-02: not again on
+#       every part, as first drawn).
 #   N6  On a band a key (BYPASS) and a name or heading never share room: key, a gap, then text.
 #
 # Settled (2026-12-02): A for the front. The rear: no plate where the screen is (PATCHCORD, SEE THE
@@ -26,7 +27,20 @@
 # top (its name at the left), where the jacks it splits are: a dark key as those under a screen, a
 # red LED at its left lit while split, as much room at its right (the name in the middle).
 #
-#   python3 names.py   (writes front-a.png, front-b.png, rear.png, rear-split.png)
+# Again (2026-12-02, in code with A): SIG here, IN and OUT there read as two systems; VOLUME and
+# BAL inside the frame while every other heading is on a band looks patchy; the rear has screws,
+# but gear is screwed to the rack at its front. So:
+#   N3' Every meter says which way the sound it measures goes, IN or OUT, its frame's (a sink's,
+#       a recording's IN; a source's, a playback's OUT); no SIG.
+#   The rear has no screws.
+#   Where the headings go, all of them alike (front-1, front-2, front-3):
+#     1 INSIDE  the name on the band, every heading inside over its control or meter
+#     2 BAND    the name and every heading on the band, in one row
+#     3 PRINT   no band: the outline in its kind's colour, the name and every heading printed in
+#               one row at its top
+#
+#   python3 names.py   (writes front-a.png, front-b.png (the first round), front-1.png …
+#   front-3.png, rear.png, rear-split.png)
 
 import os
 import subprocess
@@ -43,7 +57,7 @@ LABEL = 6.4                                         # a control's heading, in th
 TEAL, BLUE, BROWN, GREEN, PLUM = "#007c7d", "#206ea6", "#bb5a2a", "#427935", "#8a3f7a"
 JACK = open(os.path.join(d.CODE, "jack.svg")).read()
 
-STYLE = "A"                                         # N2's way: A or B
+STYLE = "INSIDE"                                    # where headings go: INSIDE, BAND, PRINT
 
 
 # ---------------------------------------------------------------- columns: what is in a frame
@@ -78,13 +92,14 @@ def col_volume(gain=False, bal=True, mute_on=False):
         kw = w - 12
         s += d.key_hole(x + 6, d.KEY_Y + 1, kw, d.KEY_H) + d.lit_key(x + 6, d.KEY_Y + 1, kw, d.KEY_H, "MUTE", "gM", mute_on)
         return s
-    if STYLE == "A" and bal:
-        # (A: a heading over each knob)
+    if bal:
+        # (a heading over each knob)
         return [("GAIN" if gain else "VOLUME", 48.0, lambda x, ink: ""), ("BAL", 36.0, lambda x, ink: "")], w, draw
-    return [(head, w, lambda x, ink: "")], w, draw
+    return [(head.split(" · ")[0], w, lambda x, ink: "")], w, draw
 
 
-def col_meter(head="SIG", cols=2, lit=5):
+def col_meter(head, cols=2, lit=5):
+    """a meter, IN or OUT: which way the sound it measures goes (no SIG: one word for every meter)"""
     def draw(x, ink):
         return d.meter(x + 3, cols, lit)[0].replace('y="32"', 'y="36"').replace("height=\"64\"", "height=\"60\"")
     return (head, 22.0, draw)
@@ -148,30 +163,30 @@ def devices():
     V = col_volume
     return [
         card("JLAB GO WORK 2", "#2b3950", "#dde5f0", ["HEADSET            RUNNING", "A2DP Sink · AAC", "2 NODES  5 PORTS  2 LINKS"], "PROFILE ▾",
-             [[frame("HEADPHONES", TEAL, [V(), col_meter()]), frame("MIC", BLUE, [V(gain=True, bal=False), col_meter(cols=1)])]],
+             [[frame("HEADPHONES", TEAL, [V(), col_meter("IN")]), frame("MIC", BLUE, [V(gain=True, bal=False), col_meter("OUT", cols=1)])]],
              [("HEADPHONES", TEAL, [("IN", "in", 1), ("MON", "out", 0)], True), ("MIC", BLUE, [("OUT", "out", 1)])]),
         card("FOOYIN", "#232427", "#d5d7d9", ["APP                RUNNING", "STEREO", "1 NODE  2 PORTS  1 LINK"], "",
-             [[frame("OUTPUT", BROWN, [V(), col_meter()])]],
+             [[frame("OUTPUT", BROWN, [V(), col_meter("OUT")])]],
              [("OUTPUT", BROWN, [("OUT", "out", 1)], True)]),
         card("TEAMS FOR LINUX", "#232427", "#d5d7d9", ["APP                RUNNING", "STEREO", "3 NODES  6 PORTS  3 LINKS"], "",
-             [[frame("INPUT", GREEN, [V(gain=True), col_meter()]), frame("OUTPUT 1", BROWN, [V(bal=False), col_meter(cols=1)]), frame("OUTPUT 2", BROWN, [V(bal=False), col_meter(cols=1)])]],
+             [[frame("INPUT", GREEN, [V(gain=True), col_meter("IN")]), frame("OUTPUT 1", BROWN, [V(bal=False), col_meter("OUT", cols=1)]), frame("OUTPUT 2", BROWN, [V(bal=False), col_meter("OUT", cols=1)])]],
              [("INPUT", GREEN, [("IN", "in", 1), ("MON", "out", 0)], True), ("OUTPUT 1", BROWN, [("OUT", "out", 1)]), ("OUTPUT 2", BROWN, [("OUT", "out", 0)])]),
         # an app whose node has no volume in PipeWire: only a meter (N4: as narrow as name and meter)
         card("BITWIG STUDIO", "#232427", "#d5d7d9", ["APP                RUNNING", "8 CH", "1 NODE  8 PORTS  2 LINKS"], "",
-             [[frame("OUTPUT", BROWN, [col_meter(cols=2)])]],
+             [[frame("OUTPUT", BROWN, [col_meter("OUT", cols=2)])]],
              [("OUTPUT", BROWN, [("OUT · OUT1", "out", 1), ("OUT · OUT2", "out", 1)])]),
         card("HDMI SURROUND", "#4b5a2e", "#e6ead8", ["VIRTUAL SINK       RUNNING", "6 CH", "1 NODE  12 PORTS  NO LINKS"], "",
-             [[frame("MASTER", TEAL, [V(bal=False), col_meter(cols=1)]), frame("FRONT", TEAL, [V(), col_meter()]), frame("CENTER", TEAL, [V(bal=False), col_meter(cols=1)]), frame("LFE", TEAL, [V(bal=False), col_meter(cols=1)])]],
+             [[frame("MASTER", TEAL, [V(bal=False), col_meter("IN", cols=1)]), frame("FRONT", TEAL, [V(), col_meter("IN")]), frame("CENTER", TEAL, [V(bal=False), col_meter("IN", cols=1)]), frame("LFE", TEAL, [V(bal=False), col_meter("IN", cols=1)])]],
              [("FRONT", TEAL, [("IN", "in", 0)], True), ("CENTER", TEAL, [("IN", "in", 0)]), ("LFE", TEAL, [("IN", "in", 0)])]),
         card("RYZEN HD AUDIO CONTROLLER", "#2b3950", "#dde5f0", ["SOUND CARD             OFF", "Off", "NO INPUTS OR OUTPUTS"], "PROFILE ▾", [[]], []),
         # MIDI: nothing on the front (N4); its jacks on the rear, one frame there, no name (N1)
         card("MIDI-BRIDGE", "#4b5a2e", "#e6ead8", ["MIDI             SUSPENDED", "MIDI", "1 NODE  2 PORTS  NO LINKS"], "", [[]],
              [("", PLUM, [("IN", "in", 0), ("OUT", "out", 0)])]),
         card("WAVEMAKER", "#b7b4aa", "#1d1e20", ["GENERATOR          RUNNING", "STEREO · SINE", "1 NODE  2 PORTS  1 LINK"], "REMOVE",
-             [[frame("", "#1f2022", [col_knob("FREQ", frac=.55), col_switch("RANGE", ["2k–20k", "200–2k", "20–200"], at=1), col_switch("WAVE", ["SINE", "SQUARE", "SAW", "WHITE", "PINK"], icons=True), V(), col_meter()], field="#9b988e", ink="#1d1e20")]],
+             [[frame("", "#1f2022", [col_knob("FREQ", frac=.55), col_switch("RANGE", ["2k–20k", "200–2k", "20–200"], at=1), col_switch("WAVE", ["SINE", "SQUARE", "SAW", "WHITE", "PINK"], icons=True), V(), col_meter("OUT")], field="#9b988e", ink="#1d1e20")]],
              [("", "#1f2022", [("OUT", "out", 1)], True)]),
         card("AMBIENCE", "#c3c6c9", "#1b1c1e", ["GENERATOR          RUNNING", "STEREO · SEA", "1 NODE  2 PORTS  1 LINK"], "REMOVE",
-             [[frame("", "#24262a", [col_switch("NATURE", ["WIND", "SEA", "RAIN", "STREAM", "FIRE", "CRICKETS"], at=1, icons=True), col_knob("INTENSITY", frac=.5), col_knob("TONE", frac=.6), col_knob("WIDTH", frac=.8), V(), col_meter()], field="#2a2d31", ink="#dfe3e7")]],
+             [[frame("", "#24262a", [col_switch("NATURE", ["WIND", "SEA", "RAIN", "STREAM", "FIRE", "CRICKETS"], at=1, icons=True), col_knob("INTENSITY", frac=.5), col_knob("TONE", frac=.6), col_knob("WIDTH", frac=.8), V(), col_meter("OUT")], field="#2a2d31", ink="#dfe3e7")]],
              [("", "#24262a", [("OUT", "out", 1)], True)]),
         card("DENOISE", "#272c30", "#dfe3e7", ["EFFECT             RUNNING", "MONO · 48 kHz", "1 NODE  2 PORTS  2 LINKS"], "REMOVE",
              [[frame("", "#1b1f22", [col_meter("IN", cols=1), col_box("THRESHOLD", 170, scope), col_knob("HOLD", frac=.3), col_knob("RANGE", frac=.0), col_knob("MIX", frac=1.0), col_meter("OUT", cols=1)], field="#1f2427", ink="#dfe3e7")]],
@@ -179,11 +194,11 @@ def devices():
         card("MIMIC", "#435465", "#e6e8ea", ["EFFECT             RUNNING", "STEREO · LINE · RADIO", "1 NODE  4 PORTS  2 LINKS"], "REMOVE",
              [[frame("", "#243c4e", [col_meter("IN"), col_switch("GROUP", ["STUDIO", "LINE", "SPACE", "CREATURE", "RETRO"], at=1), col_box("PRESET", 80, presets), col_knob("AMOUNT", frac=.6), col_knob("NOISE", frac=.5), col_knob("MIX", frac=1.0), col_meter("OUT")], key="BYPASS", field="#cdc7bd", ink="#2b2926")]],
              [("", "#243c4e", [("IN", "in", 1), ("OUT", "out", 1)], True)]),
-        # ON AIR: two frames, so named (N1); TX torn onto its second unit, its name again (N5)
+        # ON AIR: two frames, so named (N1); TX torn onto its second unit, its name at its start only (N5)
         card("ON AIR", "#4a5a50", "#efe6cf", ["VIRTUAL INPUT       ON AIR", "STEREO · OPEN", "3 NODES  10 PORTS  2 LINKS"], "REMOVE",
              [[frame("TX", "#141516", [col_meter("IN"), col_box("", 92, sign), col_knob("TAIL", big=False, frac=.25), col_switch("MODE", ["OPEN", "PTT", "PTM"], at=0)], ink_band="#efe6cf", torn="right")],
-              [frame("TX", "#141516", [V(gain=True), col_meter("OUT")], ink_band="#efe6cf", torn="left"),
-               frame("NOTICE", "#141516", [col_switch("SOUND", ["CLICK", "SQUELCH", "ROGER", "QUINDAR", "BLIP"], icons=True), V(), col_meter()], ink_band="#efe6cf")]],
+              [frame("", "#141516", [V(gain=True), col_meter("OUT")], ink_band="#efe6cf", torn="left"),
+               frame("NOTICE", "#141516", [col_switch("SOUND", ["CLICK", "SQUELCH", "ROGER", "QUINDAR", "BLIP"], icons=True), V(), col_meter("OUT")], ink_band="#efe6cf")]],
              [("TX", "#141516", [("IN", "in", 1), ("OUT", "out", 1)], True), ("NOTICE", "#141516", [("OUT", "out", 1)], True)], units=2),
     ]
 
@@ -215,8 +230,12 @@ def band_and_field(fx, fw, f, named, dev_print):
     y, h = d.FRAME_Y, d.FRAME_H
     field = f["field"] or "rgba(0,0,0,.08)"
     s = f'<rect x="{fx}" y="{y}" width="{fw}" height="{h}" rx="6" fill="{field}" stroke="rgba(0,0,0,.35)"/>'
-    s += f'<path d="M{fx},{y + 18} V{y + 6} a6,6 0 0 1 6,-6 H{fx + fw - 6} a6,6 0 0 1 6,6 V{y + 18} Z" fill="{f["band"]}"/>'
-    s += f'<path d="M{fx},{y + 18.5} H{fx + fw}" stroke="rgba(0,0,0,.35)"/>'
+    if STYLE == "PRINT":
+        # (no band: the frame's outline in its kind's colour, its name and headings printed)
+        s += f'<rect x="{fx + .6}" y="{y + .6}" width="{fw - 1.2}" height="{h - 1.2}" rx="5.6" fill="none" stroke="{f["band"]}" stroke-width="1.4"/>'
+    else:
+        s += f'<path d="M{fx},{y + 18} V{y + 6} a6,6 0 0 1 6,-6 H{fx + fw - 6} a6,6 0 0 1 6,6 V{y + 18} Z" fill="{f["band"]}"/>'
+        s += f'<path d="M{fx},{y + 18.5} H{fx + fw}" stroke="rgba(0,0,0,.35)"/>'
     if f["torn"]:
         tx = fx + fw if f["torn"] == "right" else fx
         pts = " ".join(f"{tx + (2.2 if k % 2 else -2.2):.1f},{y + 7 * k:.1f}" for k in range(14))
@@ -226,28 +245,51 @@ def band_and_field(fx, fw, f, named, dev_print):
         s += d.key_hole(fx + 7, y + 2.5, 44, 13) + d.lit_key(fx + 7, y + 2.5, 44, 13, f["key"], "gS", False)
         nx = fx + 7 + 44 + 8
     if named and f["name"]:
-        s += d.text(nx, y + 13, f["ink_band"], "start", f["name"], 9, 1.2)
+        ink = (f["ink"] or dev_print) if STYLE == "PRINT" else f["ink_band"]
+        s += d.text(nx, y + 13, ink, "start", f["name"], 9, 1.2)
     return s
 
 
+HEAD = 7.0                                          # a heading in the top row (BAND, PRINT)
+
+
+def head_w(t):
+    return len(t) * HEAD * .72 + 2
+
+
 def frame_svg(fx, f, named, dev_print):
-    fw = frame_w(f, named)
+    """a frame and what is in it; its headings where STYLE puts them:
+    INSIDE  the name on the band, every heading inside over its control or meter
+    BAND    the name and every heading on the band, in one row
+    PRINT   no band: the outline in its kind's colour, the name and every heading printed in one
+            row at its top"""
     ink = f["ink"] or dev_print
-    s = band_and_field(fx, fw, f, named, dev_print)
     cols = cols_of(f)
-    x = fx + 10
-    if STYLE == "B":
-        # a strip under the band, every heading in it over its column
-        # (a second band, the frame's own colour a shade darker, under the first)
-        s += f'<rect x="{fx + 1.2}" y="{d.FRAME_Y + 19}" width="{fw - 2.4}" height="9.5" fill="{f["band"]}"/><rect x="{fx + 1.2}" y="{d.FRAME_Y + 19}" width="{fw - 2.4}" height="9.5" fill="#000" fill-opacity=".35"/>'
+    top = STYLE in ("BAND", "PRINT")
+    # (in one row with the name: the columns move right as far as the name and its key need)
+    shift = 0.0
+    if top:
+        name_end = 9 + (52 if f["key"] else 0) + (len(f["name"]) * 7.6 + 12 if named and f["name"] else 0)
+        x, first = 10.0, None
+        for heads, w, _ in cols:
+            for h, hw in heads:
+                if h and first is None:
+                    first = x + hw / 2 - head_w(h) / 2
+            x += w + 8
+        if first is not None:
+            shift = max(0.0, name_end - first)
+    fw = frame_w(f, named) + shift
+    s = band_and_field(fx, fw, f, named, dev_print)
+    x = fx + 10 + shift
+    row_ink = ink if STYLE == "PRINT" else f["ink_band"]
     for heads, w, draw in cols:
         hx = x
         for h, hw in heads:
             if h:
-                if STYLE == "A":
-                    s += d.text(hx + hw / 2, 35.5, ink, "middle", h, LABEL, .6)
+                if top:
+                    s += d.text(hx + hw / 2, d.FRAME_Y + 13, row_ink, "middle", h, HEAD, .8)
                 else:
-                    s += d.text(hx + hw / 2, d.FRAME_Y + 26.2, f["ink_band"], "middle", h, LABEL, .6)
+                    s += d.text(hx + hw / 2, 35.5, ink, "middle", h, LABEL, .6)
             hx += hw
         s += draw(x, ink)
         x += w + 8
@@ -388,7 +430,8 @@ def rear_sheet(devs=None):
     body, y = "", 0.0
     for dev in devs or devices():
         h = dev["units"] * U + (dev["units"] - 1) * GAP
-        g = f'<rect x="0" y="0" width="{W}" height="{h}" rx="3" fill="{REAR}"/>' + screws(h) + ident(dev, rear=True)
+        # (no screws: gear is screwed to the rack at its front)
+        g = f'<rect x="0" y="0" width="{W}" height="{h}" rx="3" fill="{REAR}"/>' + ident(dev, rear=True)
         x = X0
         for name, band, ports, *rest in dev["rear"]:
             state = rest[0] if rest else None
@@ -443,9 +486,9 @@ def write(out, inner, h):
 
 
 if __name__ == "__main__":
-    for STYLE in ("A", "B"):
+    for k, STYLE in enumerate(("INSIDE", "BAND", "PRINT"), 1):
         body, h = front_sheet()
-        write(f"front-{STYLE.lower()}", body, h)
+        write(f"front-{k}", body, h)
     body, h = rear_sheet()
     write("rear", body, h)
     body, h = rear_sheet(split_devices())

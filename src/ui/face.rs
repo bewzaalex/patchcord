@@ -225,9 +225,11 @@ pub struct MixGeo {
     /// the frame's SPLIT, left of MUTE (x, y, w, h), when it is under a volume (`split_below`)
     pub split: Option<[f64; 4]>,
     /// a surround node's MASTER (ADR 0025), or a frame on the rack's front (ADR 0041): no jacks
-    /// before it, so no rule; and no VOLUME heading, its name says what it is (the name runs on
-    /// over the knob)
+    /// before it, so no rule; and no VOLUME heading on the band (the name runs on over the knob)
     pub bare: bool,
+    /// on the rack's front, each knob says what it is over it, inside the frame: VOLUME or GAIN,
+    /// BAL (docs/design/naming, N2, A); the knobs a little lower for it
+    pub heads: bool,
 }
 
 
@@ -355,11 +357,17 @@ fn knobs_w(stereo: bool) -> f64 {
 }
 
 /// The width of a group's controls, its meter included.
+/// A group's volume as this face lays it out: none on the rack's rear (its controls are on the
+/// front, ADR 0041).
+fn vol(dev: &Device, gi: usize) -> Option<&crate::graph::Mix> {
+    if dev.rear { None } else { dev.groups[gi].mix.as_ref() }
+}
+
 fn mix_w(dev: &Device, gi: usize) -> f64 {
     // a BAL knob only for a stereo pair of jacks with a volume each (a stream may report two volumes
     // for one port, or one for two)
     let g = &dev.groups[gi];
-    let knobs = match &g.mix {
+    let knobs = match vol(dev, gi) {
         Some(_) => knobs_w(g.stereo),
         None => 0.0,
     };
@@ -385,6 +393,10 @@ const MIM_KNOBS: usize = 1 << 30;
 /// GROUP and PRESET and knobs after its input, a WAVEMAKER's and an AMBIENCE's block before its
 /// output, an ON AIR's block and its NOTICE's.
 fn pieces(dev: &Device, gs: &[usize]) -> Vec<usize> {
+    // (none on the rack's rear: its jacks only)
+    if dev.rear {
+        return gs.to_vec();
+    }
     gs.iter()
         .flat_map(|&g| {
             let gr = &dev.groups[g];
@@ -438,7 +450,7 @@ fn piece_w(dev: &Device, p: usize, jd: &[JackDef], counts: &[usize]) -> f64 {
 /// or a MIMIC's blocks), 10 after a frame.
 fn piece_gap(dev: &Device, p: usize) -> f64 {
     let g = &dev.groups[piece_group(p)];
-    if p & (FX | GEN | AIR | NOTE | MIM) != 0 || (p & (FX_KNOBS | MIM_KNOBS) == 0 && (g.denoise || g.onair || g.mimic)) { 0.0 } else { gap_after(dev, piece_group(p)) }
+    if p & (FX | GEN | AIR | NOTE | MIM) != 0 || (!dev.rear && p & (FX_KNOBS | MIM_KNOBS) == 0 && (g.denoise || g.onair || g.mimic)) { 0.0 } else { gap_after(dev, piece_group(p)) }
 }
 
 /// Every audio frame has a meter of its own, inside it, at its right (MIDI none): a device
@@ -728,10 +740,11 @@ const REAR_PRINT: &str = "#aeb2b7";
 /// no meter, no unit's block), so only their jacks are laid out, packed from the left.
 pub fn rear_of(dev: &Device) -> Device {
     let mut d = dev.clone();
+    // (its volumes and what its units are kept but not laid out, `vol`, `pieces`: a frame is
+    // named, by its port, and its MONITOR goes in its frame, as on the front)
+    d.rear = true;
     for g in &mut d.groups {
-        g.mix = None;
         g.meter = false;
-        (g.wave, g.ambience, g.onair, g.notice, g.denoise, g.mimic) = (false, false, false, false, false, false);
     }
     d.card = None;
     d
@@ -794,6 +807,13 @@ pub fn geometry(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f
     let (dev, jd, counts) = side.of(dev, jd, counts);
     let mut geo = layout(&dev, jd, counts, rack_w, accents, cords);
     if let Some(u) = units {
+        // (the units it has beyond its own: vents across them, as wherever a face has nothing,
+        // under its name and screen too; the rear's are left plain below)
+        let own = ((geo.h + RACK_GAP) / RACK_U).round() as usize;
+        let ear = EAR + PAD;
+        for k in own..u {
+            geo.vents.push([ear, geo.w - ear, k as f64 * RACK_U - LIFT]);
+        }
         geo.h = geo.h.max(RACK_U * u as f64 - RACK_GAP);
     }
     if side == Side::Rear {
@@ -1155,6 +1175,19 @@ pub fn slots(count: usize) -> usize {
     count + 1
 }
 
+/// Whether a frame is named (docs/design/naming, N1): only where its device can have more than
+/// one. A unit Patchcord makes of one frame (WAVEMAKER, DENOISE, MIMIC) has none: its plate says
+/// what it is. (AMBIENCE's NATURE stays: it is its switch's heading.)
+fn named(dev: &Device, gi: usize) -> bool {
+    let node = dev.groups[gi].node;
+    !dev.groups.iter().any(|g| g.node == node && (g.wave || g.denoise || g.mimic))
+}
+
+/// A frame's name as its face prints it: none where it isn't named (`named`).
+fn frame_name(dev: &Device, gi: usize) -> String {
+    if named(dev, gi) { name(dev, gi) } else { String::new() }
+}
+
 fn label_w(t: &str) -> f64 {
     SECTION.width(t)
 }
@@ -1348,8 +1381,10 @@ fn cell_w(dev: &Device, gi: usize, jd: &[JackDef], i: usize, slots_n: usize) -> 
 fn jacks_w(dev: &Device, gi: usize, jd: &[JackDef], counts: &[usize]) -> f64 {
     let mine = || jd.iter().enumerate().filter(|(_, j)| j.group == gi).map(|(i, _)| slots(counts[i]));
     let jacks = if !has_jacks(jd, gi) {
-        // (none on this face: the rack's front)
-        0.0
+        // (none on this face: the rack's front; a MIMIC's OUT keeps room on its band for BYPASS
+        // before OUT, `mim_bypass`)
+        let node = dev.groups[gi].node;
+        if dev.groups[gi].dir == Dir::Out && dev.groups.iter().any(|g| g.node == node && g.mimic) { MIM_BYPASS_W + 14.0 } else { 0.0 }
     } else if stacked(dev, gi, jd) {
         // the longest row
         row_x(dev, gi) + (mine().max().unwrap_or(1) - 1) as f64 * JP + 36.0
@@ -1365,9 +1400,9 @@ fn jacks_w(dev: &Device, gi: usize, jd: &[JackDef], counts: &[usize]) -> f64 {
     }
     // a frame of one section with no jacks on this face (the rack's front, ADR 0041): as MASTER,
     // its name runs on over its knobs (no heading, no rule), after a key on its band
-    if !has_jacks(jd, gi) && g.mix.is_some() && sections(dev, gi).len() == 1 {
+    if !has_jacks(jd, gi) && vol(dev, gi).is_some() && sections(dev, gi).len() == 1 {
         let knobs = knobs_w(g.stereo);
-        return (band_key_w(dev, gi, jd) + label_w(&name(dev, gi)) + 21.0 - knobs).max(4.0).ceil();
+        return (band_key_w(dev, gi, jd) + label_w(&frame_name(dev, gi)) + 21.0 - knobs).max(4.0).ceil();
     }
     // the name spans the MON too: room for it is found over both
     let rec = rec_w(dev, gi, jd, counts);
@@ -1378,12 +1413,12 @@ fn jacks_w(dev: &Device, gi: usize, jd: &[JackDef], counts: &[usize]) -> f64 {
     // (9 before the name; after it 12 to what is on the band at its right, the volume's heading or
     // SIG, or 25 to the frame's edge where nothing is)
     let g = &dev.groups[gi];
-    let after = if g.mix.is_some() || metered(g) { 21.0 } else { 34.0 };
-    let mut named = ((label_w(&name(dev, gi)) + keys + after) / n).ceil();
+    let after = if vol(dev, gi).is_some() || metered(g) { 21.0 } else { 34.0 };
+    let mut named = ((label_w(&frame_name(dev, gi)) + keys + after) / n).ceil();
     // the name may run on over the knobs, up to their heading (VOLUME · BAL, centred over them):
     // only what it needs beyond that widens the jacks' part
     if n == 1.0
-        && let Some(m) = &g.mix
+        && let Some(m) = vol(dev, gi)
     {
         let knobs = knobs_w(g.stereo);
         let heading = format!("{}{}", if m.gain { "GAIN" } else { "VOLUME" }, if g.balanced() { " · BAL" } else { "" });
@@ -1392,16 +1427,12 @@ fn jacks_w(dev: &Device, gi: usize, jd: &[JackDef], counts: &[usize]) -> f64 {
     (jacks + rec).max(named)
 }
 
-/// A frame's one SPLIT key on its band, before its name.
-fn split_key_w() -> f64 {
-    10.0 + SMALL.width("SPLIT")
-}
 
 /// The section of a frame whose row of keys holds the frame's SPLIT, left of MUTE: its first
 /// stereo pair with a volume. A frame with none has its SPLIT on its band (2026-11-30: whether a
 /// frame has a volume says where, not which of its sections comes first).
 fn split_holder(dev: &Device, gi: usize) -> Option<usize> {
-    sections(dev, gi).into_iter().find(|s| dev.groups[*s].mix.is_some() && dev.groups[*s].stereo)
+    sections(dev, gi).into_iter().find(|s| vol(dev, *s).is_some() && dev.groups[*s].stereo)
 }
 
 /// Whether a frame's SPLIT is under a volume (`split_holder`) rather than on its band.
@@ -1415,27 +1446,23 @@ fn splits(dev: &Device, gi: usize, jd: &[JackDef]) -> bool {
     sections(dev, gi).iter().any(|s| dev.groups[*s].stereo && has_jacks(jd, *s))
 }
 
+/// Whether group `gi` is on this face: it has something here, jacks, a volume, a meter or a
+/// unit's block. In the rack a frame with nothing on a side is left off it (docs/design/naming,
+/// N4): MIDI on the front (its jacks are on the rear), a surround node's MASTER on the rear (it
+/// has no ports).
+fn shown(dev: &Device, gi: usize, jd: &[JackDef]) -> bool {
+    let g = &dev.groups[gi];
+    has_jacks(jd, gi) || vol(dev, gi).is_some() || metered(g) || (!dev.rear && (g.wave || g.ambience || g.onair || g.notice || g.denoise || g.mimic))
+}
+
 /// Whether group `gi` has jacks on this face (none on the rack's front).
 fn has_jacks(jd: &[JackDef], gi: usize) -> bool {
     jd.iter().any(|j| j.group == gi)
 }
 
-/// Room on a frame's band before its name for a key there: its SPLIT, or a MIMIC's BYPASS where
-/// its OUT has no jacks to stand over (the rack's front, `mim_bypass`).
+/// Room on a frame's band for a key there besides its name: its SPLIT, at the frame's right end.
 fn band_key_w(dev: &Device, gi: usize, jd: &[JackDef]) -> f64 {
-    if splits(dev, gi, jd) && !split_below(dev, gi) {
-        split_key_w() + 6.0
-    } else if mim_out(dev, gi).is_some_and(|o| !has_jacks(jd, o)) {
-        MIM_BYPASS_W + 6.0
-    } else {
-        0.0
-    }
-}
-
-/// A MIMIC's OUT, from any of its frame's sections.
-fn mim_out(dev: &Device, gi: usize) -> Option<usize> {
-    let node = dev.groups[gi].node;
-    dev.groups.iter().any(|g| g.node == node && g.mimic).then(|| dev.groups.iter().position(|g| g.node == node && g.dir == Dir::Out)).flatten()
+    if splits(dev, gi, jd) && !split_below(dev, gi) { split_key_w() + 8.0 } else { 0.0 }
 }
 
 /// A MIMIC's BYPASS's width (docs/design/mimic, e.png).
@@ -1532,6 +1559,7 @@ fn grid(dev: &Device, jd: &[JackDef], counts: &[usize], rows: &[Row]) -> (Vec<Ve
 /// unit's frames are in `left`.)
 fn rack_rows(dev: &Device, jd: &[JackDef], counts: &[usize], room: f64, more: f64) -> Vec<Row> {
     let (ins, outs) = sides(dev);
+    let (ins, outs): (Vec<usize>, Vec<usize>) = (ins.into_iter().filter(|g| shown(dev, *g, jd)).collect(), outs.into_iter().filter(|g| shown(dev, *g, jd)).collect());
     let all: Vec<usize> = pieces(dev, &ins.into_iter().chain(outs).collect::<Vec<_>>());
     // a frame's pieces side by side, whole on one unit where they can be
     let blocks = blocks(dev, &all);
@@ -1758,7 +1786,7 @@ fn rack_room(rack_w: f64) -> (f64, f64) {
 /// goes on into the next (docs/design/frame-break).
 pub fn rack_min_w(dev: &Device, jd: &[JackDef], counts: &[usize]) -> f64 {
     // (2026-11-30: a frame goes on into the next unit a piece at a time, so its widest piece)
-    let gs: Vec<usize> = (0..dev.groups.len()).filter(|gi| host(dev, *gi).is_none()).collect();
+    let gs: Vec<usize> = (0..dev.groups.len()).filter(|gi| host(dev, *gi).is_none() && shown(dev, *gi, jd)).collect();
     let widest = pieces(dev, &gs).into_iter().map(|p| piece_w(dev, p, jd, counts)).fold(0.0, f64::max);
     2.0 * (EAR + PAD) + widest.max(IDW)
 }
@@ -1790,6 +1818,18 @@ pub fn natural_w(dev: &Device, jd: &[JackDef], counts: &[usize], rack: bool) -> 
 /// Where everything goes, without drawing it.
 /// `cords`: whether the device has cords (HIDE is away then).
 fn layout(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>, accents: bool, cords: bool) -> Geometry {
+    let mut geo = layout_at(dev, jd, counts, rack_w, accents, cords);
+    // a frame's SPLIT on its band at the frame's right end, on the unit it is on (docs/design/
+    // naming, rear.png): where its frame ends is known once all its sections are placed
+    for (gi, r) in geo.switches.iter_mut().filter(|(gi, _)| !split_below(dev, *gi)) {
+        let oy = geo.groups[*gi].3;
+        let right = sections(dev, *gi).into_iter().map(|s| geo.groups[s]).filter(|g| g.3 == oy && g.1 > 0.0).map(|g| g.0 + g.1).fold(r[0] + r[2] + 7.0, f64::max);
+        r[0] = right - 7.0 - r[2];
+    }
+    geo
+}
+
+fn layout_at(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>, accents: bool, cords: bool) -> Geometry {
     let rack = rack_w.is_some();
     let ear = if rack { EAR } else { 0.0 };
     let natural = natural_w(dev, jd, counts, rack);
@@ -1877,7 +1917,7 @@ fn layout(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>, a
         let two = g.stereo || (g.ports.len() == 2 && g.ports.iter().all(|p| p.media == Media::Audio));
         let cols = if two { 2 } else { 1 };
         let metered_here = metered(g) && host(dev, gi).is_none();
-        if g.mix.is_some() {
+        if vol(dev, gi).is_some() {
             // (a stereo pair's width, for SPLIT and MUTE side by side; its BAL only with a volume
             // a side: without, VOLUME alone in the middle)
             let (ox, stereo, bal) = (x + jw, g.stereo, g.balanced());
@@ -1895,33 +1935,40 @@ fn layout(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>, a
             }
             let mx0 = ox + 7.0 + if first { kw + if muted { 2.0 } else { 0.0 } } else { 0.0 };
             let mute = if muted { [mx0, oy + 89.0, kw, 14.0] } else { [mx0, oy + 89.0, 0.0, 0.0] };
+            // (the rack's front, no jacks: each knob's heading over it, the knobs lower for it)
+            let front = !has_jacks(jd, gi);
+            let down = if front { 4.0 } else { 0.0 };
             geo.mix.push((gi, MixGeo {
                 x: ox,
                 y: oy,
                 w,
                 input: g.mix.as_ref().is_some_and(|m| m.gain),
-                knob: (if bal { ox + 33.0 } else { ox + w / 2.0 }, oy + 60.0),
-                bal: bal.then_some((ox + 75.0, oy + 56.0)),
+                knob: (if bal { ox + 33.0 } else { ox + w / 2.0 }, oy + 60.0 + down),
+                bal: bal.then_some((ox + 75.0, oy + 56.0 + down)),
                 mute,
                 split: first.then_some([ox + 7.0, oy + 89.0, kw, 14.0]),
-                bare: g.part.as_deref() == Some(crate::graph::MASTER) || !has_jacks(jd, gi),
+                bare: g.part.as_deref() == Some(crate::graph::MASTER) || front,
+                heads: front,
             }));
         }
         // its meter: after its knobs, or (without) right of its jacks
         if metered_here {
-            let mx = if g.mix.is_some() { x + jw + mix_w(dev, gi) - STRIP_METER + 1.0 } else { x + jw - 2.0 };
+            let mx = if vol(dev, gi).is_some() { x + jw + mix_w(dev, gi) - STRIP_METER + 1.0 } else { x + jw - 2.0 };
             geo.meters.push((gi, mx, oy, cols));
         }
         geo.groups[gi] = (x, gw, jw, oy);
         // a frame's first section: its name on the band (`graph`; a click on it opens ENGINE
         // with this block, it was a key, #180), and, on a frame without a volume, the frame's one
         // SPLIT before it (every stereo pair in the frame)
-        if sections(dev, gi).first() == Some(&gi) && !dev.groups[gi].wave && !dev.groups[gi].ambience && !dev.groups[gi].notice {
+        // (a WAVEMAKER's, an AMBIENCE's and a NOTICE's name is in its block's, but on the rear)
+        if sections(dev, gi).first() == Some(&gi) && (dev.rear || (!dev.groups[gi].wave && !dev.groups[gi].ambience && !dev.groups[gi].notice)) {
             let band = splits(dev, gi, jd) && !split_below(dev, gi);
-            let nx = x + 9.0 + band_key_w(dev, gi, jd);
-            geo.graph.push((dev.groups[gi].node, [nx - 3.0, oy + 20.0, label_w(&name(dev, gi)) + 6.0, 14.0]));
+            let nx = x + 9.0;
+            if named(dev, gi) {
+                geo.graph.push((dev.groups[gi].node, [nx - 3.0, oy + 20.0, label_w(&name(dev, gi)) + 6.0, 14.0]));
+            }
             if band {
-                geo.switches.push((gi, [x + 7.0, oy + 20.5, split_key_w(), 13.0]));
+                geo.switches.push((gi, [x + 7.0, oy + 20.0, split_key_w(), KEY_H]));
             }
         }
         x + gw + piece_gap(dev, gi)
@@ -1932,7 +1979,9 @@ fn layout(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>, a
         let gi = piece_group(p);
         if p & GEN != 0 {
             // (the frame's name at its left, a click on it opens ENGINE: as a first section's)
-            geo.graph.push((dev.groups[gi].node, [x + 6.0, oy + 20.0, label_w(&name(dev, gi)) + 6.0, 14.0]));
+            if named(dev, gi) {
+                geo.graph.push((dev.groups[gi].node, [x + 6.0, oy + 20.0, label_w(&name(dev, gi)) + 6.0, 14.0]));
+            }
             if dev.groups[gi].ambience {
                 geo.ambs.push((gi, AmbGeo::at(x, oy)));
                 return x + AMB_W;
@@ -2062,10 +2111,12 @@ fn mim_bypass(dev: &Device, jd: &[JackDef], counts: &[usize], geo: &mut Geometry
     for (gi, m) in &mut geo.mims {
         let node = dev.groups[*gi].node;
         let Some(out) = dev.groups.iter().position(|g| g.node == node && g.dir == Dir::Out) else { continue };
-        // (no jacks to stand over, the rack's front: on the band before the frame's name)
+        // (no jacks to stand over, the rack's front: at the band's right end, before OUT over its
+        // meter, as SPLIT is at a frame's right end; docs/design/naming, N6)
         if !has_jacks(jd, out) {
-            let (x, _, _, oy) = geo.groups[sections(dev, out)[0]];
-            m.bypass = [x + 7.0, oy + 20.5, MIM_BYPASS_W, 13.0];
+            if let Some(&(_, mx, oy, _)) = geo.meters.iter().find(|(g, ..)| *g == out) {
+                m.bypass = [mx + 7.0 - SMALL.width("OUT") / 2.0 - 8.0 - MIM_BYPASS_W, oy + 20.5, MIM_BYPASS_W, 13.0];
+            }
             continue;
         }
         let (lo, hi) = jd.iter().enumerate().filter(|(_, j)| j.group == out).fold((f64::MAX, f64::MIN), |(lo, hi), (i, _)| {
@@ -3351,6 +3402,13 @@ fn mix_panel(m: &MixGeo, print: &str, band: bool, edge: &str) -> String {
             x = m.x
         )
     };
+    // (the rack's front: each knob's name over it, docs/design/naming A)
+    if m.heads {
+        s.push_str(&SMALL.text(m.knob.0, m.knob.1 - 21.0, print, "middle", name));
+        if let Some((bx, by)) = m.bal {
+            s.push_str(&SMALL.text(bx, by - 17.0, print, "middle", "BAL"));
+        }
+    }
     // VOLUME: silence to 150%, a long tick at 100% and red past it (louder than the app plays it:
     // it can clip)
     let (cx, cy) = m.knob;
@@ -3385,10 +3443,24 @@ pub fn band_split(dev: &Device, gi: usize, side: Side) -> bool {
     side == Side::Rear || !split_below(dev, gi)
 }
 
-/// A frame's SPLIT on its band, as an SVG document covering the key (`[x, y, w, h]` on the face):
-/// lit while the frame is split, down while held. Drawn again as it changes, without the face.
+/// A frame's SPLIT on its band, as an SVG document covering the key (`[x, y, w, h]` on the face),
+/// down while held, drawn again as it changes, without the face. A dark key as those under a screen (docs/design/naming, rear-split.png): the top panel's red
+/// LED at its left, lit while split, as much room at its right, so SPLIT is in its middle.
 pub fn band_key_pic(r: [f64; 4], on: bool, held: bool) -> String {
-    band_lit_key(r, "SPLIT", AMBER, on, held)
+    let [x, y, w, h] = r;
+    let dy = if held { 0.7 } else { 0.0 };
+    let (lx, ly) = (x + 8.0, y + h / 2.0 + dy);
+    let led = if on { format!(r##"<circle cx="{lx}" cy="{ly}" r="5" fill="#ff4a32" opacity=".35"/><circle cx="{lx}" cy="{ly}" r="2.6" fill="#ff4a32"/>"##) } else { format!(r##"<circle cx="{lx}" cy="{ly}" r="2.6" fill="#3a1512"/>"##) };
+    format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="{x} {y} {w} {h}" font-family="Noto Sans" font-weight="bold"><defs>{GKEY}</defs>{}{led}{}</svg>"#,
+        key_face(r, held),
+        SWITCH.text(x + w / 2.0, y + h / 2.0 + 2.8 + dy, "#e6e7e8", "middle", "SPLIT")
+    )
+}
+
+/// SPLIT's width on a band: its name, and an LED's room at each side.
+fn split_key_w() -> f64 {
+    2.0 * 15.0 + SWITCH.width("SPLIT")
 }
 
 /// A MIMIC's BYPASS on its band, over OUT (docs/design/mimic, e.png): lit red while on (as
@@ -3687,7 +3759,7 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
     let mut starts: Vec<(f64, f64)> = Vec::new();
     for gi in (0..dev.groups.len()).filter(|g| host(dev, *g).is_none() && sections(dev, *g).first() == Some(g)) {
         let mut spans: Vec<(f64, f64, f64)> = Vec::new();
-        for s in sections(dev, gi) {
+        for s in sections(dev, gi).into_iter().filter(|s| shown(dev, *s, jd)) {
             let (x, gw, _, oy) = geo.groups[s];
             spans.push((x, x + gw, oy));
             spans.extend(geo.block_spans(s));
@@ -3714,8 +3786,8 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
     for (gi, g) in dev.groups.iter().enumerate() {
         let (x, _, _, oy) = geo.groups[gi];
         // MONITOR, inside its host's frame: a dotted rule, and under its jacks their name (nothing
-        // without its jacks: the rack's front)
-        if host(dev, gi).is_some() && !has_jacks(jd, gi) {
+        // without its jacks: the rack's front); a group not on this face, nothing
+        if (host(dev, gi).is_some() && !has_jacks(jd, gi)) || (host(dev, gi).is_none() && !shown(dev, gi, jd)) {
             continue;
         }
         if let Some(hg) = host(dev, gi) {
@@ -3754,17 +3826,18 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
         // drawn as in the top unit, then moved down to its own
         let at = body.len();
         let acc = accents.then(|| kind_colour(g.kind));
-        let ink = inks(dev.finish, g.kind, accents).band;
+        // (the rear's print on the rear: its frames printed, no bands)
+        let ink = if rear { REAR_PRINT } else { inks(dev.finish, g.kind, accents).band };
         // a frame is a node (ADR 0014): its first section draws the frame round them all, the band
         // in its block's colour, the name once; the others a dotted rule before them
         let secs = sections(dev, gi);
-        if secs.first() == Some(&gi) && !g.wave && !g.ambience && !g.notice {
+        if secs.first() == Some(&gi) && (rear || (!g.wave && !g.ambience && !g.notice)) {
             // (its outline and band: `frame_part`, above)
             let fx = x;
             // the name at the left, after SPLIT when that is on the band: a click on it opens ENGINE
             // with this frame's block (`geo.graph`)
-            let nx = fx + 9.0 + band_key_w(dev, gi, jd);
-            body.push_str(&SECTION.text(nx, 31.0, ink, "start", &name(dev, gi)));
+            let nx = fx + 9.0;
+            body.push_str(&SECTION.text(nx, 31.0, ink, "start", &frame_name(dev, gi)));
         } else if !starts.contains(&(x, oy)) {
             // (between its sections, IN and OUT: in the frame's own colour, as its edge and the
             // rule before its knobs; none where a torn frame's part starts its unit)
@@ -3803,15 +3876,14 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
             body.push_str("</g>");
         }
     }
-    // a frame's SPLIT without a volume: on its band, the same lit key in a hole of its own as the
-    // one beside MUTE under a volume (that one is drawn with MUTE over the knobs, `mix_pic`); lit
-    // while the frame's pairs are split
+    // a frame's SPLIT without a volume: at its band's right end, a dark key in its hole as those
+    // under a screen, its LED lit while the frame's pairs are split (docs/design/naming)
     for (gi, r) in &geo.switches {
         if split_below(dev, *gi) {
             continue;
         }
         // (the key itself a picture of its own, `band_key_pic`: it goes down while held)
-        super::mixer::key_hole(&mut body, *r);
+        body.push_str(&key_hole(*r));
     }
     for (gi, m) in &geo.mix {
         // the rule before its knobs in the frame's own colour, as its edge (the print without bands)
@@ -3827,7 +3899,7 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
     };
     for (gi, x) in &geo.gens {
         let (edge, band) = tones(*gi);
-        body.push_str(&gen_panel(x, &name(dev, *gi), edge, band));
+        body.push_str(&gen_panel(x, &frame_name(dev, *gi), edge, band));
     }
     for (gi, a) in &geo.ambs {
         let (edge, band) = tones(*gi);
@@ -3852,8 +3924,17 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
     // every audio frame's meter: SIG on its heading, the dark LEDs (lit ones are layers of their own)
     for &(gi, mx, oy, cols) in &geo.meters {
         let ink = inks(dev.finish, dev.groups[gi].kind, accents).band;
-        // (a pair's band has its name across it: no SIG)
-        let sig = if sections(dev, gi).len() > 1 { String::new() } else { SMALL.text(mx + 7.0, 31.0, ink, "middle", "SIG") };
+        // what it measures (docs/design/naming, N3): IN or OUT in a frame of more than one
+        // section (an effect's, ON AIR's TX), SIG in one of one; never over the frame's name
+        let secs: Vec<usize> = sections(dev, gi).into_iter().filter(|s| shown(dev, *s, jd)).collect();
+        let what = if secs.len() > 1 { if dev.groups[gi].dir == Dir::In { "IN" } else { "OUT" } } else { "SIG" };
+        let first = secs.first().map_or(gi, |f| *f);
+        let (fx, _, _, foy) = geo.groups[first];
+        // (after the name where it would run into it: a little right of its meter, else none)
+        let name_end = fx + 9.0 + label_w(&frame_name(dev, first)) + 6.0;
+        let half = SMALL.width(what) / 2.0;
+        let lx = if foy != oy || frame_name(dev, first).is_empty() { mx + 7.0 } else { (mx + 7.0).max(name_end + half) };
+        let sig = if lx <= mx + 7.0 + 12.0 { SMALL.text(lx, 31.0, ink, "middle", what) } else { String::new() };
         let _ = write!(body, r#"<g transform="translate(0,{oy})">{sig}{}</g>"#, Leds::strip(mx, 0.0, cols, accents).dark());
     }
     // the vents: between a 1U device's inputs and outputs in a rack, and wherever a multi-unit
@@ -3866,7 +3947,19 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
     let stripe = panel.and_then(|p| p.stripe).map_or(String::new(), |colour| {
         let tw = text::width(text::BLACK, &fit_title(&dev.name, geo.title_w), TITLE, 0.0);
         let over = geo.grille.into_iter().chain(geo.vents.iter().filter(|v| v[2] == -LIFT).map(|v| (v[0], v[1])));
-        let d: String = [(STRIPE_IN, x0 - 6.0), (x0 + tw + 6.0, first - 6.0)].into_iter().chain(over).filter(|(a, b)| b > a).map(|(a, b)| format!("M{a:.1},{STRIPE_Y} H{b:.1}")).collect();
+        // (in the rack not under the screws: from the rail's side of the face on; pieces closer than
+        // a frame's gap joined, so no break where the screen's room meets the grille)
+        let left = if rack { ear + 2.0 } else { STRIPE_IN };
+        let mut parts: Vec<(f64, f64)> = [(left, x0 - 6.0), (x0 + tw + 6.0, first - 6.0)].into_iter().chain(over).filter(|(a, b)| b - a > 4.0).collect();
+        parts.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let mut joined: Vec<(f64, f64)> = Vec::new();
+        for (a, b) in parts {
+            match joined.last_mut() {
+                Some(l) if a - l.1 < 16.0 && a > x0 + tw => l.1 = l.1.max(b),
+                _ => joined.push((a, b)),
+            }
+        }
+        let d: String = joined.iter().map(|(a, b)| format!("M{a:.1},{STRIPE_Y} H{b:.1}")).collect();
         format!(r#"<path d="{d}" stroke="{colour}" stroke-width="4"/>"#)
     });
 
@@ -3882,17 +3975,9 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
             let t = fit_title(&dev.name, geo.title_w);
             match panel.and_then(|p| p.badge) {
                 // the rear: its name stencilled small, a plate of what it is where its screen is
-                _ if rear => (
-                    format!(
-                        r##"<rect x="{x0}" y="{}" width="{}" height="34" rx="2" fill="#26282b" stroke="#55595f" stroke-width=".6"/>{}{}"##,
-                        LCD_Y + 4.0,
-                        // (as wide as the front's screen, its words inside it)
-                        IDW.max(SMALL.width("SEE THE FRONT FOR ITS CONTROLS") + 16.0),
-                        SMALL.text(x0 + 8.0, LCD_Y + 18.0, REAR_PRINT, "start", "PATCHCORD"),
-                        SMALL.text(x0 + 8.0, LCD_Y + 30.0, "#7d8186", "start", "SEE THE FRONT FOR ITS CONTROLS")
-                    ),
-                    format!(r#"<text x="{x0}" y="{TITLE_Y}" font-size="10" letter-spacing="1.5" font-weight="bold">{}</text>"#, esc(&t)),
-                ),
+                // the rear: its name only, as big as the front's, stencilled (docs/design/naming,
+                // rear.png); where the front's screen is, plain metal
+                _ if rear => (String::new(), format!(r#"<text x="{x0}" y="{TITLE_Y}" font-size="{TITLE}" letter-spacing="1" font-weight="bold">{}</text>"#, esc(&t))),
                 Some((fill, ink)) => (badge(x0, &t, fill), format!(r#"<text x="{x0}" y="{TITLE_Y}" font-size="{TITLE}" fill="{ink}">{}</text>"#, esc(&t))),
                 None => (String::new(), format!(r#"<text x="{x0}" y="{TITLE_Y}" font-size="{TITLE}">{}</text>"#, esc(&t))),
             }

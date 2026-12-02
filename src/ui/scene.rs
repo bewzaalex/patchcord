@@ -3469,7 +3469,8 @@ impl Scene {
             }
             Hover::Device(key) => {
                 let Some(d) = self.devs.iter().find(|d| d.dev.key == *key) else { return Vec::new() };
-                vec![d.dev.name.clone(), if d.dev.state.is_empty() { d.dev.model.clone() } else { format!("{} · {}", d.dev.model, d.dev.state) }]
+                // (its full name only: what it is and its state are on its screen, 2026-12-02)
+                vec![d.dev.name.clone()]
             }
         }
     }
@@ -4418,7 +4419,7 @@ mod tests {
         let mut s = Scene::new();
         s.rack = false;
         for (k, &(x, y, w)) in at.iter().enumerate() {
-            let dev = Device { key: format!("d{k}"), name: format!("d{k}"), model: String::new(), kind: "", finish: crate::graph::Finish::Aluminium, color: [0; 3], groups: Vec::new(), state: "idle", chain: false, nodes: 0, ports: 0, card: None };
+            let dev = Device { key: format!("d{k}"), name: format!("d{k}"), model: String::new(), kind: "", finish: crate::graph::Finish::Aluminium, color: [0; 3], groups: Vec::new(), state: "idle", chain: false, nodes: 0, ports: 0, card: None, rear: false };
             let geo = Geometry { w, ..Default::default() };
             s.devs.push(DevView::new(dev, Vec::new(), geo, (x, y)));
         }
@@ -5454,6 +5455,27 @@ mod tests {
         // and back: the cords are still there, at rest
         s.set_rear(false);
         assert!(s.cords.iter().any(|c| c.live()));
+    }
+
+    /// Each side shows only what it has (docs/design/naming, N4): on the rear every frame has its
+    /// jacks (a surround node's MASTER, which has no ports, isn't there), and the frames are named
+    /// by their ports as on the front (the rear keeps a group's volume to name it, unlaid).
+    #[test]
+    fn the_rear_has_only_frames_with_jacks() {
+        let mut ev = surround_events();
+        ev.push(Event::Synced);
+        let mut s = Scene::new();
+        s.apply(ev);
+        s.set_rack(true);
+        s.set_rear(true);
+        s.set_rack_room(1200.0, 900.0);
+        let d = &s.devs[0];
+        for (gi, g) in d.dev.groups.iter().enumerate() {
+            let placed = d.geo.groups[gi].1 > 0.0;
+            let jacks = d.defs.iter().any(|j| j.group == gi);
+            assert_eq!(placed, jacks, "{}: on the rear only with its jacks", g.label);
+        }
+        assert!(d.geo.mix.is_empty() && d.geo.meters.is_empty(), "no controls on the rear");
     }
 
     /// An ON AIR is named by its own node, whatever ids PipeWire gave its three: its NOTICE and its
