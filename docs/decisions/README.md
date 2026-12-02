@@ -48,3 +48,4 @@ General rules live in [principles](../principles.md). New ADRs start from [the t
 | 0040 | [WAVEMAKER, AMBIENCE and ON AIR: looks of their own](0040-wavemaker-ambience-on-air-looks-of-their-own.md) | 2026-12-02 |
 | 0041 | [The rack's front and rear apart](0041-the-racks-front-and-rear-apart.md) | 2026-12-02 |
 | 0042 | [Closed, Patchcord leaves the graph as it would be without it](0042-closed-patchcord-leaves-the-graph-as-without-it.md) | 2026-12-02 |
+| 0043 | [The developer's tool is not the user's program](0043-the-developers-tool-is-not-the-users-program.md) | 2026-12-02 |

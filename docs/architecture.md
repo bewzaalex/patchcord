@@ -127,20 +127,49 @@ PipeWire ──(pw.rs thread)── Event ──► Graph (graph.rs) ──devic
 - **`portal.rs`** asks the desktop's own file dialog where to save (the XDG Desktop Portal over
   D-Bus, `zbus`): SAVE REPORT, on a thread of its own (ADR 0027). Its `request` (a portal's call
   and its answer) serves `shortcuts.rs` too.
-- **`shot.rs`** makes pictures without a window (`--render`, `--record`).
+- **`lib.rs`** is the crate: `run` is the program (`main.rs`, the `patchcord` binary). The
+  developer's tool is a binary of its own, `bin/patchcord-dev.rs`, built only with
+  `--features dev` and never packaged (ADR 0043).
+- **`shot.rs`** makes pictures without a window, for `patchcord-dev` (`--render`, `--record`,
+  `--report`).
 - **`report.rs`** reads a SAVE REPORT file back as PipeWire's events; `shot::from_report` draws
-  its rack and MIXER (`--report`). **`tools/report_graph.py`** draws one as a schematic (ADR
-  0018). Both read only the report.
+  its rack and MIXER (`patchcord-dev --report`). **`tools/report_graph.py`** draws one as a
+  schematic (ADR 0018). Both read only the report.
 
 ## Checking a change
 
 | What | How |
 |---|---|
-| Lint | `cargo clippy --all-targets` (must be clean) |
+| Lint | `cargo clippy --all-targets` and `cargo clippy --all-targets --features dev` (both clean) |
 | Tests | `cargo test` |
 | The rack offline, no PipeWire | `PATCHCORD_PIC=out.png [PATCHCORD_PIC_SIZE=WxH] cargo test rack_picture -- --ignored` |
-| The live graph as a picture | `patchcord --render out.png [rack] …` (see `shot.rs`). It starts level meters in PipeWire. |
-| A user's report as pictures | `patchcord --report REPORT.txt` (rack and MIXER), `python3 tools/report_graph.py REPORT.txt [OUT.svg\|OUT.png] [--meters]` (the graph) |
+| The live graph as a picture | `patchcord-dev --render out.png [rack [rear]] …` (below). It starts level meters in PipeWire. |
+| A user's report as pictures | `patchcord-dev --report REPORT.txt` (rack and MIXER), `python3 tools/report_graph.py REPORT.txt [OUT.svg\|OUT.png] [--meters]` (the graph) |
 | Slow frames | `PATCHCORD_FRAMES=1 target/release/patchcord` |
+
+## The developer's tool
+
+`patchcord-dev` (ADR 0043) is not the user's: it is built with
+`cargo build --release --features dev` (or `cargo run --release --features dev --bin
+patchcord-dev -- …`), never packaged, and neither of its pictures changes anything in PipeWire.
+
+- `patchcord-dev --render out.png [rack [rear]] [demo] [split] [hover | held] [save | presets |
+  defaults | hidden] [profile[=NAME]] [port[=NAME]] [only=NAME,…] [size=WxH]` draws the current
+  graph to a PNG without opening a window, with its live signal levels: in the rack (its front;
+  `rear` from behind, its jacks and cords), with a few cords added to the picture only (`demo`,
+  for screenshots), every stereo jack split, the pointer on a jack, a cord's end in the hand, a
+  drop-down or a card's list open, only some devices, or at a given size (`PATCHCORD_SCALE` sets
+  the scale, 1.5 by default).
+- `patchcord-dev --render out.png engine [select=NODE|ID] [tab=server|top|issues|objects|metadata|events]
+  [itab=info|conn|props|params|timing] [shut=bottom] [legend] [size=WxH] [report=FILE]` draws
+  ENGINE the same way, after letting PipeWire's profiler run for two seconds (`report` also writes
+  what SAVE REPORT would); MAC addresses in names are masked. `patchcord-dev --render out.png
+  engine specimen` draws every kind of block, link and band ENGINE draws, from a made-up graph.
+- `patchcord-dev --render out.png mixer [size=WxH]` draws MIXER, its meters measuring for a
+  second.
+- `patchcord-dev --record DIR` plays a short scripted session on the current graph and saves it
+  as frames for the README's animation.
+- `patchcord-dev --report REPORT.txt` draws a saved report's rack and MIXER as its sender's
+  Patchcord showed them (`REPORT-rack.png`, `REPORT-mixer.png`).
 
 Releases: see [RELEASING.md](RELEASING.md).

@@ -1,3 +1,4 @@
+//! The developer's tool's pictures (`patchcord-dev`, ADR 0043; not the user's program).
 //! Pictures of the app without a window, from the live PipeWire graph: a snapshot (`--render`)
 //! for the README and the AppStream screenshots, and a short scripted session (`--record`) for
 //! the README's animation. Neither changes anything in PipeWire: cords plugged in here are in the
@@ -226,7 +227,7 @@ fn draw_chrome(out: &mut Pixmap, panel: &Panel, status: &Layer, h: u32, dpi: f64
     }
 }
 
-/// `patchcord --render out.png [rack [rear]] [demo] [split] [hover | held] [save | presets | defaults |
+/// `patchcord-dev --render out.png [rack [rear]] [demo] [split] [hover | held] [save | presets | defaults |
 /// hidden] [profile[=NAME]] [port[=NAME]] [only=NAME,NAME…] [size=WxH]`: draws the live graph to a PNG without opening a window, after
 /// letting the cords settle (PATCHCORD_SCALE sets the scale, 1.5 by default). "rack" puts the
 /// devices in the rack (its front: "rear" shows it from behind, its jacks and cords, ADR 0041); "split" shows every stereo jack as L and R; "demo" adds a few cords to the
@@ -638,7 +639,7 @@ fn playing_into_new(scene: &Scene) -> Option<(String, String)> {
     Some((out, inp))
 }
 
-/// `patchcord --record DIR`: plays a short session on the live graph — cords patched, a device
+/// `patchcord-dev --record DIR`: plays a short session on the live graph — cords patched, a device
 /// dragged into line, the rack, MIXER, ENGINE and back to the desk — and saves it as numbered frames (FPS a second) in DIR,
 /// for the README's animation. Nothing is linked in PipeWire.
 pub fn record(dir: &str) -> Result<(), String> {
@@ -719,7 +720,7 @@ fn compose_engine(eng: &mut ui::engine::Engine, (w, h): (u32, u32), dpi: f64, ve
     out
 }
 
-/// `patchcord --render out.png engine [select=NODE|ID] [tab=server|top|issues|objects|metadata|events]
+/// `patchcord-dev --render out.png engine [select=NODE|ID] [tab=server|top|issues|objects|metadata|events]
 /// [itab=info|conn|props|params|timing] [shut=bottom] [legend] [size=WxH] [report=FILE]`: the ENGINE
 /// screen of the live graph, after the profiler has run for two seconds (it only reads: nothing in
 /// PipeWire changes); `report` also writes what SAVE REPORT would.
@@ -796,7 +797,7 @@ pub fn compose_mixer(mixer: &mut ui::mixer::Mixer, scene: &Scene, (w, h): (u32, 
     out
 }
 
-/// `patchcord --render out.png mixer [size=WxH]`: the MIXER screen of the live graph, its meters
+/// `patchcord-dev --render out.png mixer [size=WxH]`: the MIXER screen of the live graph, its meters
 /// measuring for a second (they are Patchcord's own streams; nothing else in PipeWire changes).
 fn render_mixer(path: &str, opts: &[String]) -> Result<(), String> {
     let (mut scene, conn, _) = live_scene()?;
@@ -810,7 +811,7 @@ fn render_mixer(path: &str, opts: &[String]) -> Result<(), String> {
     out.save_png(path).map_err(|e| e.to_string())
 }
 
-/// `patchcord --report REPORT.txt`: the rack and MIXER of a report saved by SAVE REPORT, as the
+/// `patchcord-dev --report REPORT.txt`: the rack and MIXER of a report saved by SAVE REPORT, as the
 /// reporter's Patchcord drew them (all devices shown: their own choices aren't in a report), to
 /// `REPORT-rack.png` and `REPORT-mixer.png` beside it. Only the file is read: no PipeWire.
 pub fn from_report(src: &str) -> Result<(), String> {

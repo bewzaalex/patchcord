@@ -5456,6 +5456,20 @@ mod tests {
         assert!(s.cords.iter().any(|c| c.live()));
     }
 
+    /// An ON AIR is named by its own node, whatever ids PipeWire gave its three: its NOTICE and its
+    /// input side numbered before it (as live) once named it "On Air — Notice".
+    #[test]
+    fn a_unit_is_named_by_its_own_node() {
+        let mut ev = node_events(100, &[("node.name", "patchcord.onair.1.notice"), ("node.description", "On Air — Notice"), ("media.class", "Stream/Output/Audio"), (crate::graph::MADE, crate::graph::ONAIR_CLICK), (crate::graph::UNIT, "onair.1")], &[("out", "output", "false")], &["FL", "FR"], vec![1.0, 1.0]);
+        ev.extend(node_events(110, &[("node.name", "patchcord.onair.1.in"), ("node.description", "Patchcord On Air Input"), ("media.class", "Stream/Input/Audio"), ("node.link-group", "patchcord.onair.1"), (crate::graph::MADE, crate::graph::ONAIR_IN), (crate::graph::UNIT, "onair.1")], &[("in", "input", "false"), ("out", "monitor", "true")], &["FL", "FR"], vec![1.0, 1.0]));
+        ev.extend(node_events(157, &[("node.name", "patchcord.onair.1"), ("node.description", "Patchcord On Air"), ("media.class", "Audio/Source/Virtual"), ("node.link-group", "patchcord.onair.1"), (crate::graph::MADE, crate::graph::ONAIR), (crate::graph::UNIT, "onair.1")], &[("in", "input", "false"), ("out", "capture", "true")], &["FL", "FR"], vec![1.0, 1.0]));
+        ev.push(Event::Synced);
+        let mut s = Scene::new();
+        s.apply(ev);
+        let names: Vec<&str> = s.devs.iter().map(|d| d.dev.name.as_str()).collect();
+        assert_eq!(names, ["On Air"]);
+    }
+
     #[test]
     fn an_on_airs_input_side_is_linked_into_it() {
         use crate::pw::{Kind, Props};

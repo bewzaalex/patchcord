@@ -22,9 +22,11 @@ links are patch cords with physics. Rust (winit, wgpu, resvg, the `pipewire` cra
 
 ## Checking
 
-- `cargo clippy --all-targets` must be clean, and `cargo test` must pass.
+- `cargo clippy --all-targets` and `cargo clippy --all-targets --features dev` must be clean,
+  and `cargo test` must pass.
 - To see the rack without PipeWire: `PATCHCORD_PIC=out.png cargo test rack_picture -- --ignored`.
-- `patchcord --render` reads the live graph but starts level meters in it. On someone's own
+- `patchcord-dev --render` (the developer's tool, `--features dev`, ADR 0043) reads the live
+  graph but starts level meters in it. On someone's own
   machine, ask before running it.
 - Tests and checks must not change the live audio graph (no test sinks or links) unless the
   person asks.

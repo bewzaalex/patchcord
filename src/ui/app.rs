@@ -266,14 +266,16 @@ impl App {
         let mut scene = Scene::new();
         scene.cables = settings.cables;
         scene.saved_pos = settings.pos.clone().into_iter().collect();
-        scene.rack = settings.rack;
+        // (in the rack whatever was saved: the desk is locked for now, `Key::locked`)
+        scene.rack = true;
         scene.rear = settings.rear;
         scene.align = settings.align;
         scene.accents = settings.accents;
         scene.flow = settings.flow;
         scene.rack_order = settings.rack_order.clone();
         scene.hidden = settings.hidden.clone();
-        let mixer_on = settings.mixer;
+        // (MIXER is locked for now, `Key::locked`)
+        let mixer_on = false;
         App {
             conn,
             scene,
@@ -739,6 +741,9 @@ impl App {
 
     /// What a panel key does.
     fn panel_key(&mut self, key: Key) {
+        if key.locked() {
+            return;
+        }
         if ((self.engine.on || self.mixer.on) && key.desk_only()) || (!self.engine.on && !self.mixer.on && self.scene.rack && key == Key::Align) {
             return;
         }

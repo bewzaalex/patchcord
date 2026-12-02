@@ -78,6 +78,13 @@ pub enum Key {
 }
 
 impl Key {
+    /// Locked for now (2026-12-02): MIXER and the desk wait for a big piece of work of their own
+    /// (after the rack's front and rear, ADR 0041); Patchcord stays in the rack. Their keys are off
+    /// the panel and their keyboard keys do nothing.
+    pub fn locked(self) -> bool {
+        matches!(self, Key::Mixer | Key::Views | Key::ViewsAt(_))
+    }
+
     /// A key for the desk and the rack only, off in ENGINE. (CUE and its LEVEL work there too:
     /// ENGINE shows the cue, and its key turns it off.)
     pub fn desk_only(self) -> bool {
@@ -151,7 +158,7 @@ impl State {
     /// A key this screen can't use, left off the panel: the desk's keys in ENGINE and MIXER, ALIGN
     /// in the rack.
     pub fn off(&self, k: Key) -> bool {
-        ((self.engine || self.mixer) && k.desk_only()) || (self.rack && !self.engine && !self.mixer && k == Key::Align) || (!self.rack && k == Key::Rear)
+        k.locked() || ((self.engine || self.mixer) && k.desk_only()) || (self.rack && !self.engine && !self.mixer && k == Key::Align) || (!self.rack && k == Key::Rear)
     }
 }
 

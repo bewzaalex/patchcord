@@ -32,9 +32,9 @@ newer C library and PipeWire. Their contents are set in `Cargo.toml` under
 
    ```sh
    cfg=$(mktemp -d)
-   XDG_CONFIG_HOME=$cfg PATCHCORD_SCALE=1.5 cargo run --release -- --render docs/screenshots/desk.png
-   XDG_CONFIG_HOME=$cfg PATCHCORD_SCALE=1.5 cargo run --release -- --render docs/screenshots/rack.png rack
-   XDG_CONFIG_HOME=$cfg PATCHCORD_SCALE=1.5 cargo run --release -- --render docs/screenshots/engine.png engine select=APP tab=top size=2400x1500
+   XDG_CONFIG_HOME=$cfg PATCHCORD_SCALE=1.5 cargo run --release --features dev --bin patchcord-dev -- --render docs/screenshots/desk.png
+   XDG_CONFIG_HOME=$cfg PATCHCORD_SCALE=1.5 cargo run --release --features dev --bin patchcord-dev -- --render docs/screenshots/rack.png rack
+   XDG_CONFIG_HOME=$cfg PATCHCORD_SCALE=1.5 cargo run --release --features dev --bin patchcord-dev -- --render docs/screenshots/engine.png engine select=APP tab=top size=2400x1500
    rm -rf $cfg
    for f in docs/screenshots/*.png; do magick $f -strip -define png:compression-level=9 $f; done
    ```
@@ -51,7 +51,7 @@ newer C library and PipeWire. Their contents are set in `Cargo.toml` under
 
    ```sh
    cfg=$(mktemp -d) frames=$(mktemp -d)
-   XDG_CONFIG_HOME=$cfg cargo run --release -- --record $frames
+   XDG_CONFIG_HOME=$cfg cargo run --release --features dev --bin patchcord-dev -- --record $frames
    ffmpeg -framerate 25 -i $frames/f%04d.png -vf "fps=20,scale=900:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=192:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle" -y docs/screenshots/demo.gif
    rm -rf $cfg $frames
    ```
@@ -65,7 +65,7 @@ newer C library and PipeWire. Their contents are set in `Cargo.toml` under
 
    ```sh
    cfg=$(mktemp -d) t=$(mktemp -d) f=assets/fonts
-   XDG_CONFIG_HOME=$cfg PATCHCORD_SCALE=1.15 cargo run --release -- --render $t/win.png demo rack \
+   XDG_CONFIG_HOME=$cfg PATCHCORD_SCALE=1.15 cargo run --release --features dev --bin patchcord-dev -- --render $t/win.png demo rack \
      "only=fooyin,JLab GO Work 2,Ryzen" size=1520x1120
    magick $t/win.png -resize 700x \( +clone -alpha extract -fill black -colorize 100 -fill white -draw "roundrectangle 0,0,699,515,14,14" \) \
      -alpha off -compose CopyOpacity -composite -fill none -stroke '#45484d' -strokewidth 2 -draw "roundrectangle 1,1,698,514,14,14" \

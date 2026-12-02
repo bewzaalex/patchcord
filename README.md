@@ -260,27 +260,9 @@ preset takes away the links between devices it knows that it doesn't have; devic
 keep theirs. The Flatpak keeps them in `~/.var/app/io.github.bewzaalex.patchcord/config/patchcord`
 instead.
 
-`patchcord --render out.png [rack [rear]] [demo] [split] [hover | held] [save | presets | defaults | hidden] [profile[=NAME]] [port[=NAME]] [only=NAME,…] [size=WxH]`
-draws the current graph to a PNG without opening a window, with its live signal levels: in the
-rack (its front; `rear` from behind, its jacks and cords), with a few cords added to the picture only (`demo`, for screenshots), every stereo jack
-split, the pointer on a jack, a cord's end in the hand, a drop-down or a card's list open, only
-some devices, or at a given size (`PATCHCORD_SCALE` sets the scale, 1.5 by default).
-`patchcord --render out.png engine [select=NODE|ID] [tab=server|top|issues|objects|metadata|events]
-[itab=info|conn|props|params|timing] [shut=bottom] [legend] [size=WxH] [report=FILE]` draws ENGINE
-the same way, after letting PipeWire's profiler run for two seconds (`report` also writes what SAVE
-REPORT would); MAC addresses in names are masked. `patchcord --render out.png engine specimen`
-draws every kind of block, link and band ENGINE draws, from a made-up graph.
-`patchcord --render out.png mixer [size=WxH]` draws MIXER, its meters measuring for a second.
-`patchcord --record DIR` plays a short scripted session on the current graph and saves it as
-frames for the README's animation; neither changes anything in PipeWire. `PATCHCORD_DEBUG=1`
-prints which GPU it uses and PipeWire's errors that are otherwise expected noise;
-`PATCHCORD_FRAMES=1` prints every slow frame and what took the time (or `PATCHCORD_FRAMES=FILE`
-writes it to a file), for reports about the app feeling slow.
-`patchcord --report REPORT.txt` draws a saved report's rack and MIXER as its sender's Patchcord
-showed them (`REPORT-rack.png`, `REPORT-mixer.png`), and
-`python3 tools/report_graph.py REPORT.txt [OUT.svg|OUT.png]` draws it as a
-schematic: every node, its ports and how they are linked, its state and volume, and the
-report's ISSUES; it reads only the report.
+`PATCHCORD_DEBUG=1` prints which GPU it uses and PipeWire's errors that are otherwise expected
+noise; `PATCHCORD_FRAMES=1` prints every slow frame and what took the time (or
+`PATCHCORD_FRAMES=FILE` writes it to a file), for reports about the app feeling slow.
 
 ### Bluetooth headsets: when the microphone switches on
 

@@ -60,7 +60,7 @@ Controls are knobs, keys and switches, not web widgets.
 ## Private by default
 
 Pictures made for the README, releases or reports never show private data. MAC addresses are
-masked in `--render` output and in ENGINE's log, properties and metadata. SAVE REPORT collects no
+masked in `patchcord-dev --render` output and in ENGINE's log, properties and metadata. SAVE REPORT collects no
 confidential information.
 
 ## Measure before optimising

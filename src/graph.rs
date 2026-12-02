@@ -913,7 +913,10 @@ impl Graph {
                         let p = self.props(*n);
                         let c = p.and_then(|p| p.get("media.class")).map_or("", |s| s);
                         let dev = p.and_then(|p| p.get("card.profile.device")).and_then(|d| d.parse::<i64>().ok()).unwrap_or(i64::MAX);
-                        (if c.ends_with("Sink") { 0 } else if c.ends_with("Source") { 1 } else { 2 }, dev, *n)
+                        // (a unit of several nodes, ON AIR: the one named for the unit first, so
+                        // the device is named by it, not by whichever node PipeWire numbered first)
+                        let side = p.is_some_and(|p| p.get(UNIT).is_some_and(|u| p.get("node.name").is_some_and(|nn| *nn != format!("patchcord.{u}"))));
+                        (side, if c.ends_with("Sink") { 0 } else if c.ends_with("Source") { 1 } else { 2 }, dev, *n)
                     });
                 }
                 let card_id = card_of(&key);
