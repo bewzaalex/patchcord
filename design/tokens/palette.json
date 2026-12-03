@@ -1,0 +1,32 @@
+{
+ "origins": {
+  "hardware": "#6ab1f3",
+  "program": "#be95ec",
+  "virtual": "#4dcbc4",
+  "network": "#f19e6a",
+  "internal": "#a4a4a4",
+  "patchcord": "#79c77c",
+  "unknown": "#ef7d88"
+ },
+ "selected": "#f5bf5b",
+ "ports": {
+  "front": "#f6aca0",
+  "center": "#db8916",
+  "LFE": "#d9d85a",
+  "rear": "#54edb7",
+  "side": "#63b092",
+  "mono": "#75e6fa",
+  "AUX / other": "#a8b5f9",
+  "MIDI": "#f8b8f3",
+  "video": "#d979b5"
+ },
+ "frames": {
+  "hardware": "#163048",
+  "program": "#352645",
+  "virtual": "#043633",
+  "network": "#432512",
+  "internal": "#2e2e2e",
+  "patchcord": "#19351b",
+  "unknown": "#481f23"
+ }
+}
