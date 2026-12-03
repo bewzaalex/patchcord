@@ -43,3 +43,13 @@ word of its own, never one of PipeWire's.
 ## Patchcord
 
 Patchcord's own terms are added here as the vision and the specification name them.
+
+- **Mixer**: the view for setting volumes and choosing what plays and records where.
+- **Rack**: the view where the graph is drawn as a rack of rackmounts linked with patch
+  cords.
+- **Engine**: the view of the graph as a block diagram: every node, port and link as
+  PipeWire has them, linked by hand, every parameter readable.
+- **Rackmount**: one piece of equipment in the rack. What it stands for in the graph is set
+  by the specification.
+- **Patch cord**: a link drawn in the rack.
+- **Cue**: listening to a port.
