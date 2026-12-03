@@ -1,23 +1,20 @@
 # Patchcord
 
-A PipeWire patchbay for Linux, drawn as a rack of hardware: devices are gear with 6.3 mm jacks,
-links are patch cords with physics.
+A PipeWire patchbay for Linux.
 
-## Where the project is (2026-12-03)
+## Rules
 
-Patchcord starts again, **spec-driven**: the specifications are written first, then the code is
-made from clearly stated rules. The first Patchcord (Rust: winit, wgpu, resvg, the `pipewire`
-crate; up to 0.8.0, never released) is archived in **`old/`**: its code, ADRs, principles,
-mockups, research and docs. `old/` is **read-only information**, not built or run: take what it
-learned (decisions, findings tested live, what was rejected and why), never copy it as it is.
-How the specifications are organised is being decided; nothing in the root is settled yet.
-
-## Rules that always hold
-
+- **[docs/process.md](docs/process.md) comes first**: rules are the maintainer's (AI proposes,
+  never writes a rule on its own), and a change to rules is a commit of its own that says what
+  changed and why.
 - **Everything written into the repository is in English**: code, comments, commit messages,
-  docs, specifications, ADRs, mockups and their text, issues and release notes. Conversation
-  with the maintainer may be in another language; what lands in the repo is not.
-- Tests and checks must not change the live audio graph (no test sinks or links) unless the
-  person asks.
-- The first Patchcord's principles (`old/docs/principles.md`) stand as reference until new ones
-  are written.
+  docs, specifications, decisions, mockups and their text, issues and release notes.
+  Conversation with the maintainer may be in another language; what lands in the repo is not.
+- **A test or check that changes the live audio graph** (adds or removes a node or a link,
+  changes a volume, a profile, a default or a setting) is agreed with the maintainer before
+  it runs.
+
+## old/
+
+`old/` is not part of this project. Read it as a project found on the internet, for
+information only; nothing in it is a rule, and no rule refers to it. It will be removed.
