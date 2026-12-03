@@ -30,8 +30,8 @@ is kept for it and is never a layer.
     - the longest label the field can hold: it fits;
     - an empty label: the field stays.
 
-    Acceptance: test `example_form_label_01`; reference image
-    `design/example/form/label-01.png`.
+    Acceptance: test `example_form_label_01`; reference `design/example/form/labels.png`,
+    «long labels».
 
 - **ID**: `LAYER-FILE-TOPIC-NN`, the path to the requirement: the folder (`MODEL`, `UI`,
   `BEHAVIOR`, `INTEGRATION`), the file without `.md`, the section's topic, and a two-digit
@@ -43,8 +43,9 @@ is kept for it and is never a layer.
   RFC 2119. Two rules are two requirements.
 - **Cases**: examples of what it means, the edge cases first.
 - **Acceptance**: how it is checked: a test, a reference image, or both. A requirement no
-  one can check is not finished. A reference image is at `design/<layer>/<file>/`, named
-  after the requirement's topic and number (PROC-8).
+  one can check is not finished. A reference image is an approved mockup at
+  `design/<layer>/<file>/` (PROC-8): one sheet may show many requirements, so a requirement
+  names the sheet and, in «», the panel on it that shows the case.
 
 ## Non-goals
 
