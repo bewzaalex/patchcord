@@ -28,6 +28,9 @@ ships; what was turned down goes under **Not now** with the ADR that says why.
   two null sinks and their visible link, and make GAIN the input side's own volume (does its
   volume reach its monitor with `monitor.channel-volumes`?); name both nodes and their frames
   for what they are. Mockup and ADR before code.
+- **Turning the rack round with the mouse** (2026-12-02): front and rear switch with Tab or the
+  FRONT ⇄ REAR key in the top panel (ADR 0041); something in the rack itself to do it by mouse is
+  wanted. Mockup first.
 - **One meter stream for one set of ports** (2026-12-02, right after ON AIR). A filter's input
   can't be listened to, so its IN frame's meter taps the ports feeding it, the same ones the
   frame before it already taps for its OUT: with Easy Effects running, 5 of 17 meter streams

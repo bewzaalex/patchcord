@@ -1,11 +1,24 @@
 [package]
 name = "patchcord"
-version = "0.7.7"
+version = "0.8.0"
 edition = "2024"
 rust-version = "1.87"
 description = "PipeWire patchbay that looks like a rack of gear, patched with real cords"
 repository = "https://github.com/bewzaalex/patchcord"
 license = "MIT"
+
+# the developer's tool, `patchcord-dev` (ADR 0043): not built, packaged or shipped unless asked for
+[features]
+dev = []
+
+[[bin]]
+name = "patchcord"
+path = "src/main.rs"
+
+[[bin]]
+name = "patchcord-dev"
+path = "src/bin/patchcord-dev.rs"
+required-features = ["dev"]
 
 [dependencies]
 # the PipeWire graph (needs libpipewire-0.3, 0.3.49 or later: a buffer says how much is asked

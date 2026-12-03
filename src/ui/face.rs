@@ -181,6 +181,9 @@ pub struct Geometry {
     /// each frame's name on its band, a click on which opens its block in ENGINE: its node, and
     /// (x, y, w, h)
     pub graph: Vec<(u32, [f64; 4])>,
+    /// on the rack's front, each frame's name in a field inside it at its left (docs/design/
+    /// naming, front-4): its group, its left edge, how far down its unit starts, its width
+    pub names: Vec<(usize, f64, f64, f64)>,
 }
 
 impl Geometry {
@@ -227,8 +230,8 @@ pub struct MixGeo {
     /// a surround node's MASTER (ADR 0025), or a frame on the rack's front (ADR 0041): no jacks
     /// before it, so no rule; and no VOLUME heading on the band (the name runs on over the knob)
     pub bare: bool,
-    /// on the rack's front, each knob says what it is over it, inside the frame: VOLUME or GAIN,
-    /// BAL (docs/design/naming, N2, A); the knobs a little lower for it
+    /// on the rack's front, each knob says what it is over it on the frame's band, after its name:
+    /// VOLUME or GAIN, BAL (docs/design/naming, N2, front-2)
     pub heads: bool,
 }
 
@@ -432,7 +435,7 @@ fn piece_w(dev: &Device, p: usize, jd: &[JackDef], counts: &[usize]) -> f64 {
     } else if p & AIR != 0 {
         AIR_W
     } else if p & NOTE != 0 {
-        NOTE_W
+        NOTE_W + if jd.is_empty() && side_named(dev, piece_group(p)) { side_w(dev, piece_group(p)) } else { 0.0 }
     } else if p & FX != 0 {
         fx_w()
     } else if p & FX_KNOBS != 0 {
@@ -460,6 +463,12 @@ pub fn metered(g: &crate::graph::Group) -> bool {
 }
 
 /// Room for a group's own meter.
+/// A line of a front frame's name in its field (`geo.names`).
+const NAME_LINE: f64 = 12.0;
+
+/// MUTE's width where it has its row to itself: the same on every frame (a mono knob's room).
+const MUTE_W: f64 = 44.0;
+
 const STRIP_METER: f64 = 22.0;
 
 /// Where a meter's LEDs are: the left one's x, the bottom LED's y, one LED's size, the step up
@@ -1183,6 +1192,23 @@ fn named(dev: &Device, gi: usize) -> bool {
     !dev.groups.iter().any(|g| g.node == node && (g.wave || g.denoise || g.mimic))
 }
 
+/// On the rack's front, whether a frame's name has a field of its own at its left (docs/design/
+/// naming, front-4): a named frame's first section; not AMBIENCE's NATURE (its switch's heading).
+fn side_named(dev: &Device, gi: usize) -> bool {
+    sections(dev, gi).first() == Some(&gi) && !dev.groups[gi].ambience && !frame_name(dev, gi).is_empty()
+}
+
+/// The words of a frame's name, a line each in its field (its ` · ` dropped: INPUT · MASTER is
+/// INPUT, MASTER).
+fn name_words(dev: &Device, gi: usize) -> Vec<String> {
+    frame_name(dev, gi).split_whitespace().filter(|w| *w != "·").map(str::to_owned).collect()
+}
+
+/// A front frame's name field's width: its longest word and room round it.
+fn side_w(dev: &Device, gi: usize) -> f64 {
+    (name_words(dev, gi).iter().map(|w| label_w(w)).fold(0.0, f64::max) + 18.0).ceil()
+}
+
 /// A frame's name as its face prints it: none where it isn't named (`named`).
 fn frame_name(dev: &Device, gi: usize) -> String {
     if named(dev, gi) { name(dev, gi) } else { String::new() }
@@ -1332,6 +1358,16 @@ fn rec_w(dev: &Device, gi: usize, jd: &[JackDef], counts: &[usize]) -> f64 {
     })
 }
 
+/// A split pair's row's tag (IN L, or with its pair's name, IN · PROBE L).
+fn row_tag(dev: &Device, gi: usize, label: &str) -> String {
+    let g = &dev.groups[gi];
+    let word = if host(dev, gi).is_some() { "MON" } else if g.dir == Dir::In { "IN" } else { "OUT" };
+    match &g.client {
+        Some(c) => format!("{word} · {c} {label}"),
+        None => format!("{word} {label}"),
+    }
+}
+
 /// A split MONITOR's first jack in each row, from the rule before it: room for its tag (MON L).
 fn mon_row_x() -> f64 {
     9.0 + SMALL.width("MON L") + 10.0 + 6.0 + 21.0
@@ -1391,6 +1427,22 @@ fn jacks_w(dev: &Device, gi: usize, jd: &[JackDef], counts: &[usize]) -> f64 {
     } else {
         jd.iter().enumerate().filter(|(_, j)| j.group == gi).map(|(i, _)| cell_w(dev, gi, jd, i, slots(counts[i]))).sum::<f64>() + 14.0
     };
+    // the rack's front (a face with no jacks at all, docs/design/naming front-4): the band for
+    // the controls' headings only, the frame's name in a field at its left (a NOTICE's in its
+    // block's room, `piece_w`), its controls after it
+    if jd.is_empty() {
+        // (a gap after the field's rule, so a meter right after it doesn't cover it)
+        // (a section with only a meter, a little room before it too, as after a field)
+        let g = &dev.groups[gi];
+        let field = if side_named(dev, gi) && !g.notice {
+            side_w(dev, gi) + 8.0
+        } else if vol(dev, gi).is_none() && metered(g) {
+            6.0
+        } else {
+            0.0
+        };
+        return (field + jacks).max(4.0);
+    }
     // a surround node's MASTER (ADR 0025): no jacks, and its name runs on over its knob (it has no
     // heading) to SIG; only what it needs beyond that before the knob
     let g = &dev.groups[gi];
@@ -1400,10 +1452,6 @@ fn jacks_w(dev: &Device, gi: usize, jd: &[JackDef], counts: &[usize]) -> f64 {
     }
     // a frame of one section with no jacks on this face (the rack's front, ADR 0041): as MASTER,
     // its name runs on over its knobs (no heading, no rule), after a key on its band
-    if !has_jacks(jd, gi) && vol(dev, gi).is_some() && sections(dev, gi).len() == 1 {
-        let knobs = knobs_w(g.stereo);
-        return (band_key_w(dev, gi, jd) + label_w(&frame_name(dev, gi)) + 21.0 - knobs).max(4.0).ceil();
-    }
     // the name spans the MON too: room for it is found over both
     let rec = rec_w(dev, gi, jd, counts);
     // room on the band for SPLIT and the name (a frame of several sections has them once,
@@ -1861,7 +1909,7 @@ fn layout_at(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>
     // (in the rack a face fills its units but for the gap to the next one)
     let units = rows_of.len().max(1) as f64;
     let h = if rack { RACK_U * units - RACK_GAP } else { DEV_H * units };
-    let mut geo = Geometry { w, h, jacks: vec![(0.0, 0.0); jd.len()], switches: Vec::new(), hide, left: ear, groups: vec![(0.0, 0.0, 0.0, 0.0); dev.groups.len()], grille: None, profile, remove, port, mix: Vec::new(), fx: Vec::new(), gens: Vec::new(), ambs: Vec::new(), airs: Vec::new(), mims: Vec::new(), hotkey, notes: Vec::new(), meters: Vec::new(), vents: Vec::new(), title_w: IDW, title: None, graph: Vec::new() };
+    let mut geo = Geometry { w, h, jacks: vec![(0.0, 0.0); jd.len()], switches: Vec::new(), hide, left: ear, groups: vec![(0.0, 0.0, 0.0, 0.0); dev.groups.len()], grille: None, profile, remove, port, mix: Vec::new(), fx: Vec::new(), gens: Vec::new(), ambs: Vec::new(), airs: Vec::new(), mims: Vec::new(), hotkey, notes: Vec::new(), meters: Vec::new(), vents: Vec::new(), title_w: IDW, title: None, graph: Vec::new(), names: Vec::new() };
     // in the rack, a first unit with no frames: the name on over it to the right edge
     if rack && rows_of.first().is_none_or(|r| r.left.is_empty() && r.right.is_empty()) {
         geo.title_w = w - 2.0 * (ear + PAD);
@@ -1876,18 +1924,21 @@ fn layout_at(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>
         let cells: f64 = jd.iter().enumerate().filter(|(_, j)| j.group == gi).map(|(i, _)| cell_w(dev, gi, jd, i, slots(counts[i]))).sum();
         let rw = rec_w(dev, gi, jd, counts);
         // the left edge of the next jack's room
-        let mut jx = x + (jw - rw - cells) / 2.0;
+        // (on the rack's rear a frame with its MONITOR inside halved between the two where both fit,
+        // each in the middle of its half; else MONITOR at the right, the input the rest)
         let rows = stacked(dev, gi, jd);
+        let mon = if dev.rear && !rows && rw > 0.0 && cells <= jw / 2.0 && rw <= jw / 2.0 { x + jw / 2.0 } else { x + jw - rw };
+        let mut jx = x + (mon - x - cells) / 2.0;
         // MONITOR: after a thin rule at the right of the jacks (between the rows when split)
         if let Some(m) = rec_of(dev, gi) {
             let r = if accents { ROWS_BAND } else { ROWS };
             let ry = oy + if rows { (r[0] + r[1]) / 2.0 } else { 62.0 };
-            let mut mx = x + jw - rw + 9.0;
+            let mut mx = mon + (x + jw - mon - rw) / 2.0 + 9.0;
             let split = stacked(dev, m, jd);
             for (k, (i, _)) in jd.iter().enumerate().filter(|(_, j)| j.group == m).enumerate() {
                 if split {
                     // split with its input (one SPLIT a frame): L over R, as the input's rows
-                    geo.jacks[i] = (x + jw - rw + mon_row_x(), oy + r[k.min(1)]);
+                    geo.jacks[i] = (mon + mon_row_x(), oy + r[k.min(1)]);
                 } else {
                     // (its mult in the middle of its room, as the input's)
                     let (k, cw) = (slots(counts[i]), cell_w(dev, m, jd, i, slots(counts[i])));
@@ -1895,14 +1946,17 @@ fn layout_at(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>
                     mx += cw;
                 }
             }
-            geo.groups[m] = (x + jw - rw, rw, rw, oy);
+            geo.groups[m] = (mon, x + jw - mon, x + jw - mon, oy);
         }
         for (r, (i, _)) in jd.iter().enumerate().filter(|(_, j)| j.group == gi).enumerate() {
             if rows {
                 // (its rows in the middle of their room, as one row's jacks are)
+                // (what shows: its tags at the left, 31 from their jacks, the longest row's jacks)
                 let longest = jd.iter().enumerate().filter(|(_, j)| j.group == gi).map(|(i, _)| slots(counts[i])).max().unwrap_or(1);
-                let off = ((jw - rw - (row_x(dev, gi) + (longest - 1) as f64 * JP + 36.0)) / 2.0).max(0.0);
-                geo.jacks[i] = (x + off + row_x(dev, gi), oy + if accents { ROWS_BAND } else { ROWS }[r]);
+                let tw = jd.iter().filter(|j| j.group == gi).map(|j| SMALL.width(&row_tag(dev, gi, &j.label))).fold(0.0, f64::max);
+                let lead = 31.0 + tw;
+                let off = ((mon - x - (lead + (longest - 1) as f64 * JP + 21.0)) / 2.0).max(0.0);
+                geo.jacks[i] = (x + off + lead, oy + if accents { ROWS_BAND } else { ROWS }[r]);
             } else {
                 // (its mult in the middle of its room)
                 let (k, cw) = (slots(counts[i]), cell_w(dev, gi, jd, i, slots(counts[i])));
@@ -1934,26 +1988,43 @@ fn layout_at(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>
                 geo.switches.push((gi, [ox + 7.0, oy + 89.0, kw, 14.0]));
             }
             let mx0 = ox + 7.0 + if first { kw + if muted { 2.0 } else { 0.0 } } else { 0.0 };
-            let mute = if muted { [mx0, oy + 89.0, kw, 14.0] } else { [mx0, oy + 89.0, 0.0, 0.0] };
-            // (the rack's front, no jacks: each knob's heading over it, the knobs lower for it)
-            let front = !has_jacks(jd, gi);
-            let down = if front { 4.0 } else { 0.0 };
+            // (MUTE alone in its row: one size everywhere, in the middle under the knobs)
+            let mute = match (muted, first) {
+                (false, _) => [mx0, oy + 89.0, 0.0, 0.0],
+                (true, true) => [mx0, oy + 89.0, kw, 14.0],
+                // (in the middle under its knobs: between VOLUME and BAL where both are)
+                (true, false) => [(if bal { ox + (33.0 + 75.0) / 2.0 } else { ox + w / 2.0 }) - MUTE_W / 2.0, oy + 89.0, MUTE_W, 14.0],
+            };
+            // (the rack's front, a face with no jacks at all: each knob's heading over it on the
+            // band; a frame with none, a surround MASTER, is bare on the desk too)
+            let front = jd.is_empty();
             geo.mix.push((gi, MixGeo {
                 x: ox,
                 y: oy,
                 w,
                 input: g.mix.as_ref().is_some_and(|m| m.gain),
-                knob: (if bal { ox + 33.0 } else { ox + w / 2.0 }, oy + 60.0 + down),
-                bal: bal.then_some((ox + 75.0, oy + 56.0 + down)),
+                knob: (if bal { ox + 33.0 } else { ox + w / 2.0 }, oy + 60.0),
+                bal: bal.then_some((ox + 75.0, oy + 56.0)),
                 mute,
                 split: first.then_some([ox + 7.0, oy + 89.0, kw, 14.0]),
-                bare: g.part.as_deref() == Some(crate::graph::MASTER) || front,
+                bare: g.part.as_deref() == Some(crate::graph::MASTER) || !has_jacks(jd, gi),
                 heads: front,
             }));
         }
         // its meter: after its knobs, or (without) right of its jacks
         if metered_here {
-            let mx = if vol(dev, gi).is_some() { x + jw + mix_w(dev, gi) - STRIP_METER + 1.0 } else { x + jw - 2.0 };
+            // (on the rack's front, without a volume, in the middle of its room: as far from the
+            // name's rule, or the meter before it, as from the frame's edge)
+            let mx = if vol(dev, gi).is_some() {
+                x + jw + mix_w(dev, gi) - STRIP_METER + 1.0
+            } else if jd.is_empty() {
+                // (its room from the name's rule, or the section's own start, to its end; the
+                // meter's dark housing is centred 7 right of `mx`, whatever its columns)
+                let start = x + if side_named(dev, gi) && !g.notice { side_w(dev, gi) } else { 0.0 };
+                (start + x + jw + STRIP_METER) / 2.0 - 7.0
+            } else {
+                x + jw - 2.0
+            };
             geo.meters.push((gi, mx, oy, cols));
         }
         geo.groups[gi] = (x, gw, jw, oy);
@@ -1964,7 +2035,12 @@ fn layout_at(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>
         if sections(dev, gi).first() == Some(&gi) && (dev.rear || (!dev.groups[gi].wave && !dev.groups[gi].ambience && !dev.groups[gi].notice)) {
             let band = splits(dev, gi, jd) && !split_below(dev, gi);
             let nx = x + 9.0;
-            if named(dev, gi) {
+            if jd.is_empty() && side_named(dev, gi) {
+                // (the rack's front: its name in its field at its left, `names`)
+                let sw = side_w(dev, gi);
+                geo.names.push((gi, x, oy, sw));
+                geo.graph.push((dev.groups[gi].node, [x, oy + 38.0, sw, 70.0]));
+            } else if named(dev, gi) && !jd.is_empty() {
                 geo.graph.push((dev.groups[gi].node, [nx - 3.0, oy + 20.0, label_w(&name(dev, gi)) + 6.0, 14.0]));
             }
             if band {
@@ -1994,7 +2070,15 @@ fn layout_at(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>
             return x + AIR_W;
         }
         if p & NOTE != 0 {
-            // (the frame's name at its left, a click on it opens ENGINE: as a first section's)
+            // (the frame's name at its left, a click on it opens ENGINE: as a first section's; on
+            // the rack's front in its field, the block after it)
+            if jd.is_empty() && side_named(dev, gi) {
+                let sw = side_w(dev, gi);
+                geo.names.push((gi, x, oy, sw));
+                geo.graph.push((dev.groups[gi].node, [x, oy + 38.0, sw, 70.0]));
+                geo.notes.push((gi, NoteGeo::at(x + sw, oy)));
+                return x + sw + NOTE_W;
+            }
             geo.graph.push((dev.groups[gi].node, [x + 6.0, oy + 20.0, label_w(&name(dev, gi)) + 6.0, 14.0]));
             geo.notes.push((gi, NoteGeo::at(x, oy)));
             return x + NOTE_W;
@@ -3404,9 +3488,9 @@ fn mix_panel(m: &MixGeo, print: &str, band: bool, edge: &str) -> String {
     };
     // (the rack's front: each knob's name over it, docs/design/naming A)
     if m.heads {
-        s.push_str(&SMALL.text(m.knob.0, m.knob.1 - 21.0, print, "middle", name));
-        if let Some((bx, by)) = m.bal {
-            s.push_str(&SMALL.text(bx, by - 17.0, print, "middle", "BAL"));
+        s.push_str(&SECTION.text(m.knob.0, 31.0, ink, "middle", name));
+        if let Some((bx, _)) = m.bal {
+            s.push_str(&SECTION.text(bx, 31.0, ink, "middle", "BAL"));
         }
     }
     // VOLUME: silence to 150%, a long tick at 100% and red past it (louder than the app plays it:
@@ -3763,6 +3847,8 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
             let (x, gw, _, oy) = geo.groups[s];
             spans.push((x, x + gw, oy));
             spans.extend(geo.block_spans(s));
+            // (its name's field on the rack's front, before a NOTICE's block too)
+            spans.extend(geo.names.iter().filter(|n| n.0 == s).map(|&(_, nx, noy, sw)| (nx, nx + sw, noy)));
         }
         let mut parts: Vec<(f64, f64, f64)> = Vec::new();
         for (a, b, oy) in spans {
@@ -3799,7 +3885,15 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
             } else {
                 jd.iter().enumerate().filter(|(_, j)| j.group == gi).map(|(i, _)| geo.jacks[i].0 - 21.0).fold(f64::MAX, f64::min)
             };
-            let rx = if start < f64::MAX && start > end { (end + start) / 2.0 } else { x + 2.0 };
+            // (on the rack's rear at the border of the two, each its jacks in the middle of its own
+            // part, docs/design/naming)
+            let rx = if rear {
+                x
+            } else if start < f64::MAX && start > end {
+                (end + start) / 2.0
+            } else {
+                x + 2.0
+            };
             // (printed, as the tags are, dashed: what it copies is the input's own sound)
             let mut s = format!(r#"<path d="M{rx},{} V{}" stroke="{print_in}" stroke-width=".9" stroke-dasharray="4 3"/>"#, if accents || panel.is_some() { RULE.0 } else { 34.0 }, RULE.1);
             for (i, _) in jd.iter().enumerate().filter(|(_, j)| j.group == gi) {
@@ -3831,7 +3925,8 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
         // a frame is a node (ADR 0014): its first section draws the frame round them all, the band
         // in its block's colour, the name once; the others a dotted rule before them
         let secs = sections(dev, gi);
-        if secs.first() == Some(&gi) && (rear || (!g.wave && !g.ambience && !g.notice)) {
+        // (not on the rack's front: there its name is in its field, `geo.names`)
+        if secs.first() == Some(&gi) && !jd.is_empty() && (rear || (!g.wave && !g.ambience && !g.notice)) {
             // (its outline and band: `frame_part`, above)
             let fx = x;
             // the name at the left, after SPLIT when that is on the band: a click on it opens ENGINE
@@ -3845,7 +3940,6 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
         }
         // under its jacks, what each port is: IN, OUT, outlined (ADR 0014); a split group's
         // rows IN L, IN R at their left; a MIDI client's name, or a channel, under the tag
-        let word = if g.dir == Dir::In { "IN" } else { "OUT" };
         let rows = stacked(dev, gi, jd);
         for (i, j) in jd.iter().enumerate().filter(|(_, j)| j.group == gi) {
             let k = slots(counts[i]);
@@ -3859,10 +3953,7 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
             // the jacks themselves are pictures of their own, laid over the face (see `jack_pic`)
             if rows {
                 // (a pair's name too, beside a frame's other pair: IN · PROBE L)
-                let t = match &g.client {
-                    Some(c) => format!("{word} · {c} {}", j.label),
-                    None => format!("{word} {}", j.label),
-                };
+                let t = row_tag(dev, gi, &j.label);
                 body.push_str(&port_tag(jx - 21.0 - (SMALL.width(&t) + 10.0) / 2.0, jy, &t, print_in));
             } else {
                 let cx = jx + (k - 1) as f64 * JP / 2.0;
@@ -3911,7 +4002,8 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
     }
     for (gi, a) in &geo.notes {
         let (edge, band) = tones(*gi);
-        body.push_str(&note_panel(a, &name(dev, *gi), edge, band));
+        let n = if jd.is_empty() { String::new() } else { name(dev, *gi) };
+        body.push_str(&note_panel(a, &n, edge, band));
     }
     for (gi, x) in &geo.fx {
         let (edge, band) = tones(*gi);
@@ -3921,19 +4013,34 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
         let (edge, band) = tones(*gi);
         body.push_str(&mim_panel(m, print_in, edge, band, [!starts.contains(&(m.x, m.y)), !starts.contains(&(m.kx, m.ky))]));
     }
-    // every audio frame's meter: SIG on its heading, the dark LEDs (lit ones are layers of their own)
+    // on the rack's front each named frame's name in a field at its left, under its band: a word a
+    // line, the lines in the middle of the frame's height, a rule after it in the frame's colour
+    // (docs/design/naming, front-4)
+    for &(gi, x, oy, sw) in &geo.names {
+        let words = name_words(dev, gi);
+        let edge = panel.map_or(if accents { kind_colour(dev.groups[gi].kind) } else { f.print }, |p| p.rule);
+        let y0 = 73.0 - (words.len() as f64 - 1.0) * NAME_LINE / 2.0 + 3.2;
+        let mut s = format!(r#"<path d="M{},{} V{}" stroke="{edge}" stroke-width="1.2" stroke-opacity=".9"/>"#, x + sw, RULE.0, RULE.1);
+        for (k, w) in words.iter().enumerate() {
+            s.push_str(&SECTION.text(x + sw / 2.0, y0 + k as f64 * NAME_LINE, print_in, "middle", w));
+        }
+        body.push_str(&on_unit(s, oy));
+    }
+    // every audio frame's meter: its IN or OUT on its heading, the dark LEDs (lit ones are layers
+    // of their own)
     for &(gi, mx, oy, cols) in &geo.meters {
         let ink = inks(dev.finish, dev.groups[gi].kind, accents).band;
-        // what it measures (docs/design/naming, N3): IN or OUT in a frame of more than one
-        // section (an effect's, ON AIR's TX), SIG in one of one; never over the frame's name
+        // which way the sound it measures goes (docs/design/naming, N3): IN on what comes in (a
+        // sink's, a recording's, an effect's input), OUT on what goes out; never over the name
         let secs: Vec<usize> = sections(dev, gi).into_iter().filter(|s| shown(dev, *s, jd)).collect();
-        let what = if secs.len() > 1 { if dev.groups[gi].dir == Dir::In { "IN" } else { "OUT" } } else { "SIG" };
+        let what = if dev.groups[gi].dir == Dir::In { "IN" } else { "OUT" };
         let first = secs.first().map_or(gi, |f| *f);
         let (fx, _, _, foy) = geo.groups[first];
         // (after the name where it would run into it: a little right of its meter, else none)
         let name_end = fx + 9.0 + label_w(&frame_name(dev, first)) + 6.0;
         let half = SMALL.width(what) / 2.0;
-        let lx = if foy != oy || frame_name(dev, first).is_empty() { mx + 7.0 } else { (mx + 7.0).max(name_end + half) };
+        // (on the rack's front the name isn't on the band: nothing to keep clear of)
+        let lx = if foy != oy || frame_name(dev, first).is_empty() || jd.is_empty() { mx + 7.0 } else { (mx + 7.0).max(name_end + half) };
         let sig = if lx <= mx + 7.0 + 12.0 { SMALL.text(lx, 31.0, ink, "middle", what) } else { String::new() };
         let _ = write!(body, r#"<g transform="translate(0,{oy})">{sig}{}</g>"#, Leds::strip(mx, 0.0, cols, accents).dark());
     }
@@ -4007,7 +4114,8 @@ pub fn face(dev: &Device, jd: &[JackDef], counts: &[usize], rack_w: Option<f64>,
         .collect();
     // in the rack the screws go through the face into the rails' holes, and are as big as those;
     // on the desk a face has none (nothing to screw it to; they sat over its name)
-    let screws: String = if !rack {
+    // (none on a rack's rear: gear is screwed to the rack at its front)
+    let screws: String = if !rack || rear {
         String::new()
     } else {
         let (inset, sy, big) = (RACK_SCREW_X, RACK_SCREW_Y, RACK_SCREW_R / 5.2);
@@ -4087,6 +4195,15 @@ pub fn lcd(lines: [&str; 3], ink: &str) -> String {
         out += &format!(r#"<text x="7.5" y="{}" font-size="10.5"{bold}>{}</text>"#, y1 + i as f64 * step, esc(l));
     }
     out + "</svg>"
+}
+
+/// What the screen's first line says (what it is, its state), small under the name on a rack's
+/// rear, which has no screen (ADR 0041): as an SVG document where the LCD would be.
+pub fn rear_line(line: &str) -> String {
+    format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{LCD_W}" height="{LCD_H}" viewBox="0 0 {LCD_W} {LCD_H}" font-family="Noto Sans" font-weight="bold">{}</svg>"##,
+        SMALL.text(0.5, 7.0, "#8d9196", "start", line)
+    )
 }
 
 /// A line too long for the LCD, scrolling, pausing at the start.

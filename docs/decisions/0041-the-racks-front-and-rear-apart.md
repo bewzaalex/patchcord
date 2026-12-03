@@ -18,8 +18,9 @@ racks have this solved: the controls are on the front, the jacks on the rear.
   (`Scene::cords_shown`), the links all still there. HIDE stays away while a device has cords, as
   before. What its controls and meters are called: ADR 0044.
 - **The rear** (docs/design/rear-panel, REAR B, `rear-b.png`; docs/design/naming, `rear.png`):
-  plain metal (#34373b), no vents; the device's name as big as the front's, stencilled, and
-  where the front's screen is, plain metal (a plate there, PATCHCORD, SEE THE FRONT FOR ITS
+  plain metal (#34373b), no vents, no screws (gear is screwed to the rack at its front); the device's name as big as the front's, stencilled, the
+  screen's first line small under it (what it is, its state: APP · RUNNING), and where the
+  front's screen is, plain metal (a plate there, PATCHCORD, SEE THE FRONT FOR ITS
   CONTROLS, until 2026-12-02); each frame only printed (dashed, its name in it, no band) round
   its jacks, centred in it, packed from the left, sound still left to right. The frames are the
   device's without its front's controls (`face::rear_of`: its volumes known, not laid out, so a

@@ -4029,11 +4029,8 @@ fn prepare_dev(d: &mut DevView, n: usize, c: &DevCtx, inbox: &mut painter::Inbox
         d.shade_want = Some((wsig, d.geo.w + 2.0 * SHADOW, d.geo.h + 2.0 * SHADOW));
         inbox.ask(painter::key("shade", &d.dev.key), wsig, face::shadow(d.geo.w, d.geo.h, c.rack_w.is_some()), SHADE_SCALE);
     }
-    // the rear has no screen (ADR 0041)
-    if c.side == face::Side::Rear {
-        (d.lcd, d.lcd_want) = (None, None);
-        return;
-    }
+    // (the rear has no screen: under its name, the screen's first line small, ADR 0041)
+    let rear = c.side == face::Side::Rear;
     // a note of two lines (which frame, then its value) takes the second line too
     let note = d.mix_note.as_ref().filter(|(until, _)| Instant::now() < *until).map(|(_, s)| s.clone());
     let (above, note) = match note.as_ref().and_then(|n| n.split_once('\n')) {
@@ -4126,7 +4123,7 @@ fn prepare_dev(d: &mut DevView, n: usize, c: &DevCtx, inbox: &mut painter::Inbox
             links
         }
     };
-    let text = format!("{kind}\n{carries}\n{third}");
+    let text = if rear { format!("{} · {state}", d.dev.kind) } else { format!("{kind}\n{carries}\n{third}") };
     let x = d.geo.left + LCD_X;
     let lsig = painter::sig((&text, x.to_bits()), c.scale);
     // the screen as it was shows where it is now until it is drawn again
@@ -4135,7 +4132,7 @@ fn prepare_dev(d: &mut DevView, n: usize, c: &DevCtx, inbox: &mut painter::Inbox
     }
     if d.lcd.as_ref().is_none_or(|(s, _)| *s != lsig) && d.lcd_want.map(|w| w.0) != Some(lsig) {
         let l: Vec<&str> = text.split('\n').collect();
-        let svg = face::lcd([l[0], l[1], l[2]], face::lcd_ink(d.dev.finish));
+        let svg = if rear { face::rear_line(l[0]) } else { face::lcd([l[0], l[1], l[2]], face::lcd_ink(d.dev.finish)) };
         if d.lcd.is_none() {
             let t0 = Instant::now();
             let pm = rasterize(c.opt, &svg, c.scale);

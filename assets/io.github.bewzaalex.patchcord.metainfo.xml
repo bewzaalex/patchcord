@@ -32,15 +32,15 @@
   <screenshots>
     <screenshot type="default">
       <caption>Devices on the desk, patched with cords</caption>
-      <image>https://raw.githubusercontent.com/bewzaalex/patchcord/v0.7.7/docs/screenshots/desk.png</image>
+      <image>https://raw.githubusercontent.com/bewzaalex/patchcord/v0.8.0/docs/screenshots/desk.png</image>
     </screenshot>
     <screenshot>
       <caption>The same devices in a rack</caption>
-      <image>https://raw.githubusercontent.com/bewzaalex/patchcord/v0.7.7/docs/screenshots/rack.png</image>
+      <image>https://raw.githubusercontent.com/bewzaalex/patchcord/v0.8.0/docs/screenshots/rack.png</image>
     </screenshot>
     <screenshot>
       <caption>ENGINE: PipeWire's real graph, with an app's details and timings</caption>
-      <image>https://raw.githubusercontent.com/bewzaalex/patchcord/v0.7.7/docs/screenshots/engine.png</image>
+      <image>https://raw.githubusercontent.com/bewzaalex/patchcord/v0.8.0/docs/screenshots/engine.png</image>
     </screenshot>
   </screenshots>
   <description>
@@ -65,6 +65,17 @@
     </ul>
   </description>
   <releases>
+    <release version="0.8.0" date="2026-12-02">
+      <url type="details">https://github.com/bewzaalex/patchcord/releases/tag/v0.8.0</url>
+      <description>
+        <p>New: the rack has a front and a rear (Tab, or FRONT ⇄ REAR): the controls on the front, the jacks and cords on the rear, so cords no longer hang over knobs and screens.</p>
+        <p>New: MIMIC, voice characters for calls and streams: twenty voices in five groups (a radio, a phone, a tank's intercom, a cave, a robot, a cassette…), the same three knobs for each, and BYPASS.</p>
+        <p>Each device Patchcord makes has a look of its own: WAVEMAKER a 1960s lab generator, AMBIENCE a 1970s hi-fi receiver, DENOISE gunmetal with a black screen, ON AIR a 1950s broadcast studio, MIMIC steel blue with a light panel; each with a grille of its own.</p>
+        <p>The keys under a screen sit in holes, go down while held and act when let go.</p>
+        <p>Closing Patchcord takes its cords with it: the graph is as it would be without Patchcord. WirePlumber no longer remembers Patchcord's meters and devices. ON AIR starts OPEN.</p>
+        <p>Fixes: a Bluetooth headset switches to its headset profile when an app records through ON AIR, DENOISE or MIMIC, not merely when they take its microphone; cords whose links go by themselves no longer fall; DENOISE and MIMIC are no longer asked for a volume they don't have.</p>
+      </description>
+    </release>
     <release version="0.7.7" date="2026-12-01">
       <url type="details">https://github.com/bewzaalex/patchcord/releases/tag/v0.7.7</url>
       <description>

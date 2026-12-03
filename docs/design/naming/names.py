@@ -39,6 +39,12 @@
 #     3 PRINT   no band: the outline in its kind's colour, the name and every heading printed in
 #               one row at its top
 #
+#   Settled (2026-12-02): 2, BAND; N3' (IN or OUT, no SIG); the rear without screws.
+#   Then (2026-12-03) the frames' names on the band spoil it (long names, Easy Effects'): 4 SIDE,
+#   the band for the controls' headings only; the frame's name in a field at the frame's left,
+#   not filled (only the band is), the frame itself as it was, a rule after the field, a word a
+#   line, in the middle of its height (front-4.png). Settled, 2026-12-03.
+#
 #   python3 names.py   (writes front-a.png, front-b.png (the first round), front-1.png …
 #   front-3.png, rear.png, rear-split.png)
 
@@ -178,6 +184,11 @@ def devices():
         card("HDMI SURROUND", "#4b5a2e", "#e6ead8", ["VIRTUAL SINK       RUNNING", "6 CH", "1 NODE  12 PORTS  NO LINKS"], "",
              [[frame("MASTER", TEAL, [V(bal=False), col_meter("IN", cols=1)]), frame("FRONT", TEAL, [V(), col_meter("IN")]), frame("CENTER", TEAL, [V(bal=False), col_meter("IN", cols=1)]), frame("LFE", TEAL, [V(bal=False), col_meter("IN", cols=1)])]],
              [("FRONT", TEAL, [("IN", "in", 0)], True), ("CENTER", TEAL, [("IN", "in", 0)]), ("LFE", TEAL, [("IN", "in", 0)])]),
+        # long frame names, several frames (Easy Effects): the name on the side strip, a word a line
+        card("EASYEFFECTS", "#232427", "#d5d7d9", ["APP                RUNNING", "STEREO", "7 NODES  26 PORTS  5 LINKS"], "",
+             [[frame("EASY EFFECTS SOURCE", BLUE, [V(gain=True), col_meter("OUT")]), frame("EASY EFFECTS SINK", TEAL, [V(), col_meter("IN")]),
+               frame("OUTPUT LEVEL METER", "#c79a3f", [col_meter("IN", cols=2), col_meter("OUT", cols=2)], ink_band="#1d1e20"), frame("SPECTRUM", "#c79a3f", [col_meter("OUT", cols=2)], ink_band="#1d1e20")]],
+             [("EASY EFFECTS SOURCE", BLUE, [("OUT", "out", 1)], True), ("EASY EFFECTS SINK", TEAL, [("IN", "in", 1)], True)]),
         card("RYZEN HD AUDIO CONTROLLER", "#2b3950", "#dde5f0", ["SOUND CARD             OFF", "Off", "NO INPUTS OR OUTPUTS"], "PROFILE ▾", [[]], []),
         # MIDI: nothing on the front (N4); its jacks on the rear, one frame there, no name (N1)
         card("MIDI-BRIDGE", "#4b5a2e", "#e6ead8", ["MIDI             SUSPENDED", "MIDI", "1 NODE  2 PORTS  NO LINKS"], "", [[]],
@@ -226,7 +237,7 @@ def frame_w(f, named):
     return max(w, band)
 
 
-def band_and_field(fx, fw, f, named, dev_print):
+def band_and_field(fx, fw, f, named, dev_print, key=True):
     y, h = d.FRAME_Y, d.FRAME_H
     field = f["field"] or "rgba(0,0,0,.08)"
     s = f'<rect x="{fx}" y="{y}" width="{fw}" height="{h}" rx="6" fill="{field}" stroke="rgba(0,0,0,.35)"/>'
@@ -241,7 +252,7 @@ def band_and_field(fx, fw, f, named, dev_print):
         pts = " ".join(f"{tx + (2.2 if k % 2 else -2.2):.1f},{y + 7 * k:.1f}" for k in range(14))
         s += f'<polyline points="{pts}" fill="none" stroke="#000" stroke-opacity=".6" stroke-width="1.2"/>'
     nx = fx + 9
-    if f["key"]:
+    if f["key"] and key:
         s += d.key_hole(fx + 7, y + 2.5, 44, 13) + d.lit_key(fx + 7, y + 2.5, 44, 13, f["key"], "gS", False)
         nx = fx + 7 + 44 + 8
     if named and f["name"]:
@@ -257,6 +268,29 @@ def head_w(t):
     return len(t) * HEAD * .72 + 2
 
 
+SIDE_LINE = 10.5                                    # a line of a name on the side strip
+
+
+def side_w(f, named):
+    """the side strip's width (SIDE): its longest word and room round it; none without a name"""
+    if not (named and f["name"]):
+        return 0.0
+    return max(len(w) for w in f["name"].split()) * 6.6 + 16
+
+
+def side_svg(fx, fw, f, ink):
+    """SIDE: the frame as it was, a field inside it at its left with its name (unfilled: only the
+    top band is), a rule between it and the controls; a word a line, the lines in the middle of
+    the frame's height under its band"""
+    y, h, sw = d.FRAME_Y, d.FRAME_H, side_w(f, True)
+    s = f'<path d="M{fx + sw + .5},{y + 24} V{y + h - 6}" stroke="{f["band"]}" stroke-opacity=".8"/>'
+    words = f["name"].split()
+    y0 = y + 9 + (h - 9) / 2 - (len(words) - 1) * SIDE_LINE / 2 + 3.2
+    for k, w in enumerate(words):
+        s += d.text(fx + sw / 2 + 1, y0 + k * SIDE_LINE, ink, "middle", w, 8.5, 1.0)
+    return s
+
+
 def frame_svg(fx, f, named, dev_print):
     """a frame and what is in it; its headings where STYLE puts them:
     INSIDE  the name on the band, every heading inside over its control or meter
@@ -265,6 +299,29 @@ def frame_svg(fx, f, named, dev_print):
             row at its top"""
     ink = f["ink"] or dev_print
     cols = cols_of(f)
+    if STYLE == "SIDE":
+        # the band for the controls' headings only, the name on a strip at the left
+        sw = side_w(f, named)
+        fw = frame_w(f, False) + sw
+        if f["key"]:
+            # (room on the band for the key before the last column, as the code keeps for BYPASS)
+            cols = cols[:-1] + [([("", 52.0)], 52.0, lambda x, ink: "")] + cols[-1:]
+            fw += 60
+        s = band_and_field(fx, fw, f, False, dev_print, key=False) + (side_svg(fx, fw, f, ink) if sw else "")
+        if f["key"]:
+            # (a key on the band at its right, before the last column's heading: MIMIC's BYPASS before OUT)
+            kx = fx + fw - 10 - cols[-1][1] - 8 - 48
+            s += d.key_hole(kx, d.FRAME_Y + 2.5, 44, 13) + d.lit_key(kx, d.FRAME_Y + 2.5, 44, 13, f["key"], "gS", False)
+        x = fx + sw + 10
+        for heads, w, draw in cols:
+            hx = x
+            for h, hw in heads:
+                if h:
+                    s += d.text(hx + hw / 2, d.FRAME_Y + 13, f["ink_band"], "middle", h, HEAD, .8)
+                hx += hw
+            s += draw(x, ink)
+            x += w + 8
+        return s, fw
     top = STYLE in ("BAND", "PRINT")
     # (in one row with the name: the columns move right as far as the name and its key need)
     shift = 0.0
@@ -486,7 +543,7 @@ def write(out, inner, h):
 
 
 if __name__ == "__main__":
-    for k, STYLE in enumerate(("INSIDE", "BAND", "PRINT"), 1):
+    for k, STYLE in enumerate(("INSIDE", "BAND", "PRINT", "SIDE"), 1):
         body, h = front_sheet()
         write(f"front-{k}", body, h)
     body, h = rear_sheet()

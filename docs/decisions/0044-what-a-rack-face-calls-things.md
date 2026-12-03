@@ -17,12 +17,15 @@ The rules of docs/design/naming (`names.py`; the front's variant A):
   PipeWire has (a MIDI bridge's clients too). A unit Patchcord makes of one frame (WAVEMAKER,
   DENOISE, MIMIC) has none: its plate says what it is (`face::named`). AMBIENCE's NATURE stays:
   it is its switch's heading. The same on the front and the rear.
-- **N2. Every control says what it does.** On the front each knob's name is over it inside its
-  frame: VOLUME or GAIN, BAL (`MixGeo.heads`, the knobs 4 lower for it); a unit's controls keep
-  their headings on its band (FREQ, RANGE, TAIL…).
-- **N3. Every meter says what it measures**, on the band over it: IN or OUT in a frame of more
-  than one section (an effect's, ON AIR's TX), SIG in one of one. Where it would run into the
-  frame's name it goes a little right; past that, none.
+- **N2. Every control says what it does, on its frame's band, over it**: VOLUME or GAIN, BAL
+  (`MixGeo.heads`), and a unit's own (FREQ, RANGE, WAVE, NATURE, THRESHOLD, HOLD, GROUP, PRESET,
+  AMOUNT, TAIL, MODE…). On the rack's front the band carries these only: **a frame's name is in a
+  field inside it at its left** (`Geometry.names`; docs/design/naming, front-4, 2026-12-03),
+  unfilled under the band, a word a line in the middle of its height, a rule in the frame's colour
+  after it; its controls after the field. A NOTICE's field comes before its block.
+- **N3. Every meter says which way the sound it measures goes**, on the band over it: IN on what
+  comes in (a sink's, a recording's, an effect's input), OUT on what goes out. No SIG: one word
+  for every meter.
 - **N4. A side shows only what it has** (`face::shown`): jacks, a volume, a meter or a unit's
   block. A frame with only a meter is as narrow as its name and meter. MIDI is not on the front
   (its device shows its screen, which says MIDI); a surround node's MASTER (no ports) is not on the
@@ -37,8 +40,12 @@ The rules of docs/design/naming (`names.py`; the front's variant A):
 ## Rejected
 - **Variant B** (a second, darker band under the name with every heading in it): drawn
   (`front-b.png`); A reads as gear does, each knob printed over.
-- **Meter labels inside the frame, as the mockup drew them**: the meters reach up to the band in
-  the code; on the band over each meter they say the same.
+- **VOLUME and BAL inside, the rest on the band** (the first code of A): two places for headings
+  read patchy. **The name on the band with the headings** (`front-2.png`, coded a day): long names
+  (Easy Effects' frames) spread the band and pushed the controls right. **All inside the frame**
+  (`front-1.png`, coded a day and put back): the bands empty
+  on units, their controls moved down for it. **No band** (`front-3.png`).
+- **SIG on a meter alone in its frame**: SIG here, IN and OUT there read as two systems.
 - **BYPASS at the band's left** (the mockup's): it covered the IN meter's label once labels were
   on the band.
 - **A torn frame's name on every part**: two names read as two frames.
