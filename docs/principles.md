@@ -8,7 +8,7 @@ is wrong, or the principle is changed first (PROC-1, PROC-2).
 Patchcord shows what PipeWire has, and makes sound go only where the graph shows it going.
 
 - It never hides a node, a port or a link to make a picture tidier. A view may leave out
-  what its purpose doesn't need, but Engine leaves out nothing.
+  what its purpose doesn't need, but Engine, with Under the hood, leaves out nothing.
 - Every way sound goes is a link one can see. Patchcord never passes sound inside itself
   from one of its nodes to another: that would be a way with no link.
 - A link is never drawn to something that isn't shown.

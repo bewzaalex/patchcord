@@ -47,8 +47,11 @@ Patchcord's own terms are added here as the vision and the specification name th
 - **Mixer**: the view for setting volumes and choosing what plays and records where.
 - **Rack**: the view where the graph is drawn as a rack of rackmounts linked with patch
   cords.
-- **Engine**: the view of the graph as a block diagram: every node, port and link as
-  PipeWire has them, linked by hand, every parameter readable.
+- **Engine**: the view of the graph as a block diagram: every node that has ports, with its
+  ports and links as PipeWire has them, linked by hand.
+- **Under the hood**: the panel beside Engine's graph, shown or hidden, with everything
+  PipeWire knows, as tables: every object, its properties and parameters, the processing
+  load (as `pw-top`), problems and events.
 - **Rackmount**: one piece of equipment in the rack. What it stands for in the graph is set
   by the specification.
 - **Patch cord**: a link drawn in the rack.

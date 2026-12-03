@@ -21,8 +21,8 @@ in one is seen in the others.
 - **Rack**: for connections beyond that, such as several effects or devices in a row. The
   graph is drawn as a rack of rackmounts, linked with patch cords.
 - **Engine**: for a full and exact understanding of what happens in PipeWire. The graph as a
-  block diagram: every node, port and link, linked entirely by hand, and every parameter
-  readable.
+  block diagram of every node that has ports, with its ports and links, linked entirely by
+  hand. Beside it, Under the hood: everything else PipeWire knows, every parameter readable.
 
 ## Not doing
 
