@@ -31,7 +31,7 @@ is kept for it and is never a layer.
     - an empty label: the field stays.
 
     Acceptance: test `example_form_label_01`; reference image
-    `design/ui/example-form-label-01.png`.
+    `design/example/form/label-01.png`.
 
 - **ID**: `LAYER-FILE-TOPIC-NN`, the path to the requirement: the folder (`MODEL`, `UI`,
   `BEHAVIOR`, `INTEGRATION`), the file without `.md`, the section's topic, and a two-digit
@@ -43,7 +43,8 @@ is kept for it and is never a layer.
   RFC 2119. Two rules are two requirements.
 - **Cases**: examples of what it means, the edge cases first.
 - **Acceptance**: how it is checked: a test, a reference image, or both. A requirement no
-  one can check is not finished.
+  one can check is not finished. A reference image is at `design/<layer>/<file>/`, named
+  after the requirement's topic and number (PROC-8).
 
 ## Non-goals
 

@@ -59,3 +59,12 @@ decide in code.
 
 Versions are `MAJOR.MINOR.PATCH`. Before 1.0, a release with a new feature raises MINOR, a
 release with fixes only raises PATCH. The maintainer confirms the number before a release.
+
+## PROC-8 — An approved mockup, a commit of its own
+
+A mockup the maintainer approves is kept in `design/`, at the path of the specification it
+shows (`design/ui/engine/` for `spec/ui/engine.md`): as PNG and SVG, with the script that
+draws them. It is committed on its own, and that commit is its approval; a later change to it
+is a commit of its own again. The requirements that name it come in a later commit (PROC-2),
+and the code after them (PROC-6), so git shows what each change is for. Drafts are not
+committed.
