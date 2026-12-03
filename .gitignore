@@ -1,5 +1,5 @@
 /target
-docs/research/*/target
+old/docs/research/*/target
 /build
 __pycache__
 CLAUDE.local.md
