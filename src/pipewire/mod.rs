@@ -1,6 +1,7 @@
 //! PipeWire, on a thread of its own: every object it lists, kept in `pw-dump`'s form and sent
 //! on whole each time it changes, so the model (`crate::model::Objects`) sees what PipeWire
-//! has, as it has it (UI-ENGINE-SHOWN-05).
+//! has, as it has it (UI-ENGINE-SHOWN-05); and what the user asks of it done there: a link made
+//! or taken away (BEHAVIOR-ENGINE-LINK-03, 04, BEHAVIOR-ENGINE-UNLINK-01).
 
 use pipewire as pw;
 use pw::proxy::{Listener, ProxyT};
@@ -25,14 +26,36 @@ pub enum Update {
     Remove(u32),
     /// PipeWire can't be reached, or went away.
     Gone(String),
+    /// What became of a request: the new link's id when one was made; PipeWire's reason when
+    /// it wasn't done.
+    Done {
+        request: u64,
+        result: Result<Option<u32>, String>,
+    },
+}
+
+/// What Patchcord asks PipeWire to do, each with a number its answer comes back with.
+#[derive(Debug)]
+pub enum Command {
+    /// A link from an output port to an input port. It lingers: it stays when Patchcord closes,
+    /// as anything that can live without Patchcord does (P-4).
+    Link {
+        request: u64,
+        output_port: u32,
+        input_port: u32,
+    },
+    /// A link taken away.
+    Unlink { request: u64, link: u32 },
 }
 
 /// Starts the thread. Each update is sent on `updates`, then `wake` is called so the window
 /// looks at them; several close together may be looked at once (UI-ENGINE-SHOWN-07).
+/// The commands go on the returned sender.
 pub fn start(
     updates: Sender<Update>,
     wake: impl Fn() + Send + 'static,
-) -> std::thread::JoinHandle<()> {
+) -> pw::channel::Sender<Command> {
+    let (commands, receiver) = pw::channel::channel::<Command>();
     std::thread::Builder::new()
         .name("pipewire".into())
         .spawn(move || {
@@ -41,11 +64,12 @@ pub fn start(
                 updates,
                 wake: Box::new(wake),
             });
-            if let Err(e) = run(tell.clone()) {
+            if let Err(e) = run(tell.clone(), receiver) {
                 tell.send(Update::Gone(e.to_string()));
             }
         })
-        .expect("a thread for PipeWire")
+        .expect("a thread for PipeWire");
+    commands
 }
 
 struct Tell {
@@ -125,7 +149,7 @@ fn type_name(t: &ObjectType) -> String {
     )
 }
 
-fn run(tell: Rc<Tell>) -> Result<(), pw::Error> {
+fn run(tell: Rc<Tell>, commands: pw::channel::Receiver<Command>) -> Result<(), pw::Error> {
     let main_loop = pw::main_loop::MainLoopRc::new(None)?;
     let context = pw::context::ContextRc::new(&main_loop, None)?;
     let core = context.connect_rc(None)?;
@@ -134,8 +158,13 @@ fn run(tell: Rc<Tell>) -> Result<(), pw::Error> {
     let store = Rc::new(RefCell::new(Store::default()));
     let bound: Rc<RefCell<HashMap<u32, Bound>>> = Rc::default();
 
+    // links being made, until PipeWire binds them or refuses; unlinks asked, by link
+    let making: Rc<RefCell<HashMap<u64, Making>>> = Rc::default();
+    let finished: Rc<RefCell<Vec<u64>>> = Rc::default();
+    let unlinking: Rc<RefCell<HashMap<u32, u64>>> = Rc::default();
+
     let main_loop_weak = main_loop.downgrade();
-    let gone = tell.clone();
+    let (gone, unlinking_e) = (tell.clone(), unlinking.clone());
     let _core_listener = core
         .add_listener_local()
         .error(move |id, _seq, _res, message| {
@@ -144,9 +173,62 @@ fn run(tell: Rc<Tell>) -> Result<(), pw::Error> {
                 if let Some(l) = main_loop_weak.upgrade() {
                     l.quit();
                 }
+            } else if let Some(request) = unlinking_e.borrow_mut().remove(&id) {
+                gone.send(Update::Done {
+                    request,
+                    result: Err(message.to_string()),
+                });
             }
         })
         .register();
+
+    let (core_c, registry_c, store_c, tell_c, making_c, unlinking_c, finished_c) = (
+        core.clone(),
+        registry.clone(),
+        store.clone(),
+        tell.clone(),
+        making.clone(),
+        unlinking.clone(),
+        finished.clone(),
+    );
+    let _commands = commands.attach(main_loop.loop_(), move |command| {
+        // proxies of links PipeWire has answered for go now, outside their own calls
+        let done: Vec<u64> = finished_c.borrow_mut().drain(..).collect();
+        let gone: Vec<Making> = done
+            .iter()
+            .filter_map(|r| making_c.borrow_mut().remove(r))
+            .collect();
+        drop(gone);
+        match command {
+            Command::Link {
+                request,
+                output_port,
+                input_port,
+            } => {
+                make_link(
+                    &core_c,
+                    &store_c.borrow(),
+                    &tell_c,
+                    &making_c,
+                    &finished_c,
+                    request,
+                    output_port,
+                    input_port,
+                );
+            }
+            Command::Unlink { request, link } => {
+                unlinking_c.borrow_mut().insert(link, request);
+                let result = registry_c.destroy_global(link);
+                if let Err(e) = result.into_result() {
+                    unlinking_c.borrow_mut().remove(&link);
+                    tell_c.send(Update::Done {
+                        request,
+                        result: Err(e.to_string()),
+                    });
+                }
+            }
+        }
+    });
 
     let registry_weak = registry.downgrade();
     let (store_g, bound_g, tell_g) = (store.clone(), bound.clone(), tell.clone());
@@ -176,6 +258,12 @@ fn run(tell: Rc<Tell>) -> Result<(), pw::Error> {
             drop(gone);
             store_r.borrow_mut().objects.remove(&id);
             tell_r.send(Update::Remove(id));
+            if let Some(request) = unlinking.borrow_mut().remove(&id) {
+                tell_r.send(Update::Done {
+                    request,
+                    result: Ok(None),
+                });
+            }
         })
         .register();
 
@@ -346,4 +434,83 @@ fn bind(
         _listener: listener,
         _proxy: proxy,
     })
+}
+
+/// A link being made: its proxy kept until PipeWire binds it or refuses, and what listens.
+struct Making {
+    _listener: pw::proxy::ProxyListener,
+    _link: pw::link::Link,
+}
+
+/// Asks PipeWire for a link through its link factory; the answer comes back as `Done`.
+#[allow(clippy::too_many_arguments)]
+fn make_link(
+    core: &pw::core::CoreRc,
+    store: &Store,
+    tell: &Rc<Tell>,
+    making: &Rc<RefCell<HashMap<u64, Making>>>,
+    finished: &Rc<RefCell<Vec<u64>>>,
+    request: u64,
+    output_port: u32,
+    input_port: u32,
+) {
+    let node_of = |port: u32| {
+        store
+            .objects
+            .get(&port)
+            .and_then(|p| p["info"]["props"]["node.id"].as_str().map(str::to_string))
+    };
+    let (Some(output_node), Some(input_node)) = (node_of(output_port), node_of(input_port)) else {
+        tell.send(Update::Done {
+            request,
+            result: Err("a port is gone".into()),
+        });
+        return;
+    };
+    let props = pw::properties::properties! {
+        "link.output.port" => output_port.to_string(),
+        "link.input.port" => input_port.to_string(),
+        "link.output.node" => output_node,
+        "link.input.node" => input_node,
+        "object.linger" => "true"
+    };
+    let link = match core.create_object::<pw::link::Link>("link-factory", &props) {
+        Ok(link) => link,
+        Err(e) => {
+            tell.send(Update::Done {
+                request,
+                result: Err(e.to_string()),
+            });
+            return;
+        }
+    };
+    // the answer marks the request finished; its proxy is dropped later, outside its own call
+    // (a link lingers, so the proxy can go once PipeWire has it)
+    let (tell_b, tell_e) = (tell.clone(), tell.clone());
+    let (finished_b, finished_e) = (finished.clone(), finished.clone());
+    let listener = link
+        .upcast_ref()
+        .add_listener_local()
+        .bound(move |id| {
+            tell_b.send(Update::Done {
+                request,
+                result: Ok(Some(id)),
+            });
+            finished_b.borrow_mut().push(request);
+        })
+        .error(move |_seq, _res, message| {
+            tell_e.send(Update::Done {
+                request,
+                result: Err(message.to_string()),
+            });
+            finished_e.borrow_mut().push(request);
+        })
+        .register();
+    making.borrow_mut().insert(
+        request,
+        Making {
+            _listener: listener,
+            _link: link,
+        },
+    );
 }

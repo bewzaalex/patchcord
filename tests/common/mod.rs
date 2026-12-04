@@ -56,6 +56,11 @@ impl Dump {
         let objects = Objects::from_dump(&Value::Array(self.0).to_string()).unwrap();
         Graph::from_objects(&objects, None)
     }
+    /// The graph, with the client `own` as Patchcord's own.
+    pub fn graph_with_own(self, own: u32) -> Graph {
+        let objects = Objects::from_dump(&Value::Array(self.0).to_string()).unwrap();
+        Graph::from_objects(&objects, Some(own))
+    }
 }
 
 /// One of the test graphs in tests/graphs.

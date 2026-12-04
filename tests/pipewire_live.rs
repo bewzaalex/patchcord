@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 #[ignore = "needs a running PipeWire"]
 fn pipewire_live_reads_what_pw_dump_reads() {
     let (tx, rx) = channel();
-    let _thread = start(tx, || {});
+    let _commands = start(tx, || {});
     let mut objects = Objects::default();
     let until = Instant::now() + Duration::from_secs(2);
     while let Ok(update) = rx.recv_timeout(until.saturating_duration_since(Instant::now())) {
@@ -19,6 +19,7 @@ fn pipewire_live_reads_what_pw_dump_reads() {
             Update::Put(v) => objects.put(v),
             Update::Remove(id) => objects.remove(id),
             Update::Gone(why) => panic!("PipeWire: {why}"),
+            Update::Done { .. } => {}
         }
     }
     let ours = Graph::from_objects(&objects, None);

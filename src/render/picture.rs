@@ -64,6 +64,8 @@ pub enum Owner {
     Arrow(u32, u32),
     Link(u32),
     Node(u32),
+    /// A port's pill, dot and name: (node, port).
+    Port(u32, u32),
 }
 
 /// What part of what it is, for its look.
@@ -109,6 +111,8 @@ pub struct Label {
     /// When cut, shown whole in a tooltip with the pointer over it (UI-ENGINE-BLOCK-04,
     /// PORT-04, LINK-03, AREA-04).
     pub tip: bool,
+    /// Wrapped onto more lines at `width`, never cut: a message's text (UI-MESSAGES-TOAST-01).
+    pub wrap: bool,
 }
 
 #[derive(Default)]
@@ -209,6 +213,7 @@ impl Picture {
                 centred: false,
                 owner,
                 tip,
+                wrap: false,
             });
         }
     }
@@ -235,13 +240,14 @@ fn dimmed(owner: &Owner, focus: &Focus) -> bool {
         Owner::Arrow(a, b) => focus.dimmed(*a) && focus.dimmed(*b),
         Owner::Link(l) => focus.link_dimmed(*l),
         Owner::Node(n) => focus.dimmed(*n),
+        Owner::Port(n, p) => focus.port_dimmed(*n, *p),
     }
 }
 
 /// What is dimmed is faded to `dim`, its colours turned grey, its lines dotted; a dimmed
 /// block's body stays solid (UI-ENGINE-SELECT).
 fn look(e: &Element, focus: &Focus) -> Look {
-    if let (Owner::Node(n), Part::Dot(_)) = (&e.owner, e.part)
+    if let (Owner::Port(n, _), Part::Dot(_)) = (&e.owner, e.part)
         && focus.chosen_node == Some(*n)
     {
         return Look::solid(SELECTED);
@@ -398,6 +404,7 @@ fn error_mark(pic: &mut Picture, owner: &Owner, mid: P, reason: &str) {
         centred: true,
         owner: owner.clone(),
         tip: true,
+        wrap: false,
     });
 }
 
@@ -429,6 +436,7 @@ fn port_label(
         centred: false,
         owner,
         tip: true,
+        wrap: false,
     }
 }
 
@@ -516,7 +524,8 @@ fn block(pic: &mut Picture, graph: &Graph, layout: &Layout, node: &Node) {
             } else {
                 edge - FRAME_LINE / 2.0
             };
-            let pill_look = pic.element(&owner, Part::Plain, Look::solid(PILL));
+            let mine = Owner::Port(node.id, port.id);
+            let pill_look = pic.element(&mine, Part::Plain, Look::solid(PILL));
             pic.fan(
                 &pill(
                     inside,
@@ -534,11 +543,11 @@ fn block(pic: &mut Picture, graph: &Graph, layout: &Layout, node: &Node) {
                 widest_pill(both),
                 Face::Mono,
                 TEXT,
-                owner.clone(),
+                mine.clone(),
             ));
-            let ring = pic.element(&owner, Part::Plain, Look::solid(PORT_DOT_RING));
+            let ring = pic.element(&mine, Part::Plain, Look::solid(PORT_DOT_RING));
             pic.fan(&circle([edge, py], PORT_DOT / 2.0 + 0.9), ring);
-            let dot = pic.element(&owner, Part::Dot(port.id), Look::solid(port_colour(port)));
+            let dot = pic.element(&mine, Part::Dot(port.id), Look::solid(port_colour(port)));
             pic.fan(&circle([edge, py], PORT_DOT / 2.0 - 0.9), dot);
         }
     }
@@ -751,5 +760,60 @@ impl Picture {
             self.elements.into_iter().map(|e| e.look).collect(),
             self.labels,
         )
+    }
+}
+
+impl Picture {
+    /// Another picture drawn over this one, its elements numbered after this one's.
+    pub fn append(&mut self, other: Picture) {
+        let first = self.elements.len() as u32;
+        self.vertices
+            .extend(other.vertices.into_iter().map(|v| Vertex {
+                element: v.element + first,
+                ..v
+            }));
+        self.elements.extend(other.elements);
+        self.labels.extend(other.labels);
+    }
+
+    /// A link carried from a port's dot to `to`, the pointer or the dot of a port it holds to,
+    /// ringed; for an end of `moving`, its old line dashed (BEHAVIOR-ENGINE-LINK-01, 03, 04).
+    pub fn carried(
+        graph: &Graph,
+        layout: &Layout,
+        from: u32,
+        to: P,
+        held: bool,
+        moving: Option<u32>,
+    ) -> Picture {
+        let mut pic = Picture::default();
+        let Some(dot) = port_dot(graph, layout, from) else {
+            return pic;
+        };
+        if let Some(curve) = moving.and_then(|l| link_curve_of(graph, layout, l)) {
+            let old = pic.plain(Look::of(SELECTED, 1.0, LINK_DASH));
+            let points: Vec<P> = (0..=32)
+                .map(|k| on_curve(&curve, k as f32 / 32.0))
+                .collect();
+            pic.line(&points, LINK_WIDTH_SELECTED, old);
+        }
+        let output = graph
+            .ports
+            .get(&from)
+            .is_some_and(|p| p.direction == crate::model::Direction::Output);
+        let curve = if output {
+            crate::engine::geometry::link_curve(dot, to, 0.0)
+        } else {
+            crate::engine::geometry::link_curve(to, dot, 0.0)
+        };
+        let yellow = pic.plain(Look::solid(SELECTED));
+        let points: Vec<P> = (0..=32)
+            .map(|k| on_curve(&curve, k as f32 / 32.0))
+            .collect();
+        pic.line(&points, LINK_WIDTH_SELECTED, yellow);
+        if held {
+            pic.line(&closed(circle(to, PORT_DOT / 2.0 + 3.5)), 1.6, yellow);
+        }
+        pic
     }
 }

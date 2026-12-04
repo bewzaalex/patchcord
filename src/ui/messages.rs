@@ -1,0 +1,242 @@
+//! What Patchcord says: toasts at the window's bottom middle (spec/ui/messages.md) that come and
+//! go as spec/behavior/messages.md says.
+
+use crate::render::Renderer;
+use crate::render::picture::{Face, Look, Owner, Picture, circle, closed, rounded_rect};
+use crate::render::text::WRAPPED_LINE;
+use crate::tokens::{
+    AREA_LINE, Colour, ERROR, MESSAGE_TIME, TEXT, TEXT_DIM, TOAST_COUNT, TOAST_MAX, TOAST_MIN,
+    TOAST_SHARE, TOAST_SPINE,
+};
+use std::time::{Duration, Instant};
+
+/// Inside a toast, round its text; the room for its close cross; as the approved mockup has them.
+const PAD: f32 = 14.0;
+const CLOSE: f32 = 30.0;
+const SIZE: f32 = 12.0;
+/// Under the lowest toast, and between two.
+const BOTTOM: f32 = 16.0;
+const GAP: f32 = 8.0;
+const GROUND: Colour = Colour([0.086, 0.094, 0.106]);
+
+struct Toast {
+    text: String,
+    error: bool,
+    /// What is left of a notice's time, and since when it runs (None: it stands still).
+    left: Duration,
+    since: Option<Instant>,
+}
+
+impl Toast {
+    fn left_now(&self, now: Instant) -> Duration {
+        self.since
+            .map_or(self.left, |s| self.left.saturating_sub(now - s))
+    }
+}
+
+/// Where a toast was drawn: all of it, and its close cross.
+#[derive(Clone, Copy)]
+struct Drawn {
+    area: [f32; 4],
+    close: [f32; 2],
+}
+
+#[derive(Default)]
+pub struct Messages {
+    shown: Vec<Toast>,
+    drawn: Vec<Drawn>,
+}
+
+fn inside(p: [f32; 2], [x, y, w, h]: [f32; 4]) -> bool {
+    p[0] >= x && p[0] <= x + w && p[1] >= y && p[1] <= y + h
+}
+
+impl Messages {
+    /// A new message, at the bottom; past `toast-count` the oldest notice goes, never an error
+    /// (BEHAVIOR-MESSAGES-STACK-01).
+    pub fn say(&mut self, text: String, error: bool, now: Instant) {
+        self.shown.push(Toast {
+            text,
+            error,
+            left: MESSAGE_TIME,
+            since: Some(now),
+        });
+        while self.shown.len() > TOAST_COUNT {
+            match self.shown.iter().position(|t| !t.error) {
+                Some(oldest) => {
+                    self.shown.remove(oldest);
+                }
+                None => break,
+            }
+        }
+    }
+
+    pub fn error(&mut self, text: String) {
+        self.say(text, true, Instant::now());
+    }
+
+    /// Notices whose time is up go (BEHAVIOR-MESSAGES-LIFE-01); an error stays (LIFE-02). With
+    /// the pointer on a notice, its time stands still. True when one went.
+    pub fn tick(&mut self, pointer: [f32; 2], now: Instant) -> bool {
+        for (t, d) in self.shown.iter_mut().zip(&self.drawn) {
+            let on = inside(pointer, d.area);
+            match (on, t.since) {
+                (true, Some(s)) => {
+                    t.left = t.left.saturating_sub(now - s);
+                    t.since = None;
+                }
+                (false, None) => t.since = Some(now),
+                _ => {}
+            }
+        }
+        let before = self.shown.len();
+        self.shown.retain(|t| t.error || !t.left_now(now).is_zero());
+        before != self.shown.len()
+    }
+
+    /// Any notice running, whose ring must be drawn again as its time goes.
+    pub fn running(&self) -> bool {
+        self.shown.iter().any(|t| !t.error)
+    }
+
+    /// A click on a close cross closes its message at once (BEHAVIOR-MESSAGES-LIFE-03); true
+    /// when the click was on a toast at all.
+    pub fn click(&mut self, p: [f32; 2]) -> bool {
+        for (i, d) in self.drawn.iter().enumerate() {
+            if (p[0] - d.close[0]).hypot(p[1] - d.close[1]) <= 12.0 {
+                self.shown.remove(i);
+                self.drawn.clear();
+                return true;
+            }
+        }
+        self.drawn.iter().any(|d| inside(p, d.area))
+    }
+
+    /// The toasts drawn into the window's picture, newest at the bottom (UI-MESSAGES-TOAST-01, 02).
+    pub fn draw(
+        &mut self,
+        pic: &mut Picture,
+        renderer: &mut Renderer,
+        window: [f32; 2],
+        now: Instant,
+    ) {
+        self.drawn.clear();
+        let width = (window[0] * TOAST_SHARE)
+            .clamp(TOAST_MIN, TOAST_MAX)
+            .min(window[0]);
+        let x = (window[0] - width) / 2.0;
+        let room = width - TOAST_SPINE - 2.0 * PAD - CLOSE;
+        let mut bottom = window[1] - BOTTOM;
+        let mut drawn = Vec::new();
+        for t in self.shown.iter().rev() {
+            let lines = renderer.lines(&t.text, Face::Sans, SIZE, room);
+            let height = SIZE * WRAPPED_LINE * lines as f32 + 24.0;
+            let y = bottom - height;
+            let spine = pic.plain(Look::solid(if t.error { ERROR } else { TEXT_DIM }));
+            pic.fan(&rounded_rect(x, y, width, height, 7.0), spine);
+            let ground = pic.plain(Look::solid(GROUND));
+            pic.fan(
+                &right_rounded(x + TOAST_SPINE, y, width - TOAST_SPINE, height, 7.0),
+                ground,
+            );
+            pic.labels.push(crate::render::picture::Label {
+                text: t.text.clone(),
+                face: Face::Sans,
+                size: SIZE,
+                colour: TEXT,
+                x: x + TOAST_SPINE + PAD,
+                baseline: y + 12.0 + 13.0,
+                width: room,
+                to_left: false,
+                centred: false,
+                owner: Owner::Nobody,
+                tip: false,
+                wrap: true,
+            });
+            let close = [x + width - PAD - 6.0, y + 12.0 + 9.0];
+            let cross = pic.plain(Look::solid(TEXT_DIM));
+            pic.line(
+                &[
+                    [close[0] - 3.5, close[1] - 3.5],
+                    [close[0] + 3.5, close[1] + 3.5],
+                ],
+                1.6,
+                cross,
+            );
+            pic.line(
+                &[
+                    [close[0] + 3.5, close[1] - 3.5],
+                    [close[0] - 3.5, close[1] + 3.5],
+                ],
+                1.6,
+                cross,
+            );
+            if !t.error {
+                // the time left: a ring round the cross, its arc shrinking as the time does
+                let ring = pic.plain(Look::solid(AREA_LINE));
+                pic.line(&closed(circle(close, 9.0)), 2.0, ring);
+                let left = t.left_now(now).as_secs_f32() / MESSAGE_TIME.as_secs_f32();
+                let steps = (40.0 * left).ceil() as usize;
+                let arc: Vec<[f32; 2]> = (0..=steps)
+                    .map(|k| k as f32 / 40.0 * std::f32::consts::TAU)
+                    .map(|a| [close[0] + 9.0 * a.sin(), close[1] - 9.0 * a.cos()])
+                    .collect();
+                pic.line(&arc, 2.0, cross);
+            }
+            drawn.push(Drawn {
+                area: [x, y, width, height],
+                close,
+            });
+            bottom = y - GAP;
+        }
+        drawn.reverse();
+        self.drawn = drawn;
+    }
+}
+
+/// A rectangle rounded on its right only: a toast's ground, beside its spine.
+fn right_rounded(x: f32, y: f32, w: f32, h: f32, r: f32) -> Vec<[f32; 2]> {
+    let mut edge = vec![[x, y]];
+    let corners = [([x + w - r, y + r], -1.0f32), ([x + w - r, y + h - r], 0.0)];
+    for (c, start) in corners {
+        for s in 0..=6 {
+            let a = (start + s as f32 / 6.0) * std::f32::consts::FRAC_PI_2;
+            edge.push([c[0] + a.cos() * r, c[1] + a.sin() * r]);
+        }
+    }
+    edge.push([x, y + h]);
+    edge
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn behavior_messages_stack_01() {
+        let now = Instant::now();
+        let mut m = Messages::default();
+        m.say("an error".into(), true, now);
+        for k in 0..4 {
+            m.say(format!("notice {k}"), false, now);
+        }
+        assert_eq!(m.shown.len(), TOAST_COUNT, "at most toast-count");
+        assert!(m.shown[0].error, "an error is never sent away");
+        assert_eq!(
+            m.shown.last().unwrap().text,
+            "notice 3",
+            "the newest at the bottom"
+        );
+    }
+
+    #[test]
+    fn behavior_messages_life_01_02() {
+        let now = Instant::now();
+        let mut m = Messages::default();
+        m.say("an error".into(), true, now);
+        m.say("a notice".into(), false, now);
+        assert!(m.tick([-1.0, -1.0], now + MESSAGE_TIME + Duration::from_millis(1)));
+        assert_eq!(m.shown.len(), 1, "the notice went by itself");
+        assert!(m.shown[0].error, "the error stays");
+    }
+}

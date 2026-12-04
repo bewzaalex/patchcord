@@ -39,29 +39,38 @@ pub struct Shaped {
     pub width: f32,
     pub above_baseline: f32,
     pub cut: bool,
+    /// How many lines it takes: one, but for a wrapped text.
+    pub lines: usize,
 }
 
+/// The height of a line of a wrapped text, for its size: 12 px text, lines 18 px apart, as the
+/// approved messages mockup has them.
+pub const WRAPPED_LINE: f32 = 1.5;
+
 fn shape_line(fs: &mut FontSystem, text: &str, label: &Label) -> Shaped {
-    let mut buffer = Buffer::new(fs, Metrics::new(label.size, label.size * 1.25));
-    buffer.set_size(None, None);
+    let line = if label.wrap { WRAPPED_LINE } else { 1.25 };
+    let mut buffer = Buffer::new(fs, Metrics::new(label.size, label.size * line));
+    buffer.set_size(label.wrap.then_some(label.width), None);
     buffer.set_text(text, &attrs(label.face), Shaping::Advanced, None);
     buffer.shape_until_scroll(fs, false);
     let (width, above_baseline) = buffer
         .layout_runs()
         .next()
         .map_or((0.0, label.size), |r| (r.line_w, r.line_y));
+    let lines = buffer.layout_runs().count().max(1);
     Shaped {
         buffer,
         width,
         above_baseline,
         cut: false,
+        lines,
     }
 }
 
 /// A label shaped, cut with `…` to its width when longer (UI-ENGINE-BLOCK-04, PORT-04).
 pub fn shape(fs: &mut FontSystem, label: &Label) -> Shaped {
     let whole = shape_line(fs, &label.text, label);
-    if whole.width <= label.width {
+    if label.wrap || whole.width <= label.width {
         return whole;
     }
     let chars: Vec<char> = label.text.chars().collect();

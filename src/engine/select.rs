@@ -27,11 +27,18 @@ pub struct Focus {
     pub chosen_node: Option<u32>,
     /// Selected ports: their pills in `selected`, over the frame's line.
     pub chosen_ports: BTreeSet<u32>,
+    /// While a link is carried, the ports left as they are; the others are dimmed, on nodes
+    /// left as they are too (BEHAVIOR-ENGINE-LINK-02).
+    pub kept_ports: Option<BTreeSet<u32>>,
 }
 
 impl Focus {
     pub fn dimmed(&self, node: u32) -> bool {
         self.dimming && !self.kept.contains(&node)
+    }
+
+    pub fn port_dimmed(&self, node: u32, port: u32) -> bool {
+        self.dimmed(node) || self.kept_ports.as_ref().is_some_and(|k| !k.contains(&port))
     }
 
     pub fn link_dimmed(&self, link: u32) -> bool {
@@ -87,6 +94,47 @@ impl Focus {
                 }
             }
         }
+        f
+    }
+
+    /// While a link is carried from `from` (a new one, or an end of `moving` whose other end is
+    /// `from`): the ports that can take it, and the links `from` already has, stay as they are;
+    /// the carried port lit; everything else dimmed (BEHAVIOR-ENGINE-LINK-01, 02, 04).
+    pub fn of_carry(
+        graph: &Graph,
+        from: u32,
+        takers: &BTreeSet<u32>,
+        moving: Option<u32>,
+    ) -> Focus {
+        let mut f = Focus {
+            dimming: true,
+            ..Focus::default()
+        };
+        let mut ports = takers.clone();
+        ports.insert(from);
+        f.chosen_ports.insert(from);
+        match moving.and_then(|l| graph.links.get(&l)) {
+            // both ports of the old link stay lit
+            Some(l) => {
+                ports.extend([l.output_port, l.input_port]);
+                f.chosen_ports.extend([l.output_port, l.input_port]);
+            }
+            // its links stay as they are; the ports at their far ends can't take it again
+            None => {
+                for l in graph
+                    .links
+                    .values()
+                    .filter(|l| l.output_port == from || l.input_port == from)
+                {
+                    f.kept_links.insert(l.id);
+                }
+            }
+        }
+        f.kept = ports
+            .iter()
+            .filter_map(|p| graph.ports.get(p).map(|p| p.node))
+            .collect();
+        f.kept_ports = Some(ports);
         f
     }
 

@@ -113,3 +113,14 @@ pub const MOST_MOVED: f32 = 78.0;
 /// `find-min`, `find-max`
 pub const FIND_MIN: f32 = 200.0;
 pub const FIND_MAX: f32 = 360.0;
+
+/// `message-time`, `toast-count`, `toast-share`, `toast-min`, `toast-max`, `toast-spine`
+pub const MESSAGE_TIME: std::time::Duration = std::time::Duration::from_secs(6);
+pub const TOAST_COUNT: usize = 3;
+pub const TOAST_SHARE: f32 = 0.4;
+pub const TOAST_MIN: f32 = 360.0;
+pub const TOAST_MAX: f32 = 640.0;
+pub const TOAST_SPINE: f32 = 9.0;
+/// `link-snap`, `edge-zone`
+pub const LINK_SNAP: f32 = 14.0;
+pub const EDGE_ZONE: f32 = 40.0;

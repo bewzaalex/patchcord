@@ -463,6 +463,25 @@ impl Renderer {
         self.atlas.trim();
     }
 
+    /// How many lines a text takes, wrapped at `width`.
+    pub fn lines(&mut self, text: &str, face: picture::Face, size: f32, width: f32) -> usize {
+        let label = Label {
+            text: text.to_string(),
+            face,
+            size,
+            colour: crate::tokens::TEXT,
+            x: 0.0,
+            baseline: 0.0,
+            width,
+            to_left: false,
+            centred: false,
+            owner: picture::Owner::Nobody,
+            tip: false,
+            wrap: true,
+        };
+        text::shape(&mut self.fonts, &label).lines
+    }
+
     /// How wide a line of text is, in logical pixels, as it would be drawn.
     pub fn measure(&mut self, text: &str, face: picture::Face, size: f32) -> f32 {
         let label = Label {
@@ -477,6 +496,7 @@ impl Renderer {
             centred: false,
             owner: picture::Owner::Nobody,
             tip: false,
+            wrap: false,
         };
         text::shape(&mut self.fonts, &label).width
     }

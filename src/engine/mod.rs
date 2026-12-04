@@ -3,5 +3,6 @@
 pub mod geometry;
 pub mod hit;
 pub mod layout;
+pub mod link;
 pub mod select;
 pub mod view;

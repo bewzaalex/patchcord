@@ -1,20 +1,27 @@
 //! The window: PipeWire's changes in, the user's mouse and keys, frames out.
 
+mod actions;
 mod find;
+mod messages;
 
 use crate::engine::geometry::BLOCK_WIDTH;
 use crate::engine::hit::hit;
 use crate::engine::layout::Layout;
+use crate::engine::link::{Ends, History};
 use crate::engine::select::{self, Focus, Selection};
 use crate::engine::view::View;
 use crate::model::{Graph, Kind, Objects};
-use crate::pipewire::{self, Update};
+use crate::pipewire::{self, Command, Update};
 use crate::render::Renderer;
 use crate::render::picture::{Face, Look, Owner, Picture, closed, rounded_rect};
 use crate::tokens::{AREA_LINE, Colour, TEXT};
+use actions::{Carrying, Pending};
 use find::Find;
+use messages::Messages;
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, channel};
+use std::time::{Duration, Instant};
 use winit::application::ApplicationHandler;
 use winit::dpi::LogicalSize;
 use winit::event::{ElementState, Ime, MouseButton, MouseScrollDelta, WindowEvent};
@@ -65,6 +72,18 @@ struct App {
     find: Option<Find>,
     /// The whole of a cut name under the pointer.
     tip: Option<String>,
+    /// What the press was on, to tell a link carried from the graph moved.
+    press_on: Option<Selection>,
+    carrying: Option<Carrying>,
+    commands: ::pipewire::channel::Sender<Command>,
+    next_request: u64,
+    pending: HashMap<u64, Pending>,
+    /// Links Patchcord made, watched until they settle, to say if PipeWire puts one in error.
+    made: HashMap<u32, Ends>,
+    history: History,
+    messages: Messages,
+    /// A link to select as soon as it is in the graph: the new one of a move.
+    select_when_seen: Option<u32>,
 }
 
 impl App {
@@ -100,6 +119,7 @@ impl App {
                 Update::Put(object) => self.objects.put(object),
                 Update::Remove(id) => self.objects.remove(id),
                 Update::Gone(why) => eprintln!("PipeWire: {why}"),
+                Update::Done { request, result } => self.done(request, result),
             }
             self.changed = true;
         }
@@ -130,6 +150,20 @@ impl App {
         if !still {
             self.selection = None;
         }
+        if let Some(link) = self.select_when_seen
+            && self.graph.links.contains_key(&link)
+        {
+            self.selection = Some(Selection::Link(link));
+            self.select_when_seen = None;
+        }
+        if self
+            .carrying
+            .as_ref()
+            .is_some_and(|c| !self.graph.ports.contains_key(&c.from()))
+        {
+            self.carrying = None;
+        }
+        self.watch_made_links();
         self.refocus();
     }
 
@@ -139,12 +173,26 @@ impl App {
         if let Some(f) = &mut self.find {
             f.matches = select::find(&self.graph, layout.places.keys().copied(), &f.text);
         }
-        let focus = match (self.selection, &self.find) {
-            (Some(s), _) => Focus::of_selection(&self.graph, s),
-            (None, Some(f)) if !f.text.is_empty() => Focus::of_search(&f.matches),
+        let focus = match (&self.carrying, self.selection, &self.find) {
+            (Some(c), _, _) => Focus::of_carry(&self.graph, c.from(), c.takers(), c.moving()),
+            (None, Some(s), _) => Focus::of_selection(&self.graph, s),
+            (None, None, Some(f)) if !f.text.is_empty() => Focus::of_search(&f.matches),
             _ => Focus::default(),
         };
-        let chosen = Picture::chosen(&self.graph, layout, &focus);
+        let mut chosen = Picture::chosen(&self.graph, layout, &focus);
+        if let Some(c) = &self.carrying {
+            let held = c
+                .held
+                .and_then(|p| crate::engine::geometry::port_dot(&self.graph, layout, p));
+            chosen.append(Picture::carried(
+                &self.graph,
+                layout,
+                c.from(),
+                held.unwrap_or(c.at),
+                held.is_some(),
+                c.moving(),
+            ));
+        }
         if let Some(s) = &mut self.surface {
             s.renderer.set_focus(focus, chosen);
         }
@@ -257,6 +305,19 @@ impl App {
         let ctrl = self.modifiers.control_key();
         match key {
             Key::Named(NamedKey::Escape) => self.select(None),
+            Key::Named(NamedKey::Delete) => self.delete(),
+            Key::Character(c) if ctrl && c.eq_ignore_ascii_case("z") => {
+                self.undo(self.modifiers.shift_key())
+            }
+            // A: laid out afresh, on the user's asking (BEHAVIOR-ENGINE-RELAYOUT-01)
+            Key::Character(c) if !ctrl && c.eq_ignore_ascii_case("a") => {
+                let layout = Layout::afresh(&self.graph);
+                if let Some(s) = &mut self.surface {
+                    s.renderer.set_picture(Picture::of(&self.graph, &layout));
+                }
+                self.layout = Some(layout);
+                self.refocus();
+            }
             Key::Character(c) if ctrl && c.eq_ignore_ascii_case("f") => self.open_find(),
             Key::Character(c) if !ctrl && c.eq_ignore_ascii_case("f") => {
                 if let Some(l) = &self.layout {
@@ -275,12 +336,15 @@ impl App {
         self.redraw();
     }
 
-    /// What the window shows over the graph: the find field, a tooltip.
-    fn window_picture(&self, renderer: &mut Renderer) -> Picture {
+    /// What the window shows over the graph: the find field, a tooltip, the messages.
+    fn window_picture(&mut self, renderer: &mut Renderer) -> Picture {
         let mut pic = Picture::default();
         if let Some(f) = &self.find {
             f.draw(&mut pic, renderer);
         }
+        let window = self.window_size();
+        self.messages
+            .draw(&mut pic, renderer, window, Instant::now());
         if let Some(tip) = &self.tip {
             let width = renderer.measure(tip, Face::Sans, 11.0) + 20.0;
             let [x, y] = [
@@ -355,10 +419,24 @@ impl ApplicationHandler<PipeWireChanged> for App {
         self.take_updates();
     }
 
-    fn about_to_wait(&mut self, _: &ActiveEventLoop) {
+    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         if std::mem::take(&mut self.changed) {
             self.rebuild();
         }
+        // frames only while something moves by itself: a carried link at the edge, a notice's ring
+        let now = Instant::now();
+        let mut next = None;
+        if self.edge_scroll() {
+            next = Some(now + Duration::from_millis(16));
+        }
+        if self.messages.tick(self.cursor, now) {
+            self.redraw();
+        }
+        if self.messages.running() {
+            self.redraw();
+            next = next.or(Some(now + Duration::from_millis(50)));
+        }
+        event_loop.set_control_flow(next.map_or(ControlFlow::Wait, ControlFlow::WaitUntil));
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
@@ -380,19 +458,25 @@ impl ApplicationHandler<PipeWireChanged> for App {
                     .as_ref()
                     .map_or(1.0, |s| s.window.scale_factor()) as f32;
                 let at = [position.x as f32 / scale, position.y as f32 / scale];
+                let moved = [at[0] - self.cursor[0], at[1] - self.cursor[1]];
+                self.cursor = at;
                 if let Some(from) = self.press {
                     if !self.dragging
                         && (at[0] - from[0]).abs() + (at[1] - from[1]).abs() > DRAG_FROM
                     {
                         self.dragging = true;
+                        // pressed on a port: a link carried; on an empty place: the graph moved
+                        if let Some(Selection::Port(p)) = self.press_on {
+                            self.start_carry(p);
+                        }
                     }
-                    if self.dragging {
-                        self.view
-                            .move_by([at[0] - self.cursor[0], at[1] - self.cursor[1]]);
+                    if self.carrying.is_some() {
+                        self.carry_to();
+                    } else if self.dragging && self.press_on.is_none() {
+                        self.view.move_by(moved);
                         self.redraw();
                     }
                 }
-                self.cursor = at;
                 // the pointer changes nothing but the tooltips (UI-ENGINE-SELECT-04)
                 let tip = if self.press.is_some() {
                     None
@@ -417,13 +501,28 @@ impl ApplicationHandler<PipeWireChanged> for App {
                 ..
             } => match state {
                 ElementState::Pressed => {
+                    if self.messages.click(self.cursor) {
+                        self.redraw();
+                        return;
+                    }
                     self.press = Some(self.cursor);
                     self.dragging = false;
+                    self.press_on = self.layout.as_ref().and_then(|l| {
+                        hit(
+                            &self.graph,
+                            l,
+                            self.view.to_scene(self.cursor),
+                            self.selection,
+                        )
+                    });
                 }
                 ElementState::Released => {
-                    if self.press.take().is_some() && !self.dragging {
+                    if self.carrying.is_some() {
+                        self.let_go();
+                    } else if self.press.is_some() && !self.dragging {
                         self.click(self.cursor);
                     }
+                    self.press = None;
                 }
             },
             WindowEvent::MouseWheel { delta, .. } => {
@@ -463,7 +562,12 @@ impl ApplicationHandler<PipeWireChanged> for App {
                 }
             }
             WindowEvent::KeyboardInput { event, .. } if event.state == ElementState::Pressed => {
-                if !self.find_key(&event.logical_key, event.text.as_deref()) {
+                // a link carried: Esc drops it (spec/behavior/keys.md, «Engine / a link carried»)
+                if self.carrying.is_some() {
+                    if event.logical_key == Key::Named(NamedKey::Escape) {
+                        self.drop_carry();
+                    }
+                } else if !self.find_key(&event.logical_key, event.text.as_deref()) {
                     self.graph_key(&event.logical_key);
                 }
             }
@@ -508,7 +612,7 @@ pub fn run() {
     event_loop.set_control_flow(ControlFlow::Wait);
     let proxy: EventLoopProxy<PipeWireChanged> = event_loop.create_proxy();
     let (tx, rx) = channel();
-    let _pipewire = pipewire::start(tx, move || {
+    let commands = pipewire::start(tx, move || {
         let _ = proxy.send_event(PipeWireChanged);
     });
     let mut app = App {
@@ -527,6 +631,15 @@ pub fn run() {
         selection: None,
         find: None,
         tip: None,
+        press_on: None,
+        carrying: None,
+        commands,
+        next_request: 0,
+        pending: HashMap::new(),
+        made: HashMap::new(),
+        history: History::default(),
+        messages: Messages::default(),
+        select_when_seen: None,
     };
     event_loop.run_app(&mut app).expect("the event loop");
 }

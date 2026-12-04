@@ -1,0 +1,202 @@
+//! What the user does to links: which ports can take a carried link, which links are Patchcord's
+//! own, and the steps that can be undone (spec/behavior/engine.md, «Linking», «Taking links
+//! away», «Undo»).
+
+use crate::model::{Direction, Graph, Origin};
+use std::collections::{BTreeSet, VecDeque};
+
+/// `undo.steps`, while the configuration isn't read yet (spec/behavior/config.md).
+pub const UNDO_STEPS: usize = 100;
+
+/// Is this node Patchcord's own?
+fn own(graph: &Graph, node: u32) -> bool {
+    graph
+        .nodes
+        .get(&node)
+        .is_some_and(|n| n.origin == Origin::Patchcord)
+}
+
+/// A port of Patchcord's own node: it starts no link and takes none (BEHAVIOR-ENGINE-LINK-01, 02).
+pub fn own_port(graph: &Graph, port: u32) -> bool {
+    graph.ports.get(&port).is_some_and(|p| own(graph, p.node))
+}
+
+/// A link to or from a node of Patchcord's own: Patchcord runs it, so it isn't made, moved or
+/// taken away by hand (BEHAVIOR-ENGINE-LINK-05).
+pub fn own_link(graph: &Graph, link: u32) -> bool {
+    graph
+        .links
+        .get(&link)
+        .is_some_and(|l| own(graph, l.output_node) || own(graph, l.input_node))
+}
+
+/// The ports that can take a link carried from `from`: going the other way, carrying the same
+/// media type, not linked to `from` already, not Patchcord's own (BEHAVIOR-ENGINE-LINK-02).
+pub fn takers(graph: &Graph, from: u32) -> BTreeSet<u32> {
+    let Some(f) = graph.ports.get(&from) else {
+        return BTreeSet::new();
+    };
+    let linked: BTreeSet<u32> = graph
+        .links
+        .values()
+        .filter_map(|l| {
+            if l.output_port == from {
+                Some(l.input_port)
+            } else if l.input_port == from {
+                Some(l.output_port)
+            } else {
+                None
+            }
+        })
+        .collect();
+    graph
+        .ports
+        .values()
+        .filter(|p| {
+            p.direction != f.direction
+                && p.media == f.media
+                && !linked.contains(&p.id)
+                && !own(graph, p.node)
+        })
+        .map(|p| p.id)
+        .collect()
+}
+
+/// A link by its two ends, as PipeWire is asked for it; with the names its nodes had, to say
+/// which is gone when a step can't be done (UI-MESSAGES-TEXT-01, 02).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Ends {
+    pub output_port: u32,
+    pub input_port: u32,
+    pub output_node_name: String,
+    pub input_node_name: String,
+}
+
+impl Ends {
+    /// The ends of a link from `a` to `b`, whichever of them is the output.
+    pub fn between(graph: &Graph, a: u32, b: u32) -> Option<Ends> {
+        let (pa, pb) = (graph.ports.get(&a)?, graph.ports.get(&b)?);
+        let (out, inp) = if pa.direction == Direction::Output {
+            (pa, pb)
+        } else {
+            (pb, pa)
+        };
+        let name = |node: u32| {
+            graph
+                .nodes
+                .get(&node)
+                .and_then(|n| n.name.clone())
+                .unwrap_or_else(|| node.to_string())
+        };
+        Some(Ends {
+            output_port: out.id,
+            input_port: inp.id,
+            output_node_name: name(out.node),
+            input_node_name: name(inp.node),
+        })
+    }
+
+    pub fn of_link(graph: &Graph, link: u32) -> Option<Ends> {
+        let l = graph.links.get(&link)?;
+        Ends::between(graph, l.output_port, l.input_port)
+    }
+
+    /// The link between these ends now, if there is one.
+    pub fn link_in(&self, graph: &Graph) -> Option<u32> {
+        graph
+            .links
+            .values()
+            .find(|l| l.output_port == self.output_port && l.input_port == self.input_port)
+            .map(|l| l.id)
+    }
+
+    /// The name of a node at these ends that is gone, if one is.
+    pub fn gone_in(&self, graph: &Graph) -> Option<String> {
+        if !graph.ports.contains_key(&self.output_port) {
+            Some(self.output_node_name.clone())
+        } else if !graph.ports.contains_key(&self.input_port) {
+            Some(self.input_node_name.clone())
+        } else {
+            None
+        }
+    }
+}
+
+/// A change the user made to links (BEHAVIOR-ENGINE-UNDO-01).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Step {
+    Made(Ends),
+    Removed(Ends),
+    /// One step, though it is two to PipeWire.
+    Moved {
+        from: Ends,
+        to: Ends,
+    },
+}
+
+impl Step {
+    /// The step that undoes this one.
+    pub fn reversed(&self) -> Step {
+        match self {
+            Step::Made(e) => Step::Removed(e.clone()),
+            Step::Removed(e) => Step::Made(e.clone()),
+            Step::Moved { from, to } => Step::Moved {
+                from: to.clone(),
+                to: from.clone(),
+            },
+        }
+    }
+}
+
+/// The steps that can be undone and done again, while Patchcord runs; none at its start (P-4).
+#[derive(Debug)]
+pub struct History {
+    done: VecDeque<Step>,
+    undone: Vec<Step>,
+    limit: usize,
+}
+
+impl Default for History {
+    fn default() -> History {
+        History {
+            done: VecDeque::new(),
+            undone: Vec::new(),
+            limit: UNDO_STEPS,
+        }
+    }
+}
+
+impl History {
+    /// A new change: the way forward is dropped (BEHAVIOR-ENGINE-UNDO-03); the oldest goes when
+    /// there are more than `undo.steps`.
+    pub fn record(&mut self, step: Step) {
+        self.undone.clear();
+        self.done.push_back(step);
+        while self.done.len() > self.limit {
+            self.done.pop_front();
+        }
+    }
+
+    /// The step to undo, moved to the way forward.
+    pub fn undo(&mut self) -> Option<Step> {
+        let step = self.done.pop_back()?;
+        self.undone.push(step.clone());
+        Some(step)
+    }
+
+    /// The step to do again, moved back.
+    pub fn redo(&mut self) -> Option<Step> {
+        let step = self.undone.pop()?;
+        self.done.push_back(step.clone());
+        Some(step)
+    }
+
+    /// The step just undone or done again couldn't be: it is dropped (BEHAVIOR-ENGINE-UNDO-02).
+    pub fn drop_undone(&mut self) {
+        self.undone.pop();
+    }
+
+    pub fn drop_redone(&mut self) {
+        self.done.pop_back();
+    }
+}

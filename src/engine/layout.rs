@@ -15,6 +15,11 @@ use std::time::{Duration, Instant};
 const LEFT: f32 = 30.0;
 /// `layout-time`
 const LAYOUT_TIME: Duration = Duration::from_millis(50);
+/// How many passes the order is looked for, and blocks moved down: the same on any machine, so a
+/// graph is laid out the same everywhere. `layout-time` past by SAFETY stops them even so.
+const ORDER_PASSES: usize = 8;
+const MOVE_PASSES: usize = 8;
+const SAFETY: Duration = Duration::from_secs(2);
 
 /// The three areas, top to bottom (UI-ENGINE-AREA-01).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -440,7 +445,9 @@ fn lay_band(
     };
     let mut places = pack(graph, &units, &order, &column, &none, top);
     let mut best = (cost(&places), order.clone(), places.clone());
-    while Instant::now() < deadline {
+    let mut passes = 0;
+    while passes < ORDER_PASSES && Instant::now() < deadline + SAFETY {
+        passes += 1;
         let next = reorder(graph, &units, &order, &places);
         if next == order {
             break;
@@ -465,7 +472,9 @@ fn lay_band(
         too_near(graph, &places, &BTreeMap::new(), Some(members)).len(),
         places.clone(),
     );
-    while best.0 > 0 && Instant::now() < deadline + LAYOUT_TIME {
+    let mut moves = 0;
+    while best.0 > 0 && moves < MOVE_PASSES && Instant::now() < deadline + SAFETY {
+        moves += 1;
         let near = too_near(graph, &places, &BTreeMap::new(), Some(members));
         if near.len() < best.0 {
             best = (near.len(), places.clone());

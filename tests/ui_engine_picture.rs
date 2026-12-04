@@ -1,7 +1,8 @@
 //! A picture of Engine without a window, to look at: the graph drawn into a texture and saved as
 //! a PPM in target/. Ignored by default; run with
 //! `cargo test --release --test ui_engine_picture -- --ignored`; PICTURE_GRAPH=name|live,
-//! PICTURE_ZOOM=z, PICTURE_SELECT=node:id|port:id|link:id, PICTURE_FIND=text.
+//! PICTURE_ZOOM=z, PICTURE_SELECT=node:id|port:id|link:id, PICTURE_FIND=text,
+//! PICTURE_CARRY=port (a new link carried from it, 300 right and 100 up of its dot).
 
 mod common;
 
@@ -66,7 +67,25 @@ fn ui_engine_picture() {
         (None, Ok(typed)) => Focus::of_search(&find(&g, layout.places.keys().copied(), &typed)),
         _ => Focus::default(),
     };
-    let chosen = Picture::chosen(&g, &layout, &focus);
+    let carry: Option<u32> = std::env::var("PICTURE_CARRY")
+        .ok()
+        .and_then(|p| p.parse().ok());
+    let focus = match carry {
+        Some(from) => Focus::of_carry(&g, from, &patchcord::engine::link::takers(&g, from), None),
+        None => focus,
+    };
+    let mut chosen = Picture::chosen(&g, &layout, &focus);
+    if let Some(from) = carry {
+        let dot = patchcord::engine::geometry::port_dot(&g, &layout, from).unwrap();
+        chosen.append(Picture::carried(
+            &g,
+            &layout,
+            from,
+            [dot[0] + 300.0, dot[1] - 100.0],
+            false,
+            None,
+        ));
+    }
     renderer.set_focus(focus, chosen);
     let texture = renderer.device().create_texture(&wgpu::TextureDescriptor {
         label: None,
