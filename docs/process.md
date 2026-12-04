@@ -5,7 +5,8 @@ How Patchcord's rules are made and changed. These rules come before every other.
 ## What the rules are
 
 The rules are what is written in the repository: `CLAUDE.md`, everything in `docs/` and
-`spec/`, the decisions (ADRs) and `spec/tokens.md`. Nothing outside the repository is a rule:
+`spec/`, the decisions (ADRs) in `docs/decisions/` and `spec/tokens.md`. Nothing outside the
+repository is a rule:
 an AI assistant's memory or notes are not, and where they disagree with the repository, the
 repository is right.
 

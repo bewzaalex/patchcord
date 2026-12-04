@@ -10,7 +10,10 @@ made from it (PROC-6); a change to it is a change to rules (PROC-1, PROC-2).
 - `ui/` — what is on screen and how it looks.
 - `behavior/` — what happens when the user acts, and when the graph changes.
 - `integration/` — what Patchcord reads from PipeWire and WirePlumber, what it writes, and
-  what it never touches.
+  what it never touches; and how it works with the desktop: windows, scale, file dialogs,
+  the clipboard, typing.
+- `quality/` — how fast and how light Patchcord is: time, memory and load, each measured on
+  a named graph.
 - `tokens.md` — every number and colour: sizes, gaps, fonts, timings. A requirement names a
   token, never a bare number.
 
@@ -34,8 +37,8 @@ is kept for it and is never a layer.
     «long labels».
 
 - **ID**: `LAYER-FILE-TOPIC-NN`, the path to the requirement: the folder (`MODEL`, `UI`,
-  `BEHAVIOR`, `INTEGRATION`), the file without `.md`, the section's topic, and a two-digit
-  number counted within the topic. A test is named the same, in lower case with `_`. An ID
+  `BEHAVIOR`, `INTEGRATION`, `QUALITY`), the file without `.md`, the section's topic, and a
+  two-digit number counted within the topic. A test is named the same, in lower case with `_`. An ID
   is never reused: a requirement removed keeps its number, marked *Removed* with the reason.
   When a file is renamed or moved, its IDs change with it, as a change to rules.
 - **Title**: the rule in a few words.
