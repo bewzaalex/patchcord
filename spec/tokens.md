@@ -47,7 +47,7 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | Token | Value | Meaning |
 |---|---|---|
 | `link-paused` | 38 % | a paused link |
-| `dim` | 25 % | what isn't tied to the selection |
+| `dim` | 25 % | what isn't tied to the selection, also grey and dotted |
 
 ## Fonts
 
@@ -78,4 +78,7 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `link-width` | 1.8 px | a link |
 | `link-width-selected` | 2.6 px | a selected link |
 | `link-dash` | 6 px, 4 px | a passive link's dashes |
+| `dim-dash` | 2 px, 3 px | the dotted lines of what is dimmed |
 | `link-clearance` | 10 px | the least a link keeps from a port's dot it doesn't end at |
+| `link-hit` | 6 px | how far from a link's line a click still selects it |
+| `link-snap` | 14 px | how near a port a carried link holds to it |
