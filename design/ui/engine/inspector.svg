@@ -1,0 +1,1789 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1520" height="3210" viewBox="0 0 1520 3210">
+<defs><filter id="desat"><feColorMatrix type="saturate" values="0"/></filter><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8b9098"/></marker></defs>
+<rect width="1520" height="3210" fill="#1d1f23"/>
+<text x="30" y="38" font-family="Atkinson Hyperlegible Mono, monospace" font-size="13" fill="#d99a3c" letter-spacing="1">ENGINE · THE INSPECTOR · MOCKUP</text>
+<rect x="20" y="60" width="1480" height="610" rx="8" fill="#23262b" stroke="#3a3e46"/>
+<text x="36" y="82" font-family="Atkinson Hyperlegible Mono, monospace" font-size="11" fill="#d99a3c" letter-spacing="1">1 · A NODE SELECTED, THE INSPECTOR ON (I): ALL PIPEWIRE HAS ON IT, AS IT HAS IT; ITS LEFT EDGE DRAGS</text>
+<defs><clipPath id="vp96"><rect x="36" y="96" width="988" height="560"/></clipPath></defs>
+<g clip-path="url(#vp96)"><rect x="36" y="96" width="988" height="560" fill="#1d1f23"/><g transform="translate(-560,0)">
+<text x="36" y="118" font-family="Atkinson Hyperlegible Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">ACTIVE · EACH DRIVER'S NODES IN A FRAME OF THEIR OWN</text>
+<line x1="36" y1="126" x2="1476" y2="126" stroke="#3a3e46"/>
+<text x="36" y="894" font-family="Atkinson Hyperlegible Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">ASLEEP · LINKED, NO DRIVER RUNS THEM NOW (IN ERROR TOO)</text>
+<line x1="36" y1="902" x2="1476" y2="902" stroke="#3a3e46"/>
+<text x="36" y="1166" font-family="Atkinson Hyperlegible Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
+<line x1="36" y1="1174" x2="1476" y2="1174" stroke="#3a3e46"/>
+<rect x="46" y="142" width="1420" height="379" rx="8" fill="none" stroke="#5a5f68"/>
+<text x="56" y="157" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 47 · Scarlett 2i2 USB Analog Stereo · 48 kHz · quantum 1024 · 21.3 ms</text>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="46" y="539" width="1420" height="168" rx="8" fill="none" stroke="#5a5f68"/>
+<text x="56" y="554" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 90 · WH-1000XM4 · 16 kHz · quantum 512 · 32 ms</text>
+</g>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="46" y="725" width="1420" height="127" rx="8" fill="none" stroke="#5a5f68"/>
+<text x="56" y="740" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 60 · Integrated Camera (V4L2) · 30 fps</text>
+</g>
+<rect x="634" y="326" width="544" height="122" rx="8" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
+<text x="644" y="341" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">GROUP · FILTER-CHAIN · SOUND PASSES INSIDE</text>
+<path d="M880,374 C906,374 906,374 930,374" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="54" y="573" width="544" height="105" rx="8" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
+<text x="64" y="588" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">GROUP · LOOPBACK · SOUND PASSES INSIDE</text>
+</g>
+<path d="M300,621 C326,621 326,621 350,621" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)" opacity="0.25"/>
+<path d="M296,467.5 C471.0,467.5 471.0,406.5 646,406.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M296,484.5 C471.0,484.5 471.0,423.5 646,423.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M1166,406.5 C1206,406.5 1186,256.5 1226,256.5" stroke="#f5bf5b" stroke-width="2.6" fill="none"/>
+<path d="M1166,423.5 C1206,423.5 1186,273.5 1226,273.5" stroke="#f5bf5b" stroke-width="2.6" fill="none"/>
+<path d="M586,653.5 C626,653.5 606,653.5 646,653.5" stroke="#75e6fa" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M586,653.5 C626,653.5 606,670.5 646,670.5" stroke="#75e6fa" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M296,256.5 C336,256.5 316,256.5 356,256.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M296,273.5 C336,273.5 316,273.5 356,273.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M296,370.5 C336,370.5 316,324.5 356,324.5" stroke="#f8b8f3" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M586,256.5 C906.0,256.5 906.0,256.5 1226,256.5" stroke="#f5bf5b" stroke-width="2.6" fill="none"/>
+<path d="M586,273.5 C906.0,273.5 906.0,273.5 1226,273.5" stroke="#f5bf5b" stroke-width="2.6" fill="none"/>
+<path d="M296,815.5 C336,815.5 316,815.5 356,815.5" stroke="#d979b5" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M586,290.5 C626,290.5 606,406.5 646,406.5" stroke="#a8b5f9" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M586,307.5 C626,307.5 606,423.5 646,423.5" stroke="#a8b5f9" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M1166,406.5 C1530.5,546.5 -8.5,430.5 356,290.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M1166,423.5 C1530.5,543.5 -8.5,427.5 356,307.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M296,978.5 C336,978.5 316,978.5 356,978.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M296,995.5 C336,995.5 316,995.5 356,995.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M296,1092.5 C336,1092.5 316,1092.5 356,1092.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M296,1109.5 C336,1109.5 316,1109.5 356,1109.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<g filter="url(#desat)">
+<rect x="66" y="200" width="230" height="88" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="296" cy="256.5" r="5.5" fill="#23262b"/>
+<circle cx="296" cy="273.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="66" y="200" width="230" height="88" rx="6" fill="none" stroke="#6ab1f3" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="78" y="217" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Scarlett 2i2 USB Analog Stereo</text>
+<text x="78" y="231" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">48 · Audio/Source</text>
+<path d="M295.2,248.5 H222.0 A8,8 0 0 0 222.0,264.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="256.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="260.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_FL</text>
+<path d="M295.2,265.5 H222.0 A8,8 0 0 0 222.0,281.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="273.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="277.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_FR</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="66" y="314" width="230" height="71" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="296" cy="370.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="66" y="314" width="230" height="71" rx="6" fill="none" stroke="#6ab1f3" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="78" y="331" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Midi-Bridge</text>
+<text x="78" y="345" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">33 · Midi/Bridge</text>
+<path d="M295.2,362.5 H126.0 A8,8 0 0 0 126.0,378.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="370.5" r="4.6" fill="#f8b8f3" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="374.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">Keystep 37: (capture) Key…</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="66" y="411" width="230" height="88" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="296" cy="467.5" r="5.5" fill="#23262b"/>
+<circle cx="296" cy="484.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="66" y="411" width="230" height="88" rx="6" fill="none" stroke="#be95ec" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="78" y="428" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Firefox</text>
+<text x="78" y="442" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">71 · Stream/Output/Audio</text>
+<text x="78" y="453" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" font-style="italic" fill="#8b9098">AudioStream</text>
+<path d="M295.2,459.5 H228.0 A8,8 0 0 0 228.0,475.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="467.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="471.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FL</text>
+<path d="M295.2,476.5 H228.0 A8,8 0 0 0 228.0,492.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="484.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="488.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
+</g>
+</g>
+<rect x="356" y="200" width="230" height="139" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
+<text x="368" y="217" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Bitwig Studio</text>
+<text x="368" y="231" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">130 · no media class</text>
+<path d="M356.8,248.5 H394.0 A8,8 0 0 1 394.0,264.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="256.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="260.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">in_1</text>
+<path d="M356.8,265.5 H394.0 A8,8 0 0 1 394.0,281.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="273.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="277.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">in_2</text>
+<path d="M356.8,282.5 H394.0 A8,8 0 0 1 394.0,298.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="290.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="294.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">in_3</text>
+<path d="M356.8,299.5 H394.0 A8,8 0 0 1 394.0,315.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="307.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="311.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">in_4</text>
+<path d="M356.8,316.5 H412.0 A8,8 0 0 1 412.0,332.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="324.5" r="4.6" fill="#f8b8f3" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="328.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">midi_in</text>
+<path d="M585.2,248.5 H542.0 A8,8 0 0 0 542.0,264.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="256.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="260.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">out_1</text>
+<path d="M585.2,265.5 H542.0 A8,8 0 0 0 542.0,281.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="273.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="277.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">out_2</text>
+<path d="M585.2,282.5 H542.0 A8,8 0 0 0 542.0,298.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="290.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="294.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">out_3</text>
+<path d="M585.2,299.5 H542.0 A8,8 0 0 0 542.0,315.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="307.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="311.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">out_4</text>
+<g filter="url(#desat)">
+<rect x="646" y="350" width="230" height="88" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="646" cy="406.5" r="5.5" fill="#23262b"/>
+<circle cx="646" cy="423.5" r="5.5" fill="#23262b"/>
+<circle cx="876" cy="406.5" r="5.5" fill="#23262b"/>
+<circle cx="876" cy="423.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="646" y="350" width="230" height="88" rx="6" fill="none" stroke="#4dcbc4" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="658" y="367" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Speakers EQ</text>
+<text x="658" y="381" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">102 · Audio/Sink</text>
+<path d="M646.8,398.5 H726.0 A8,8 0 0 1 726.0,414.5 H646.8 Z" fill="#363a41"/>
+<circle cx="646" cy="406.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="656" y="410.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FL</text>
+<path d="M646.8,415.5 H726.0 A8,8 0 0 1 726.0,431.5 H646.8 Z" fill="#363a41"/>
+<circle cx="646" cy="423.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="656" y="427.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FR</text>
+<path d="M875.2,398.5 H802.0 A8,8 0 0 0 802.0,414.5 H875.2 Z" fill="#363a41"/>
+<circle cx="876" cy="406.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="866" y="410.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M875.2,415.5 H802.0 A8,8 0 0 0 802.0,431.5 H875.2 Z" fill="#363a41"/>
+<circle cx="876" cy="423.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="866" y="427.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
+</g>
+</g>
+<rect x="936" y="350" width="230" height="88" rx="6" fill="#2b2e34" stroke="#4dcbc4" stroke-width="1.6"/>
+<text x="948" y="367" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Speakers EQ</text>
+<text x="948" y="381" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">103 · Stream/Output/Audio</text>
+<text x="948" y="392" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" font-style="italic" fill="#8b9098">Speakers EQ output</text>
+<path d="M1165.2,398.5 H1098.0 A8,8 0 0 0 1098.0,414.5 H1165.2 Z" fill="#363a41"/>
+<circle cx="1166" cy="406.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1156" y="410.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FL</text>
+<path d="M1165.2,415.5 H1098.0 A8,8 0 0 0 1098.0,431.5 H1165.2 Z" fill="#363a41"/>
+<circle cx="1166" cy="423.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1156" y="427.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
+<rect x="1226" y="200" width="230" height="88" rx="6" fill="#2b2e34" stroke="#f5bf5b" stroke-width="2.6"/>
+<text x="1238" y="217" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Scarlett 2i2 USB Analog Stereo</text>
+<text x="1238" y="231" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">47 · Audio/Sink</text>
+<path d="M1227.3,248.5 H1306.0 A8,8 0 0 1 1306.0,264.5 H1227.3 Z" fill="#363a41"/>
+<circle cx="1226" cy="256.5" r="4.6" fill="#f5bf5b" stroke="#111215" stroke-width="1.8"/>
+<text x="1236" y="260.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FL</text>
+<path d="M1227.3,265.5 H1306.0 A8,8 0 0 1 1306.0,281.5 H1227.3 Z" fill="#363a41"/>
+<circle cx="1226" cy="273.5" r="4.6" fill="#f5bf5b" stroke="#111215" stroke-width="1.8"/>
+<text x="1236" y="277.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FR</text>
+<path d="M1454.7,248.5 H1382.0 A8,8 0 0 0 1382.0,264.5 H1454.7 Z" fill="#363a41"/>
+<circle cx="1456" cy="256.5" r="4.6" fill="#f5bf5b" stroke="#111215" stroke-width="1.8"/>
+<text x="1446" y="260.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M1454.7,265.5 H1382.0 A8,8 0 0 0 1382.0,281.5 H1454.7 Z" fill="#363a41"/>
+<circle cx="1456" cy="273.5" r="4.6" fill="#f5bf5b" stroke="#111215" stroke-width="1.8"/>
+<text x="1446" y="277.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
+<g filter="url(#desat)">
+<rect x="66" y="597" width="230" height="71" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="66" cy="653.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="66" y="597" width="230" height="71" rx="6" fill="none" stroke="#a4a4a4" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="78" y="614" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Bluetooth internal capture st…</text>
+<text x="78" y="628" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">91 · Stream/Input/Audio/Internal</text>
+<path d="M66.8,645.5 H140.0 A8,8 0 0 1 140.0,661.5 H66.8 Z" fill="#363a41"/>
+<circle cx="66" cy="653.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="76" y="657.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="356" y="597" width="230" height="71" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="586" cy="653.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="356" y="597" width="230" height="71" rx="6" fill="none" stroke="#6ab1f3" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="368" y="614" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">WH-1000XM4</text>
+<text x="368" y="628" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">90 · Audio/Source</text>
+<path d="M585.2,645.5 H500.0 A8,8 0 0 0 500.0,661.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="653.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="657.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_MONO</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="646" y="597" width="230" height="88" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="646" cy="653.5" r="5.5" fill="#23262b"/>
+<circle cx="646" cy="670.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="646" y="597" width="230" height="88" rx="6" fill="none" stroke="#be95ec" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="658" y="614" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">OBS Studio</text>
+<text x="658" y="628" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">120 · Stream/Input/Audio</text>
+<text x="658" y="639" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" font-style="italic" fill="#8b9098">OBS Audio Capture</text>
+<path d="M646.8,645.5 H708.0 A8,8 0 0 1 708.0,661.5 H646.8 Z" fill="#363a41"/>
+<circle cx="646" cy="653.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="656" y="657.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_FL</text>
+<path d="M646.8,662.5 H708.0 A8,8 0 0 1 708.0,678.5 H646.8 Z" fill="#363a41"/>
+<circle cx="646" cy="670.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="656" y="674.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_FR</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="66" y="759" width="230" height="71" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="296" cy="815.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="66" y="759" width="230" height="71" rx="6" fill="none" stroke="#6ab1f3" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="78" y="776" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Integrated Camera (V4L2)</text>
+<text x="78" y="790" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">60 · Video/Source</text>
+<path d="M295.2,807.5 H228.0 A8,8 0 0 0 228.0,823.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="815.5" r="4.6" fill="#d979b5" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="819.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_1</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="356" y="759" width="230" height="71" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="356" cy="815.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="356" y="759" width="230" height="71" rx="6" fill="none" stroke="#be95ec" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="368" y="776" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Firefox</text>
+<text x="368" y="790" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">72 · Stream/Input/Video</text>
+<text x="368" y="801" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" font-style="italic" fill="#8b9098">webrtc camera</text>
+<path d="M356.8,807.5 H412.0 A8,8 0 0 1 412.0,823.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="815.5" r="4.6" fill="#d979b5" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="819.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_1</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="66" y="922" width="230" height="88" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="296" cy="978.5" r="5.5" fill="#23262b"/>
+<circle cx="296" cy="995.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="66" y="922" width="230" height="88" rx="6" fill="none" stroke="#be95ec" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="78" y="939" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Spotify</text>
+<text x="78" y="953" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">140 · Stream/Output/Audio</text>
+<path d="M295.2,970.5 H228.0 A8,8 0 0 0 228.0,986.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="978.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="982.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FL</text>
+<path d="M295.2,987.5 H228.0 A8,8 0 0 0 228.0,1003.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="995.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="999.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="66" y="1036" width="230" height="88" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="296" cy="1092.5" r="5.5" fill="#23262b"/>
+<circle cx="296" cy="1109.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="66" y="1036" width="230" height="88" rx="6" fill="none" stroke="#be95ec" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="78" y="1053" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">mpv</text>
+<text x="78" y="1067" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">133 · Stream/Output/Audio</text>
+<text x="78" y="1078" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" font-style="italic" fill="#8b9098">Big Buck Bunny.mkv - mpv</text>
+<path d="M295.2,1084.5 H228.0 A8,8 0 0 0 228.0,1100.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="1092.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="1096.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FL</text>
+<path d="M295.2,1101.5 H228.0 A8,8 0 0 0 228.0,1117.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="1109.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="1113.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="356" y="922" width="230" height="88" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="356" cy="978.5" r="5.5" fill="#23262b"/>
+<circle cx="356" cy="995.5" r="5.5" fill="#23262b"/>
+<circle cx="586" cy="978.5" r="5.5" fill="#23262b"/>
+<circle cx="586" cy="995.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="356" y="922" width="230" height="88" rx="6" fill="none" stroke="#6ab1f3" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="368" y="939" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Radeon HDMI / DisplayPort 1 O…</text>
+<text x="368" y="953" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">61 · Audio/Sink</text>
+<path d="M356.8,970.5 H436.0 A8,8 0 0 1 436.0,986.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="978.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="982.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FL</text>
+<path d="M356.8,987.5 H436.0 A8,8 0 0 1 436.0,1003.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="995.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="999.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FR</text>
+<path d="M585.2,970.5 H512.0 A8,8 0 0 0 512.0,986.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="978.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="982.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M585.2,987.5 H512.0 A8,8 0 0 0 512.0,1003.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="995.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="999.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="356" y="1036" width="230" height="88" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="356" cy="1092.5" r="5.5" fill="#23262b"/>
+<circle cx="356" cy="1109.5" r="5.5" fill="#23262b"/>
+<circle cx="586" cy="1092.5" r="5.5" fill="#23262b"/>
+<circle cx="586" cy="1109.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="356" y="1036" width="230" height="88" rx="6" fill="none" stroke="#ff3b3b" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="368" y="1053" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">USB Audio Device Analog Stereo</text>
+<text x="368" y="1067" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">66 · Audio/Sink</text>
+<path d="M356.8,1084.5 H436.0 A8,8 0 0 1 436.0,1100.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="1092.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="1096.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FL</text>
+<path d="M356.8,1101.5 H436.0 A8,8 0 0 1 436.0,1117.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="1109.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="1113.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FR</text>
+<path d="M585.2,1084.5 H512.0 A8,8 0 0 0 512.0,1100.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="1092.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="1096.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M585.2,1101.5 H512.0 A8,8 0 0 0 512.0,1117.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="1109.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="1113.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
+<circle cx="471.0" cy="1074.0" r="11" fill="#ff3b3b" stroke="#1d1f23" stroke-width="2"/>
+<path d="M466.5,1069.5 L475.5,1078.5 M475.5,1069.5 L466.5,1078.5" stroke="#1d1f23" stroke-width="2.4" stroke-linecap="round"/>
+<rect x="368.625" y="1089.0" width="204.75" height="17" rx="4" fill="#0f1013" stroke="#ff3b3b"/>
+<text x="471.0" y="1101.0" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" fill="#ff3b3b" text-anchor="middle">error changing node state: Device or reso…</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="66" y="1194" width="230" height="88" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="296" cy="1250.5" r="5.5" fill="#23262b"/>
+<circle cx="296" cy="1267.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="66" y="1194" width="230" height="88" rx="6" fill="none" stroke="#6ab1f3" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="78" y="1211" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Built-in Audio Analog Stereo</text>
+<text x="78" y="1225" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">52 · Audio/Source</text>
+<path d="M295.2,1242.5 H222.0 A8,8 0 0 0 222.0,1258.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="1250.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="1254.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_FL</text>
+<path d="M295.2,1259.5 H222.0 A8,8 0 0 0 222.0,1275.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="1267.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="1271.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_FR</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="66" y="1308" width="230" height="71" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="66" cy="1364.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="66" y="1308" width="230" height="71" rx="6" fill="none" stroke="#be95ec" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="78" y="1325" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Discord</text>
+<text x="78" y="1339" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">150 · Stream/Input/Audio</text>
+<text x="78" y="1350" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" font-style="italic" fill="#8b9098">record</text>
+<path d="M66.8,1356.5 H140.0 A8,8 0 0 1 140.0,1372.5 H66.8 Z" fill="#363a41"/>
+<circle cx="66" cy="1364.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="76" y="1368.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
+</g>
+</g>
+</g></g>
+<rect x="1024" y="96" width="460" height="560" fill="#202226" stroke="#3a3e46"/>
+<rect x="1021" y="96" width="6" height="560" fill="#2a2d33"/>
+<circle cx="1024" cy="368.0" r="1.6" fill="#8b9098"/>
+<circle cx="1024" cy="376.0" r="1.6" fill="#8b9098"/>
+<circle cx="1024" cy="384.0" r="1.6" fill="#8b9098"/>
+<text x="1038" y="118" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">INSPECTOR</text>
+<text x="1038" y="144" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="14" font-weight="700" fill="#e3e5e8">Scarlett 2i2 USB Analog Stereo</text>
+<text x="1038" y="162" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#8b9098">node 47 · Audio/Sink</text>
+<rect x="1034" y="204" width="440" height="442" fill="#2a2d33" stroke="#3a3e46"/>
+<path d="M1101.5,204 V183 Q1101.5,178 1106.5,178 H1170.5 Q1175.5,178 1175.5,183 V204 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="1113.5" y="195" font-family="Atkinson Hyperlegible Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PROPS 28</text>
+<path d="M1177.5,204 V183 Q1177.5,178 1182.5,178 H1246.5 Q1251.5,178 1251.5,183 V204 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="1189.5" y="195" font-family="Atkinson Hyperlegible Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PARAMS 5</text>
+<path d="M1038,204 V183 Q1038,178 1043,178 H1094.5 Q1099.5,178 1099.5,183 V204 Z" fill="#2a2d33"/>
+<path d="M1038,204 V183 Q1038,178 1043,178 H1094.5 Q1099.5,178 1099.5,183 V204" fill="none" stroke="#3a3e46"/>
+<line x1="1038.5" y1="204" x2="1099.0" y2="204" stroke="#2a2d33" stroke-width="2"/>
+<text x="1050" y="195" font-family="Atkinson Hyperlegible Mono, monospace" font-size="10" fill="#e3e5e8" letter-spacing="1">INFO 9</text>
+<defs><clipPath id="insp96"><rect x="1035" y="206" width="438" height="439"/></clipPath></defs>
+<g clip-path="url(#insp96)"><g transform="translate(0,0)">
+<text x="1048" y="224" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#8b9098">id</text>
+<text x="1072.0" y="224" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8">47</text>
+<text x="1048" y="241" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#8b9098">type</text>
+<text x="1084.0" y="241" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8">PipeWire:Interface:Node</text>
+<text x="1048" y="258" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#8b9098">version</text>
+<text x="1102.0" y="258" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8">3</text>
+<text x="1048" y="275" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#8b9098">state</text>
+<text x="1090.0" y="275" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8">running</text>
+<text x="1048" y="292" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#8b9098">error</text>
+<text x="1090.0" y="292" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8">null</text>
+<text x="1048" y="309" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#8b9098">max-input-ports</text>
+<text x="1150.0" y="309" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8">65</text>
+<text x="1048" y="326" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#8b9098">max-output-ports</text>
+<text x="1156.0" y="326" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8">0</text>
+<text x="1048" y="343" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#8b9098">n-input-ports</text>
+<text x="1138.0" y="343" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8">2</text>
+<text x="1048" y="360" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#8b9098">n-output-ports</text>
+<text x="1144.0" y="360" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8">2</text>
+</g></g>
+<rect x="20" y="690" width="1480" height="610" rx="8" fill="#23262b" stroke="#3a3e46"/>
+<text x="36" y="712" font-family="Atkinson Hyperlegible Mono, monospace" font-size="11" fill="#d99a3c" letter-spacing="1">2 · THE SAME NODE, PARAMS: LONGER THAN THE PANEL, IT SCROLLS ON ITS OWN, A SCROLLBAR AT ITS RIGHT</text>
+<defs><clipPath id="vp726"><rect x="36" y="726" width="988" height="560"/></clipPath></defs>
+<g clip-path="url(#vp726)"><rect x="36" y="726" width="988" height="560" fill="#1d1f23"/><g transform="translate(-560,0)">
+<text x="36" y="748" font-family="Atkinson Hyperlegible Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">ACTIVE · EACH DRIVER'S NODES IN A FRAME OF THEIR OWN</text>
+<line x1="36" y1="756" x2="1476" y2="756" stroke="#3a3e46"/>
+<text x="36" y="1524" font-family="Atkinson Hyperlegible Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">ASLEEP · LINKED, NO DRIVER RUNS THEM NOW (IN ERROR TOO)</text>
+<line x1="36" y1="1532" x2="1476" y2="1532" stroke="#3a3e46"/>
+<text x="36" y="1796" font-family="Atkinson Hyperlegible Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
+<line x1="36" y1="1804" x2="1476" y2="1804" stroke="#3a3e46"/>
+<rect x="46" y="772" width="1420" height="379" rx="8" fill="none" stroke="#5a5f68"/>
+<text x="56" y="787" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 47 · Scarlett 2i2 USB Analog Stereo · 48 kHz · quantum 1024 · 21.3 ms</text>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="46" y="1169" width="1420" height="168" rx="8" fill="none" stroke="#5a5f68"/>
+<text x="56" y="1184" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 90 · WH-1000XM4 · 16 kHz · quantum 512 · 32 ms</text>
+</g>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="46" y="1355" width="1420" height="127" rx="8" fill="none" stroke="#5a5f68"/>
+<text x="56" y="1370" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 60 · Integrated Camera (V4L2) · 30 fps</text>
+</g>
+<rect x="634" y="956" width="544" height="122" rx="8" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
+<text x="644" y="971" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">GROUP · FILTER-CHAIN · SOUND PASSES INSIDE</text>
+<path d="M880,1004 C906,1004 906,1004 930,1004" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="54" y="1203" width="544" height="105" rx="8" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
+<text x="64" y="1218" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">GROUP · LOOPBACK · SOUND PASSES INSIDE</text>
+</g>
+<path d="M300,1251 C326,1251 326,1251 350,1251" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)" opacity="0.25"/>
+<path d="M296,1097.5 C471.0,1097.5 471.0,1036.5 646,1036.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M296,1114.5 C471.0,1114.5 471.0,1053.5 646,1053.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M1166,1036.5 C1206,1036.5 1186,886.5 1226,886.5" stroke="#f5bf5b" stroke-width="2.6" fill="none"/>
+<path d="M1166,1053.5 C1206,1053.5 1186,903.5 1226,903.5" stroke="#f5bf5b" stroke-width="2.6" fill="none"/>
+<path d="M586,1283.5 C626,1283.5 606,1283.5 646,1283.5" stroke="#75e6fa" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M586,1283.5 C626,1283.5 606,1300.5 646,1300.5" stroke="#75e6fa" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M296,886.5 C336,886.5 316,886.5 356,886.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M296,903.5 C336,903.5 316,903.5 356,903.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M296,1000.5 C336,1000.5 316,954.5 356,954.5" stroke="#f8b8f3" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M586,886.5 C906.0,886.5 906.0,886.5 1226,886.5" stroke="#f5bf5b" stroke-width="2.6" fill="none"/>
+<path d="M586,903.5 C906.0,903.5 906.0,903.5 1226,903.5" stroke="#f5bf5b" stroke-width="2.6" fill="none"/>
+<path d="M296,1445.5 C336,1445.5 316,1445.5 356,1445.5" stroke="#d979b5" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M586,920.5 C626,920.5 606,1036.5 646,1036.5" stroke="#a8b5f9" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M586,937.5 C626,937.5 606,1053.5 646,1053.5" stroke="#a8b5f9" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M1166,1036.5 C1530.5,1176.5 -8.5,1060.5 356,920.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M1166,1053.5 C1530.5,1173.5 -8.5,1057.5 356,937.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M296,1608.5 C336,1608.5 316,1608.5 356,1608.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M296,1625.5 C336,1625.5 316,1625.5 356,1625.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M296,1722.5 C336,1722.5 316,1722.5 356,1722.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M296,1739.5 C336,1739.5 316,1739.5 356,1739.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<g filter="url(#desat)">
+<rect x="66" y="830" width="230" height="88" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="296" cy="886.5" r="5.5" fill="#23262b"/>
+<circle cx="296" cy="903.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="66" y="830" width="230" height="88" rx="6" fill="none" stroke="#6ab1f3" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="78" y="847" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Scarlett 2i2 USB Analog Stereo</text>
+<text x="78" y="861" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">48 · Audio/Source</text>
+<path d="M295.2,878.5 H222.0 A8,8 0 0 0 222.0,894.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="886.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="890.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_FL</text>
+<path d="M295.2,895.5 H222.0 A8,8 0 0 0 222.0,911.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="903.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="907.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_FR</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="66" y="944" width="230" height="71" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="296" cy="1000.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="66" y="944" width="230" height="71" rx="6" fill="none" stroke="#6ab1f3" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="78" y="961" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Midi-Bridge</text>
+<text x="78" y="975" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">33 · Midi/Bridge</text>
+<path d="M295.2,992.5 H126.0 A8,8 0 0 0 126.0,1008.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="1000.5" r="4.6" fill="#f8b8f3" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="1004.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">Keystep 37: (capture) Key…</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="66" y="1041" width="230" height="88" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="296" cy="1097.5" r="5.5" fill="#23262b"/>
+<circle cx="296" cy="1114.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="66" y="1041" width="230" height="88" rx="6" fill="none" stroke="#be95ec" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="78" y="1058" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Firefox</text>
+<text x="78" y="1072" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">71 · Stream/Output/Audio</text>
+<text x="78" y="1083" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" font-style="italic" fill="#8b9098">AudioStream</text>
+<path d="M295.2,1089.5 H228.0 A8,8 0 0 0 228.0,1105.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="1097.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="1101.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FL</text>
+<path d="M295.2,1106.5 H228.0 A8,8 0 0 0 228.0,1122.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="1114.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="1118.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
+</g>
+</g>
+<rect x="356" y="830" width="230" height="139" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
+<text x="368" y="847" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Bitwig Studio</text>
+<text x="368" y="861" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">130 · no media class</text>
+<path d="M356.8,878.5 H394.0 A8,8 0 0 1 394.0,894.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="886.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="890.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">in_1</text>
+<path d="M356.8,895.5 H394.0 A8,8 0 0 1 394.0,911.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="903.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="907.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">in_2</text>
+<path d="M356.8,912.5 H394.0 A8,8 0 0 1 394.0,928.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="920.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="924.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">in_3</text>
+<path d="M356.8,929.5 H394.0 A8,8 0 0 1 394.0,945.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="937.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="941.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">in_4</text>
+<path d="M356.8,946.5 H412.0 A8,8 0 0 1 412.0,962.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="954.5" r="4.6" fill="#f8b8f3" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="958.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">midi_in</text>
+<path d="M585.2,878.5 H542.0 A8,8 0 0 0 542.0,894.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="886.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="890.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">out_1</text>
+<path d="M585.2,895.5 H542.0 A8,8 0 0 0 542.0,911.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="903.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="907.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">out_2</text>
+<path d="M585.2,912.5 H542.0 A8,8 0 0 0 542.0,928.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="920.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="924.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">out_3</text>
+<path d="M585.2,929.5 H542.0 A8,8 0 0 0 542.0,945.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="937.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="941.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">out_4</text>
+<g filter="url(#desat)">
+<rect x="646" y="980" width="230" height="88" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="646" cy="1036.5" r="5.5" fill="#23262b"/>
+<circle cx="646" cy="1053.5" r="5.5" fill="#23262b"/>
+<circle cx="876" cy="1036.5" r="5.5" fill="#23262b"/>
+<circle cx="876" cy="1053.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="646" y="980" width="230" height="88" rx="6" fill="none" stroke="#4dcbc4" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="658" y="997" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Speakers EQ</text>
+<text x="658" y="1011" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">102 · Audio/Sink</text>
+<path d="M646.8,1028.5 H726.0 A8,8 0 0 1 726.0,1044.5 H646.8 Z" fill="#363a41"/>
+<circle cx="646" cy="1036.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="656" y="1040.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FL</text>
+<path d="M646.8,1045.5 H726.0 A8,8 0 0 1 726.0,1061.5 H646.8 Z" fill="#363a41"/>
+<circle cx="646" cy="1053.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="656" y="1057.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FR</text>
+<path d="M875.2,1028.5 H802.0 A8,8 0 0 0 802.0,1044.5 H875.2 Z" fill="#363a41"/>
+<circle cx="876" cy="1036.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="866" y="1040.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M875.2,1045.5 H802.0 A8,8 0 0 0 802.0,1061.5 H875.2 Z" fill="#363a41"/>
+<circle cx="876" cy="1053.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="866" y="1057.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
+</g>
+</g>
+<rect x="936" y="980" width="230" height="88" rx="6" fill="#2b2e34" stroke="#4dcbc4" stroke-width="1.6"/>
+<text x="948" y="997" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Speakers EQ</text>
+<text x="948" y="1011" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">103 · Stream/Output/Audio</text>
+<text x="948" y="1022" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" font-style="italic" fill="#8b9098">Speakers EQ output</text>
+<path d="M1165.2,1028.5 H1098.0 A8,8 0 0 0 1098.0,1044.5 H1165.2 Z" fill="#363a41"/>
+<circle cx="1166" cy="1036.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1156" y="1040.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FL</text>
+<path d="M1165.2,1045.5 H1098.0 A8,8 0 0 0 1098.0,1061.5 H1165.2 Z" fill="#363a41"/>
+<circle cx="1166" cy="1053.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1156" y="1057.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
+<rect x="1226" y="830" width="230" height="88" rx="6" fill="#2b2e34" stroke="#f5bf5b" stroke-width="2.6"/>
+<text x="1238" y="847" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Scarlett 2i2 USB Analog Stereo</text>
+<text x="1238" y="861" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">47 · Audio/Sink</text>
+<path d="M1227.3,878.5 H1306.0 A8,8 0 0 1 1306.0,894.5 H1227.3 Z" fill="#363a41"/>
+<circle cx="1226" cy="886.5" r="4.6" fill="#f5bf5b" stroke="#111215" stroke-width="1.8"/>
+<text x="1236" y="890.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FL</text>
+<path d="M1227.3,895.5 H1306.0 A8,8 0 0 1 1306.0,911.5 H1227.3 Z" fill="#363a41"/>
+<circle cx="1226" cy="903.5" r="4.6" fill="#f5bf5b" stroke="#111215" stroke-width="1.8"/>
+<text x="1236" y="907.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FR</text>
+<path d="M1454.7,878.5 H1382.0 A8,8 0 0 0 1382.0,894.5 H1454.7 Z" fill="#363a41"/>
+<circle cx="1456" cy="886.5" r="4.6" fill="#f5bf5b" stroke="#111215" stroke-width="1.8"/>
+<text x="1446" y="890.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M1454.7,895.5 H1382.0 A8,8 0 0 0 1382.0,911.5 H1454.7 Z" fill="#363a41"/>
+<circle cx="1456" cy="903.5" r="4.6" fill="#f5bf5b" stroke="#111215" stroke-width="1.8"/>
+<text x="1446" y="907.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
+<g filter="url(#desat)">
+<rect x="66" y="1227" width="230" height="71" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="66" cy="1283.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="66" y="1227" width="230" height="71" rx="6" fill="none" stroke="#a4a4a4" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="78" y="1244" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Bluetooth internal capture st…</text>
+<text x="78" y="1258" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">91 · Stream/Input/Audio/Internal</text>
+<path d="M66.8,1275.5 H140.0 A8,8 0 0 1 140.0,1291.5 H66.8 Z" fill="#363a41"/>
+<circle cx="66" cy="1283.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="76" y="1287.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="356" y="1227" width="230" height="71" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="586" cy="1283.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="356" y="1227" width="230" height="71" rx="6" fill="none" stroke="#6ab1f3" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="368" y="1244" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">WH-1000XM4</text>
+<text x="368" y="1258" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">90 · Audio/Source</text>
+<path d="M585.2,1275.5 H500.0 A8,8 0 0 0 500.0,1291.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="1283.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="1287.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_MONO</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="646" y="1227" width="230" height="88" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="646" cy="1283.5" r="5.5" fill="#23262b"/>
+<circle cx="646" cy="1300.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="646" y="1227" width="230" height="88" rx="6" fill="none" stroke="#be95ec" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="658" y="1244" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">OBS Studio</text>
+<text x="658" y="1258" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">120 · Stream/Input/Audio</text>
+<text x="658" y="1269" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" font-style="italic" fill="#8b9098">OBS Audio Capture</text>
+<path d="M646.8,1275.5 H708.0 A8,8 0 0 1 708.0,1291.5 H646.8 Z" fill="#363a41"/>
+<circle cx="646" cy="1283.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="656" y="1287.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_FL</text>
+<path d="M646.8,1292.5 H708.0 A8,8 0 0 1 708.0,1308.5 H646.8 Z" fill="#363a41"/>
+<circle cx="646" cy="1300.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="656" y="1304.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_FR</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="66" y="1389" width="230" height="71" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="296" cy="1445.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="66" y="1389" width="230" height="71" rx="6" fill="none" stroke="#6ab1f3" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="78" y="1406" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Integrated Camera (V4L2)</text>
+<text x="78" y="1420" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">60 · Video/Source</text>
+<path d="M295.2,1437.5 H228.0 A8,8 0 0 0 228.0,1453.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="1445.5" r="4.6" fill="#d979b5" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="1449.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_1</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="356" y="1389" width="230" height="71" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="356" cy="1445.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="356" y="1389" width="230" height="71" rx="6" fill="none" stroke="#be95ec" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="368" y="1406" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Firefox</text>
+<text x="368" y="1420" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">72 · Stream/Input/Video</text>
+<text x="368" y="1431" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" font-style="italic" fill="#8b9098">webrtc camera</text>
+<path d="M356.8,1437.5 H412.0 A8,8 0 0 1 412.0,1453.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="1445.5" r="4.6" fill="#d979b5" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="1449.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_1</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="66" y="1552" width="230" height="88" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="296" cy="1608.5" r="5.5" fill="#23262b"/>
+<circle cx="296" cy="1625.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="66" y="1552" width="230" height="88" rx="6" fill="none" stroke="#be95ec" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="78" y="1569" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Spotify</text>
+<text x="78" y="1583" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">140 · Stream/Output/Audio</text>
+<path d="M295.2,1600.5 H228.0 A8,8 0 0 0 228.0,1616.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="1608.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="1612.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FL</text>
+<path d="M295.2,1617.5 H228.0 A8,8 0 0 0 228.0,1633.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="1625.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="1629.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="66" y="1666" width="230" height="88" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="296" cy="1722.5" r="5.5" fill="#23262b"/>
+<circle cx="296" cy="1739.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="66" y="1666" width="230" height="88" rx="6" fill="none" stroke="#be95ec" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="78" y="1683" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">mpv</text>
+<text x="78" y="1697" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">133 · Stream/Output/Audio</text>
+<text x="78" y="1708" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" font-style="italic" fill="#8b9098">Big Buck Bunny.mkv - mpv</text>
+<path d="M295.2,1714.5 H228.0 A8,8 0 0 0 228.0,1730.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="1722.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="1726.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FL</text>
+<path d="M295.2,1731.5 H228.0 A8,8 0 0 0 228.0,1747.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="1739.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="1743.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="356" y="1552" width="230" height="88" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="356" cy="1608.5" r="5.5" fill="#23262b"/>
+<circle cx="356" cy="1625.5" r="5.5" fill="#23262b"/>
+<circle cx="586" cy="1608.5" r="5.5" fill="#23262b"/>
+<circle cx="586" cy="1625.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="356" y="1552" width="230" height="88" rx="6" fill="none" stroke="#6ab1f3" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="368" y="1569" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Radeon HDMI / DisplayPort 1 O…</text>
+<text x="368" y="1583" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">61 · Audio/Sink</text>
+<path d="M356.8,1600.5 H436.0 A8,8 0 0 1 436.0,1616.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="1608.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="1612.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FL</text>
+<path d="M356.8,1617.5 H436.0 A8,8 0 0 1 436.0,1633.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="1625.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="1629.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FR</text>
+<path d="M585.2,1600.5 H512.0 A8,8 0 0 0 512.0,1616.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="1608.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="1612.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M585.2,1617.5 H512.0 A8,8 0 0 0 512.0,1633.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="1625.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="1629.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="356" y="1666" width="230" height="88" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="356" cy="1722.5" r="5.5" fill="#23262b"/>
+<circle cx="356" cy="1739.5" r="5.5" fill="#23262b"/>
+<circle cx="586" cy="1722.5" r="5.5" fill="#23262b"/>
+<circle cx="586" cy="1739.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="356" y="1666" width="230" height="88" rx="6" fill="none" stroke="#ff3b3b" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="368" y="1683" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">USB Audio Device Analog Stereo</text>
+<text x="368" y="1697" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">66 · Audio/Sink</text>
+<path d="M356.8,1714.5 H436.0 A8,8 0 0 1 436.0,1730.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="1722.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="1726.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FL</text>
+<path d="M356.8,1731.5 H436.0 A8,8 0 0 1 436.0,1747.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="1739.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="1743.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FR</text>
+<path d="M585.2,1714.5 H512.0 A8,8 0 0 0 512.0,1730.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="1722.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="1726.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M585.2,1731.5 H512.0 A8,8 0 0 0 512.0,1747.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="1739.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="1743.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
+<circle cx="471.0" cy="1704.0" r="11" fill="#ff3b3b" stroke="#1d1f23" stroke-width="2"/>
+<path d="M466.5,1699.5 L475.5,1708.5 M475.5,1699.5 L466.5,1708.5" stroke="#1d1f23" stroke-width="2.4" stroke-linecap="round"/>
+<rect x="368.625" y="1719.0" width="204.75" height="17" rx="4" fill="#0f1013" stroke="#ff3b3b"/>
+<text x="471.0" y="1731.0" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" fill="#ff3b3b" text-anchor="middle">error changing node state: Device or reso…</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="66" y="1824" width="230" height="88" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="296" cy="1880.5" r="5.5" fill="#23262b"/>
+<circle cx="296" cy="1897.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="66" y="1824" width="230" height="88" rx="6" fill="none" stroke="#6ab1f3" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="78" y="1841" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Built-in Audio Analog Stereo</text>
+<text x="78" y="1855" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">52 · Audio/Source</text>
+<path d="M295.2,1872.5 H222.0 A8,8 0 0 0 222.0,1888.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="1880.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="1884.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_FL</text>
+<path d="M295.2,1889.5 H222.0 A8,8 0 0 0 222.0,1905.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="1897.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="1901.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_FR</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="66" y="1938" width="230" height="71" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="66" cy="1994.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="66" y="1938" width="230" height="71" rx="6" fill="none" stroke="#be95ec" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="78" y="1955" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Discord</text>
+<text x="78" y="1969" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">150 · Stream/Input/Audio</text>
+<text x="78" y="1980" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" font-style="italic" fill="#8b9098">record</text>
+<path d="M66.8,1986.5 H140.0 A8,8 0 0 1 140.0,2002.5 H66.8 Z" fill="#363a41"/>
+<circle cx="66" cy="1994.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="76" y="1998.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
+</g>
+</g>
+</g></g>
+<rect x="1024" y="726" width="460" height="560" fill="#202226" stroke="#3a3e46"/>
+<rect x="1021" y="726" width="6" height="560" fill="#2a2d33"/>
+<circle cx="1024" cy="998.0" r="1.6" fill="#8b9098"/>
+<circle cx="1024" cy="1006.0" r="1.6" fill="#8b9098"/>
+<circle cx="1024" cy="1014.0" r="1.6" fill="#8b9098"/>
+<text x="1038" y="748" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">INSPECTOR</text>
+<text x="1038" y="774" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="14" font-weight="700" fill="#e3e5e8">Scarlett 2i2 USB Analog Stereo</text>
+<text x="1038" y="792" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#8b9098">node 47 · Audio/Sink</text>
+<rect x="1034" y="834" width="440" height="442" fill="#2a2d33" stroke="#3a3e46"/>
+<path d="M1038,834 V813 Q1038,808 1043,808 H1094.5 Q1099.5,808 1099.5,813 V834 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="1050" y="825" font-family="Atkinson Hyperlegible Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">INFO 9</text>
+<path d="M1101.5,834 V813 Q1101.5,808 1106.5,808 H1170.5 Q1175.5,808 1175.5,813 V834 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="1113.5" y="825" font-family="Atkinson Hyperlegible Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PROPS 28</text>
+<path d="M1177.5,834 V813 Q1177.5,808 1182.5,808 H1246.5 Q1251.5,808 1251.5,813 V834 Z" fill="#2a2d33"/>
+<path d="M1177.5,834 V813 Q1177.5,808 1182.5,808 H1246.5 Q1251.5,808 1251.5,813 V834" fill="none" stroke="#3a3e46"/>
+<line x1="1178.0" y1="834" x2="1251.0" y2="834" stroke="#2a2d33" stroke-width="2"/>
+<text x="1189.5" y="825" font-family="Atkinson Hyperlegible Mono, monospace" font-size="10" fill="#e3e5e8" letter-spacing="1">PARAMS 5</text>
+<defs><clipPath id="insp726"><rect x="1035" y="836" width="438" height="439"/></clipPath></defs>
+<g clip-path="url(#insp726)"><g transform="translate(0,-120)">
+<text x="1048" y="854" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8">▾ EnumFormat · 1</text>
+<text x="1060" y="872" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">[</text>
+<text x="1072" y="886" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">{</text>
+<text x="1084" y="900" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"mediaType": "audio",</text>
+<text x="1084" y="914" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"mediaSubtype": "raw",</text>
+<text x="1084" y="928" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"format": {</text>
+<text x="1096" y="942" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"default": "S32P",</text>
+<text x="1096" y="956" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"alt1": "S32P",</text>
+<text x="1096" y="970" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"alt2": "S32LE"</text>
+<text x="1084" y="984" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">},</text>
+<text x="1084" y="998" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"rate": {</text>
+<text x="1096" y="1012" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"default": 48000,</text>
+<text x="1096" y="1026" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"min": 44100,</text>
+<text x="1096" y="1040" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"max": 192000</text>
+<text x="1084" y="1054" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">},</text>
+<text x="1084" y="1068" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"channels": 2,</text>
+<text x="1084" y="1082" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"position": [</text>
+<text x="1096" y="1096" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"FL",</text>
+<text x="1096" y="1110" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"FR"</text>
+<text x="1084" y="1124" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">]</text>
+<text x="1072" y="1138" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">}</text>
+<text x="1060" y="1152" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">]</text>
+<text x="1048" y="1174" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8">▾ Format · 1</text>
+<text x="1060" y="1192" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">[</text>
+<text x="1072" y="1206" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">{</text>
+<text x="1084" y="1220" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"mediaType": "audio",</text>
+<text x="1084" y="1234" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"mediaSubtype": "raw",</text>
+<text x="1084" y="1248" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"format": "S32P",</text>
+<text x="1084" y="1262" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"rate": 48000,</text>
+<text x="1084" y="1276" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"channels": 2,</text>
+<text x="1084" y="1290" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"position": [</text>
+<text x="1096" y="1304" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"FL",</text>
+<text x="1096" y="1318" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"FR"</text>
+<text x="1084" y="1332" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">]</text>
+<text x="1072" y="1346" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">}</text>
+<text x="1060" y="1360" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">]</text>
+<text x="1048" y="1382" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8">▾ Props · 1</text>
+<text x="1060" y="1400" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">[</text>
+<text x="1072" y="1414" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">{</text>
+<text x="1084" y="1428" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"volume": 1.0,</text>
+<text x="1084" y="1442" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"mute": false,</text>
+<text x="1084" y="1456" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"channelVolumes": [</text>
+<text x="1096" y="1470" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">1.0,</text>
+<text x="1096" y="1484" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">1.0</text>
+<text x="1084" y="1498" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">],</text>
+<text x="1084" y="1512" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"channelMap": [</text>
+<text x="1096" y="1526" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"FL",</text>
+<text x="1096" y="1540" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"FR"</text>
+<text x="1084" y="1554" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">],</text>
+<text x="1084" y="1568" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"softMute": false,</text>
+<text x="1084" y="1582" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"softVolumes": [</text>
+<text x="1096" y="1596" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">1.0,</text>
+<text x="1096" y="1610" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">1.0</text>
+<text x="1084" y="1624" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">],</text>
+<text x="1084" y="1638" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"monitorMute": false,</text>
+<text x="1084" y="1652" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"monitorVolumes": [</text>
+<text x="1096" y="1666" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">1.0,</text>
+<text x="1096" y="1680" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">1.0</text>
+<text x="1084" y="1694" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">]</text>
+<text x="1072" y="1708" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">}</text>
+<text x="1060" y="1722" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">]</text>
+<text x="1048" y="1744" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8">▾ Latency · 1</text>
+<text x="1060" y="1762" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">[</text>
+<text x="1072" y="1776" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">{</text>
+<text x="1084" y="1790" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"direction": "Input",</text>
+<text x="1084" y="1804" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"minQuantum": 1.0,</text>
+<text x="1084" y="1818" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"maxQuantum": 1.0,</text>
+<text x="1084" y="1832" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"minRate": 128,</text>
+<text x="1084" y="1846" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"maxRate": 128,</text>
+<text x="1084" y="1860" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"minNs": 0,</text>
+<text x="1084" y="1874" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"maxNs": 0</text>
+<text x="1072" y="1888" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">}</text>
+<text x="1060" y="1902" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">]</text>
+<text x="1048" y="1924" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8">▾ ProcessLatency · 1</text>
+<text x="1060" y="1942" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">[</text>
+<text x="1072" y="1956" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">{</text>
+<text x="1084" y="1970" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"quantum": 0.0,</text>
+<text x="1084" y="1984" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"rate": 0,</text>
+<text x="1084" y="1998" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">"ns": 0</text>
+<text x="1072" y="2012" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">}</text>
+<text x="1060" y="2026" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">]</text>
+</g></g>
+<rect x="1466" y="879.4653465346535" width="4" height="159.01072607260727" rx="2" fill="#4a4e56"/>
+<rect x="20" y="1320" width="1480" height="610" rx="8" fill="#23262b" stroke="#3a3e46"/>
+<text x="36" y="1342" font-family="Atkinson Hyperlegible Mono, monospace" font-size="11" fill="#d99a3c" letter-spacing="1">3 · A LINK SELECTED, PROPS; THE INSPECTOR DRAGGED WIDER</text>
+<defs><clipPath id="vp1356"><rect x="36" y="1356" width="848" height="560"/></clipPath></defs>
+<g clip-path="url(#vp1356)"><rect x="36" y="1356" width="848" height="560" fill="#1d1f23"/><g transform="translate(-200,0)">
+<text x="36" y="1378" font-family="Atkinson Hyperlegible Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">ACTIVE · EACH DRIVER'S NODES IN A FRAME OF THEIR OWN</text>
+<line x1="36" y1="1386" x2="1476" y2="1386" stroke="#3a3e46"/>
+<text x="36" y="2154" font-family="Atkinson Hyperlegible Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">ASLEEP · LINKED, NO DRIVER RUNS THEM NOW (IN ERROR TOO)</text>
+<line x1="36" y1="2162" x2="1476" y2="2162" stroke="#3a3e46"/>
+<text x="36" y="2426" font-family="Atkinson Hyperlegible Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
+<line x1="36" y1="2434" x2="1476" y2="2434" stroke="#3a3e46"/>
+<rect x="46" y="1402" width="1420" height="379" rx="8" fill="none" stroke="#5a5f68"/>
+<text x="56" y="1417" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 47 · Scarlett 2i2 USB Analog Stereo · 48 kHz · quantum 1024 · 21.3 ms</text>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="46" y="1799" width="1420" height="168" rx="8" fill="none" stroke="#5a5f68"/>
+<text x="56" y="1814" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 90 · WH-1000XM4 · 16 kHz · quantum 512 · 32 ms</text>
+</g>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="46" y="1985" width="1420" height="127" rx="8" fill="none" stroke="#5a5f68"/>
+<text x="56" y="2000" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 60 · Integrated Camera (V4L2) · 30 fps</text>
+</g>
+<rect x="634" y="1586" width="544" height="122" rx="8" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
+<text x="644" y="1601" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">GROUP · FILTER-CHAIN · SOUND PASSES INSIDE</text>
+<path d="M880,1634 C906,1634 906,1634 930,1634" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="54" y="1833" width="544" height="105" rx="8" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
+<text x="64" y="1848" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">GROUP · LOOPBACK · SOUND PASSES INSIDE</text>
+</g>
+<path d="M300,1881 C326,1881 326,1881 350,1881" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)" opacity="0.25"/>
+<path d="M296,1744.5 C471.0,1744.5 471.0,1683.5 646,1683.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M1166,1666.5 C1206,1666.5 1186,1516.5 1226,1516.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M1166,1683.5 C1206,1683.5 1186,1533.5 1226,1533.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M586,1913.5 C626,1913.5 606,1913.5 646,1913.5" stroke="#75e6fa" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M586,1913.5 C626,1913.5 606,1930.5 646,1930.5" stroke="#75e6fa" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M296,1516.5 C336,1516.5 316,1516.5 356,1516.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M296,1533.5 C336,1533.5 316,1533.5 356,1533.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M296,1630.5 C336,1630.5 316,1584.5 356,1584.5" stroke="#f8b8f3" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M586,1516.5 C906.0,1516.5 906.0,1516.5 1226,1516.5" stroke="#a8b5f9" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M586,1533.5 C906.0,1533.5 906.0,1533.5 1226,1533.5" stroke="#a8b5f9" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M296,2075.5 C336,2075.5 316,2075.5 356,2075.5" stroke="#d979b5" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M586,1550.5 C626,1550.5 606,1666.5 646,1666.5" stroke="#a8b5f9" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M586,1567.5 C626,1567.5 606,1683.5 646,1683.5" stroke="#a8b5f9" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M1166,1666.5 C1530.5,1806.5 -8.5,1690.5 356,1550.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M1166,1683.5 C1530.5,1803.5 -8.5,1687.5 356,1567.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M296,2238.5 C336,2238.5 316,2238.5 356,2238.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M296,2255.5 C336,2255.5 316,2255.5 356,2255.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M296,2352.5 C336,2352.5 316,2352.5 356,2352.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M296,2369.5 C336,2369.5 316,2369.5 356,2369.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<g filter="url(#desat)">
+<rect x="66" y="1460" width="230" height="88" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="296" cy="1516.5" r="5.5" fill="#23262b"/>
+<circle cx="296" cy="1533.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="66" y="1460" width="230" height="88" rx="6" fill="none" stroke="#6ab1f3" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="78" y="1477" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Scarlett 2i2 USB Analog Stereo</text>
+<text x="78" y="1491" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">48 · Audio/Source</text>
+<path d="M295.2,1508.5 H222.0 A8,8 0 0 0 222.0,1524.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="1516.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="1520.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_FL</text>
+<path d="M295.2,1525.5 H222.0 A8,8 0 0 0 222.0,1541.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="1533.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="1537.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_FR</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="66" y="1574" width="230" height="71" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="296" cy="1630.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="66" y="1574" width="230" height="71" rx="6" fill="none" stroke="#6ab1f3" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="78" y="1591" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Midi-Bridge</text>
+<text x="78" y="1605" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">33 · Midi/Bridge</text>
+<path d="M295.2,1622.5 H126.0 A8,8 0 0 0 126.0,1638.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="1630.5" r="4.6" fill="#f8b8f3" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="1634.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">Keystep 37: (capture) Key…</text>
+</g>
+</g>
+<rect x="66" y="1671" width="230" height="88" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
+<text x="78" y="1688" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Firefox</text>
+<text x="78" y="1702" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">71 · Stream/Output/Audio</text>
+<text x="78" y="1713" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" font-style="italic" fill="#8b9098">AudioStream</text>
+<path d="M296.8,1719.5 H228.0 A8,8 0 0 0 228.0,1735.5 H296.8 Z" fill="#f5bf5b"/>
+<circle cx="296" cy="1727.5" r="4.6" fill="#f5bf5b" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="1731.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="600" fill="#2a1d05" text-anchor="end">output_FL</text>
+<path d="M295.2,1736.5 H228.0 A8,8 0 0 0 228.0,1752.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="1744.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="1748.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
+<g filter="url(#desat)">
+<rect x="356" y="1460" width="230" height="139" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="356" cy="1516.5" r="5.5" fill="#23262b"/>
+<circle cx="356" cy="1533.5" r="5.5" fill="#23262b"/>
+<circle cx="356" cy="1550.5" r="5.5" fill="#23262b"/>
+<circle cx="356" cy="1567.5" r="5.5" fill="#23262b"/>
+<circle cx="356" cy="1584.5" r="5.5" fill="#23262b"/>
+<circle cx="586" cy="1516.5" r="5.5" fill="#23262b"/>
+<circle cx="586" cy="1533.5" r="5.5" fill="#23262b"/>
+<circle cx="586" cy="1550.5" r="5.5" fill="#23262b"/>
+<circle cx="586" cy="1567.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="356" y="1460" width="230" height="139" rx="6" fill="none" stroke="#be95ec" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="368" y="1477" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Bitwig Studio</text>
+<text x="368" y="1491" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">130 · no media class</text>
+<path d="M356.8,1508.5 H394.0 A8,8 0 0 1 394.0,1524.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="1516.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="1520.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">in_1</text>
+<path d="M356.8,1525.5 H394.0 A8,8 0 0 1 394.0,1541.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="1533.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="1537.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">in_2</text>
+<path d="M356.8,1542.5 H394.0 A8,8 0 0 1 394.0,1558.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="1550.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="1554.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">in_3</text>
+<path d="M356.8,1559.5 H394.0 A8,8 0 0 1 394.0,1575.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="1567.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="1571.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">in_4</text>
+<path d="M356.8,1576.5 H412.0 A8,8 0 0 1 412.0,1592.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="1584.5" r="4.6" fill="#f8b8f3" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="1588.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">midi_in</text>
+<path d="M585.2,1508.5 H542.0 A8,8 0 0 0 542.0,1524.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="1516.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="1520.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">out_1</text>
+<path d="M585.2,1525.5 H542.0 A8,8 0 0 0 542.0,1541.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="1533.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="1537.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">out_2</text>
+<path d="M585.2,1542.5 H542.0 A8,8 0 0 0 542.0,1558.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="1550.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="1554.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">out_3</text>
+<path d="M585.2,1559.5 H542.0 A8,8 0 0 0 542.0,1575.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="1567.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="1571.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">out_4</text>
+</g>
+</g>
+<rect x="646" y="1610" width="230" height="88" rx="6" fill="#2b2e34" stroke="#4dcbc4" stroke-width="1.6"/>
+<text x="658" y="1627" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Speakers EQ</text>
+<text x="658" y="1641" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">102 · Audio/Sink</text>
+<path d="M645.2,1658.5 H726.0 A8,8 0 0 1 726.0,1674.5 H645.2 Z" fill="#f5bf5b"/>
+<circle cx="646" cy="1666.5" r="4.6" fill="#f5bf5b" stroke="#111215" stroke-width="1.8"/>
+<text x="656" y="1670.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="600" fill="#2a1d05">playback_FL</text>
+<path d="M646.8,1675.5 H726.0 A8,8 0 0 1 726.0,1691.5 H646.8 Z" fill="#363a41"/>
+<circle cx="646" cy="1683.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="656" y="1687.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FR</text>
+<path d="M875.2,1658.5 H802.0 A8,8 0 0 0 802.0,1674.5 H875.2 Z" fill="#363a41"/>
+<circle cx="876" cy="1666.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="866" y="1670.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M875.2,1675.5 H802.0 A8,8 0 0 0 802.0,1691.5 H875.2 Z" fill="#363a41"/>
+<circle cx="876" cy="1683.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="866" y="1687.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
+<g filter="url(#desat)">
+<rect x="936" y="1610" width="230" height="88" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="1166" cy="1666.5" r="5.5" fill="#23262b"/>
+<circle cx="1166" cy="1683.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="936" y="1610" width="230" height="88" rx="6" fill="none" stroke="#4dcbc4" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="948" y="1627" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Speakers EQ</text>
+<text x="948" y="1641" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">103 · Stream/Output/Audio</text>
+<text x="948" y="1652" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" font-style="italic" fill="#8b9098">Speakers EQ output</text>
+<path d="M1165.2,1658.5 H1098.0 A8,8 0 0 0 1098.0,1674.5 H1165.2 Z" fill="#363a41"/>
+<circle cx="1166" cy="1666.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1156" y="1670.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FL</text>
+<path d="M1165.2,1675.5 H1098.0 A8,8 0 0 0 1098.0,1691.5 H1165.2 Z" fill="#363a41"/>
+<circle cx="1166" cy="1683.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1156" y="1687.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="1226" y="1460" width="230" height="88" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="1226" cy="1516.5" r="5.5" fill="#23262b"/>
+<circle cx="1226" cy="1533.5" r="5.5" fill="#23262b"/>
+<circle cx="1456" cy="1516.5" r="5.5" fill="#23262b"/>
+<circle cx="1456" cy="1533.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="1226" y="1460" width="230" height="88" rx="6" fill="none" stroke="#6ab1f3" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="1238" y="1477" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Scarlett 2i2 USB Analog Stereo</text>
+<text x="1238" y="1491" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">47 · Audio/Sink</text>
+<path d="M1226.8,1508.5 H1306.0 A8,8 0 0 1 1306.0,1524.5 H1226.8 Z" fill="#363a41"/>
+<circle cx="1226" cy="1516.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1236" y="1520.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FL</text>
+<path d="M1226.8,1525.5 H1306.0 A8,8 0 0 1 1306.0,1541.5 H1226.8 Z" fill="#363a41"/>
+<circle cx="1226" cy="1533.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1236" y="1537.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FR</text>
+<path d="M1455.2,1508.5 H1382.0 A8,8 0 0 0 1382.0,1524.5 H1455.2 Z" fill="#363a41"/>
+<circle cx="1456" cy="1516.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1446" y="1520.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M1455.2,1525.5 H1382.0 A8,8 0 0 0 1382.0,1541.5 H1455.2 Z" fill="#363a41"/>
+<circle cx="1456" cy="1533.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1446" y="1537.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="66" y="1857" width="230" height="71" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="66" cy="1913.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="66" y="1857" width="230" height="71" rx="6" fill="none" stroke="#a4a4a4" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="78" y="1874" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Bluetooth internal capture st…</text>
+<text x="78" y="1888" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">91 · Stream/Input/Audio/Internal</text>
+<path d="M66.8,1905.5 H140.0 A8,8 0 0 1 140.0,1921.5 H66.8 Z" fill="#363a41"/>
+<circle cx="66" cy="1913.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="76" y="1917.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="356" y="1857" width="230" height="71" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="586" cy="1913.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="356" y="1857" width="230" height="71" rx="6" fill="none" stroke="#6ab1f3" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="368" y="1874" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">WH-1000XM4</text>
+<text x="368" y="1888" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">90 · Audio/Source</text>
+<path d="M585.2,1905.5 H500.0 A8,8 0 0 0 500.0,1921.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="1913.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="1917.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_MONO</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="646" y="1857" width="230" height="88" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="646" cy="1913.5" r="5.5" fill="#23262b"/>
+<circle cx="646" cy="1930.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="646" y="1857" width="230" height="88" rx="6" fill="none" stroke="#be95ec" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="658" y="1874" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">OBS Studio</text>
+<text x="658" y="1888" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">120 · Stream/Input/Audio</text>
+<text x="658" y="1899" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" font-style="italic" fill="#8b9098">OBS Audio Capture</text>
+<path d="M646.8,1905.5 H708.0 A8,8 0 0 1 708.0,1921.5 H646.8 Z" fill="#363a41"/>
+<circle cx="646" cy="1913.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="656" y="1917.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_FL</text>
+<path d="M646.8,1922.5 H708.0 A8,8 0 0 1 708.0,1938.5 H646.8 Z" fill="#363a41"/>
+<circle cx="646" cy="1930.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="656" y="1934.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_FR</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="66" y="2019" width="230" height="71" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="296" cy="2075.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="66" y="2019" width="230" height="71" rx="6" fill="none" stroke="#6ab1f3" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="78" y="2036" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Integrated Camera (V4L2)</text>
+<text x="78" y="2050" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">60 · Video/Source</text>
+<path d="M295.2,2067.5 H228.0 A8,8 0 0 0 228.0,2083.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="2075.5" r="4.6" fill="#d979b5" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="2079.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_1</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="356" y="2019" width="230" height="71" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="356" cy="2075.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="356" y="2019" width="230" height="71" rx="6" fill="none" stroke="#be95ec" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="368" y="2036" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Firefox</text>
+<text x="368" y="2050" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">72 · Stream/Input/Video</text>
+<text x="368" y="2061" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" font-style="italic" fill="#8b9098">webrtc camera</text>
+<path d="M356.8,2067.5 H412.0 A8,8 0 0 1 412.0,2083.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="2075.5" r="4.6" fill="#d979b5" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="2079.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_1</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="66" y="2182" width="230" height="88" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="296" cy="2238.5" r="5.5" fill="#23262b"/>
+<circle cx="296" cy="2255.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="66" y="2182" width="230" height="88" rx="6" fill="none" stroke="#be95ec" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="78" y="2199" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Spotify</text>
+<text x="78" y="2213" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">140 · Stream/Output/Audio</text>
+<path d="M295.2,2230.5 H228.0 A8,8 0 0 0 228.0,2246.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="2238.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="2242.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FL</text>
+<path d="M295.2,2247.5 H228.0 A8,8 0 0 0 228.0,2263.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="2255.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="2259.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="66" y="2296" width="230" height="88" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="296" cy="2352.5" r="5.5" fill="#23262b"/>
+<circle cx="296" cy="2369.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="66" y="2296" width="230" height="88" rx="6" fill="none" stroke="#be95ec" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="78" y="2313" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">mpv</text>
+<text x="78" y="2327" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">133 · Stream/Output/Audio</text>
+<text x="78" y="2338" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" font-style="italic" fill="#8b9098">Big Buck Bunny.mkv - mpv</text>
+<path d="M295.2,2344.5 H228.0 A8,8 0 0 0 228.0,2360.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="2352.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="2356.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FL</text>
+<path d="M295.2,2361.5 H228.0 A8,8 0 0 0 228.0,2377.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="2369.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="2373.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="356" y="2182" width="230" height="88" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="356" cy="2238.5" r="5.5" fill="#23262b"/>
+<circle cx="356" cy="2255.5" r="5.5" fill="#23262b"/>
+<circle cx="586" cy="2238.5" r="5.5" fill="#23262b"/>
+<circle cx="586" cy="2255.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="356" y="2182" width="230" height="88" rx="6" fill="none" stroke="#6ab1f3" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="368" y="2199" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Radeon HDMI / DisplayPort 1 O…</text>
+<text x="368" y="2213" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">61 · Audio/Sink</text>
+<path d="M356.8,2230.5 H436.0 A8,8 0 0 1 436.0,2246.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="2238.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="2242.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FL</text>
+<path d="M356.8,2247.5 H436.0 A8,8 0 0 1 436.0,2263.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="2255.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="2259.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FR</text>
+<path d="M585.2,2230.5 H512.0 A8,8 0 0 0 512.0,2246.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="2238.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="2242.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M585.2,2247.5 H512.0 A8,8 0 0 0 512.0,2263.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="2255.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="2259.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="356" y="2296" width="230" height="88" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="356" cy="2352.5" r="5.5" fill="#23262b"/>
+<circle cx="356" cy="2369.5" r="5.5" fill="#23262b"/>
+<circle cx="586" cy="2352.5" r="5.5" fill="#23262b"/>
+<circle cx="586" cy="2369.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="356" y="2296" width="230" height="88" rx="6" fill="none" stroke="#ff3b3b" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="368" y="2313" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">USB Audio Device Analog Stereo</text>
+<text x="368" y="2327" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">66 · Audio/Sink</text>
+<path d="M356.8,2344.5 H436.0 A8,8 0 0 1 436.0,2360.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="2352.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="2356.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FL</text>
+<path d="M356.8,2361.5 H436.0 A8,8 0 0 1 436.0,2377.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="2369.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="2373.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FR</text>
+<path d="M585.2,2344.5 H512.0 A8,8 0 0 0 512.0,2360.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="2352.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="2356.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M585.2,2361.5 H512.0 A8,8 0 0 0 512.0,2377.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="2369.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="2373.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
+<circle cx="471.0" cy="2334.0" r="11" fill="#ff3b3b" stroke="#1d1f23" stroke-width="2"/>
+<path d="M466.5,2329.5 L475.5,2338.5 M475.5,2329.5 L466.5,2338.5" stroke="#1d1f23" stroke-width="2.4" stroke-linecap="round"/>
+<rect x="368.625" y="2349.0" width="204.75" height="17" rx="4" fill="#0f1013" stroke="#ff3b3b"/>
+<text x="471.0" y="2361.0" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" fill="#ff3b3b" text-anchor="middle">error changing node state: Device or reso…</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="66" y="2454" width="230" height="88" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="296" cy="2510.5" r="5.5" fill="#23262b"/>
+<circle cx="296" cy="2527.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="66" y="2454" width="230" height="88" rx="6" fill="none" stroke="#6ab1f3" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="78" y="2471" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Built-in Audio Analog Stereo</text>
+<text x="78" y="2485" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">52 · Audio/Source</text>
+<path d="M295.2,2502.5 H222.0 A8,8 0 0 0 222.0,2518.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="2510.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="2514.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_FL</text>
+<path d="M295.2,2519.5 H222.0 A8,8 0 0 0 222.0,2535.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="2527.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="2531.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_FR</text>
+</g>
+</g>
+<g filter="url(#desat)">
+<rect x="66" y="2568" width="230" height="71" rx="6" fill="#25282d" filter="url(#desat)"/>
+<circle cx="66" cy="2624.5" r="5.5" fill="#23262b"/>
+<g opacity="0.25" filter="url(#desat)">
+<rect x="66" y="2568" width="230" height="71" rx="6" fill="none" stroke="#be95ec" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="78" y="2585" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Discord</text>
+<text x="78" y="2599" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">150 · Stream/Input/Audio</text>
+<text x="78" y="2610" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" font-style="italic" fill="#8b9098">record</text>
+<path d="M66.8,2616.5 H140.0 A8,8 0 0 1 140.0,2632.5 H66.8 Z" fill="#363a41"/>
+<circle cx="66" cy="2624.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="76" y="2628.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
+</g>
+</g>
+<path d="M296,1727.5 C471.0,1727.5 471.0,1666.5 646,1666.5" stroke="#f5bf5b" stroke-width="2.6" fill="none"/>
+</g></g>
+<rect x="884" y="1356" width="600" height="560" fill="#202226" stroke="#3a3e46"/>
+<rect x="881" y="1356" width="6" height="560" fill="#2a2d33"/>
+<circle cx="884" cy="1628.0" r="1.6" fill="#8b9098"/>
+<circle cx="884" cy="1636.0" r="1.6" fill="#8b9098"/>
+<circle cx="884" cy="1644.0" r="1.6" fill="#8b9098"/>
+<text x="898" y="1378" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">INSPECTOR</text>
+<text x="898" y="1404" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="14" font-weight="700" fill="#e3e5e8">Firefox → Speakers EQ</text>
+<text x="898" y="1422" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#8b9098">link 85 · output_FL → playback_FL</text>
+<rect x="894" y="1464" width="580" height="442" fill="#2a2d33" stroke="#3a3e46"/>
+<path d="M898,1464 V1443 Q898,1438 903,1438 H960.75 Q965.75,1438 965.75,1443 V1464 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="910" y="1455" font-family="Atkinson Hyperlegible Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">INFO 10</text>
+<path d="M1037.5,1464 V1443 Q1037.5,1438 1042.5,1438 H1106.5 Q1111.5,1438 1111.5,1443 V1464 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="1049.5" y="1455" font-family="Atkinson Hyperlegible Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PARAMS 0</text>
+<path d="M967.75,1464 V1443 Q967.75,1438 972.75,1438 H1030.5 Q1035.5,1438 1035.5,1443 V1464 Z" fill="#2a2d33"/>
+<path d="M967.75,1464 V1443 Q967.75,1438 972.75,1438 H1030.5 Q1035.5,1438 1035.5,1443 V1464" fill="none" stroke="#3a3e46"/>
+<line x1="968.25" y1="1464" x2="1035.0" y2="1464" stroke="#2a2d33" stroke-width="2"/>
+<text x="979.75" y="1455" font-family="Atkinson Hyperlegible Mono, monospace" font-size="10" fill="#e3e5e8" letter-spacing="1">PROPS 8</text>
+<defs><clipPath id="insp1356"><rect x="895" y="1466" width="578" height="439"/></clipPath></defs>
+<g clip-path="url(#insp1356)"><g transform="translate(0,0)">
+<text x="908" y="1484" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#8b9098">client.id</text>
+<text x="974.0" y="1484" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8">34</text>
+<text x="908" y="1501" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#8b9098">factory.id</text>
+<text x="980.0" y="1501" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8">20</text>
+<text x="908" y="1518" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#8b9098">link.input.node</text>
+<text x="1010.0" y="1518" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8">102</text>
+<text x="908" y="1535" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#8b9098">link.input.port</text>
+<text x="1010.0" y="1535" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8">167</text>
+<text x="908" y="1552" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#8b9098">link.output.node</text>
+<text x="1016.0" y="1552" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8">71</text>
+<text x="908" y="1569" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#8b9098">link.output.port</text>
+<text x="1016.0" y="1569" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8">76</text>
+<text x="908" y="1586" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#8b9098">object.id</text>
+<text x="974.0" y="1586" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8">85</text>
+<text x="908" y="1603" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#8b9098">object.serial</text>
+<text x="998.0" y="1603" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8">7636</text>
+</g></g>
+<rect x="20" y="1950" width="1480" height="610" rx="8" fill="#23262b" stroke="#3a3e46"/>
+<text x="36" y="1972" font-family="Atkinson Hyperlegible Mono, monospace" font-size="11" fill="#d99a3c" letter-spacing="1">4 · A LINK OF PATCHCORD'S OWN: SHOWN, AND WHY IT CAN'T BE CHANGED</text>
+<defs><clipPath id="vp1986"><rect x="36" y="1986" width="988" height="560"/></clipPath></defs>
+<g clip-path="url(#vp1986)"><rect x="36" y="1986" width="988" height="560" fill="#1d1f23"/><g transform="translate(-200,0)">
+<text x="36" y="2008" font-family="Atkinson Hyperlegible Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">ACTIVE · EACH DRIVER'S NODES IN A FRAME OF THEIR OWN</text>
+<line x1="36" y1="2016" x2="1476" y2="2016" stroke="#3a3e46"/>
+<text x="36" y="2784" font-family="Atkinson Hyperlegible Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">ASLEEP · LINKED, NO DRIVER RUNS THEM NOW (IN ERROR TOO)</text>
+<line x1="36" y1="2792" x2="1476" y2="2792" stroke="#3a3e46"/>
+<text x="36" y="3056" font-family="Atkinson Hyperlegible Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
+<line x1="36" y1="3064" x2="1476" y2="3064" stroke="#3a3e46"/>
+<rect x="46" y="2032" width="1420" height="379" rx="8" fill="none" stroke="#5a5f68"/>
+<text x="56" y="2047" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 47 · Scarlett 2i2 USB Analog Stereo · 48 kHz · quantum 1024 · 21.3 ms</text>
+<rect x="46" y="2429" width="1420" height="168" rx="8" fill="none" stroke="#5a5f68"/>
+<text x="56" y="2444" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 90 · WH-1000XM4 · 16 kHz · quantum 512 · 32 ms</text>
+<rect x="46" y="2615" width="1420" height="127" rx="8" fill="none" stroke="#5a5f68"/>
+<text x="56" y="2630" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 60 · Integrated Camera (V4L2) · 30 fps</text>
+<rect x="634" y="2216" width="544" height="122" rx="8" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
+<text x="644" y="2231" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">GROUP · FILTER-CHAIN · SOUND PASSES INSIDE</text>
+<path d="M880,2264 C906,2264 906,2264 930,2264" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
+<rect x="54" y="2463" width="544" height="105" rx="8" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
+<text x="64" y="2478" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">GROUP · LOOPBACK · SOUND PASSES INSIDE</text>
+<path d="M300,2511 C326,2511 326,2511 350,2511" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
+<path d="M296,2357.5 C471.0,2357.5 471.0,2296.5 646,2296.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M296,2374.5 C471.0,2374.5 471.0,2313.5 646,2313.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M1166,2296.5 C1206,2296.5 1186,2146.5 1226,2146.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M1166,2313.5 C1206,2313.5 1186,2163.5 1226,2163.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M586,2543.5 C626,2543.5 606,2543.5 646,2543.5" stroke="#75e6fa" stroke-width="1.8" fill="none"/>
+<path d="M586,2543.5 C626,2543.5 606,2560.5 646,2560.5" stroke="#75e6fa" stroke-width="1.8" fill="none"/>
+<path d="M296,2146.5 C336,2146.5 316,2146.5 356,2146.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M296,2163.5 C336,2163.5 316,2163.5 356,2163.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M296,2260.5 C336,2260.5 316,2214.5 356,2214.5" stroke="#f8b8f3" stroke-width="1.8" fill="none"/>
+<path d="M586,2146.5 C906.0,2146.5 906.0,2146.5 1226,2146.5" stroke="#a8b5f9" stroke-width="1.8" fill="none"/>
+<path d="M586,2163.5 C906.0,2163.5 906.0,2163.5 1226,2163.5" stroke="#a8b5f9" stroke-width="1.8" fill="none"/>
+<path d="M296,2705.5 C336,2705.5 316,2705.5 356,2705.5" stroke="#d979b5" stroke-width="1.8" fill="none"/>
+<path d="M586,2180.5 C626,2180.5 606,2296.5 646,2296.5" stroke="#a8b5f9" stroke-width="1.8" fill="none"/>
+<path d="M586,2197.5 C626,2197.5 606,2313.5 646,2313.5" stroke="#a8b5f9" stroke-width="1.8" fill="none"/>
+<path d="M1166,2296.5 C1530.5,2436.5 -8.5,2320.5 356,2180.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M1166,2313.5 C1530.5,2433.5 -8.5,2317.5 356,2197.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M296,2868.5 C336,2868.5 316,2868.5 356,2868.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.38"/>
+<path d="M296,2885.5 C336,2885.5 316,2885.5 356,2885.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.38"/>
+<path d="M296,2982.5 C336,2982.5 316,2982.5 356,2982.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.38"/>
+<path d="M296,2999.5 C336,2999.5 316,2999.5 356,2999.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.38"/>
+<rect x="66" y="2090" width="230" height="88" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
+<text x="78" y="2107" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Scarlett 2i2 USB Analog Stereo</text>
+<text x="78" y="2121" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">48 · Audio/Source</text>
+<path d="M295.2,2138.5 H222.0 A8,8 0 0 0 222.0,2154.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="2146.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="2150.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_FL</text>
+<path d="M295.2,2155.5 H222.0 A8,8 0 0 0 222.0,2171.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="2163.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="2167.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_FR</text>
+<rect x="66" y="2204" width="230" height="71" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
+<text x="78" y="2221" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Midi-Bridge</text>
+<text x="78" y="2235" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">33 · Midi/Bridge</text>
+<path d="M295.2,2252.5 H126.0 A8,8 0 0 0 126.0,2268.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="2260.5" r="4.6" fill="#f8b8f3" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="2264.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">Keystep 37: (capture) Key…</text>
+<rect x="66" y="2301" width="230" height="88" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
+<text x="78" y="2318" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Firefox</text>
+<text x="78" y="2332" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">71 · Stream/Output/Audio</text>
+<text x="78" y="2343" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" font-style="italic" fill="#8b9098">AudioStream</text>
+<path d="M295.2,2349.5 H228.0 A8,8 0 0 0 228.0,2365.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="2357.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="2361.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FL</text>
+<path d="M295.2,2366.5 H228.0 A8,8 0 0 0 228.0,2382.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="2374.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="2378.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
+<rect x="356" y="2090" width="230" height="139" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
+<text x="368" y="2107" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Bitwig Studio</text>
+<text x="368" y="2121" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">130 · no media class</text>
+<path d="M356.8,2138.5 H394.0 A8,8 0 0 1 394.0,2154.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="2146.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="2150.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">in_1</text>
+<path d="M356.8,2155.5 H394.0 A8,8 0 0 1 394.0,2171.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="2163.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="2167.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">in_2</text>
+<path d="M356.8,2172.5 H394.0 A8,8 0 0 1 394.0,2188.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="2180.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="2184.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">in_3</text>
+<path d="M356.8,2189.5 H394.0 A8,8 0 0 1 394.0,2205.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="2197.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="2201.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">in_4</text>
+<path d="M356.8,2206.5 H412.0 A8,8 0 0 1 412.0,2222.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="2214.5" r="4.6" fill="#f8b8f3" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="2218.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">midi_in</text>
+<path d="M585.2,2138.5 H542.0 A8,8 0 0 0 542.0,2154.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="2146.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="2150.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">out_1</text>
+<path d="M585.2,2155.5 H542.0 A8,8 0 0 0 542.0,2171.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="2163.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="2167.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">out_2</text>
+<path d="M585.2,2172.5 H542.0 A8,8 0 0 0 542.0,2188.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="2180.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="2184.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">out_3</text>
+<path d="M585.2,2189.5 H542.0 A8,8 0 0 0 542.0,2205.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="2197.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="2201.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">out_4</text>
+<rect x="646" y="2240" width="230" height="88" rx="6" fill="#2b2e34" stroke="#4dcbc4" stroke-width="1.6"/>
+<text x="658" y="2257" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Speakers EQ</text>
+<text x="658" y="2271" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">102 · Audio/Sink</text>
+<path d="M646.8,2288.5 H726.0 A8,8 0 0 1 726.0,2304.5 H646.8 Z" fill="#363a41"/>
+<circle cx="646" cy="2296.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="656" y="2300.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FL</text>
+<path d="M646.8,2305.5 H726.0 A8,8 0 0 1 726.0,2321.5 H646.8 Z" fill="#363a41"/>
+<circle cx="646" cy="2313.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="656" y="2317.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FR</text>
+<path d="M875.2,2288.5 H802.0 A8,8 0 0 0 802.0,2304.5 H875.2 Z" fill="#363a41"/>
+<circle cx="876" cy="2296.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="866" y="2300.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M875.2,2305.5 H802.0 A8,8 0 0 0 802.0,2321.5 H875.2 Z" fill="#363a41"/>
+<circle cx="876" cy="2313.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="866" y="2317.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
+<rect x="936" y="2240" width="230" height="88" rx="6" fill="#2b2e34" stroke="#4dcbc4" stroke-width="1.6"/>
+<text x="948" y="2257" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Speakers EQ</text>
+<text x="948" y="2271" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">103 · Stream/Output/Audio</text>
+<text x="948" y="2282" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" font-style="italic" fill="#8b9098">Speakers EQ output</text>
+<path d="M1165.2,2288.5 H1098.0 A8,8 0 0 0 1098.0,2304.5 H1165.2 Z" fill="#363a41"/>
+<circle cx="1166" cy="2296.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1156" y="2300.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FL</text>
+<path d="M1165.2,2305.5 H1098.0 A8,8 0 0 0 1098.0,2321.5 H1165.2 Z" fill="#363a41"/>
+<circle cx="1166" cy="2313.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1156" y="2317.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
+<rect x="1226" y="2090" width="230" height="88" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
+<text x="1238" y="2107" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Scarlett 2i2 USB Analog Stereo</text>
+<text x="1238" y="2121" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">47 · Audio/Sink</text>
+<path d="M1226.8,2138.5 H1306.0 A8,8 0 0 1 1306.0,2154.5 H1226.8 Z" fill="#363a41"/>
+<circle cx="1226" cy="2146.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1236" y="2150.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FL</text>
+<path d="M1226.8,2155.5 H1306.0 A8,8 0 0 1 1306.0,2171.5 H1226.8 Z" fill="#363a41"/>
+<circle cx="1226" cy="2163.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1236" y="2167.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FR</text>
+<path d="M1455.2,2138.5 H1382.0 A8,8 0 0 0 1382.0,2154.5 H1455.2 Z" fill="#363a41"/>
+<circle cx="1456" cy="2146.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1446" y="2150.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M1455.2,2155.5 H1382.0 A8,8 0 0 0 1382.0,2171.5 H1455.2 Z" fill="#363a41"/>
+<circle cx="1456" cy="2163.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1446" y="2167.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
+<rect x="66" y="2487" width="230" height="71" rx="6" fill="#2b2e34" stroke="#a4a4a4" stroke-width="1.6"/>
+<text x="78" y="2504" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Bluetooth internal capture st…</text>
+<text x="78" y="2518" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">91 · Stream/Input/Audio/Internal</text>
+<path d="M66.8,2535.5 H140.0 A8,8 0 0 1 140.0,2551.5 H66.8 Z" fill="#363a41"/>
+<circle cx="66" cy="2543.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="76" y="2547.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
+<rect x="356" y="2487" width="230" height="71" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
+<text x="368" y="2504" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">WH-1000XM4</text>
+<text x="368" y="2518" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">90 · Audio/Source</text>
+<path d="M585.2,2535.5 H500.0 A8,8 0 0 0 500.0,2551.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="2543.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="2547.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_MONO</text>
+<rect x="646" y="2487" width="230" height="88" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
+<text x="658" y="2504" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">OBS Studio</text>
+<text x="658" y="2518" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">120 · Stream/Input/Audio</text>
+<text x="658" y="2529" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" font-style="italic" fill="#8b9098">OBS Audio Capture</text>
+<path d="M646.8,2535.5 H708.0 A8,8 0 0 1 708.0,2551.5 H646.8 Z" fill="#363a41"/>
+<circle cx="646" cy="2543.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="656" y="2547.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_FL</text>
+<path d="M646.8,2552.5 H708.0 A8,8 0 0 1 708.0,2568.5 H646.8 Z" fill="#363a41"/>
+<circle cx="646" cy="2560.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="656" y="2564.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_FR</text>
+<rect x="66" y="2649" width="230" height="71" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
+<text x="78" y="2666" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Integrated Camera (V4L2)</text>
+<text x="78" y="2680" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">60 · Video/Source</text>
+<path d="M295.2,2697.5 H228.0 A8,8 0 0 0 228.0,2713.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="2705.5" r="4.6" fill="#d979b5" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="2709.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_1</text>
+<rect x="356" y="2649" width="230" height="71" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
+<text x="368" y="2666" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Firefox</text>
+<text x="368" y="2680" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">72 · Stream/Input/Video</text>
+<text x="368" y="2691" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" font-style="italic" fill="#8b9098">webrtc camera</text>
+<path d="M356.8,2697.5 H412.0 A8,8 0 0 1 412.0,2713.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="2705.5" r="4.6" fill="#d979b5" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="2709.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_1</text>
+<rect x="66" y="2812" width="230" height="88" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
+<text x="78" y="2829" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Spotify</text>
+<text x="78" y="2843" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">140 · Stream/Output/Audio</text>
+<path d="M295.2,2860.5 H228.0 A8,8 0 0 0 228.0,2876.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="2868.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="2872.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FL</text>
+<path d="M295.2,2877.5 H228.0 A8,8 0 0 0 228.0,2893.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="2885.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="2889.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
+<rect x="66" y="2926" width="230" height="88" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
+<text x="78" y="2943" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">mpv</text>
+<text x="78" y="2957" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">133 · Stream/Output/Audio</text>
+<text x="78" y="2968" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" font-style="italic" fill="#8b9098">Big Buck Bunny.mkv - mpv</text>
+<path d="M295.2,2974.5 H228.0 A8,8 0 0 0 228.0,2990.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="2982.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="2986.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FL</text>
+<path d="M295.2,2991.5 H228.0 A8,8 0 0 0 228.0,3007.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="2999.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="3003.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
+<rect x="356" y="2812" width="230" height="88" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
+<text x="368" y="2829" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Radeon HDMI / DisplayPort 1 O…</text>
+<text x="368" y="2843" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">61 · Audio/Sink</text>
+<path d="M356.8,2860.5 H436.0 A8,8 0 0 1 436.0,2876.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="2868.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="2872.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FL</text>
+<path d="M356.8,2877.5 H436.0 A8,8 0 0 1 436.0,2893.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="2885.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="2889.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FR</text>
+<path d="M585.2,2860.5 H512.0 A8,8 0 0 0 512.0,2876.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="2868.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="2872.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M585.2,2877.5 H512.0 A8,8 0 0 0 512.0,2893.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="2885.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="2889.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
+<rect x="356" y="2926" width="230" height="88" rx="6" fill="#2b2e34" stroke="#ff3b3b" stroke-width="1.6"/>
+<text x="368" y="2943" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">USB Audio Device Analog Stereo</text>
+<text x="368" y="2957" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">66 · Audio/Sink</text>
+<path d="M356.8,2974.5 H436.0 A8,8 0 0 1 436.0,2990.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="2982.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="2986.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FL</text>
+<path d="M356.8,2991.5 H436.0 A8,8 0 0 1 436.0,3007.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="2999.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="3003.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FR</text>
+<path d="M585.2,2974.5 H512.0 A8,8 0 0 0 512.0,2990.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="2982.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="2986.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M585.2,2991.5 H512.0 A8,8 0 0 0 512.0,3007.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="2999.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="3003.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
+<circle cx="471.0" cy="2964.0" r="11" fill="#ff3b3b" stroke="#1d1f23" stroke-width="2"/>
+<path d="M466.5,2959.5 L475.5,2968.5 M475.5,2959.5 L466.5,2968.5" stroke="#1d1f23" stroke-width="2.4" stroke-linecap="round"/>
+<rect x="368.625" y="2979.0" width="204.75" height="17" rx="4" fill="#0f1013" stroke="#ff3b3b"/>
+<text x="471.0" y="2991.0" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" fill="#ff3b3b" text-anchor="middle">error changing node state: Device or reso…</text>
+<rect x="66" y="3084" width="230" height="88" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
+<text x="78" y="3101" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Built-in Audio Analog Stereo</text>
+<text x="78" y="3115" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">52 · Audio/Source</text>
+<path d="M295.2,3132.5 H222.0 A8,8 0 0 0 222.0,3148.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="3140.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="3144.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_FL</text>
+<path d="M295.2,3149.5 H222.0 A8,8 0 0 0 222.0,3165.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="3157.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="3161.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_FR</text>
+<rect x="66" y="3198" width="230" height="71" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
+<text x="78" y="3215" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Discord</text>
+<text x="78" y="3229" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">150 · Stream/Input/Audio</text>
+<text x="78" y="3240" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" font-style="italic" fill="#8b9098">record</text>
+<path d="M66.8,3246.5 H140.0 A8,8 0 0 1 140.0,3262.5 H66.8 Z" fill="#363a41"/>
+<circle cx="66" cy="3254.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="76" y="3258.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
+</g></g>
+<rect x="1024" y="1986" width="460" height="560" fill="#202226" stroke="#3a3e46"/>
+<rect x="1021" y="1986" width="6" height="560" fill="#2a2d33"/>
+<circle cx="1024" cy="2258.0" r="1.6" fill="#8b9098"/>
+<circle cx="1024" cy="2266.0" r="1.6" fill="#8b9098"/>
+<circle cx="1024" cy="2274.0" r="1.6" fill="#8b9098"/>
+<text x="1038" y="2008" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">INSPECTOR</text>
+<text x="1038" y="2034" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="14" font-weight="700" fill="#e3e5e8">Firefox → Patchcord signal meter</text>
+<text x="1038" y="2052" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#8b9098">link 92 · output_FL → input_FL</text>
+<rect x="1038" y="2068" width="432" height="40" rx="5" fill="#2a2618" stroke="#f5bf5b" stroke-opacity=".6"/>
+<text x="1050" y="2085" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="11" fill="#e3e5e8">Patchcord runs this link: it makes it and takes it</text>
+<text x="1050" y="2099" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="11" fill="#e3e5e8">away itself, so it can't be changed by hand.</text>
+<rect x="1034" y="2146" width="440" height="390" fill="#2a2d33" stroke="#3a3e46"/>
+<path d="M1107.75,2146 V2125 Q1107.75,2120 1112.75,2120 H1170.5 Q1175.5,2120 1175.5,2125 V2146 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="1119.75" y="2137" font-family="Atkinson Hyperlegible Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PROPS 8</text>
+<path d="M1177.5,2146 V2125 Q1177.5,2120 1182.5,2120 H1246.5 Q1251.5,2120 1251.5,2125 V2146 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="1189.5" y="2137" font-family="Atkinson Hyperlegible Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PARAMS 0</text>
+<path d="M1038,2146 V2125 Q1038,2120 1043,2120 H1100.75 Q1105.75,2120 1105.75,2125 V2146 Z" fill="#2a2d33"/>
+<path d="M1038,2146 V2125 Q1038,2120 1043,2120 H1100.75 Q1105.75,2120 1105.75,2125 V2146" fill="none" stroke="#3a3e46"/>
+<line x1="1038.5" y1="2146" x2="1105.25" y2="2146" stroke="#2a2d33" stroke-width="2"/>
+<text x="1050" y="2137" font-family="Atkinson Hyperlegible Mono, monospace" font-size="10" fill="#e3e5e8" letter-spacing="1">INFO 10</text>
+<defs><clipPath id="insp1986"><rect x="1035" y="2148" width="438" height="387"/></clipPath></defs>
+<g clip-path="url(#insp1986)"><g transform="translate(0,0)">
+<text x="1048" y="2166" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#8b9098">id</text>
+<text x="1072.0" y="2166" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8">92</text>
+<text x="1048" y="2183" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#8b9098">type</text>
+<text x="1084.0" y="2183" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8">PipeWire:Interface:Link</text>
+<text x="1048" y="2200" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#8b9098">version</text>
+<text x="1102.0" y="2200" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8">3</text>
+<text x="1048" y="2217" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#8b9098">output-node-id</text>
+<text x="1144.0" y="2217" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8">71</text>
+<text x="1048" y="2234" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#8b9098">output-port-id</text>
+<text x="1144.0" y="2234" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8">76</text>
+<text x="1048" y="2251" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#8b9098">input-node-id</text>
+<text x="1138.0" y="2251" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8">100</text>
+<text x="1048" y="2268" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#8b9098">input-port-id</text>
+<text x="1138.0" y="2268" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8">181</text>
+<text x="1048" y="2285" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#8b9098">state</text>
+<text x="1090.0" y="2285" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8">active</text>
+<text x="1048" y="2302" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#8b9098">error</text>
+<text x="1090.0" y="2302" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8">null</text>
+<text x="1048" y="2319" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#8b9098">format</text>
+<text x="1096.0" y="2319" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8">{"mediaType": "audio", "mediaSubtype": "dsp", "format":</text>
+<text x="1096.0" y="2333" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" fill="#e3e5e8">"F32P"}</text>
+</g></g>
+<rect x="20" y="2580" width="1480" height="610" rx="8" fill="#23262b" stroke="#3a3e46"/>
+<text x="36" y="2602" font-family="Atkinson Hyperlegible Mono, monospace" font-size="11" fill="#d99a3c" letter-spacing="1">5 · NOTHING SELECTED</text>
+<defs><clipPath id="vp2616"><rect x="36" y="2616" width="988" height="560"/></clipPath></defs>
+<g clip-path="url(#vp2616)"><rect x="36" y="2616" width="988" height="560" fill="#1d1f23"/><g transform="translate(-200,0)">
+<text x="36" y="2638" font-family="Atkinson Hyperlegible Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">ACTIVE · EACH DRIVER'S NODES IN A FRAME OF THEIR OWN</text>
+<line x1="36" y1="2646" x2="1476" y2="2646" stroke="#3a3e46"/>
+<text x="36" y="3414" font-family="Atkinson Hyperlegible Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">ASLEEP · LINKED, NO DRIVER RUNS THEM NOW (IN ERROR TOO)</text>
+<line x1="36" y1="3422" x2="1476" y2="3422" stroke="#3a3e46"/>
+<text x="36" y="3686" font-family="Atkinson Hyperlegible Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
+<line x1="36" y1="3694" x2="1476" y2="3694" stroke="#3a3e46"/>
+<rect x="46" y="2662" width="1420" height="379" rx="8" fill="none" stroke="#5a5f68"/>
+<text x="56" y="2677" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 47 · Scarlett 2i2 USB Analog Stereo · 48 kHz · quantum 1024 · 21.3 ms</text>
+<rect x="46" y="3059" width="1420" height="168" rx="8" fill="none" stroke="#5a5f68"/>
+<text x="56" y="3074" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 90 · WH-1000XM4 · 16 kHz · quantum 512 · 32 ms</text>
+<rect x="46" y="3245" width="1420" height="127" rx="8" fill="none" stroke="#5a5f68"/>
+<text x="56" y="3260" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 60 · Integrated Camera (V4L2) · 30 fps</text>
+<rect x="634" y="2846" width="544" height="122" rx="8" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
+<text x="644" y="2861" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">GROUP · FILTER-CHAIN · SOUND PASSES INSIDE</text>
+<path d="M880,2894 C906,2894 906,2894 930,2894" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
+<rect x="54" y="3093" width="544" height="105" rx="8" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
+<text x="64" y="3108" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">GROUP · LOOPBACK · SOUND PASSES INSIDE</text>
+<path d="M300,3141 C326,3141 326,3141 350,3141" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
+<path d="M296,2987.5 C471.0,2987.5 471.0,2926.5 646,2926.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M296,3004.5 C471.0,3004.5 471.0,2943.5 646,2943.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M1166,2926.5 C1206,2926.5 1186,2776.5 1226,2776.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M1166,2943.5 C1206,2943.5 1186,2793.5 1226,2793.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M586,3173.5 C626,3173.5 606,3173.5 646,3173.5" stroke="#75e6fa" stroke-width="1.8" fill="none"/>
+<path d="M586,3173.5 C626,3173.5 606,3190.5 646,3190.5" stroke="#75e6fa" stroke-width="1.8" fill="none"/>
+<path d="M296,2776.5 C336,2776.5 316,2776.5 356,2776.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M296,2793.5 C336,2793.5 316,2793.5 356,2793.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M296,2890.5 C336,2890.5 316,2844.5 356,2844.5" stroke="#f8b8f3" stroke-width="1.8" fill="none"/>
+<path d="M586,2776.5 C906.0,2776.5 906.0,2776.5 1226,2776.5" stroke="#a8b5f9" stroke-width="1.8" fill="none"/>
+<path d="M586,2793.5 C906.0,2793.5 906.0,2793.5 1226,2793.5" stroke="#a8b5f9" stroke-width="1.8" fill="none"/>
+<path d="M296,3335.5 C336,3335.5 316,3335.5 356,3335.5" stroke="#d979b5" stroke-width="1.8" fill="none"/>
+<path d="M586,2810.5 C626,2810.5 606,2926.5 646,2926.5" stroke="#a8b5f9" stroke-width="1.8" fill="none"/>
+<path d="M586,2827.5 C626,2827.5 606,2943.5 646,2943.5" stroke="#a8b5f9" stroke-width="1.8" fill="none"/>
+<path d="M1166,2926.5 C1530.5,3066.5 -8.5,2950.5 356,2810.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M1166,2943.5 C1530.5,3063.5 -8.5,2947.5 356,2827.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M296,3498.5 C336,3498.5 316,3498.5 356,3498.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.38"/>
+<path d="M296,3515.5 C336,3515.5 316,3515.5 356,3515.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.38"/>
+<path d="M296,3612.5 C336,3612.5 316,3612.5 356,3612.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.38"/>
+<path d="M296,3629.5 C336,3629.5 316,3629.5 356,3629.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.38"/>
+<rect x="66" y="2720" width="230" height="88" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
+<text x="78" y="2737" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Scarlett 2i2 USB Analog Stereo</text>
+<text x="78" y="2751" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">48 · Audio/Source</text>
+<path d="M295.2,2768.5 H222.0 A8,8 0 0 0 222.0,2784.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="2776.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="2780.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_FL</text>
+<path d="M295.2,2785.5 H222.0 A8,8 0 0 0 222.0,2801.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="2793.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="2797.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_FR</text>
+<rect x="66" y="2834" width="230" height="71" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
+<text x="78" y="2851" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Midi-Bridge</text>
+<text x="78" y="2865" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">33 · Midi/Bridge</text>
+<path d="M295.2,2882.5 H126.0 A8,8 0 0 0 126.0,2898.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="2890.5" r="4.6" fill="#f8b8f3" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="2894.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">Keystep 37: (capture) Key…</text>
+<rect x="66" y="2931" width="230" height="88" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
+<text x="78" y="2948" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Firefox</text>
+<text x="78" y="2962" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">71 · Stream/Output/Audio</text>
+<text x="78" y="2973" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" font-style="italic" fill="#8b9098">AudioStream</text>
+<path d="M295.2,2979.5 H228.0 A8,8 0 0 0 228.0,2995.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="2987.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="2991.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FL</text>
+<path d="M295.2,2996.5 H228.0 A8,8 0 0 0 228.0,3012.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="3004.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="3008.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
+<rect x="356" y="2720" width="230" height="139" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
+<text x="368" y="2737" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Bitwig Studio</text>
+<text x="368" y="2751" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">130 · no media class</text>
+<path d="M356.8,2768.5 H394.0 A8,8 0 0 1 394.0,2784.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="2776.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="2780.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">in_1</text>
+<path d="M356.8,2785.5 H394.0 A8,8 0 0 1 394.0,2801.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="2793.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="2797.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">in_2</text>
+<path d="M356.8,2802.5 H394.0 A8,8 0 0 1 394.0,2818.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="2810.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="2814.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">in_3</text>
+<path d="M356.8,2819.5 H394.0 A8,8 0 0 1 394.0,2835.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="2827.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="2831.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">in_4</text>
+<path d="M356.8,2836.5 H412.0 A8,8 0 0 1 412.0,2852.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="2844.5" r="4.6" fill="#f8b8f3" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="2848.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">midi_in</text>
+<path d="M585.2,2768.5 H542.0 A8,8 0 0 0 542.0,2784.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="2776.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="2780.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">out_1</text>
+<path d="M585.2,2785.5 H542.0 A8,8 0 0 0 542.0,2801.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="2793.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="2797.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">out_2</text>
+<path d="M585.2,2802.5 H542.0 A8,8 0 0 0 542.0,2818.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="2810.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="2814.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">out_3</text>
+<path d="M585.2,2819.5 H542.0 A8,8 0 0 0 542.0,2835.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="2827.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="2831.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">out_4</text>
+<rect x="646" y="2870" width="230" height="88" rx="6" fill="#2b2e34" stroke="#4dcbc4" stroke-width="1.6"/>
+<text x="658" y="2887" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Speakers EQ</text>
+<text x="658" y="2901" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">102 · Audio/Sink</text>
+<path d="M646.8,2918.5 H726.0 A8,8 0 0 1 726.0,2934.5 H646.8 Z" fill="#363a41"/>
+<circle cx="646" cy="2926.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="656" y="2930.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FL</text>
+<path d="M646.8,2935.5 H726.0 A8,8 0 0 1 726.0,2951.5 H646.8 Z" fill="#363a41"/>
+<circle cx="646" cy="2943.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="656" y="2947.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FR</text>
+<path d="M875.2,2918.5 H802.0 A8,8 0 0 0 802.0,2934.5 H875.2 Z" fill="#363a41"/>
+<circle cx="876" cy="2926.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="866" y="2930.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M875.2,2935.5 H802.0 A8,8 0 0 0 802.0,2951.5 H875.2 Z" fill="#363a41"/>
+<circle cx="876" cy="2943.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="866" y="2947.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
+<rect x="936" y="2870" width="230" height="88" rx="6" fill="#2b2e34" stroke="#4dcbc4" stroke-width="1.6"/>
+<text x="948" y="2887" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Speakers EQ</text>
+<text x="948" y="2901" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">103 · Stream/Output/Audio</text>
+<text x="948" y="2912" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" font-style="italic" fill="#8b9098">Speakers EQ output</text>
+<path d="M1165.2,2918.5 H1098.0 A8,8 0 0 0 1098.0,2934.5 H1165.2 Z" fill="#363a41"/>
+<circle cx="1166" cy="2926.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1156" y="2930.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FL</text>
+<path d="M1165.2,2935.5 H1098.0 A8,8 0 0 0 1098.0,2951.5 H1165.2 Z" fill="#363a41"/>
+<circle cx="1166" cy="2943.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1156" y="2947.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
+<rect x="1226" y="2720" width="230" height="88" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
+<text x="1238" y="2737" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Scarlett 2i2 USB Analog Stereo</text>
+<text x="1238" y="2751" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">47 · Audio/Sink</text>
+<path d="M1226.8,2768.5 H1306.0 A8,8 0 0 1 1306.0,2784.5 H1226.8 Z" fill="#363a41"/>
+<circle cx="1226" cy="2776.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1236" y="2780.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FL</text>
+<path d="M1226.8,2785.5 H1306.0 A8,8 0 0 1 1306.0,2801.5 H1226.8 Z" fill="#363a41"/>
+<circle cx="1226" cy="2793.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1236" y="2797.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FR</text>
+<path d="M1455.2,2768.5 H1382.0 A8,8 0 0 0 1382.0,2784.5 H1455.2 Z" fill="#363a41"/>
+<circle cx="1456" cy="2776.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1446" y="2780.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M1455.2,2785.5 H1382.0 A8,8 0 0 0 1382.0,2801.5 H1455.2 Z" fill="#363a41"/>
+<circle cx="1456" cy="2793.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1446" y="2797.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
+<rect x="66" y="3117" width="230" height="71" rx="6" fill="#2b2e34" stroke="#a4a4a4" stroke-width="1.6"/>
+<text x="78" y="3134" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Bluetooth internal capture st…</text>
+<text x="78" y="3148" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">91 · Stream/Input/Audio/Internal</text>
+<path d="M66.8,3165.5 H140.0 A8,8 0 0 1 140.0,3181.5 H66.8 Z" fill="#363a41"/>
+<circle cx="66" cy="3173.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="76" y="3177.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
+<rect x="356" y="3117" width="230" height="71" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
+<text x="368" y="3134" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">WH-1000XM4</text>
+<text x="368" y="3148" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">90 · Audio/Source</text>
+<path d="M585.2,3165.5 H500.0 A8,8 0 0 0 500.0,3181.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="3173.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="3177.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_MONO</text>
+<rect x="646" y="3117" width="230" height="88" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
+<text x="658" y="3134" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">OBS Studio</text>
+<text x="658" y="3148" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">120 · Stream/Input/Audio</text>
+<text x="658" y="3159" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" font-style="italic" fill="#8b9098">OBS Audio Capture</text>
+<path d="M646.8,3165.5 H708.0 A8,8 0 0 1 708.0,3181.5 H646.8 Z" fill="#363a41"/>
+<circle cx="646" cy="3173.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="656" y="3177.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_FL</text>
+<path d="M646.8,3182.5 H708.0 A8,8 0 0 1 708.0,3198.5 H646.8 Z" fill="#363a41"/>
+<circle cx="646" cy="3190.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="656" y="3194.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_FR</text>
+<rect x="66" y="3279" width="230" height="71" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
+<text x="78" y="3296" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Integrated Camera (V4L2)</text>
+<text x="78" y="3310" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">60 · Video/Source</text>
+<path d="M295.2,3327.5 H228.0 A8,8 0 0 0 228.0,3343.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="3335.5" r="4.6" fill="#d979b5" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="3339.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_1</text>
+<rect x="356" y="3279" width="230" height="71" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
+<text x="368" y="3296" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Firefox</text>
+<text x="368" y="3310" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">72 · Stream/Input/Video</text>
+<text x="368" y="3321" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" font-style="italic" fill="#8b9098">webrtc camera</text>
+<path d="M356.8,3327.5 H412.0 A8,8 0 0 1 412.0,3343.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="3335.5" r="4.6" fill="#d979b5" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="3339.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_1</text>
+<rect x="66" y="3442" width="230" height="88" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
+<text x="78" y="3459" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Spotify</text>
+<text x="78" y="3473" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">140 · Stream/Output/Audio</text>
+<path d="M295.2,3490.5 H228.0 A8,8 0 0 0 228.0,3506.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="3498.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="3502.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FL</text>
+<path d="M295.2,3507.5 H228.0 A8,8 0 0 0 228.0,3523.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="3515.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="3519.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
+<rect x="66" y="3556" width="230" height="88" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
+<text x="78" y="3573" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">mpv</text>
+<text x="78" y="3587" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">133 · Stream/Output/Audio</text>
+<text x="78" y="3598" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" font-style="italic" fill="#8b9098">Big Buck Bunny.mkv - mpv</text>
+<path d="M295.2,3604.5 H228.0 A8,8 0 0 0 228.0,3620.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="3612.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="3616.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FL</text>
+<path d="M295.2,3621.5 H228.0 A8,8 0 0 0 228.0,3637.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="3629.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="3633.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
+<rect x="356" y="3442" width="230" height="88" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
+<text x="368" y="3459" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Radeon HDMI / DisplayPort 1 O…</text>
+<text x="368" y="3473" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">61 · Audio/Sink</text>
+<path d="M356.8,3490.5 H436.0 A8,8 0 0 1 436.0,3506.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="3498.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="3502.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FL</text>
+<path d="M356.8,3507.5 H436.0 A8,8 0 0 1 436.0,3523.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="3515.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="3519.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FR</text>
+<path d="M585.2,3490.5 H512.0 A8,8 0 0 0 512.0,3506.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="3498.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="3502.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M585.2,3507.5 H512.0 A8,8 0 0 0 512.0,3523.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="3515.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="3519.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
+<rect x="356" y="3556" width="230" height="88" rx="6" fill="#2b2e34" stroke="#ff3b3b" stroke-width="1.6"/>
+<text x="368" y="3573" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">USB Audio Device Analog Stereo</text>
+<text x="368" y="3587" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">66 · Audio/Sink</text>
+<path d="M356.8,3604.5 H436.0 A8,8 0 0 1 436.0,3620.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="3612.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="3616.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FL</text>
+<path d="M356.8,3621.5 H436.0 A8,8 0 0 1 436.0,3637.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="3629.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="3633.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FR</text>
+<path d="M585.2,3604.5 H512.0 A8,8 0 0 0 512.0,3620.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="3612.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="3616.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M585.2,3621.5 H512.0 A8,8 0 0 0 512.0,3637.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="3629.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="3633.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
+<circle cx="471.0" cy="3594.0" r="11" fill="#ff3b3b" stroke="#1d1f23" stroke-width="2"/>
+<path d="M466.5,3589.5 L475.5,3598.5 M475.5,3589.5 L466.5,3598.5" stroke="#1d1f23" stroke-width="2.4" stroke-linecap="round"/>
+<rect x="368.625" y="3609.0" width="204.75" height="17" rx="4" fill="#0f1013" stroke="#ff3b3b"/>
+<text x="471.0" y="3621.0" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" fill="#ff3b3b" text-anchor="middle">error changing node state: Device or reso…</text>
+<rect x="66" y="3714" width="230" height="88" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
+<text x="78" y="3731" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Built-in Audio Analog Stereo</text>
+<text x="78" y="3745" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">52 · Audio/Source</text>
+<path d="M295.2,3762.5 H222.0 A8,8 0 0 0 222.0,3778.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="3770.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="3774.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_FL</text>
+<path d="M295.2,3779.5 H222.0 A8,8 0 0 0 222.0,3795.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="3787.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="3791.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_FR</text>
+<rect x="66" y="3828" width="230" height="71" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
+<text x="78" y="3845" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Discord</text>
+<text x="78" y="3859" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">150 · Stream/Input/Audio</text>
+<text x="78" y="3870" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="10" font-style="italic" fill="#8b9098">record</text>
+<path d="M66.8,3876.5 H140.0 A8,8 0 0 1 140.0,3892.5 H66.8 Z" fill="#363a41"/>
+<circle cx="66" cy="3884.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="76" y="3888.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
+</g></g>
+<rect x="1024" y="2616" width="460" height="560" fill="#202226" stroke="#3a3e46"/>
+<rect x="1021" y="2616" width="6" height="560" fill="#2a2d33"/>
+<circle cx="1024" cy="2888.0" r="1.6" fill="#8b9098"/>
+<circle cx="1024" cy="2896.0" r="1.6" fill="#8b9098"/>
+<circle cx="1024" cy="2904.0" r="1.6" fill="#8b9098"/>
+<text x="1038" y="2638" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">INSPECTOR</text>
+<text x="1254.0" y="2896.0" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12" fill="#8b9098" text-anchor="middle">Select a node, a port or a link</text>
+</svg>
