@@ -1,6 +1,6 @@
 # 0001 — The stack
 
-Status: proposed
+Status: accepted
 
 ## Question
 
@@ -87,10 +87,67 @@ the swapchain are made by another library (`vulkano` in the prototype).
 - **A, B, D1 and D2** go to step 2. D1 and D2 measured the same to a tenth: the bridge costs
   nothing at run time; they differ in the code only.
 
+### Step 2, measured
+
+Each candidate drew Engine from the same laid-out scene (blocks, ports, links, frames, the
+text in them), the find field typed in Cyrillic, a button that opens the desktop's file
+dialog, and a rack lit by one shader that stretches from 1U to 1U+ with a knob that turns and
+a cord that casts a shadow. A run of 20 s zoomed out, panned, selected four blocks a second,
+typed into the find field and stretched the rack, then rested 10 s. Each run three times on
+the reference machine, on the GPU and on lavapipe; the median. The find field in Cyrillic and
+the file dialog were checked by hand.
+
+D2 was left by the maintainer before step 2: Engine in Qt needs an item of its own written
+in C++, and then D2 is three languages for nothing.
+
+On `stress` (frames as average / 95th percentile):
+
+| | A | B | D1 | Budget |
+|---|---|---|---|---|
+| Zoom, GPU | 12 / 13 ms | 12 / 14 ms | ~0 ms ¹ | `frame-time` |
+| Select, GPU | 1.7 / 2 ms | 11 / 12 ms | 8 / 17 ms | `frame-time` |
+| Pan, lavapipe | 20 / 24 ms | 59 / 89 ms | 15 / 19 ms ¹ | `frame-time-soft` |
+| Select, lavapipe | 25 / 26 ms | 215 / 223 ms | 30 / 37 ms ¹ | `frame-time-soft` |
+| Own memory, GPU | 26 MB | 35 MB | 94 MB | `memory-anon` |
+| Own memory, lavapipe | 58 MB | 150 MB | 117 MB | `memory-anon` |
+| GPU memory | 100 MB | 343 MB | 168 MB | `gpu-memory` |
+
+1. Qt reports its render thread's time, which on Vulkan doesn't wait for the GPU.
+
+On `typical` all three kept the frame budgets, B's own memory on lavapipe aside (223 MB). The
+first frame came in 105–290 ms, every one at rest took 0–0.1 % of a core.
+
+- **A** kept every budget. Its geometry goes to the GPU once with no copy kept, each vertex
+  saying only whose it is; the selection rewrites a small table of colours and dashes; text
+  out of the window isn't prepared.
+- **B is left**: fast on a GPU only with Skia's cache of 256 MB, over `gpu-memory`; on
+  lavapipe its anti-aliased curves miss `frame-time-soft` several times over.
+- **D1 is left**: with an item of QML for each block, port and link, `stress` took 176–276 MB
+  and selecting took up to 220 ms; Qt 6.11's curve renderer with dashes grew to 5 GB on each
+  selection. Written again as one item of its own in C++, it still holds a copy of all the
+  geometry in memory, over `memory-anon` and `gpu-memory`.
+
+These were made by one hand with like effort, each made faster until the next step would have
+been a renderer of its own inside it. That a better B or D1 can't be made is not shown.
+
 ## Decision
 
-To be written once measured.
+**A: Rust, `wgpu`, a renderer of its own.** It is the only option that kept every budget on
+both graphs, on a GPU and on lavapipe, and it leaves the light of the views to come entirely
+in Patchcord's hands. With no GPU, it draws through Vulkan on lavapipe.
+
+How Engine is drawn follows the prototype: geometry sent once, a table of looks the selection
+rewrites, dashes cut in the shader. Each library it uses is agreed on its own (PROC-5).
 
 ## Consequences
 
-To be written with the decision.
+- Every control is Patchcord's own to write: the text field and its input method, scrolling,
+  tables, the clipboard's use, and in time what screen readers need.
+- Text is shaped by HarfBuzz through `cosmic-text`, with the system's fonts behind Patchcord's
+  own for what they lack.
+- `wgpu` must be told to save memory (`MemoryHints::MemoryUsage`); its default holds 226 MB.
+- Zooming draws the text again at each new size; on `stress` it is the frame nearest the
+  budget (12 / 13 ms on a GPU).
+- The prototype brought 183 crates and a program of 14 MB; the real one is to be measured
+  again (QUALITY-PERFORMANCE-*).
+- One language, Rust, for all of Patchcord's code (CODE-1).
