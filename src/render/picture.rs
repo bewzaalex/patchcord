@@ -1,13 +1,19 @@
 //! The graph as something to draw: triangles in the scene's pixels, each vertex saying which
-//! element it belongs to, a look for each element, and the text (UI-ENGINE-BLOCK-*, PORT-*,
-//! LINK-*, AREA-*). Made again when the graph or the layout changes.
+//! element it belongs to, and the text (UI-ENGINE-BLOCK-*, PORT-*, LINK-*, AREA-*). Made again
+//! when the graph or the layout changes. Each element knows whose it is, so its look for a
+//! selection or a search is worked out without making the triangles again (UI-ENGINE-SELECT-*);
+//! what turns `selected` is drawn over the rest by `Picture::chosen`.
 
-use crate::engine::geometry::{BLOCK_WIDTH, link_curve, on_curve, ordered_ports, port_row_y};
+use crate::engine::geometry::{
+    BLOCK_WIDTH, PILL_TEXT, link_curve_of, on_curve, ordered_ports, pill_width, port_dot,
+    port_row_y, widest_pill,
+};
 use crate::engine::layout::{Area, FrameKind, Layout};
+use crate::engine::select::Focus;
 use crate::model::{Graph, Media, Node, Origin, Port};
 use crate::tokens::*;
 
-/// A vertex: where (scene pixels), how far along its line (for dashes), whose.
+/// A vertex: where, how far along its line (for dashes), whose.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, bytemuck::Pod, bytemuck::Zeroable)]
 pub struct Vertex {
@@ -19,7 +25,7 @@ pub struct Vertex {
 
 /// An element's look: its colour, premultiplied, and its dashes (on 0: solid).
 #[repr(C)]
-#[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, bytemuck::Pod, bytemuck::Zeroable)]
 pub struct Look {
     pub colour: [f32; 4],
     pub dash: [f32; 2],
@@ -38,6 +44,42 @@ impl Look {
             _pad: [0.0; 2],
         }
     }
+    /// Faded to `dim`, its colour kept.
+    fn faded(self) -> Look {
+        Look {
+            colour: self.colour.map(|c| c * DIM),
+            ..self
+        }
+    }
+}
+
+/// Whose an element or a line of text is: what decides if it is dimmed.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Owner {
+    /// Never dimmed: areas' titles and lines, what the window shows over the graph.
+    Nobody,
+    /// A driver's or a group's frame, with the nodes in it.
+    Frame(Vec<u32>),
+    /// The arrow inside a group, from one node to another.
+    Arrow(u32, u32),
+    Link(u32),
+    Node(u32),
+}
+
+/// What part of what it is, for its look.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Part {
+    Plain,
+    Line,
+    Ground,
+    Dot(u32),
+}
+
+#[derive(Clone, Debug)]
+struct Element {
+    owner: Owner,
+    part: Part,
+    look: Look,
 }
 
 /// Which face a line of text is in.
@@ -47,6 +89,7 @@ pub enum Face {
     SansBold,
     SansItalic,
     Mono,
+    MonoBold,
 }
 
 /// A line of text: where its baseline starts, how wide it may be (cut with `…` past it).
@@ -59,16 +102,19 @@ pub struct Label {
     pub x: f32,
     pub baseline: f32,
     pub width: f32,
-    /// To the right of `x` when false; ending at `x` when true.
+    /// Ending at `x` when true, else starting there.
     pub to_left: bool,
-    /// Centred on `x`.
     pub centred: bool,
+    pub owner: Owner,
+    /// When cut, shown whole in a tooltip with the pointer over it (UI-ENGINE-BLOCK-04,
+    /// PORT-04, LINK-03, AREA-04).
+    pub tip: bool,
 }
 
 #[derive(Default)]
 pub struct Picture {
     pub vertices: Vec<Vertex>,
-    pub looks: Vec<Look>,
+    elements: Vec<Element>,
     pub labels: Vec<Label>,
     pub size: [f32; 2],
 }
@@ -76,9 +122,13 @@ pub struct Picture {
 type P = [f32; 2];
 
 impl Picture {
-    fn element(&mut self, look: Look) -> u32 {
-        self.looks.push(look);
-        (self.looks.len() - 1) as u32
+    fn element(&mut self, owner: &Owner, part: Part, look: Look) -> u32 {
+        self.elements.push(Element {
+            owner: owner.clone(),
+            part,
+            look,
+        });
+        (self.elements.len() - 1) as u32
     }
     fn point(&mut self, p: P, along: f32, e: u32) {
         self.vertices.push(Vertex {
@@ -89,7 +139,7 @@ impl Picture {
         });
     }
     /// A convex shape filled, from its middle.
-    fn fan(&mut self, edge: &[P], e: u32) {
+    pub fn fan(&mut self, edge: &[P], e: u32) {
         let n = edge.len() as f32;
         let mid = edge
             .iter()
@@ -124,13 +174,28 @@ impl Picture {
         len
     }
     /// A line along points, `width` wide; its element's look says if it is dashed.
-    fn line(&mut self, points: &[P], width: f32, e: u32) {
+    pub fn line(&mut self, points: &[P], width: f32, e: u32) {
         let mut along = 0.0;
         for k in 1..points.len() {
             along += self.segment(points[k - 1], points[k], width, along, e);
         }
     }
-    fn label(&mut self, text: &str, face: Face, size: f32, colour: Colour, at: P, width: f32) {
+    /// An element of a fixed look, never dimmed.
+    pub fn plain(&mut self, look: Look) -> u32 {
+        self.element(&Owner::Nobody, Part::Plain, look)
+    }
+    #[allow(clippy::too_many_arguments)]
+    pub fn label(
+        &mut self,
+        text: &str,
+        face: Face,
+        size: f32,
+        colour: Colour,
+        at: P,
+        width: f32,
+        owner: Owner,
+        tip: bool,
+    ) {
         if !text.is_empty() {
             self.labels.push(Label {
                 text: text.to_string(),
@@ -142,8 +207,58 @@ impl Picture {
                 width,
                 to_left: false,
                 centred: false,
+                owner,
+                tip,
             });
         }
+    }
+
+    /// Every element's look for a selection or a search.
+    pub fn looks(&self, focus: &Focus) -> Vec<Look> {
+        self.elements.iter().map(|e| look(e, focus)).collect()
+    }
+
+    /// The fading a line of text gets.
+    pub fn label_alpha(label: &Label, focus: &Focus) -> f32 {
+        if dimmed(&label.owner, focus) {
+            DIM
+        } else {
+            1.0
+        }
+    }
+}
+
+fn dimmed(owner: &Owner, focus: &Focus) -> bool {
+    match owner {
+        Owner::Nobody => false,
+        Owner::Frame(members) => focus.frame_dimmed(members),
+        Owner::Arrow(a, b) => focus.dimmed(*a) && focus.dimmed(*b),
+        Owner::Link(l) => focus.link_dimmed(*l),
+        Owner::Node(n) => focus.dimmed(*n),
+    }
+}
+
+/// What is dimmed is faded to `dim`, its colours turned grey, its lines dotted; a dimmed
+/// block's body stays solid (UI-ENGINE-SELECT).
+fn look(e: &Element, focus: &Focus) -> Look {
+    if let (Owner::Node(n), Part::Dot(_)) = (&e.owner, e.part)
+        && focus.chosen_node == Some(*n)
+    {
+        return Look::solid(SELECTED);
+    }
+    if let Part::Dot(port) = e.part
+        && focus.chosen_ports.contains(&port)
+    {
+        return Look::solid(SELECTED);
+    }
+    if !dimmed(&e.owner, focus) {
+        return e.look;
+    }
+    match e.part {
+        Part::Plain => e.look.faded(),
+        Part::Line => Look::of(TEXT_DIM, DIM, DIM_DASH),
+        Part::Ground => Look::solid(BLOCK.over(BACKGROUND, DIM)),
+        Part::Dot(_) => Look::of(TEXT_DIM, DIM, [0.0, 0.0]),
     }
 }
 
@@ -164,19 +279,23 @@ fn rounded(x: f32, y: f32, w: f32, h: f32, r: f32) -> Vec<P> {
     edge
 }
 
-fn closed(mut edge: Vec<P>) -> Vec<P> {
+pub fn rounded_rect(x: f32, y: f32, w: f32, h: f32, r: f32) -> Vec<P> {
+    rounded(x, y, w, h, r)
+}
+
+pub fn closed(mut edge: Vec<P>) -> Vec<P> {
     edge.push(edge[0]);
     edge
 }
 
-fn circle(c: P, r: f32) -> Vec<P> {
+pub fn circle(c: P, r: f32) -> Vec<P> {
     (0..20)
-        .map(|k| (k as f32 * std::f32::consts::PI / 10.0, c))
-        .map(|(a, c)| [c[0] + a.cos() * r, c[1] + a.sin() * r])
+        .map(|k| k as f32 * std::f32::consts::PI / 10.0)
+        .map(|a| [c[0] + a.cos() * r, c[1] + a.sin() * r])
         .collect()
 }
 
-/// A port's pill: square against the frame's line, round at its other end (UI-ENGINE-PORT-03).
+/// A port's pill: square against the frame, round at its other end (UI-ENGINE-PORT-03).
 fn pill(edge: f32, y: f32, width: f32, input: bool) -> Vec<P> {
     let (r, s) = (8.0, if input { 1.0 } else { -1.0 });
     let end = edge + s * (width - r);
@@ -227,22 +346,10 @@ fn group_kind(group: &str) -> String {
         .join("-")
 }
 
-/// Where a port's dot is, by node and port.
-fn dot(graph: &Graph, layout: &Layout, node: u32, port: u32) -> Option<P> {
-    let place = layout.places.get(&node)?;
-    let (ins, outs) = ordered_ports(graph, &graph.nodes[&node]);
-    if let Some(row) = ins.iter().position(|p| *p == port) {
-        return Some([place.x, place.y + port_row_y(row)]);
-    }
-    outs.iter()
-        .position(|p| *p == port)
-        .map(|row| [place.x + BLOCK_WIDTH, place.y + port_row_y(row)])
-}
-
 /// A cross in a red ring, with PipeWire's reason under it on one line (UI-ENGINE-LINK-03, AREA-04).
-fn error_mark(pic: &mut Picture, mid: P, reason: &str) {
-    let red = pic.element(Look::solid(ERROR));
-    let ground = pic.element(Look::solid(BACKGROUND));
+fn error_mark(pic: &mut Picture, owner: &Owner, mid: P, reason: &str) {
+    let red = pic.element(owner, Part::Plain, Look::solid(ERROR));
+    let ground = pic.element(owner, Part::Plain, Look::solid(BACKGROUND));
     pic.fan(&circle(mid, 11.0), red);
     pic.segment(
         [mid[0] - 4.5, mid[1] - 4.5],
@@ -259,7 +366,11 @@ fn error_mark(pic: &mut Picture, mid: P, reason: &str) {
         ground,
     );
     let width = BLOCK_WIDTH - 24.0;
-    let boxed = pic.element(Look::solid(Colour([0.059, 0.063, 0.075])));
+    let boxed = pic.element(
+        owner,
+        Part::Plain,
+        Look::solid(Colour([0.059, 0.063, 0.075])),
+    );
     pic.fan(
         &rounded(mid[0] - width / 2.0, mid[1] + 15.0, width, 17.0, 4.0),
         boxed,
@@ -285,7 +396,40 @@ fn error_mark(pic: &mut Picture, mid: P, reason: &str) {
         width: width - 16.0,
         to_left: false,
         centred: true,
+        owner: owner.clone(),
+        tip: true,
     });
+}
+
+/// A port's name in its pill, starting at the frame's side.
+#[allow(clippy::too_many_arguments)]
+fn port_label(
+    edge: f32,
+    y: f32,
+    input: bool,
+    port: &Port,
+    width: f32,
+    face: Face,
+    colour: Colour,
+    owner: Owner,
+) -> Label {
+    Label {
+        text: port.name.clone(),
+        face,
+        size: SIZE_PORT,
+        colour,
+        x: if input {
+            edge + PILL_TEXT
+        } else {
+            edge - PILL_TEXT
+        },
+        baseline: y + 3.5,
+        width: width - PILL_TEXT - PILL_PAD,
+        to_left: !input,
+        centred: false,
+        owner,
+        tip: true,
+    }
 }
 
 fn block(pic: &mut Picture, graph: &Graph, layout: &Layout, node: &Node) {
@@ -293,14 +437,19 @@ fn block(pic: &mut Picture, graph: &Graph, layout: &Layout, node: &Node) {
         return;
     };
     let (x, y, h, w) = (place.x, place.y, place.height, BLOCK_WIDTH);
-    let ground = pic.element(Look::solid(BLOCK));
+    let owner = Owner::Node(node.id);
+    let ground = pic.element(&owner, Part::Ground, Look::solid(BLOCK));
     pic.fan(&rounded(x, y, w, h, FRAME_RADIUS), ground);
     let in_error = node.state.as_deref() == Some("error");
-    let frame = pic.element(Look::solid(if in_error {
-        ERROR
-    } else {
-        origin_colour(node.origin)
-    }));
+    let frame = pic.element(
+        &owner,
+        Part::Line,
+        Look::solid(if in_error {
+            ERROR
+        } else {
+            origin_colour(node.origin)
+        }),
+    );
     pic.line(
         &closed(rounded(x, y, w, h, FRAME_RADIUS)),
         FRAME_LINE,
@@ -316,6 +465,8 @@ fn block(pic: &mut Picture, graph: &Graph, layout: &Layout, node: &Node) {
             TEXT,
             [x + 12.0, y + 17.0],
             w - 24.0,
+            owner.clone(),
+            true,
         ),
         None => pic.label(
             &node.id.to_string(),
@@ -324,6 +475,8 @@ fn block(pic: &mut Picture, graph: &Graph, layout: &Layout, node: &Node) {
             TEXT_DIM,
             [x + 12.0, y + 17.0],
             w - 24.0,
+            owner.clone(),
+            false,
         ),
     }
     let class = node.class.as_deref().unwrap_or("no media class");
@@ -334,6 +487,8 @@ fn block(pic: &mut Picture, graph: &Graph, layout: &Layout, node: &Node) {
         TEXT_DIM,
         [x + 12.0, y + 31.0],
         w - 24.0,
+        owner.clone(),
+        false,
     );
     if let Some(carries) = &node.carries {
         pic.label(
@@ -343,62 +498,53 @@ fn block(pic: &mut Picture, graph: &Graph, layout: &Layout, node: &Node) {
             TEXT_DIM,
             [x + 12.0, y + 42.0],
             w - 24.0,
+            owner.clone(),
+            false,
         );
     }
 
     // ports: a pill, the name in it, a dot on the edge (UI-ENGINE-PORT-01..04)
     let (ins, outs) = ordered_ports(graph, node);
     let both = !ins.is_empty() && !outs.is_empty();
-    let widest = if both {
-        (w - PILL_GAP) / 2.0
-    } else {
-        w - PILL_FAR
-    };
-    for (side, ports) in [(0, &ins), (1, &outs)] {
-        let edge = if side == 0 { x } else { x + w };
+    for (input, ports) in [(true, &ins), (false, &outs)] {
+        let edge = if input { x } else { x + w };
         for (row, id) in ports.iter().enumerate() {
             let port = &graph.ports[id];
             let py = y + port_row_y(row);
-            let pill_look = pic.element(Look::solid(PILL));
-            // the pill's width is set by its text, which the text system measures: the label
-            // carries it, and the pill is drawn to `widest` at most
-            let name_width = widest - 10.0 - PILL_PAD;
-            let inside = if side == 0 {
+            let inside = if input {
                 edge + FRAME_LINE / 2.0
             } else {
                 edge - FRAME_LINE / 2.0
             };
-            pic.labels.push(Label {
-                text: port.name.clone(),
-                face: Face::Mono,
-                size: SIZE_PORT,
-                colour: TEXT,
-                x: if side == 0 { edge + 10.0 } else { edge - 10.0 },
-                baseline: py + 3.5,
-                width: name_width,
-                to_left: side == 1,
-                centred: false,
-            });
-            let width = (estimate(&port.name, SIZE_PORT) + 10.0 + PILL_PAD).min(widest);
+            let pill_look = pic.element(&owner, Part::Plain, Look::solid(PILL));
             pic.fan(
-                &pill(inside, py, width - FRAME_LINE / 2.0, side == 0),
+                &pill(
+                    inside,
+                    py,
+                    pill_width(&port.name, both) - FRAME_LINE / 2.0,
+                    input,
+                ),
                 pill_look,
             );
-            let ring = pic.element(Look::solid(PORT_DOT_RING));
+            pic.labels.push(port_label(
+                edge,
+                py,
+                input,
+                port,
+                widest_pill(both),
+                Face::Mono,
+                TEXT,
+                owner.clone(),
+            ));
+            let ring = pic.element(&owner, Part::Plain, Look::solid(PORT_DOT_RING));
             pic.fan(&circle([edge, py], PORT_DOT / 2.0 + 0.9), ring);
-            let colour = pic.element(Look::solid(port_colour(port)));
-            pic.fan(&circle([edge, py], PORT_DOT / 2.0 - 0.9), colour);
+            let dot = pic.element(&owner, Part::Dot(port.id), Look::solid(port_colour(port)));
+            pic.fan(&circle([edge, py], PORT_DOT / 2.0 - 0.9), dot);
         }
     }
     if let (true, Some(reason)) = (in_error, &node.error) {
-        error_mark(pic, [x + w / 2.0, y + h / 2.0 - 6.0], reason);
+        error_mark(pic, &owner, [x + w / 2.0, y + h / 2.0 - 6.0], reason);
     }
-}
-
-/// A mono face's advance, a little over: the pill's room for a port's name (JetBrains Mono's
-/// advance is 0.6 of its size).
-fn estimate(text: &str, size: f32) -> f32 {
-    text.chars().count() as f32 * size * 0.6
 }
 
 impl Picture {
@@ -423,12 +569,15 @@ impl Picture {
                 AREA_TITLE,
                 [0.0, y + 12.0],
                 width,
+                Owner::Nobody,
+                false,
             );
-            let line = pic.element(Look::solid(AREA_LINE));
+            let line = pic.plain(Look::solid(AREA_LINE));
             pic.segment([0.0, y + 20.0], [width, y + 20.0], 1.0, 0.0, line);
         }
         // drivers' and groups' frames (UI-ENGINE-AREA-02, 03)
         for f in &layout.frames {
+            let owner = Owner::Frame(f.members.clone());
             let (look, title, ink) = match &f.kind {
                 FrameKind::Driver(Some(id)) => {
                     let name = graph
@@ -453,7 +602,7 @@ impl Picture {
                     TEXT_DIM,
                 ),
             };
-            let e = pic.element(look);
+            let e = pic.element(&owner, Part::Line, look);
             pic.line(&closed(rounded(f.x, f.y, f.width, f.height, 8.0)), 1.0, e);
             pic.label(
                 &title,
@@ -462,6 +611,8 @@ impl Picture {
                 ink,
                 [f.x + 10.0, f.y + 15.0],
                 f.width - 20.0,
+                owner,
+                false,
             );
         }
         // inside a group, from what takes the sound in to what sends it on
@@ -469,17 +620,18 @@ impl Picture {
             let (Some(a), Some(b)) = (layout.places.get(from), layout.places.get(to)) else {
                 continue;
             };
+            let owner = Owner::Arrow(*from, *to);
             let (s, t) = (
                 [a.x + BLOCK_WIDTH + 4.0, a.y + 24.0],
                 [b.x - 6.0, b.y + 24.0],
             );
             let curve = [s, [s[0] + 26.0, s[1]], [t[0] - 24.0, t[1]], t];
-            let e = pic.element(Look::of(TEXT_DIM, 1.0, ARROW_DASH));
+            let e = pic.element(&owner, Part::Line, Look::of(TEXT_DIM, 1.0, ARROW_DASH));
             let points: Vec<P> = (0..=16)
                 .map(|k| on_curve(&curve, k as f32 / 16.0))
                 .collect();
             pic.line(&points, 1.0, e);
-            let head = pic.element(Look::solid(TEXT_DIM));
+            let head = pic.element(&owner, Part::Plain, Look::solid(TEXT_DIM));
             pic.fan(
                 &[t, [t[0] - 6.0, t[1] - 3.5], [t[0] - 6.0, t[1] + 3.5]],
                 head,
@@ -487,13 +639,10 @@ impl Picture {
         }
         // links, under the blocks (UI-ENGINE-LINK-01..06)
         for l in graph.links.values() {
-            let (Some(a), Some(b)) = (
-                dot(graph, layout, l.output_node, l.output_port),
-                dot(graph, layout, l.input_node, l.input_port),
-            ) else {
+            let Some(curve) = link_curve_of(graph, layout, l.id) else {
                 continue;
             };
-            let curve = link_curve(a, b, layout.sags.get(&l.id).copied().unwrap_or(0.0));
+            let owner = Owner::Link(l.id);
             let points: Vec<P> = (0..=32)
                 .map(|k| on_curve(&curve, k as f32 / 32.0))
                 .collect();
@@ -508,11 +657,12 @@ impl Picture {
                 "error" => Look::of(ERROR, 1.0, dash),
                 _ => Look::of(colour, LINK_PAUSED, dash),
             };
-            let e = pic.element(look);
+            let e = pic.element(&owner, Part::Line, look);
             pic.line(&points, LINK_WIDTH, e);
             if state == "error" {
                 error_mark(
                     &mut pic,
+                    &owner,
                     on_curve(&curve, 0.5),
                     l.error.as_deref().unwrap_or(""),
                 );
@@ -522,5 +672,84 @@ impl Picture {
             block(&mut pic, graph, layout, node);
         }
         pic
+    }
+
+    /// What turns `selected`, drawn over everything else: a selected node's frame, thicker; the
+    /// links in `selected`, thicker; selected ports' pills over the frame's line, their names in
+    /// `selected-ink`, bold, and their dots (UI-ENGINE-SELECT-01..03).
+    pub fn chosen(graph: &Graph, layout: &Layout, focus: &Focus) -> Picture {
+        let mut pic = Picture::default();
+        let yellow = pic.plain(Look::solid(SELECTED));
+        for l in &focus.chosen_links {
+            if let Some(curve) = link_curve_of(graph, layout, *l) {
+                let points: Vec<P> = (0..=32)
+                    .map(|k| on_curve(&curve, k as f32 / 32.0))
+                    .collect();
+                pic.line(&points, LINK_WIDTH_SELECTED, yellow);
+            }
+        }
+        if let Some(place) = focus.chosen_node.and_then(|n| layout.places.get(&n)) {
+            pic.line(
+                &closed(rounded(
+                    place.x,
+                    place.y,
+                    BLOCK_WIDTH,
+                    place.height,
+                    FRAME_RADIUS,
+                )),
+                FRAME_LINE_SELECTED,
+                yellow,
+            );
+        }
+        for p in &focus.chosen_ports {
+            let (Some(port), Some(dot)) = (graph.ports.get(p), port_dot(graph, layout, *p)) else {
+                continue;
+            };
+            let Some(node) = graph.nodes.get(&port.node) else {
+                continue;
+            };
+            let both = !node.inputs.is_empty() && !node.outputs.is_empty();
+            let input = port.direction == crate::model::Direction::Input;
+            let over = if input {
+                dot[0] - FRAME_LINE_SELECTED / 2.0
+            } else {
+                dot[0] + FRAME_LINE_SELECTED / 2.0
+            };
+            pic.fan(
+                &pill(
+                    over,
+                    dot[1],
+                    pill_width(&port.name, both) + FRAME_LINE_SELECTED / 2.0,
+                    input,
+                ),
+                yellow,
+            );
+            pic.labels.push(port_label(
+                dot[0],
+                dot[1],
+                input,
+                port,
+                widest_pill(both),
+                Face::MonoBold,
+                SELECTED_INK,
+                Owner::Nobody,
+            ));
+            let ring = pic.plain(Look::solid(PORT_DOT_RING));
+            pic.fan(&circle(dot, PORT_DOT / 2.0 + 0.9), ring);
+            pic.fan(&circle(dot, PORT_DOT / 2.0 - 0.9), yellow);
+        }
+        pic
+    }
+
+    /// The looks of a picture drawn over another, its elements numbered after `first`.
+    pub fn renumbered(mut self, first: u32) -> (Vec<Vertex>, Vec<Look>, Vec<Label>) {
+        for v in &mut self.vertices {
+            v.element += first;
+        }
+        (
+            self.vertices,
+            self.elements.into_iter().map(|e| e.look).collect(),
+            self.labels,
+        )
     }
 }

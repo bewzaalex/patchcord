@@ -26,14 +26,19 @@ fn attrs(face: Face) -> Attrs<'static> {
         Face::SansBold => a.family(Family::Name("Inter")).weight(Weight::SEMIBOLD),
         Face::SansItalic => a.family(Family::Name("Inter")).style(Style::Italic),
         Face::Mono => a.family(Family::Name("JetBrains Mono")),
+        Face::MonoBold => a
+            .family(Family::Name("JetBrains Mono"))
+            .weight(Weight::SEMIBOLD),
     }
 }
 
-/// A line of text shaped once: the buffer, its width, and its top from the label's baseline.
+/// A line of text shaped once: the buffer, its width, its top from the label's baseline, and
+/// whether it was cut to fit.
 pub struct Shaped {
     pub buffer: Buffer,
     pub width: f32,
     pub above_baseline: f32,
+    pub cut: bool,
 }
 
 fn shape_line(fs: &mut FontSystem, text: &str, label: &Label) -> Shaped {
@@ -49,6 +54,7 @@ fn shape_line(fs: &mut FontSystem, text: &str, label: &Label) -> Shaped {
         buffer,
         width,
         above_baseline,
+        cut: false,
     }
 }
 
@@ -69,7 +75,10 @@ pub fn shape(fs: &mut FontSystem, label: &Label) -> Shaped {
             hi = mid - 1
         }
     }
-    shape_line(fs, &(chars[..lo].iter().collect::<String>() + "…"), label)
+    Shaped {
+        cut: true,
+        ..shape_line(fs, &(chars[..lo].iter().collect::<String>() + "…"), label)
+    }
 }
 
 pub fn colour(label: &Label, alpha: f32) -> Color {

@@ -84,6 +84,15 @@ pub const LINK_DASH: [f32; 2] = [6.0, 4.0];
 pub const GROUP_DASH: [f32; 2] = [5.0, 4.0];
 pub const ARROW_DASH: [f32; 2] = [3.0, 3.0];
 
+/// `link-hit`, `link-width-selected`, `frame-line-selected`
+pub const LINK_HIT: f32 = 6.0;
+pub const LINK_WIDTH_SELECTED: f32 = 2.6;
+pub const FRAME_LINE_SELECTED: f32 = 2.6;
+/// `selected-ink`
+pub const SELECTED_INK: Colour = hex(0x2a1d05);
+/// `dim-dash`
+pub const DIM_DASH: [f32; 2] = [2.0, 3.0];
+
 /// `zoom-min`, `zoom-max`
 pub const ZOOM_MIN: f32 = 0.25;
 pub const ZOOM_MAX: f32 = 3.0;
@@ -100,3 +109,7 @@ pub const DRIVER_GAP: f32 = 18.0;
 pub const GROUP_MARGIN: f32 = 12.0;
 pub const GROUP_BOTTOM: f32 = 10.0;
 pub const MOST_MOVED: f32 = 78.0;
+
+/// `find-min`, `find-max`
+pub const FIND_MIN: f32 = 200.0;
+pub const FIND_MAX: f32 = 360.0;

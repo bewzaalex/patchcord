@@ -76,3 +76,56 @@ pub fn on_curve(c: &[[f32; 2]; 4], t: f32) -> [f32; 2] {
     }
     p
 }
+
+/// The widest a port's pill may be: half the block less `pill-gap` when its node has ports on
+/// both sides, else the block less `pill-far` (UI-ENGINE-PORT-04).
+pub fn widest_pill(both_sides: bool) -> f32 {
+    use crate::tokens::{PILL_FAR, PILL_GAP};
+    if both_sides {
+        (BLOCK_WIDTH - PILL_GAP) / 2.0
+    } else {
+        BLOCK_WIDTH - PILL_FAR
+    }
+}
+
+/// From the frame to where a port's name starts in its pill.
+pub const PILL_TEXT: f32 = 10.0;
+
+/// A port's pill's width: from the frame's line to `pill-pad` past the end of its name, no
+/// wider than `widest_pill` (UI-ENGINE-PORT-03, 04). JetBrains Mono's advance is 0.6 of its size.
+pub fn pill_width(name: &str, both_sides: bool) -> f32 {
+    use crate::tokens::{PILL_PAD, SIZE_PORT};
+    let text = name.chars().count() as f32 * SIZE_PORT * 0.6;
+    (PILL_TEXT + text + PILL_PAD).min(widest_pill(both_sides))
+}
+
+/// A port's dot, where its row meets its block's frame.
+pub fn port_dot(graph: &Graph, layout: &super::layout::Layout, port: u32) -> Option<[f32; 2]> {
+    let node = graph.ports.get(&port)?.node;
+    let place = layout.places.get(&node)?;
+    let (ins, outs) = ordered_ports(graph, graph.nodes.get(&node)?);
+    if let Some(row) = ins.iter().position(|p| *p == port) {
+        return Some([place.x, place.y + port_row_y(row)]);
+    }
+    outs.iter()
+        .position(|p| *p == port)
+        .map(|row| [place.x + BLOCK_WIDTH, place.y + port_row_y(row)])
+}
+
+/// A link's curve as laid out.
+pub fn link_curve_of(
+    graph: &Graph,
+    layout: &super::layout::Layout,
+    link: u32,
+) -> Option<[[f32; 2]; 4]> {
+    let l = graph.links.get(&link)?;
+    let (a, b) = (
+        port_dot(graph, layout, l.output_port)?,
+        port_dot(graph, layout, l.input_port)?,
+    );
+    Some(link_curve(
+        a,
+        b,
+        layout.sags.get(&link).copied().unwrap_or(0.0),
+    ))
+}

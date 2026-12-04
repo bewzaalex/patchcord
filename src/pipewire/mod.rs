@@ -184,7 +184,8 @@ fn run(tell: Rc<Tell>) -> Result<(), pw::Error> {
 }
 
 /// Binds an object PipeWire lists, to hear its info and, for a port, its formats; None for the
-/// kinds Engine doesn't need yet.
+/// kinds Engine doesn't need yet. An info event carries only what its change mask names; the
+/// rest of it may be empty, so only that is taken.
 fn bind(
     registry: &pw::registry::RegistryRc,
     global: &pw::registry::GlobalObject<&DictRef>,
@@ -199,7 +200,9 @@ fn bind(
             let listener = node
                 .add_listener_local()
                 .info(move |info| {
+                    let changed = info.change_mask();
                     s.borrow_mut().change(id, &t, |i| {
+                        use pw::node::NodeChangeMask as M;
                         let (state, error) = match info.state() {
                             pw::node::NodeState::Error(e) => {
                                 ("error", Value::String(e.to_string()))
@@ -209,11 +212,17 @@ fn bind(
                             pw::node::NodeState::Idle => ("idle", Value::Null),
                             pw::node::NodeState::Running => ("running", Value::Null),
                         };
-                        i.insert("state".into(), json!(state));
-                        i.insert("error".into(), error);
-                        i.insert("n-input-ports".into(), json!(info.n_input_ports()));
-                        i.insert("n-output-ports".into(), json!(info.n_output_ports()));
-                        i.insert("props".into(), props(info.props()));
+                        if changed.contains(M::STATE) {
+                            i.insert("state".into(), json!(state));
+                            i.insert("error".into(), error);
+                        }
+                        if changed.intersects(M::INPUT_PORTS | M::OUTPUT_PORTS) {
+                            i.insert("n-input-ports".into(), json!(info.n_input_ports()));
+                            i.insert("n-output-ports".into(), json!(info.n_output_ports()));
+                        }
+                        if changed.contains(M::PROPS) {
+                            i.insert("props".into(), props(info.props()));
+                        }
                     })
                 })
                 .register();
@@ -226,13 +235,16 @@ fn bind(
             let listener = port
                 .add_listener_local()
                 .info(move |info| {
+                    let changed = info.change_mask();
                     s.borrow_mut().change(id, &t, |i| {
                         let input = info.direction() == pw::spa::utils::Direction::Input;
                         i.insert(
                             "direction".into(),
                             json!(if input { "input" } else { "output" }),
                         );
-                        i.insert("props".into(), props(info.props()));
+                        if changed.contains(pw::port::PortChangeMask::PROPS) {
+                            i.insert("props".into(), props(info.props()));
+                        }
                     })
                 })
                 .param(move |_seq, kind, index, _next, pod| {
@@ -264,7 +276,9 @@ fn bind(
             let listener = link
                 .add_listener_local()
                 .info(move |info| {
+                    let changed = info.change_mask();
                     s.borrow_mut().change(id, &t, |i| {
+                        use pw::link::LinkChangeMask as M;
                         let (state, error) = match info.state() {
                             pw::link::LinkState::Error(e) => {
                                 ("error", Value::String(e.to_string()))
@@ -280,9 +294,13 @@ fn bind(
                         i.insert("output-port-id".into(), json!(info.output_port_id()));
                         i.insert("input-node-id".into(), json!(info.input_node_id()));
                         i.insert("input-port-id".into(), json!(info.input_port_id()));
-                        i.insert("state".into(), json!(state));
-                        i.insert("error".into(), error);
-                        i.insert("props".into(), props(info.props()));
+                        if changed.contains(M::STATE) {
+                            i.insert("state".into(), json!(state));
+                            i.insert("error".into(), error);
+                        }
+                        if changed.contains(M::PROPS) {
+                            i.insert("props".into(), props(info.props()));
+                        }
                     })
                 })
                 .register();
@@ -293,9 +311,14 @@ fn bind(
             let listener = client
                 .add_listener_local()
                 .info(move |info| {
-                    s.borrow_mut().change(id, &t, |i| {
-                        i.insert("props".into(), props(info.props()));
-                    })
+                    if info
+                        .change_mask()
+                        .contains(pw::client::ClientChangeMask::PROPS)
+                    {
+                        s.borrow_mut().change(id, &t, |i| {
+                            i.insert("props".into(), props(info.props()));
+                        })
+                    }
                 })
                 .register();
             (Box::new(client), Box::new(listener))
@@ -305,9 +328,14 @@ fn bind(
             let listener = device
                 .add_listener_local()
                 .info(move |info| {
-                    s.borrow_mut().change(id, &t, |i| {
-                        i.insert("props".into(), props(info.props()));
-                    })
+                    if info
+                        .change_mask()
+                        .contains(pw::device::DeviceChangeMask::PROPS)
+                    {
+                        s.borrow_mut().change(id, &t, |i| {
+                            i.insert("props".into(), props(info.props()));
+                        })
+                    }
                 })
                 .register();
             (Box::new(device), Box::new(listener))

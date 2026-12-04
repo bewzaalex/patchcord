@@ -1,10 +1,12 @@
 //! A picture of Engine without a window, to look at: the graph drawn into a texture and saved as
 //! a PPM in target/. Ignored by default; run with
-//! `cargo test --release --test ui_engine_picture -- --ignored`, PICTURE_GRAPH=name|live.
+//! `cargo test --release --test ui_engine_picture -- --ignored`; PICTURE_GRAPH=name|live,
+//! PICTURE_ZOOM=z, PICTURE_SELECT=node:id|port:id|link:id, PICTURE_FIND=text.
 
 mod common;
 
 use patchcord::engine::layout::Layout;
+use patchcord::engine::select::{Focus, Selection, find};
 use patchcord::engine::view::View;
 use patchcord::model::{Graph, Objects};
 use patchcord::render::Renderer;
@@ -50,6 +52,22 @@ fn ui_engine_picture() {
     let format = wgpu::TextureFormat::Rgba8Unorm;
     let mut renderer = Renderer::new(device, queue, format);
     renderer.set_picture(Picture::of(&g, &layout));
+    let selection = std::env::var("PICTURE_SELECT").ok().and_then(|s| {
+        let (kind, id) = s.split_once(':')?;
+        let id = id.parse().ok()?;
+        Some(match kind {
+            "node" => Selection::Node(id),
+            "port" => Selection::Port(id),
+            _ => Selection::Link(id),
+        })
+    });
+    let focus = match (selection, std::env::var("PICTURE_FIND")) {
+        (Some(s), _) => Focus::of_selection(&g, s),
+        (None, Ok(typed)) => Focus::of_search(&find(&g, layout.places.keys().copied(), &typed)),
+        _ => Focus::default(),
+    };
+    let chosen = Picture::chosen(&g, &layout, &focus);
+    renderer.set_focus(focus, chosen);
     let texture = renderer.device().create_texture(&wgpu::TextureDescriptor {
         label: None,
         size: wgpu::Extent3d {
@@ -69,6 +87,7 @@ fn ui_engine_picture() {
         [w, h],
         scale,
         &view,
+        Picture::default(),
     );
     let buffer = renderer.device().create_buffer(&wgpu::BufferDescriptor {
         label: None,

@@ -1,19 +1,25 @@
 //! The window: PipeWire's changes in, the user's mouse and keys, frames out.
 
+mod find;
+
 use crate::engine::geometry::BLOCK_WIDTH;
+use crate::engine::hit::hit;
 use crate::engine::layout::Layout;
+use crate::engine::select::{self, Focus, Selection};
 use crate::engine::view::View;
 use crate::model::{Graph, Kind, Objects};
 use crate::pipewire::{self, Update};
 use crate::render::Renderer;
-use crate::render::picture::Picture;
+use crate::render::picture::{Face, Look, Owner, Picture, closed, rounded_rect};
+use crate::tokens::{AREA_LINE, Colour, TEXT};
+use find::Find;
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, channel};
 use winit::application::ApplicationHandler;
 use winit::dpi::LogicalSize;
-use winit::event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent};
+use winit::event::{ElementState, Ime, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
-use winit::keyboard::{Key, ModifiersState};
+use winit::keyboard::{Key, ModifiersState, NamedKey};
 use winit::platform::wayland::WindowAttributesExtWayland;
 use winit::window::{Window, WindowId};
 
@@ -26,6 +32,9 @@ const WHEEL: f32 = 1.0015;
 const KEY_ZOOM: f32 = 1.197;
 /// A press that moves less than this is a click, not a drag.
 const DRAG_FROM: f32 = 4.0;
+/// A tooltip: below and right of the pointer; its ground, as the approved mockup has it.
+const TIP_OFFSET: [f32; 2] = [14.0, 18.0];
+const TIP_GROUND: Colour = Colour([0.059, 0.063, 0.075]);
 
 /// The PipeWire thread has something.
 #[derive(Debug)]
@@ -52,6 +61,10 @@ struct App {
     press: Option<[f32; 2]>,
     dragging: bool,
     modifiers: ModifiersState,
+    selection: Option<Selection>,
+    find: Option<Find>,
+    /// The whole of a cut name under the pointer.
+    tip: Option<String>,
 }
 
 impl App {
@@ -107,23 +120,144 @@ impl App {
             s.renderer.set_picture(Picture::of(&self.graph, &layout));
         }
         self.layout = Some(layout);
+        // what was selected and is gone is no longer selected
+        let still = match self.selection {
+            Some(Selection::Node(n)) => self.graph.nodes.contains_key(&n),
+            Some(Selection::Port(p)) => self.graph.ports.contains_key(&p),
+            Some(Selection::Link(l)) => self.graph.links.contains_key(&l),
+            None => true,
+        };
+        if !still {
+            self.selection = None;
+        }
+        self.refocus();
+    }
+
+    /// The looks again for what is selected or found.
+    fn refocus(&mut self) {
+        let Some(layout) = &self.layout else { return };
+        if let Some(f) = &mut self.find {
+            f.matches = select::find(&self.graph, layout.places.keys().copied(), &f.text);
+        }
+        let focus = match (self.selection, &self.find) {
+            (Some(s), _) => Focus::of_selection(&self.graph, s),
+            (None, Some(f)) if !f.text.is_empty() => Focus::of_search(&f.matches),
+            _ => Focus::default(),
+        };
+        let chosen = Picture::chosen(&self.graph, layout, &focus);
+        if let Some(s) = &mut self.surface {
+            s.renderer.set_focus(focus, chosen);
+        }
         self.redraw();
     }
 
-    /// Is there a block under this point of the window?
-    fn on_block(&self, at: [f32; 2]) -> bool {
-        let p = self.view.to_scene(at);
-        self.layout.as_ref().is_some_and(|l| {
-            l.places.values().any(|b| {
-                p[0] >= b.x && p[0] <= b.x + BLOCK_WIDTH && p[1] >= b.y && p[1] <= b.y + b.height
-            })
-        })
+    fn select(&mut self, selection: Option<Selection>) {
+        if selection != self.selection {
+            self.selection = selection;
+            self.refocus();
+        }
     }
 
-    fn key(&mut self, key: &Key) {
+    /// The graph moved to show a node, if it isn't in sight (BEHAVIOR-ENGINE-FIND-03).
+    fn show(&mut self, node: u32) {
+        let Some(place) = self
+            .layout
+            .as_ref()
+            .and_then(|l| l.places.get(&node))
+            .copied()
+        else {
+            return;
+        };
+        let window = self.window_size();
+        let (left, top) = (
+            place.x * self.view.zoom + self.view.pan[0],
+            place.y * self.view.zoom + self.view.pan[1],
+        );
+        let (right, bottom) = (
+            left + BLOCK_WIDTH * self.view.zoom,
+            top + place.height * self.view.zoom,
+        );
+        if left < 0.0 || top < 0.0 || right > window[0] || bottom > window[1] {
+            let middle = [place.x + BLOCK_WIDTH / 2.0, place.y + place.height / 2.0];
+            self.view.pan = [
+                window[0] / 2.0 - middle[0] * self.view.zoom,
+                window[1] / 2.0 - middle[1] * self.view.zoom,
+            ];
+        }
+    }
+
+    /// A click selects what is under the pointer; on an empty place, nothing (BEHAVIOR-ENGINE-SELECT-01, 02).
+    fn click(&mut self, at: [f32; 2]) {
+        let Some(layout) = &self.layout else { return };
+        let under = hit(&self.graph, layout, self.view.to_scene(at), self.selection);
+        self.select(under);
+    }
+
+    fn open_find(&mut self) {
+        if self.find.is_none() {
+            self.find = Some(Find::default());
+        }
+        if let Some(s) = &self.surface {
+            s.window.set_ime_allowed(true);
+        }
+        self.refocus();
+    }
+
+    fn close_find(&mut self) {
+        self.find = None;
+        if let Some(s) = &self.surface {
+            s.window.set_ime_allowed(false);
+        }
+        self.refocus();
+    }
+
+    /// A key in the find field, which has the keyboard while open (BEHAVIOR-KEYS-RULES-02): it
+    /// takes what types and its own keys; true when it took the key.
+    fn find_key(&mut self, key: &Key, text: Option<&str>) -> bool {
+        let ctrl = self.modifiers.control_key();
+        let shift = self.modifiers.shift_key();
+        let Some(f) = &mut self.find else {
+            return false;
+        };
+        match key {
+            Key::Named(NamedKey::Escape) => self.close_find(),
+            Key::Named(NamedKey::Enter) => {
+                if let Some(node) = f.step(shift) {
+                    self.selection = Some(Selection::Node(node));
+                    self.show(node);
+                }
+                self.refocus();
+            }
+            Key::Named(NamedKey::Backspace) => {
+                f.backspace();
+                self.selection = None;
+                self.refocus();
+            }
+            Key::Character(c) if ctrl && c.eq_ignore_ascii_case("z") => {
+                f.undo();
+                self.selection = None;
+                self.refocus();
+            }
+            Key::Character(c) if ctrl && c.eq_ignore_ascii_case("f") => {}
+            _ => match text.filter(|t| !ctrl && !t.chars().any(char::is_control)) {
+                Some(t) => {
+                    f.type_text(t);
+                    self.selection = None;
+                    self.refocus();
+                }
+                None => return false,
+            },
+        }
+        true
+    }
+
+    /// A key in Engine's graph (spec/behavior/keys.md, «Engine / the graph»).
+    fn graph_key(&mut self, key: &Key) {
         let window = self.window_size();
         let ctrl = self.modifiers.control_key();
         match key {
+            Key::Named(NamedKey::Escape) => self.select(None),
+            Key::Character(c) if ctrl && c.eq_ignore_ascii_case("f") => self.open_find(),
             Key::Character(c) if !ctrl && c.eq_ignore_ascii_case("f") => {
                 if let Some(l) = &self.layout {
                     self.view.fit(l.size(), window);
@@ -139,6 +273,36 @@ impl App {
             _ => return,
         }
         self.redraw();
+    }
+
+    /// What the window shows over the graph: the find field, a tooltip.
+    fn window_picture(&self, renderer: &mut Renderer) -> Picture {
+        let mut pic = Picture::default();
+        if let Some(f) = &self.find {
+            f.draw(&mut pic, renderer);
+        }
+        if let Some(tip) = &self.tip {
+            let width = renderer.measure(tip, Face::Sans, 11.0) + 20.0;
+            let [x, y] = [
+                self.cursor[0] + TIP_OFFSET[0],
+                self.cursor[1] + TIP_OFFSET[1],
+            ];
+            let ground = pic.plain(Look::solid(TIP_GROUND));
+            pic.fan(&rounded_rect(x, y, width, 22.0, 4.0), ground);
+            let edge = pic.plain(Look::solid(AREA_LINE));
+            pic.line(&closed(rounded_rect(x, y, width, 22.0, 4.0)), 1.0, edge);
+            pic.label(
+                tip,
+                Face::Sans,
+                11.0,
+                TEXT,
+                [x + 10.0, y + 15.0],
+                width,
+                Owner::Nobody,
+                false,
+            );
+        }
+        pic
     }
 }
 
@@ -229,18 +393,38 @@ impl ApplicationHandler<PipeWireChanged> for App {
                     }
                 }
                 self.cursor = at;
+                // the pointer changes nothing but the tooltips (UI-ENGINE-SELECT-04)
+                let tip = if self.press.is_some() {
+                    None
+                } else {
+                    self.surface
+                        .as_ref()
+                        .and_then(|s| s.renderer.tip_at(at, &self.view))
+                };
+                if tip.is_some() || self.tip.is_some() {
+                    self.tip = tip;
+                    self.redraw();
+                }
+            }
+            WindowEvent::CursorLeft { .. } => {
+                if self.tip.take().is_some() {
+                    self.redraw();
+                }
             }
             WindowEvent::MouseInput {
                 state,
                 button: MouseButton::Left,
                 ..
             } => match state {
-                // dragging an empty place moves the graph (BEHAVIOR-ENGINE-NAV-02)
-                ElementState::Pressed if !self.on_block(self.cursor) => {
+                ElementState::Pressed => {
                     self.press = Some(self.cursor);
                     self.dragging = false;
                 }
-                _ => self.press = None,
+                ElementState::Released => {
+                    if self.press.take().is_some() && !self.dragging {
+                        self.click(self.cursor);
+                    }
+                }
             },
             WindowEvent::MouseWheel { delta, .. } => {
                 match delta {
@@ -257,32 +441,55 @@ impl ApplicationHandler<PipeWireChanged> for App {
                             .move_by([(p.x / scale) as f32, (p.y / scale) as f32]);
                     }
                 }
+                self.tip = None;
                 self.redraw();
             }
             WindowEvent::PinchGesture { delta, .. } => {
                 self.view.zoom_at(self.cursor, 1.0 + delta as f32);
                 self.redraw();
             }
+            WindowEvent::Ime(Ime::Preedit(text, _)) => {
+                if let Some(f) = &mut self.find {
+                    f.preedit = text;
+                    self.redraw();
+                }
+            }
+            WindowEvent::Ime(Ime::Commit(text)) => {
+                if let Some(f) = &mut self.find {
+                    f.preedit.clear();
+                    f.type_text(&text);
+                    self.selection = None;
+                    self.refocus();
+                }
+            }
             WindowEvent::KeyboardInput { event, .. } if event.state == ElementState::Pressed => {
-                self.key(&event.logical_key)
+                if !self.find_key(&event.logical_key, event.text.as_deref()) {
+                    self.graph_key(&event.logical_key);
+                }
             }
             WindowEvent::RedrawRequested => {
-                let Some(s) = &mut self.surface else { return };
-                let frame = match s.surface.get_current_texture() {
-                    wgpu::CurrentSurfaceTexture::Success(f)
-                    | wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
-                    _ => return,
+                // the surface taken out a moment, so the window's picture can measure its text
+                let Some(mut s) = self.surface.take() else {
+                    return;
                 };
-                let target = frame.texture.create_view(&Default::default());
-                let scale = s.window.scale_factor() as f32;
-                s.renderer.draw(
-                    &target,
-                    [s.config.width, s.config.height],
-                    scale,
-                    &self.view,
-                );
-                s.window.pre_present_notify();
-                s.renderer.queue().present(frame);
+                let picture = self.window_picture(&mut s.renderer);
+                if let wgpu::CurrentSurfaceTexture::Success(frame)
+                | wgpu::CurrentSurfaceTexture::Suboptimal(frame) =
+                    s.surface.get_current_texture()
+                {
+                    let target = frame.texture.create_view(&Default::default());
+                    let scale = s.window.scale_factor() as f32;
+                    s.renderer.draw(
+                        &target,
+                        [s.config.width, s.config.height],
+                        scale,
+                        &self.view,
+                        picture,
+                    );
+                    s.window.pre_present_notify();
+                    s.renderer.queue().present(frame);
+                }
+                self.surface = Some(s);
             }
             _ => {}
         }
@@ -317,6 +524,9 @@ pub fn run() {
         press: None,
         dragging: false,
         modifiers: ModifiersState::empty(),
+        selection: None,
+        find: None,
+        tip: None,
     };
     event_loop.run_app(&mut app).expect("the event loop");
 }

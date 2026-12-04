@@ -1,0 +1,146 @@
+//! Selecting and finding: spec/ui/engine.md «Selection», spec/behavior/engine.md «Selecting»
+//! and «Finding», on small made-up graphs and the test graphs.
+
+mod common;
+
+use common::{Dump, test_graph};
+use patchcord::engine::geometry::{BLOCK_WIDTH, link_curve_of, on_curve, port_dot};
+use patchcord::engine::hit::hit;
+use patchcord::engine::layout::Layout;
+use patchcord::engine::select::{Focus, Selection, find};
+use patchcord::model::Graph;
+use serde_json::json;
+
+/// A program playing into a sink, a recorder of the sink's monitor, a node linked to nothing.
+fn small() -> Graph {
+    Dump::new()
+        .client(9, json!({ "application.name": "Teams for Linux" }))
+        .running(10, Some(10), json!({ "device.id": 1, "media.class": "Audio/Sink", "node.description": "Speakers" }))
+        .audio(11, 10, "input", "playback_FL", "FL")
+        .audio(12, 10, "output", "monitor_FL", "FL")
+        .running(20, Some(10), json!({ "media.class": "Stream/Output/Audio", "client.id": 9, "media.name": "A call" }))
+        .audio(21, 20, "output", "output_FL", "FL")
+        .running(30, Some(10), json!({ "media.class": "Stream/Input/Audio", "client.id": 9 }))
+        .audio(31, 30, "input", "input_FL", "FL")
+        .link(40, (20, 21), (10, 11), "active")
+        .link(41, (10, 12), (30, 31), "active")
+        .node(50, json!({ "device.id": 2, "media.class": "Audio/Source", "node.description": "Microphone" }))
+        .audio(51, 50, "output", "capture_MONO", "MONO")
+        .graph()
+}
+
+#[test]
+fn ui_engine_select_01() {
+    let g = small();
+    let f = Focus::of_selection(&g, Selection::Node(10));
+    assert_eq!(f.chosen_node, Some(10));
+    assert_eq!(
+        f.chosen_links.iter().copied().collect::<Vec<_>>(),
+        [40, 41],
+        "every link of it, in and out"
+    );
+    assert!(
+        !f.dimmed(20) && !f.dimmed(30),
+        "the nodes it is linked to stay as they are"
+    );
+    assert!(f.dimmed(50), "everything else is dimmed");
+}
+
+#[test]
+fn ui_engine_select_02() {
+    let g = small();
+    let f = Focus::of_selection(&g, Selection::Port(12));
+    assert_eq!(
+        f.chosen_ports.iter().copied().collect::<Vec<_>>(),
+        [12],
+        "nothing else turns selected"
+    );
+    assert!(f.chosen_links.is_empty() && f.chosen_node.is_none());
+    assert!(
+        !f.dimmed(10) && !f.dimmed(30),
+        "its node and the node its link reaches stay"
+    );
+    assert!(!f.link_dimmed(41), "its link stays as it is");
+    assert!(f.dimmed(20) && f.link_dimmed(40), "the rest is dimmed");
+}
+
+#[test]
+fn ui_engine_select_03() {
+    let g = small();
+    let f = Focus::of_selection(&g, Selection::Link(40));
+    assert_eq!(f.chosen_links.iter().copied().collect::<Vec<_>>(), [40]);
+    assert_eq!(
+        f.chosen_ports.iter().copied().collect::<Vec<_>>(),
+        [11, 21],
+        "the ports at both its ends as selected ports"
+    );
+    assert!(!f.dimmed(10) && !f.dimmed(20) && f.dimmed(30));
+}
+
+#[test]
+fn behavior_engine_select_01() {
+    let g = small();
+    let layout = Layout::afresh(&g);
+    let at_dot = port_dot(&g, &layout, 11).unwrap();
+    assert_eq!(
+        hit(&g, &layout, [at_dot[0] + 20.0, at_dot[1]], None),
+        Some(Selection::Port(11)),
+        "on its pill"
+    );
+    assert_eq!(
+        hit(&g, &layout, at_dot, None),
+        Some(Selection::Port(11)),
+        "on its dot"
+    );
+    let block = layout.places[&10];
+    assert_eq!(
+        hit(
+            &g,
+            &layout,
+            [block.x + BLOCK_WIDTH / 2.0, block.y + 10.0],
+            None
+        ),
+        Some(Selection::Node(10)),
+        "anywhere else on its block"
+    );
+    // a link between two blocks, where it is seen
+    let curve = link_curve_of(&g, &layout, 40).unwrap();
+    let middle = on_curve(&curve, 0.5);
+    assert_eq!(hit(&g, &layout, middle, None), Some(Selection::Link(40)));
+}
+
+#[test]
+fn behavior_engine_select_02() {
+    let g = small();
+    let layout = Layout::afresh(&g);
+    let size = layout.size();
+    assert_eq!(
+        hit(&g, &layout, [size[0] - 2.0, size[1] - 2.0], None),
+        None,
+        "an empty place: nothing"
+    );
+}
+
+#[test]
+fn behavior_engine_find_02() {
+    let g = small();
+    let shown = || g.nodes.keys().copied();
+    assert_eq!(
+        find(&g, shown(), "teams"),
+        [20, 30],
+        "by name, whatever the case"
+    );
+    assert_eq!(find(&g, shown(), "50"), [50], "by id");
+    assert_eq!(find(&g, shown(), "audio/source"), [50], "by media class");
+    assert_eq!(find(&g, shown(), "a call"), [20], "by what it carries");
+    assert!(
+        find(&g, shown(), "monitor_FL").is_empty(),
+        "ports aren't found"
+    );
+    // on a test graph: what matches stays, the rest dimmed
+    let t = test_graph("typical");
+    let matches = find(&t, t.nodes.keys().copied(), "sound card 1");
+    let f = Focus::of_search(&matches);
+    assert!(!matches.is_empty());
+    assert!(t.nodes.keys().all(|n| f.dimmed(*n) != matches.contains(n)));
+}

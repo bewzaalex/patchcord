@@ -1,10 +1,12 @@
 //! Drawing with wgpu, as decision 0001 chose: the picture's triangles go to the GPU once, with
-//! no copy kept; looks come from a table; text from glyphon. A frame is drawn only when asked
-//! (UI-ENGINE-SHOWN-07).
+//! no copy kept; looks come from a table that a selection or a search rewrites; text from
+//! glyphon. Over the graph, what is `selected`; over that, what the window shows (the find
+//! field, a tooltip). A frame is drawn only when asked (UI-ENGINE-SHOWN-07).
 
 pub mod picture;
 pub mod text;
 
+use crate::engine::select::Focus;
 use crate::engine::view::View;
 use crate::tokens::BACKGROUND;
 use glyphon::{
@@ -24,22 +26,64 @@ struct Transform {
     offset: [f32; 2],
 }
 
+/// Triangles on the GPU and how many.
+struct Triangles(wgpu::Buffer, u32);
+
+/// Lines of text, shaped.
+struct Text {
+    lines: Vec<(Label, Shaped)>,
+}
+
 pub struct Renderer {
     device: wgpu::Device,
     queue: wgpu::Queue,
     format: wgpu::TextureFormat,
     pipeline: wgpu::RenderPipeline,
-    transform: wgpu::Buffer,
+    scene_transform: wgpu::Buffer,
+    window_transform: wgpu::Buffer,
     looks: wgpu::Buffer,
-    bind: wgpu::BindGroup,
-    vertices: Option<(wgpu::Buffer, u32)>,
+    scene_bind: wgpu::BindGroup,
+    window_bind: wgpu::BindGroup,
+    /// The graph, its triangles sent once; its elements kept to work out their looks.
+    picture: Picture,
+    graph: Option<Triangles>,
+    graph_text: Text,
+    focus: Focus,
+    /// What is `selected`, over the graph.
+    chosen: Option<Triangles>,
+    chosen_looks: Vec<Look>,
+    chosen_text: Text,
     msaa: Option<(wgpu::Texture, [u32; 2])>,
     fonts: FontSystem,
     swash: SwashCache,
     atlas: TextAtlas,
+    /// The graph's text, drawn after the graph; the window's, after what the window shows.
     text: TextRenderer,
+    window_text: TextRenderer,
     viewport: Viewport,
-    labels: Vec<(Label, Shaped)>,
+}
+
+fn shape_all(fonts: &mut FontSystem, labels: Vec<Label>) -> Text {
+    Text {
+        lines: labels
+            .into_iter()
+            .map(|label| {
+                let shaped = text::shape(fonts, &label);
+                (label, shaped)
+            })
+            .collect(),
+    }
+}
+
+/// Where a shaped line starts, in its own space.
+fn left_of(label: &Label, shaped: &Shaped) -> f32 {
+    if label.centred {
+        label.x - shaped.width / 2.0
+    } else if label.to_left {
+        label.x - shaped.width
+    } else {
+        label.x
+    }
 }
 
 impl Renderer {
@@ -81,49 +125,66 @@ impl Renderer {
             multiview_mask: None,
             cache: None,
         });
-        let transform = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("transform"),
-            size: std::mem::size_of::<Transform>() as u64,
-            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
-        let (looks, bind) = Renderer::looks_buffer(&device, &pipeline, &transform, 1);
+        let transform = |label| {
+            device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some(label),
+                size: std::mem::size_of::<Transform>() as u64,
+                usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            })
+        };
+        let (scene_transform, window_transform) = (transform("scene"), transform("window"));
+        let looks = Renderer::looks_buffer(&device, 1);
+        let scene_bind = Renderer::bind(&device, &pipeline, &scene_transform, &looks);
+        let window_bind = Renderer::bind(&device, &pipeline, &window_transform, &looks);
         let cache = Cache::new(&device);
         let mut atlas = TextAtlas::with_color_mode(&device, &queue, &cache, format, ColorMode::Web);
         let text = TextRenderer::new(&mut atlas, &device, multisample, None);
+        let window_text = TextRenderer::new(&mut atlas, &device, multisample, None);
         let viewport = Viewport::new(&device, &cache);
         Renderer {
             device,
             queue,
             format,
             pipeline,
-            transform,
+            scene_transform,
+            window_transform,
             looks,
-            bind,
-            vertices: None,
+            scene_bind,
+            window_bind,
+            picture: Picture::default(),
+            graph: None,
+            graph_text: Text { lines: Vec::new() },
+            focus: Focus::default(),
+            chosen: None,
+            chosen_looks: Vec::new(),
+            chosen_text: Text { lines: Vec::new() },
             msaa: None,
             fonts: text::font_system(),
             swash: SwashCache::new(),
             atlas,
             text,
+            window_text,
             viewport,
-            labels: Vec::new(),
         }
     }
 
-    fn looks_buffer(
-        device: &wgpu::Device,
-        pipeline: &wgpu::RenderPipeline,
-        transform: &wgpu::Buffer,
-        count: usize,
-    ) -> (wgpu::Buffer, wgpu::BindGroup) {
-        let looks = device.create_buffer(&wgpu::BufferDescriptor {
+    fn looks_buffer(device: &wgpu::Device, count: usize) -> wgpu::Buffer {
+        device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("looks"),
             size: (count.max(1) * std::mem::size_of::<Look>()) as u64,
             usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
-        });
-        let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
+        })
+    }
+
+    fn bind(
+        device: &wgpu::Device,
+        pipeline: &wgpu::RenderPipeline,
+        transform: &wgpu::Buffer,
+        looks: &wgpu::Buffer,
+    ) -> wgpu::BindGroup {
+        device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("graph"),
             layout: &pipeline.get_bind_group_layout(0),
             entries: &[
@@ -136,60 +197,124 @@ impl Renderer {
                     resource: looks.as_entire_binding(),
                 },
             ],
-        });
-        (looks, bind)
+        })
     }
 
-    /// A new picture: its triangles and looks to the GPU, its text shaped.
-    pub fn set_picture(&mut self, picture: Picture) {
-        if picture.looks.len() * std::mem::size_of::<Look>() > self.looks.size() as usize {
-            (self.looks, self.bind) = Renderer::looks_buffer(
-                &self.device,
-                &self.pipeline,
-                &self.transform,
-                picture.looks.len().next_power_of_two(),
-            );
-        }
-        if !picture.looks.is_empty() {
-            self.queue
-                .write_buffer(&self.looks, 0, bytemuck::cast_slice(&picture.looks));
-        }
-        self.vertices = (!picture.vertices.is_empty()).then(|| {
+    fn triangles(&self, vertices: &[Vertex]) -> Option<Triangles> {
+        (!vertices.is_empty()).then(|| {
             let buffer = self.device.create_buffer(&wgpu::BufferDescriptor {
-                label: Some("picture"),
-                size: (picture.vertices.len() * std::mem::size_of::<Vertex>()) as u64,
+                label: Some("triangles"),
+                size: std::mem::size_of_val(vertices) as u64,
                 usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
                 mapped_at_creation: false,
             });
             self.queue
-                .write_buffer(&buffer, 0, bytemuck::cast_slice(&picture.vertices));
-            (buffer, picture.vertices.len() as u32)
-        });
-        let fonts = &mut self.fonts;
-        self.labels = picture
-            .labels
-            .into_iter()
-            .map(|label| {
-                let shaped = text::shape(fonts, &label);
-                (label, shaped)
-            })
-            .collect();
+                .write_buffer(&buffer, 0, bytemuck::cast_slice(vertices));
+            Triangles(buffer, vertices.len() as u32)
+        })
     }
 
-    /// Draws a frame into `target`, `size` device pixels, at the window's `scale`.
-    pub fn draw(&mut self, target: &wgpu::TextureView, size: [u32; 2], scale: f32, view: &View) {
+    /// Writes the looks: the graph's for the focus, then what is `selected`, then `tail`.
+    fn write_looks(&mut self, tail: &[Look]) {
+        let mut all = self.picture.looks(&self.focus);
+        all.extend(&self.chosen_looks);
+        all.extend(tail);
+        if std::mem::size_of_val(all.as_slice()) > self.looks.size() as usize {
+            self.looks = Renderer::looks_buffer(&self.device, all.len().next_power_of_two());
+            self.scene_bind = Renderer::bind(
+                &self.device,
+                &self.pipeline,
+                &self.scene_transform,
+                &self.looks,
+            );
+            self.window_bind = Renderer::bind(
+                &self.device,
+                &self.pipeline,
+                &self.window_transform,
+                &self.looks,
+            );
+        }
+        if !all.is_empty() {
+            self.queue
+                .write_buffer(&self.looks, 0, bytemuck::cast_slice(&all));
+        }
+    }
+
+    /// The number of looks before the window's own.
+    fn graph_looks(&self) -> u32 {
+        (self.picture.looks(&Focus::default()).len() + self.chosen_looks.len()) as u32
+    }
+
+    /// A new picture of the graph: its triangles to the GPU, its text shaped.
+    pub fn set_picture(&mut self, mut picture: Picture) {
+        self.graph = self.triangles(&picture.vertices);
+        picture.vertices = Vec::new(); // on the GPU now: no copy kept
+        let labels = std::mem::take(&mut picture.labels);
+        self.graph_text = shape_all(&mut self.fonts, labels);
+        self.picture = picture;
+        self.write_looks(&[]);
+    }
+
+    /// A new selection or search: the graph's looks again, and what turns `selected` over it.
+    pub fn set_focus(&mut self, focus: Focus, chosen: Picture) {
+        self.focus = focus;
+        let first = self.picture.looks(&Focus::default()).len() as u32;
+        let (vertices, looks, labels) = chosen.renumbered(first);
+        self.chosen = self.triangles(&vertices);
+        self.chosen_looks = looks;
+        self.chosen_text = shape_all(&mut self.fonts, labels);
+        self.write_looks(&[]);
+    }
+
+    /// The whole text of a cut line under a point of the window, for a tooltip
+    /// (UI-ENGINE-BLOCK-04, PORT-04, LINK-03, AREA-04).
+    pub fn tip_at(&self, at: [f32; 2], view: &View) -> Option<String> {
+        let p = view.to_scene(at);
+        self.graph_text.lines.iter().find_map(|(label, shaped)| {
+            let left = left_of(label, shaped);
+            let top = label.baseline - shaped.above_baseline;
+            let inside = p[0] >= left
+                && p[0] <= left + shaped.width
+                && p[1] >= top
+                && p[1] <= top + label.size * 1.3;
+            (label.tip && shaped.cut && inside).then(|| label.text.clone())
+        })
+    }
+
+    /// Draws a frame into `target`, `size` device pixels, at the window's `scale`; `window` is
+    /// what the window shows over the graph, in its logical pixels.
+    pub fn draw(
+        &mut self,
+        target: &wgpu::TextureView,
+        size: [u32; 2],
+        scale: f32,
+        view: &View,
+        window: Picture,
+    ) {
         let [w, h] = size;
         let k = [2.0 * scale / w as f32, -2.0 * scale / h as f32];
         self.queue.write_buffer(
-            &self.transform,
+            &self.scene_transform,
             0,
             bytemuck::bytes_of(&Transform {
                 scale: [view.zoom * k[0], view.zoom * k[1]],
                 offset: [view.pan[0] * k[0] - 1.0, view.pan[1] * k[1] + 1.0],
             }),
         );
+        self.queue.write_buffer(
+            &self.window_transform,
+            0,
+            bytemuck::bytes_of(&Transform {
+                scale: k,
+                offset: [-1.0, 1.0],
+            }),
+        );
+        let (window_vertices, window_looks, window_labels) = window.renumbered(self.graph_looks());
+        self.write_looks(&window_looks);
+        let window_triangles = self.triangles(&window_vertices);
+        let window_text = shape_all(&mut self.fonts, window_labels);
 
-        // text: only what is in the window
+        // text: the graph's, only what is in the window; then the window's own
         self.viewport.update(
             &self.queue,
             Resolution {
@@ -197,22 +322,22 @@ impl Renderer {
                 height: h,
             },
         );
-        let to_window = |x: f32, y: f32| {
-            [
-                (x * view.zoom + view.pan[0]) * scale,
-                (y * view.zoom + view.pan[1]) * scale,
-            ]
+        let bounds = TextBounds {
+            left: 0,
+            top: 0,
+            right: w as i32,
+            bottom: h as i32,
         };
         let mut areas = Vec::new();
-        for (label, shaped) in &self.labels {
-            let x = if label.centred {
-                label.x - shaped.width / 2.0
-            } else if label.to_left {
-                label.x - shaped.width
-            } else {
-                label.x
-            };
-            let [left, top] = to_window(x, label.baseline - shaped.above_baseline);
+        for (label, shaped, alpha) in self
+            .graph_text
+            .lines
+            .iter()
+            .map(|(l, s)| (l, s, Picture::label_alpha(l, &self.focus)))
+            .chain(self.chosen_text.lines.iter().map(|(l, s)| (l, s, 1.0)))
+        {
+            let left = (left_of(label, shaped) * view.zoom + view.pan[0]) * scale;
+            let top = ((label.baseline - shaped.above_baseline) * view.zoom + view.pan[1]) * scale;
             let reach = [
                 shaped.width * view.zoom * scale,
                 label.size * 1.5 * view.zoom * scale,
@@ -225,12 +350,21 @@ impl Renderer {
                 left,
                 top,
                 scale: view.zoom * scale,
-                bounds: TextBounds {
-                    left: 0,
-                    top: 0,
-                    right: w as i32,
-                    bottom: h as i32,
-                },
+                bounds,
+                default_color: text::colour(label, alpha),
+                custom_glyphs: &[],
+            });
+        }
+        let mut window_areas = Vec::new();
+        for (label, shaped) in &window_text.lines {
+            let left = left_of(label, shaped) * scale;
+            let top = (label.baseline - shaped.above_baseline) * scale;
+            window_areas.push(TextArea {
+                buffer: &shaped.buffer,
+                left,
+                top,
+                scale,
+                bounds,
                 default_color: text::colour(label, 1.0),
                 custom_glyphs: &[],
             });
@@ -242,6 +376,17 @@ impl Renderer {
             &mut self.atlas,
             &self.viewport,
             areas,
+            &mut self.swash,
+        ) {
+            eprintln!("text: {e}");
+        }
+        if let Err(e) = self.window_text.prepare(
+            &self.device,
+            &self.queue,
+            &mut self.fonts,
+            &mut self.atlas,
+            &self.viewport,
+            window_areas,
             &mut self.swash,
         ) {
             eprintln!("text: {e}");
@@ -291,18 +436,49 @@ impl Renderer {
                 })],
                 ..Default::default()
             });
-            if let Some((buffer, count)) = &self.vertices {
-                pass.set_pipeline(&self.pipeline);
-                pass.set_bind_group(0, &self.bind, &[]);
+            pass.set_pipeline(&self.pipeline);
+            pass.set_bind_group(0, &self.scene_bind, &[]);
+            for Triangles(buffer, count) in self.graph.iter().chain(self.chosen.iter()) {
                 pass.set_vertex_buffer(0, buffer.slice(..));
                 pass.draw(0..*count, 0..1);
             }
+            // the graph's text over the graph; what the window shows over both
             if let Err(e) = self.text.render(&self.atlas, &self.viewport, &mut pass) {
+                eprintln!("text: {e}");
+            }
+            if let Some(Triangles(buffer, count)) = &window_triangles {
+                pass.set_pipeline(&self.pipeline);
+                pass.set_bind_group(0, &self.window_bind, &[]);
+                pass.set_vertex_buffer(0, buffer.slice(..));
+                pass.draw(0..*count, 0..1);
+            }
+            if let Err(e) = self
+                .window_text
+                .render(&self.atlas, &self.viewport, &mut pass)
+            {
                 eprintln!("text: {e}");
             }
         }
         self.queue.submit([encoder.finish()]);
         self.atlas.trim();
+    }
+
+    /// How wide a line of text is, in logical pixels, as it would be drawn.
+    pub fn measure(&mut self, text: &str, face: picture::Face, size: f32) -> f32 {
+        let label = Label {
+            text: text.to_string(),
+            face,
+            size,
+            colour: crate::tokens::TEXT,
+            x: 0.0,
+            baseline: 0.0,
+            width: f32::MAX,
+            to_left: false,
+            centred: false,
+            owner: picture::Owner::Nobody,
+            tip: false,
+        };
+        text::shape(&mut self.fonts, &label).width
     }
 
     pub fn device(&self) -> &wgpu::Device {

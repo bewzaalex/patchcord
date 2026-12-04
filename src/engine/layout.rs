@@ -564,7 +564,10 @@ impl Layout {
                     y = bottom + DRIVER_GAP;
                 }
                 Band::Asleep | Band::NotLinked => {
-                    y = lay_band(graph, members, y + 4.0, deadline, &mut layout) + 30.0;
+                    // room for a group's frame and its title above the first blocks
+                    let has_group = members.iter().any(|m| graph.nodes[m].group.is_some());
+                    let top = y + 4.0 + if has_group { GROUP_TOP } else { 0.0 };
+                    y = lay_band(graph, members, top, deadline, &mut layout) + 30.0;
                 }
             }
         }

@@ -299,3 +299,30 @@ fn ui_engine_layout_06() {
     }
     assert!(!after.places.contains_key(&80));
 }
+
+/// A group's frame stays below its area's title line (UI-ENGINE-AREA-01, 03).
+#[test]
+fn ui_engine_area_03_frame_below_the_title() {
+    for name in ["typical", "stress"] {
+        let g = test_graph(name);
+        let layout = Layout::afresh(&g);
+        for f in layout
+            .frames
+            .iter()
+            .filter(|f| matches!(f.kind, FrameKind::Group(_)))
+        {
+            let title = layout
+                .titles
+                .iter()
+                .filter(|(_, y)| *y <= f.y)
+                .map(|(_, y)| *y)
+                .fold(f32::MIN, f32::max);
+            assert!(
+                f.y >= title + 20.0,
+                "{name}: a group's frame at {} crosses its area's line at {}",
+                f.y,
+                title + 20.0
+            );
+        }
+    }
+}
