@@ -1,7 +1,81 @@
 # Tokens
 
-Every number and colour the specification names.
+Every number and colour the specification names. Sizes are in pixels at a scale of 1; on
+screen they are multiplied by the window's scale and by the zoom.
 
 | Token | Value | Meaning |
 |---|---|---|
 | `graph-update` | 100 ms | the longest a change in the graph may take to appear |
+| `layout-time` | 50 ms | the longest a layout may search for an order |
+
+## Colours
+
+The palette's source is `design/tokens/palette.json`; these are its values.
+
+| Token | Value | Meaning |
+|---|---|---|
+| `background` | #1d1f23 | behind the graph |
+| `block` | #2b2e34 | inside a block |
+| `text` | #e3e5e8 | names, port names |
+| `text-dim` | #8b9098 | id and class, what a node carries, a nameless node's id |
+| `selected` | #f5bf5b | what is selected |
+| `selected-ink` | #2a1d05 | text on `selected` |
+| `error` | #ff3b3b | a link or a node in error |
+| `pill` | #363a41 | a port's click area |
+| `port-dot-ring` | #111215 | the ring round a port's dot |
+| `driver-line` | #5a5f68 | a driver's frame |
+| `group-line` | #8b9098 | a group's dashed frame |
+| `origin-hardware` | #6ab1f3 | |
+| `origin-program` | #be95ec | |
+| `origin-virtual` | #4dcbc4 | |
+| `origin-network` | #f19e6a | |
+| `origin-internal` | #a4a4a4 | |
+| `origin-patchcord` | #79c77c | |
+| `origin-unknown` | #ef7d88 | |
+| `port-front` | #f6aca0 | FL, FR |
+| `port-center` | #db8916 | FC |
+| `port-lfe` | #d9d85a | LFE |
+| `port-rear` | #54edb7 | RL, RR |
+| `port-side` | #63b092 | SL, SR |
+| `port-mono` | #75e6fa | MONO |
+| `port-other` | #a8b5f9 | AUX…, any other, none |
+| `port-midi` | #f8b8f3 | MIDI |
+| `port-video` | #d979b5 | video |
+
+## Opacity
+
+| Token | Value | Meaning |
+|---|---|---|
+| `link-paused` | 38 % | a paused link |
+| `dim` | 25 % | what isn't tied to the selection |
+
+## Fonts
+
+| Token | Value | Meaning |
+|---|---|---|
+| `font-sans` | Atkinson Hyperlegible Next | names, what a node carries, tooltips |
+| `font-mono` | Atkinson Hyperlegible Mono | ids, classes, ports, titles |
+| `size-name` | 12.5 px, bold | a node's name |
+| `size-detail` | 9 px | id and class |
+| `size-carries` | 10 px, italic | what a node carries |
+| `size-port` | 9.5 px | a port's name |
+| `size-title` | 9 px | a driver's and a group's title |
+
+## Sizes
+
+| Token | Value | Meaning |
+|---|---|---|
+| `block-width` | 230 px | a block |
+| `block-head` | 46 px | a block's name, id and class, what it carries |
+| `port-row` | 17 px | a row of ports |
+| `frame-line` | 1.6 px | a block's frame |
+| `frame-line-selected` | 2.6 px | a selected block's frame |
+| `frame-radius` | 6 px | a block's corners; the room under its last port |
+| `port-dot` | 9.2 px | a port's dot, across |
+| `pill-pad` | 12 px | a pill past the end of its port's name |
+| `pill-gap` | 16 px | between a row's input and output pills |
+| `pill-far` | 48 px | room a one-sided block's pill leaves to the frame across |
+| `link-width` | 1.8 px | a link |
+| `link-width-selected` | 2.6 px | a selected link |
+| `link-dash` | 6 px, 4 px | a passive link's dashes |
+| `link-clearance` | 10 px | the least a link keeps from a port's dot it doesn't end at |

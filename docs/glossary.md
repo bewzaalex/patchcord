@@ -36,6 +36,12 @@ word of its own, never one of PipeWire's.
   of the default sink and source.
 - **Default sink / source**: where a new stream plays or records from unless it asks for
   another.
+- **Driver**: a node that starts each cycle of processing, by its own clock (a sound card, a
+  Bluetooth headset) or a timer; the nodes linked with it run in its cycles
+  (`node.driver-id`). A node can be one when `node.driver` is true; of those linked
+  together, PipeWire picks the one with the highest `priority.driver`.
+- **Quantum**: how many samples one cycle of a driver takes; with the rate it gives the
+  latency, such as 1024 at 48 kHz: 21.3 ms.
 - **WirePlumber**: the session manager: it links new streams and chooses profiles and routes.
   What the user chose (the default sink and source, a device's profile and route, where a
   program plays) it keeps between runs.
@@ -56,3 +62,10 @@ Patchcord's own terms are added here as the vision and the specification name th
   by the specification.
 - **Patch cord**: a link drawn in the rack.
 - **Cue**: listening to a port.
+- **Origin**: where a node comes from: Patchcord, internal, hardware, network, virtual,
+  program or unknown (MODEL-GRAPH-ORIGIN-01).
+- **Group**: nodes with the same `node.link-group`: sound passes between them inside
+  PipeWire, with no link (MODEL-GRAPH-REL-02).
+- **Block**: a node as Engine draws it.
+- **Area**: one of Engine's three parts of the graph, top to bottom: active, asleep, not
+  linked.
