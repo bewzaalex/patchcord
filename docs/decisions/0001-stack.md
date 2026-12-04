@@ -57,6 +57,36 @@ How they are measured, in two steps:
 
 Prototypes are kept in `research/`, not in the repository.
 
+### Step 1, measured
+
+One shader lit the whole window (1920×1080 pixels), worked out per pixel with nothing
+cached: plates, knobs, jacks, screws, a soft shadow; the rackmounts stretching for 10 s,
+60 frames a second, then 10 s at rest. Each run three times on the reference machine; the
+median. With no GPU, Patchcord is to draw through Vulkan on lavapipe; OpenGL on llvmpipe
+is the fallback.
+
+| | Frame, GPU | Frame, lavapipe | CPU animating, lavapipe | Own memory, lavapipe | GPU memory |
+|---|---|---|---|---|---|
+| A | 2.0 ms | 5.8 ms | 357 % | 19 MB | 46 MB ¹ |
+| B | 1.7 ms | 5.4 ms | 463 % | 19 MB | 29 MB |
+| C | 2.1 ms | 13.1 ms | 715 % | 81–125 MB | 260–291 MB |
+| D1, D2 | — ² | — ² | 288 % | 26 MB | 51 MB ³ |
+
+1. Only with `wgpu`'s `MemoryHints::MemoryUsage`; with its default, 226 MB.
+2. Qt reports only its render thread's time, which on Vulkan doesn't wait for the GPU;
+   the CPU taken while animating compares them instead.
+3. Through OpenGL; through Vulkan, 134 MB. On a GPU, Qt is to draw through OpenGL.
+
+At rest, every one took 0–0.1 % of a core. On OpenGL's llvmpipe every one took two to
+three times the own memory it took on lavapipe.
+
+B draws through Skia, but Skia leaves the window to the program: on Vulkan, the device and
+the swapchain are made by another library (`vulkano` in the prototype).
+
+- **C is left**: over `gpu-memory` on every run on a GPU, over `memory-anon` on lavapipe.
+- **A, B, D1 and D2** go to step 2. D1 and D2 measured the same to a tenth: the bridge costs
+  nothing at run time; they differ in the code only.
+
 ## Decision
 
 To be written once measured.
