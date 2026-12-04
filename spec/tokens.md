@@ -9,6 +9,7 @@ screen they are multiplied by the window's scale and by the zoom.
 | `layout-time` | 50 ms | the longest a layout may search for an order |
 | `message-time` | 6 s | how long a notice stays, when the configuration doesn't say |
 | `toast-count` | 3 | the most messages at once, errors aside |
+| `events-kept` | 1000 | the most events Under the hood keeps |
 | `zoom-min` | 25 % | the least Engine zooms out |
 | `zoom-max` | 300 % | the most Engine zooms in |
 

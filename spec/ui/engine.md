@@ -449,9 +449,25 @@ come in later versions.
 
 ### UI-ENGINE-INSPECT-01 — Beside the graph
 
-The inspector, when on, MUST stand at the graph's right, `inspector-width` wide at first; under
-its header, the object's name (for a link, its two nodes' names, «Firefox → Speakers EQ») and
-what it is with its id («node 47 · Audio/Sink», «link 85 · output_FL → playback_FL»).
+The inspector, when on, MUST stand at the graph's right, `inspector-width` wide at first, the
+window's whole height; above Under the hood when that is on (UI-ENGINE-UTH-01). Under its
+header, the object's name, and under it what the object is: its type, its id, then what tells
+it apart; values as PipeWire spells them:
+
+| Selected | Name | Under it |
+|---|---|---|
+| a node | as its block says (UI-ENGINE-BLOCK-03): «Scarlett 2i2 USB Analog Stereo» | «node 47 · Audio/Sink» |
+| a port | its node's name and `port.name`: «Scarlett 2i2 USB Analog Stereo · playback_FL» | «port 167 · input» |
+| a link | its two nodes' names: «Firefox → Speakers EQ» | «link 85 · output_FL → playback_FL» |
+| a device | `device.description`: «Scarlett 2i2 USB» | «device 52 · Audio/Device» |
+| a client | `application.name`: «Firefox» | «client 33» |
+| a module | `module.name`: «libpipewire-module-rt» | «module 1» |
+| a factory | `factory.name`: «support.node.driver» | «factory 14 · PipeWire:Interface:Node» |
+| metadata | `metadata.name`: «default» | «metadata 38» |
+| the core | `core.name`: «pipewire-0» | «core 0» |
+| anything else | its type: «Profiler» | «profiler 5» |
+
+An object without the name its row asks for MUST be named by its type, as the last row.
 
 Acceptance: test `ui_engine_inspect_01`; reference `design/ui/engine/inspector.png`, «1», «3».
 
@@ -496,7 +512,8 @@ form; more will come.
 
 ### UI-ENGINE-UTH-01 — Under the graph
 
-Under the hood, when on, MUST stand under the graph, `uth-height` high at first, with classic
+Under the hood, when on, MUST stand at the window's bottom, its whole width, under the graph and
+under the inspector, which are made shorter by it; `uth-height` high at first, with classic
 tabs as the inspector's (UI-ENGINE-INSPECT-03): SYSTEM, OBJECTS, PW-TOP, EVENTS, PROBLEMS, each
 but SYSTEM and PW-TOP with how many it holds. Keys and values MUST be as PipeWire spells them
 (UI-ENGINE-INSPECT-02); a value too long MUST go on to the next line.
@@ -531,7 +548,9 @@ Acceptance: test `ui_engine_uth_04`; reference `design/ui/engine/uth.png`, «3»
 ### UI-ENGINE-UTH-05 — EVENTS
 
 EVENTS MUST list what PipeWire reports, as it comes: the time, added, changed or removed, the
-type, the id, and for a change the fields PipeWire names as changed with their new values.
+type, the id, and for a change the fields PipeWire names as changed with their new values. It
+MUST keep the last `events-kept`; past them the oldest goes, so its memory doesn't grow while
+Patchcord runs (QUALITY-PERFORMANCE-MEMORY-02).
 
 Acceptance: test `ui_engine_uth_05`; reference `design/ui/engine/uth.png`, «4».
 
