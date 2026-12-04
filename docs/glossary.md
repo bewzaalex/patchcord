@@ -69,3 +69,6 @@ Patchcord's own terms are added here as the vision and the specification name th
 - **Block**: a node as Engine draws it.
 - **Area**: one of Engine's three parts of the graph, top to bottom: active, asleep, not
   linked.
+- **Key context**: what a key is pressed in: a view (Engine, Rack, Mixer) and, within it, what
+  is going on (the graph, a link carried, a field being typed in). A key means one thing in a
+  key context; the same key may mean another in another.

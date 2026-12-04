@@ -164,3 +164,74 @@ While a link or a link's end is carried within `edge-zone` of the window's edge,
 MUST move that way, faster the nearer the edge, so a port out of sight can be reached.
 
 Acceptance: test `behavior_engine_edge_01`.
+
+## Navigation
+
+### BEHAVIOR-ENGINE-NAV-01 — Zoom
+
+The graph MUST zoom with the mouse wheel and with a touchpad's pinch, about the point under the
+pointer, and with Ctrl+= and Ctrl+-, about the window's middle; between `zoom-min` and
+`zoom-max` (tokens.md).
+
+Cases:
+- the wheel's steps come as lines; a touchpad's swipe comes as pixels and moves the graph
+  (BEHAVIOR-ENGINE-NAV-02), it doesn't zoom.
+
+Acceptance: test `behavior_engine_nav_01`.
+
+### BEHAVIOR-ENGINE-NAV-02 — Moving the graph
+
+The graph MUST move by dragging an empty place, and with a touchpad's two-finger swipe, any
+way.
+
+Acceptance: test `behavior_engine_nav_02`.
+
+### BEHAVIOR-ENGINE-NAV-03 — The whole graph in sight
+
+F (fit) MUST zoom and move so the whole graph fits the window; Ctrl+0 MUST set the zoom to
+100 %, a scale of 1 (tokens.md).
+
+Acceptance: test `behavior_engine_nav_03`.
+
+### BEHAVIOR-ENGINE-NAV-04 — Where Engine starts
+
+The first time Engine is shown after Patchcord starts, the graph MUST be laid out afresh and
+fit the window, as A then F. From then on, while Patchcord runs, the zoom and the place stay as
+the user left them, Engine hidden and shown again included; nodes are placed only as the graph
+changes (UI-ENGINE-LAYOUT-06) or on A (BEHAVIOR-ENGINE-RELAYOUT-01).
+
+Acceptance: test `behavior_engine_nav_04`.
+
+## Finding
+
+### BEHAVIOR-ENGINE-FIND-01 — Opening it
+
+The find field (its keys: `spec/behavior/keys.md`) MUST open over the graph's top left, ready to
+type, until Engine has a toolbar to hold it: a magnifier, what is typed, and what is found. It
+is as wide as it needs, between `find-min` and `find-max`; what is typed and doesn't fit is cut
+at its start, so the shown text ends where it is being typed.
+
+Acceptance: test `behavior_engine_find_01`; reference `design/ui/engine/find.png`, «1», «3».
+
+### BEHAVIOR-ENGINE-FIND-02 — What matches
+
+Only nodes are found. A node MUST match when what is typed is found, whatever the case, in what
+its block shows of it: its name, its id, its media class, or what it carries. Matching nodes
+MUST stay as they are; everything else MUST be dimmed (UI-ENGINE-SELECT). The field MUST say how
+many match: «2 found»; with none, «none».
+
+Cases:
+- «teams»: the six streams of Teams;
+- «47»: the node with id 47;
+- «monitor_FL»: none (ports aren't found).
+
+Acceptance: test `behavior_engine_find_02` on the test graphs; reference
+`design/ui/engine/find.png`, «1».
+
+### BEHAVIOR-ENGINE-FIND-03 — Going from one to the next
+
+Enter MUST select the next match, Shift+Enter the one before, round from the last to the first;
+the graph moves to show it. The field MUST then say which one it is: «1 of 2».
+
+Acceptance: test `behavior_engine_find_03` on the test graphs; reference
+`design/ui/engine/find.png`, «2».

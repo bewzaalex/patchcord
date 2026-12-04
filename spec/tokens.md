@@ -7,6 +7,8 @@ screen they are multiplied by the window's scale and by the zoom.
 |---|---|---|
 | `graph-update` | 100 ms | the longest a change in the graph may take to appear |
 | `layout-time` | 50 ms | the longest a layout may search for an order |
+| `zoom-min` | 25 % | the least Engine zooms out |
+| `zoom-max` | 300 % | the most Engine zooms in |
 
 ## Colours
 
@@ -80,6 +82,8 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `link-dash` | 6 px, 4 px | a passive link's dashes |
 | `dim-dash` | 2 px, 3 px | the dotted lines of what is dimmed |
 | `link-clearance` | 10 px | the least a link keeps from a port's dot it doesn't end at |
+| `find-min` | 200 px | the find field, empty or short |
+| `find-max` | 360 px | the find field at its widest |
 | `link-hit` | 6 px | how far from a link's line a click still selects it |
 | `link-snap` | 14 px | how near a port a carried link holds to it |
 | `edge-zone` | 40 px | how near the window's edge a carried link moves the graph |
