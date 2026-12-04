@@ -7,6 +7,8 @@ screen they are multiplied by the window's scale and by the zoom.
 |---|---|---|
 | `graph-update` | 100 ms | the longest a change in the graph may take to appear |
 | `layout-time` | 50 ms | the longest a layout may search for an order |
+| `message-time` | 6 s | how long a notice stays, when the configuration doesn't say |
+| `toast-count` | 3 | the most messages at once, errors aside |
 | `zoom-min` | 25 % | the least Engine zooms out |
 | `zoom-max` | 300 % | the most Engine zooms in |
 
@@ -90,6 +92,10 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `uth-height` | 330 px | Under the hood, the first time it opens |
 | `uth-min` | 160 px | Under the hood at its lowest |
 | `uth-max` | half the window | Under the hood at its highest |
+| `toast-share` | 40 % of the window | a toast's width |
+| `toast-min` | 360 px | a toast at its narrowest |
+| `toast-max` | 640 px | a toast at its widest |
+| `toast-spine` | 9 px | the spine down a toast's left edge |
 | `link-hit` | 6 px | how far from a link's line a click still selects it |
 | `link-snap` | 14 px | how near a port a carried link holds to it |
 | `edge-zone` | 40 px | how near the window's edge a carried link moves the graph |

@@ -21,6 +21,7 @@ settings:
 | Key | Default | What it is | Requirement |
 |---|---|---|---|
 | `undo.steps` | 100 | how many steps of undo are kept, a whole number from 1 | BEHAVIOR-ENGINE-UNDO-01 |
+| `messages.time` | `message-time` | how long a notice stays, in seconds from 1 | BEHAVIOR-MESSAGES-LIFE-01 |
 
 Acceptance: test `behavior_config_settings_01`.
 
@@ -43,8 +44,8 @@ Acceptance: test `behavior_config_state_01`.
 ### BEHAVIOR-CONFIG-BAD-01 — A file or a value that doesn't do
 
 A file that can't be read as TOML, or a value that doesn't do, MUST be taken as its default; the
-rest MUST be read as written, and the user told what was set aside (Patchcord's messages, a
-specification of their own to come). The settings file MUST stay as it was.
+rest MUST be read as written, and the user told what was set aside (UI-MESSAGES-TEXT-06, 07).
+The settings file MUST stay as it was.
 
 Cases:
 - `undo.steps = -5`: 100 steps, the user told;

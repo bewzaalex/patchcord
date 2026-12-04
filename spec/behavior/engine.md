@@ -61,7 +61,8 @@ as it will be, a ring in `selected` round its dot; let go there, Patchcord MUST 
 the link. Let go anywhere else, or Esc, nothing MUST be made.
 
 Cases:
-- PipeWire refuses it: the link shows in error, with PipeWire's reason (UI-ENGINE-LINK-03).
+- PipeWire refuses it: the link shows in error, with PipeWire's reason (UI-ENGINE-LINK-03), and
+  Patchcord says so (UI-MESSAGES-TEXT-03).
 
 Acceptance: test `behavior_engine_link_03`; reference `design/ui/engine/drag.png`, «2».
 
@@ -72,7 +73,8 @@ line in `selected`, dashed `link-dash`, the new one from the other end to the po
 `selected`, solid; both ports of the old link stay lit. Ports take the end as in
 BEHAVIOR-ENGINE-LINK-02 and 03. Let go on a port that takes it, Patchcord MUST ask PipeWire for
 the new link first and take the old one away once the new one is made; if the new one isn't
-made, the old one MUST stay. Let go anywhere else, or Esc, nothing MUST change.
+made, the old one MUST stay, and Patchcord says so (UI-MESSAGES-TEXT-04). Let go anywhere
+else, or Esc, nothing MUST change.
 
 Cases:
 - Firefox playing to HDMI, its HDMI end carried to the Scarlett: Firefox plays to the
@@ -105,7 +107,7 @@ take a link away; Backspace does nothing.
 Cases:
 - a link of Patchcord's own selected: nothing is taken away, the inspector says why
   (BEHAVIOR-ENGINE-LINK-05);
-- PipeWire refuses: the link stays, the reason shown;
+- PipeWire refuses: the link stays, and Patchcord says why (UI-MESSAGES-TEXT-05);
 - a port or a node selected: Delete does nothing;
 - an end of the selected link carried and let go on an empty place: nothing changes
   (BEHAVIOR-ENGINE-LINK-04).
@@ -132,8 +134,8 @@ Acceptance: test `behavior_engine_undo_01`.
 ### BEHAVIOR-ENGINE-UNDO-02 — A step that can't be done any more
 
 Where a step can't be undone or done again because a port it needs is gone (its program
-closed, its device unplugged), Patchcord MUST say so and drop that step, changing nothing.
-Where it is said is set with Patchcord's messages, to come.
+closed, its device unplugged), Patchcord MUST say so (UI-MESSAGES-TEXT-01, 02) and drop that
+step, changing nothing.
 
 Cases:
 - a link to a Bluetooth headset taken away, the headset switched off, then Ctrl+Z: «can't
