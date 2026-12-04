@@ -1,0 +1,16 @@
+[package]
+name = "patchcord"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.98"
+description = "A PipeWire patchbay for Linux"
+license = "MIT"
+publish = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# old/ and research/ hold projects of their own, not part of this one
+[workspace]
+exclude = ["old", "research"]
