@@ -120,7 +120,7 @@ Ctrl+Z MUST undo the last change the user made to links in Patchcord, and Ctrl+S
 do it again: making a link, moving an end of one (one step, though it is two to PipeWire),
 taking one away. Selection, layout and what others change (WirePlumber, programs) are not
 steps. The steps last while Patchcord runs; it starts with none (P-4). How many steps are
-kept is set in Patchcord's configuration, which has a specification of its own to come.
+kept is the setting `undo.steps` (`spec/behavior/config.md`).
 
 Cases:
 - a link made, then Ctrl+Z: it is taken away; Ctrl+Shift+Z: made again;
@@ -274,9 +274,9 @@ Acceptance: test `behavior_engine_inspect_05` on the test graphs.
 
 ### BEHAVIOR-ENGINE-INSPECT-06 — Kept between runs
 
-Whether the inspector is on, and its width, MUST be kept while Patchcord runs and written to
-Patchcord's configuration (a specification of its own to come) when it quits; the next start
-takes them from there. With nothing kept, it starts off, `inspector-width` wide.
+Whether the inspector is on, its width and its tab MUST be kept while Patchcord runs and written
+to Patchcord's state when it quits (`spec/behavior/config.md`); the next start takes them from
+there. With nothing kept, it starts off, `inspector-width` wide, on INFO.
 
 Acceptance: test `behavior_engine_inspect_06`.
 

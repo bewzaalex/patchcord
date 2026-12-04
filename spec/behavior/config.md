@@ -1,0 +1,60 @@
+# Configuration
+
+What Patchcord keeps between runs: settings, which the user sets, and state, which Patchcord
+keeps itself. Two files, so Patchcord never writes over what the user wrote.
+
+### BEHAVIOR-CONFIG-FILES-01 — Two files, where XDG says
+
+Settings MUST be read from `$XDG_CONFIG_HOME/patchcord/config.toml` (`~/.config/patchcord/`
+when the variable isn't set); state from `$XDG_STATE_HOME/patchcord/state.toml`
+(`~/.local/state/patchcord/`). Both are TOML.
+
+Acceptance: test `behavior_config_files_01`.
+
+### BEHAVIOR-CONFIG-SETTINGS-01 — Settings
+
+Patchcord MUST read its settings when it starts. With no settings file, it MUST write one with
+every setting commented out, its default shown and a line saying what it is; once there, the
+file is the user's: Patchcord never writes it again. A setting not set is its default. The
+settings:
+
+| Key | Default | What it is | Requirement |
+|---|---|---|---|
+| `undo.steps` | 100 | how many steps of undo are kept, a whole number from 1 | BEHAVIOR-ENGINE-UNDO-01 |
+
+Acceptance: test `behavior_config_settings_01`.
+
+### BEHAVIOR-CONFIG-STATE-01 — State
+
+Patchcord MUST write its state when it quits and read it when it starts; with no file, it
+starts as each requirement says it does the first time. The state:
+
+| Key | What it is | Requirement |
+|---|---|---|
+| `engine.inspector.on` | whether the inspector is on | BEHAVIOR-ENGINE-INSPECT-06 |
+| `engine.inspector.width` | its width | BEHAVIOR-ENGINE-INSPECT-06 |
+| `engine.inspector.tab` | the tab shown | BEHAVIOR-ENGINE-INSPECT-06 |
+| `engine.under-the-hood.on` | whether Under the hood is on | BEHAVIOR-ENGINE-UTH-05 |
+| `engine.under-the-hood.height` | its height | BEHAVIOR-ENGINE-UTH-05 |
+| `engine.under-the-hood.tab` | the tab shown | BEHAVIOR-ENGINE-UTH-05 |
+
+Acceptance: test `behavior_config_state_01`.
+
+### BEHAVIOR-CONFIG-BAD-01 — A file or a value that doesn't do
+
+A file that can't be read as TOML, or a value that doesn't do, MUST be taken as its default; the
+rest MUST be read as written, and the user told what was set aside (Patchcord's messages, a
+specification of their own to come). The settings file MUST stay as it was.
+
+Cases:
+- `undo.steps = -5`: 100 steps, the user told;
+- a state width wider than the window allows: its bound (`inspector-max`).
+
+Acceptance: test `behavior_config_bad_01`.
+
+### BEHAVIOR-CONFIG-UNKNOWN-01 — Keys Patchcord doesn't know
+
+A key Patchcord doesn't know MUST be left as it is: in the settings, untouched; in the state,
+written back as read.
+
+Acceptance: test `behavior_config_unknown_01`.
