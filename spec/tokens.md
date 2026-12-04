@@ -82,3 +82,4 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `link-clearance` | 10 px | the least a link keeps from a port's dot it doesn't end at |
 | `link-hit` | 6 px | how far from a link's line a click still selects it |
 | `link-snap` | 14 px | how near a port a carried link holds to it |
+| `edge-zone` | 40 px | how near the window's edge a carried link moves the graph |

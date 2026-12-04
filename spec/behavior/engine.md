@@ -93,3 +93,74 @@ Cases:
 - dragging a new link onto a meter's input: it doesn't take it (BEHAVIOR-ENGINE-LINK-02).
 
 Acceptance: test `behavior_engine_link_05`.
+
+## Taking links away
+
+### BEHAVIOR-ENGINE-UNLINK-01 — Delete takes the selected link away
+
+With a link selected, Delete MUST ask PipeWire to take it away, and the selection is cleared.
+Nothing asks to confirm: Ctrl+Z puts it back (BEHAVIOR-ENGINE-UNDO). Delete is the only way to
+take a link away; Backspace does nothing.
+
+Cases:
+- a link of Patchcord's own selected: nothing is taken away, the inspector says why
+  (BEHAVIOR-ENGINE-LINK-05);
+- PipeWire refuses: the link stays, the reason shown;
+- a port or a node selected: Delete does nothing;
+- an end of the selected link carried and let go on an empty place: nothing changes
+  (BEHAVIOR-ENGINE-LINK-04).
+
+Acceptance: test `behavior_engine_unlink_01`.
+
+## Undo
+
+### BEHAVIOR-ENGINE-UNDO-01 — What can be undone
+
+Ctrl+Z MUST undo the last change the user made to links in Patchcord, and Ctrl+Shift+Z MUST
+do it again: making a link, moving an end of one (one step, though it is two to PipeWire),
+taking one away. Selection, layout and what others change (WirePlumber, programs) are not
+steps. The steps last while Patchcord runs; it starts with none (P-4). How many steps are
+kept is set in Patchcord's configuration, which has a specification of its own to come.
+
+Cases:
+- a link made, then Ctrl+Z: it is taken away; Ctrl+Shift+Z: made again;
+- a link moved from HDMI to the Scarlett, then Ctrl+Z: it plays to HDMI again;
+- WirePlumber links a new stream: Ctrl+Z doesn't touch it.
+
+Acceptance: test `behavior_engine_undo_01`.
+
+### BEHAVIOR-ENGINE-UNDO-02 — A step that can't be done any more
+
+Where a step can't be undone or done again because a port it needs is gone (its program
+closed, its device unplugged), Patchcord MUST say so and drop that step, changing nothing.
+Where it is said is set with Patchcord's messages, to come.
+
+Cases:
+- a link to a Bluetooth headset taken away, the headset switched off, then Ctrl+Z: «can't
+  put it back: the headset is gone».
+
+Acceptance: test `behavior_engine_undo_02`.
+
+### BEHAVIOR-ENGINE-UNDO-03 — A new change ends the way forward
+
+A new change after an undo MUST drop the steps that could have been done again.
+
+Acceptance: test `behavior_engine_undo_03`.
+
+## Laying out afresh
+
+### BEHAVIOR-ENGINE-RELAYOUT-01 — On the user's asking
+
+The user MUST be able to have the whole graph laid out afresh (UI-ENGINE-LAYOUT-06) by the A
+key (arrange), and by a control in Engine's toolbar («Navigation»); nodes then may move.
+
+Acceptance: test `behavior_engine_relayout_01`.
+
+## Carrying near the edge
+
+### BEHAVIOR-ENGINE-EDGE-01 — The graph follows a carried link
+
+While a link or a link's end is carried within `edge-zone` of the window's edge, the graph
+MUST move that way, faster the nearer the edge, so a port out of sight can be reached.
+
+Acceptance: test `behavior_engine_edge_01`.
