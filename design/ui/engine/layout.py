@@ -586,6 +586,8 @@ def scene(x0, y0, out, nodes, links, groups, drivers, asleep=(), unlinked=(), ba
         l = sel[1]
         keep, yellow, normal = {l[0], l[2]}, {l}, set()
         lit = {l[0]: {l[1]}, l[2]: {l[3]}}
+    elif kind == 'find':  # the nodes found stay as they are; the rest dimmed
+        keep, normal = set(sel[1]), {l for l in links if l[0] in sel[1] and l[2] in sel[1]}
     elif kind in ('carry', 'move'):
         if kind == 'carry':
             k, p = sel[1], sel[2]
