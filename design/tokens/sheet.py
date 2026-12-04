@@ -1,14 +1,14 @@
 """The palette on its three layers: a rackmount filled with its origin's colour, frames in it a
 darker tone of the same colour, ports on the frames in their own colours; and the same ports on
 Engine's blocks. Writes palette.svg and palette.png.
-Needs rsvg-convert and the Atkinson Hyperlegible fonts (Next and Mono); run from this folder: python3 -I sheet.py"""
+Needs rsvg-convert and Inter and JetBrains Mono; run from this folder: python3 -I sheet.py"""
 import json, os, subprocess, sys
 sys.path.insert(0, '.')
 from colour import hex2rgb, contrast
 P = json.load(open('palette.json'))
 O, F, PT, SEL = P['origins'], P['frames'], P['ports'], P['selected']
 BG, TEXT, DIM, INK = '#1d1f23', '#e3e5e8', '#8b9098', '#16181b'
-SANS, MONO = 'Atkinson Hyperlegible Next, sans-serif', 'Atkinson Hyperlegible Mono, monospace'
+SANS, MONO = 'Inter, sans-serif', 'JetBrains Mono, monospace'
 out = []
 esc = lambda s: s.replace('&', '&amp;').replace('<', '&lt;')
 

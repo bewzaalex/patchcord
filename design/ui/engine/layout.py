@@ -1,5 +1,5 @@
 """Engine's layout, a mockup: a node's block, its ports, links, groups, drivers, areas, selection.
-Needs rsvg-convert, Pillow and the Atkinson Hyperlegible fonts (Next and Mono); colours from design/tokens/palette.json.
+Needs rsvg-convert, Pillow and Inter and JetBrains Mono; colours from design/tokens/palette.json.
 
 The graph is made up from cases seen in real graphs (spec/model/graph.md); no private data.
 Writes layout.svg and layout.png next to this file; run: python3 -I layout.py
@@ -24,7 +24,7 @@ def mix(a, b, t):
     return '#' + ''.join(f'{round(x + (y - x) * t):02x}' for x, y in zip(ca, cb))
 
 
-def text_w(t, size, family='Atkinson Hyperlegible Next'):
+def text_w(t, size, family='Inter'):
     """The width of a line of text, measured with the font itself."""
     from PIL import ImageFont
     path = subprocess.run(['fc-match', '-f', '%{file}', f'{family}:style=Regular'], capture_output=True, text=True).stdout
@@ -32,7 +32,7 @@ def text_w(t, size, family='Atkinson Hyperlegible Next'):
 
 
 def mono_w(t, size):
-    return text_w(t, size, 'Atkinson Hyperlegible Mono')
+    return text_w(t, size, 'JetBrains Mono')
 
 
 def pcol(port, media='audio'):
@@ -55,7 +55,7 @@ DIM_DASH = '2 3'  # what isn't tied to the selection: faded, grey and dotted
 PILL = '#363a41'
 PILL_GAP = 16  # between the pills of a row's input and output
 PILL_FAR = 48  # room a one-sided node's pill always leaves to the frame across  # a port's click area: one neutral colour for every port  # what isn't the selected node nor tied to it  # one width for every link, one for the selected
-SANS, MONO = 'Atkinson Hyperlegible Next, sans-serif', 'Atkinson Hyperlegible Mono, monospace'
+SANS, MONO = 'Inter, sans-serif', 'JetBrains Mono, monospace'
 
 W, HEAD, ROW, PAD = 230, 46, 17, 8  # PAD: under the last pill, just its frame's corner radius
 
