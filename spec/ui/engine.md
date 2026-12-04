@@ -243,11 +243,12 @@ Acceptance: test `ui_engine_link_04` on the test graphs; reference `design/ui/en
 
 ### UI-ENGINE-LINK-05 — Under blocks, clear of other ports
 
-A link MAY pass under a block. It MUST NOT pass nearer than `link-clearance` to the dot of a
-port it doesn't end at, so it never looks linked there.
+A link MAY pass under a block. It SHOULD NOT pass nearer than `link-clearance` to the dot of a
+port it doesn't end at, so it doesn't look linked there; as few as the layout can find do
+(UI-ENGINE-LAYOUT-04).
 
 Acceptance: test `ui_engine_link_05` on the test graphs: every link's curve, sampled, against
-every dot; reference `design/ui/engine/layout.py`, its clearance check.
+every dot, counted; reference `design/ui/engine/layout.py`, its clearance check.
 
 ### UI-ENGINE-LINK-06 — A loop
 
@@ -270,10 +271,15 @@ The graph MUST be laid out in three areas, top to bottom, each under its title:
   `creating`, `error`);
 - not linked: nodes with no link, whatever their state.
 
+Sound passing inside a group (MODEL-GRAPH-REL-02) counts as a link, so a group's nodes are
+never apart in «not linked» and «asleep».
+
 Cases:
 - Spotify paused, linked to an HDMI output: asleep;
 - a microphone nothing records from: not linked;
-- a USB card in error, a program linked to it: asleep.
+- a USB card in error, a program linked to it: asleep;
+- a filter-chain whose sink a program plays into and whose output goes nowhere yet: both
+  asleep, in one frame.
 
 Acceptance: test `ui_engine_area_01` on the test graphs; reference `design/ui/engine/layout.png`,
 «the graph».
@@ -284,12 +290,15 @@ In the active area, the nodes one driver runs (`node.driver-id`) MUST be in a fr
 own, `driver-line`, titled «DRIVER · id · name · rate · quantum N · latency» for audio and
 «DRIVER · id · name · fps» for video; one driver's nodes never mixed with another's. Running
 nodes whose driver PipeWire doesn't name (no `node.driver-id`) MUST be in a frame of their own,
-titled «DRIVER · unknown»: their driver is not guessed (P-1).
+titled «DRIVER · unknown»: their driver is not guessed (P-1). A running node that other nodes
+name as their driver is that driver's, whether or not it names itself.
 
 Cases:
 - a Bluetooth headset and a USB interface, each with its own clock: two frames;
 - «DRIVER · 47 · Scarlett 2i2 USB Analog Stereo · 48 kHz · quantum 1024 · 21.3 ms»;
-- an older PipeWire that gives no `node.driver-id`: its running nodes in «DRIVER · unknown».
+- an older PipeWire that gives no `node.driver-id`: its running nodes in «DRIVER · unknown»;
+- PipeWire 1.6, which gives `node.driver-id` to the followers only: the driver in its own
+  frame.
 
 Acceptance: test `ui_engine_area_02` on the test graphs; reference `design/ui/engine/layout.png`,
 «the graph».
@@ -359,14 +368,16 @@ reference order.
 ### UI-ENGINE-LAYOUT-04 — Clear of other ports
 
 Where a link would pass too near another port's dot (UI-ENGINE-LINK-05), the nodes in the
-columns MUST be reordered until none does; where no order found within `layout-time` does, a
-node MUST be moved down or up, the least it takes, until none does.
+columns MUST be reordered, and moved down by at most `most-moved`, so that as few links do as
+can be found within `layout-time`. On a dense graph some may still: a link crossing a column of
+blocks can pass clear only between them.
 
 Cases:
 - Firefox playing into an EQ that stands beside Bitwig, its links passing Bitwig's `out_3`:
   the EQ moved below Bitwig.
 
-Acceptance: test `ui_engine_layout_04` on the test graphs: no link too near a port at the end.
+Acceptance: test `ui_engine_layout_04` on the test graphs: the links too near a port counted,
+no more than the count recorded for each graph.
 
 ### UI-ENGINE-LAYOUT-05 — A big graph
 

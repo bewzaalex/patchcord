@@ -87,13 +87,14 @@ Acceptance: test `integration_desktop_cursor_01`.
 
 ## FONTS
 
-### INTEGRATION-DESKTOP-FONTS-01 — Fonts of its own
+### INTEGRATION-DESKTOP-FONTS-01 — Fonts of its own first
 
-Patchcord MUST draw text only with the fonts it carries (`font-sans`, `font-mono`), never
-with the desktop's.
+Patchcord MUST draw text with the fonts it carries (`font-sans`, `font-mono`). A character they
+don't have MUST be drawn from a font of the desktop's that has it.
 
 Cases:
-- the fonts not installed in the system: text is drawn the same.
+- the fonts not installed in the system: text is drawn the same;
+- a name in Chinese, or with an emoji: those characters from a font of the desktop's.
 
 Acceptance: test `integration_desktop_fonts_01`.
 

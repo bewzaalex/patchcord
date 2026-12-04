@@ -46,6 +46,8 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `port-dot-ring` | #111215 | the ring round a port's dot |
 | `driver-line` | #5a5f68 | a driver's frame |
 | `group-line` | #8b9098 | a group's dashed frame |
+| `area-title` | #d99a3c | an area's title |
+| `area-line` | #3a3e46 | the line under an area's title |
 | `origin-hardware` | #6ab1f3 | |
 | `origin-program` | #be95ec | |
 | `origin-virtual` | #4dcbc4 | |
@@ -81,6 +83,7 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `size-carries` | 10 px, italic | what a node carries |
 | `size-port` | 9.5 px | a port's name |
 | `size-title` | 9 px | a driver's and a group's title |
+| `size-area` | 10 px | an area's title |
 
 ## Sizes
 
@@ -99,8 +102,20 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `link-width` | 1.8 px | a link |
 | `link-width-selected` | 2.6 px | a selected link |
 | `link-dash` | 6 px, 4 px | a passive link's dashes |
+| `group-dash` | 5 px, 4 px | a group's frame's dashes |
+| `arrow-dash` | 3 px, 3 px | the arrow inside a group |
 | `dim-dash` | 2 px, 3 px | the dotted lines of what is dimmed |
 | `link-clearance` | 10 px | the least a link keeps from a port's dot it doesn't end at |
+| `column-pitch` | 290 px | from a column's left edge to the next's |
+| `block-gap` | 26 px | between two blocks in a column |
+| `area-title-height` | 36 px | an area's title and its line |
+| `driver-top` | 34 px | from a driver's frame's top to its first blocks |
+| `group-top` | 24 px | above a group's blocks, for its frame's title |
+| `driver-bottom` | 22 px | under a driver's frame's last block |
+| `driver-gap` | 18 px | between two drivers' frames |
+| `group-margin` | 12 px | a group's frame beside its blocks |
+| `group-bottom` | 10 px | a group's frame under its blocks |
+| `most-moved` | 78 px | the most a block is moved down to keep links clear of its ports |
 | `find-min` | 200 px | the find field, empty or short |
 | `find-max` | 360 px | the find field at its widest |
 | `inspector-width` | 460 px | the inspector, the first time it opens |
