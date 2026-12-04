@@ -35,6 +35,7 @@ Acceptance: test `behavior_keys_rules_02`.
 | Ctrl+= / Ctrl+- | zoom in / out, about the middle | BEHAVIOR-ENGINE-NAV-01 |
 | Ctrl+F | opens the find field, or puts the keyboard in it | BEHAVIOR-ENGINE-FIND-01 |
 | I | turns the inspector on and off | BEHAVIOR-ENGINE-INSPECT-01 |
+| U | turns Under the hood on and off | BEHAVIOR-ENGINE-UTH-01 |
 
 ## Engine / a link carried
 

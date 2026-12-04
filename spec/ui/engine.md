@@ -474,3 +474,56 @@ Acceptance: test `ui_engine_inspect_04`; reference `design/ui/engine/inspector.p
 With nothing selected, the inspector MUST be empty but for «Select a node, a port or a link».
 
 Acceptance: test `ui_engine_inspect_05`; reference `design/ui/engine/inspector.png`, «5».
+
+## Under the hood
+
+What is deeper than the graph: all PipeWire knows, as it has it, in tables. This is its first
+form; more will come.
+
+### UI-ENGINE-UTH-01 — Under the graph
+
+Under the hood, when on, MUST stand under the graph, `uth-height` high at first, with classic
+tabs as the inspector's (UI-ENGINE-INSPECT-03): SYSTEM, OBJECTS, PW-TOP, EVENTS, PROBLEMS, each
+but SYSTEM and PW-TOP with how many it holds. Keys and values MUST be as PipeWire spells them
+(UI-ENGINE-INSPECT-02); a value too long MUST go on to the next line.
+
+Acceptance: test `ui_engine_uth_01`; reference `design/ui/engine/uth.png`.
+
+### UI-ENGINE-UTH-02 — SYSTEM
+
+SYSTEM MUST show PipeWire's core (its fields and properties), the `settings` and `default`
+metadata, and the session manager's client (its name and versions). Nothing else of the system
+is shown (P-2).
+
+Acceptance: test `ui_engine_uth_02`; reference `design/ui/engine/uth.png`, «1».
+
+### UI-ENGINE-UTH-03 — OBJECTS
+
+OBJECTS MUST list every object PipeWire lists, a row each: its id, type, version, serial and
+name, the name being what PipeWire calls it for its type: `node.name`, `port.name`,
+`module.name`, `factory.name`, a client's `application.name`, `metadata.name`, `device.name`;
+a link has none. The selected object's row MUST be marked in `selected`.
+
+Acceptance: test `ui_engine_uth_03` on the test graphs; reference `design/ui/engine/uth.png`, «2».
+
+### UI-ENGINE-UTH-04 — PW-TOP
+
+PW-TOP MUST show what `pw-top` shows, from PipeWire's profiler: each driver, the nodes it runs
+under it, and for each its state, id, quantum, rate, wait, busy, W/Q, B/Q, errors, format and
+name. With no profiler loaded, it MUST say so; Patchcord doesn't load it.
+
+Acceptance: test `ui_engine_uth_04`; reference `design/ui/engine/uth.png`, «3», «6».
+
+### UI-ENGINE-UTH-05 — EVENTS
+
+EVENTS MUST list what PipeWire reports, as it comes: the time, added, changed or removed, the
+type, the id, and for a change the fields PipeWire names as changed with their new values.
+
+Acceptance: test `ui_engine_uth_05`; reference `design/ui/engine/uth.png`, «4».
+
+### UI-ENGINE-UTH-06 — PROBLEMS
+
+PROBLEMS MUST list only what PipeWire itself calls one: a node or a link in `error`, with its
+reason, and a driver's errors from the profiler. Patchcord adds no judgement of its own.
+
+Acceptance: test `ui_engine_uth_06`; reference `design/ui/engine/uth.png`, «5».

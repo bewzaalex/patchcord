@@ -279,3 +279,38 @@ Patchcord's configuration (a specification of its own to come) when it quits; th
 takes them from there. With nothing kept, it starts off, `inspector-width` wide.
 
 Acceptance: test `behavior_engine_inspect_06`.
+
+## Under the hood
+
+### BEHAVIOR-ENGINE-UTH-01 — On and off
+
+U MUST turn Under the hood on and off (`spec/behavior/keys.md`).
+
+Acceptance: test `behavior_engine_uth_01`.
+
+### BEHAVIOR-ENGINE-UTH-02 — Its height
+
+Dragging its top edge MUST change its height, between `uth-min` and `uth-max`.
+
+Acceptance: test `behavior_engine_uth_02`.
+
+### BEHAVIOR-ENGINE-UTH-03 — A row selects
+
+A click on a row in OBJECTS MUST select that object: on the graph, if it is there, and in the
+inspector; so are selected objects the graph doesn't show (drivers, clients, metadata).
+
+Acceptance: test `behavior_engine_uth_03` on the test graphs.
+
+### BEHAVIOR-ENGINE-UTH-04 — Tab, scrolling, live
+
+The tab shown MUST stay as it was when Under the hood is shown again; what doesn't fit MUST
+scroll on its own with a scrollbar; what PipeWire reports MUST appear within `graph-update`.
+
+Acceptance: test `behavior_engine_uth_04`.
+
+### BEHAVIOR-ENGINE-UTH-05 — Kept between runs
+
+Whether it is on, its height and its tab MUST be kept as the inspector's are
+(BEHAVIOR-ENGINE-INSPECT-06).
+
+Acceptance: test `behavior_engine_uth_05`.

@@ -87,6 +87,9 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `inspector-width` | 460 px | the inspector, the first time it opens |
 | `inspector-min` | 320 px | the inspector at its narrowest |
 | `inspector-max` | half the window | the inspector at its widest |
+| `uth-height` | 330 px | Under the hood, the first time it opens |
+| `uth-min` | 160 px | Under the hood at its lowest |
+| `uth-max` | half the window | Under the hood at its highest |
 | `link-hit` | 6 px | how far from a link's line a click still selects it |
 | `link-snap` | 14 px | how near a port a carried link holds to it |
 | `edge-zone` | 40 px | how near the window's edge a carried link moves the graph |
