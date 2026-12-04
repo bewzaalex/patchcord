@@ -74,11 +74,12 @@ line in `selected`, dashed `link-dash`, the new one from the other end to the po
 BEHAVIOR-ENGINE-LINK-02 and 03. Let go on a port that takes it, Patchcord MUST ask PipeWire for
 the new link first and take the old one away once the new one is made; if the new one isn't
 made, the old one MUST stay, and Patchcord says so (UI-MESSAGES-TEXT-04). Let go anywhere
-else, or Esc, nothing MUST change.
+else, or Esc, nothing MUST change. Once the new link is made, it MUST be the one selected, so
+what was changed stays in sight.
 
 Cases:
 - Firefox playing to HDMI, its HDMI end carried to the Scarlett: Firefox plays to the
-  Scarlett, never to neither on the way;
+  Scarlett, never to neither on the way; the link to the Scarlett selected;
 - a link of Patchcord's own: its ends don't move (BEHAVIOR-ENGINE-LINK-05).
 
 Acceptance: test `behavior_engine_link_04`; reference `design/ui/engine/drag.png`, «3», «4».
