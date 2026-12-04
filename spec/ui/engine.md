@@ -327,12 +327,15 @@ Acceptance: test `ui_engine_area_04` on the test graphs; reference `design/ui/en
 In each driver's frame and in each of the other two areas, a node MUST stand in a column by how
 far the sound has come: a node no link comes into is in the first column; any other is one
 column right of the furthest node linking into it. A link that closes a loop
-(UI-ENGINE-LINK-06) doesn't count.
+(UI-ENGINE-LINK-06) doesn't count. Sound passing inside a group counts as a link from the node
+that takes it in to each that sends it on (UI-ENGINE-AREA-03), so a group's nodes stand left to
+right too.
 
 Cases:
 - a microphone, Bitwig recording it, the Scarlett playing Bitwig: three columns;
 - Bitwig sends to an EQ that returns to Bitwig and plays to the Scarlett: Bitwig, then the
-  EQ, then the Scarlett; the return is the loop.
+  EQ's sink, then its output, then the Scarlett; the return is the loop;
+- a Bluetooth headset's internal stream, then its microphone, then what records it.
 
 Acceptance: test `ui_engine_layout_01` on the test graphs.
 
