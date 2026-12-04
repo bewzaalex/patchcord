@@ -1,0 +1,113 @@
+# Desktop
+
+How Patchcord works with the desktop it runs in.
+
+## WINDOW
+
+### INTEGRATION-DESKTOP-WINDOW-01 — A Wayland program
+
+Patchcord MUST run as a Wayland client.
+
+Cases:
+- an X11 session: Patchcord doesn't start, and says on its standard error that it needs
+  Wayland.
+
+Acceptance: test `integration_desktop_window_01`.
+
+## SCALE
+
+### INTEGRATION-DESKTOP-SCALE-01 — Sharp at any scale
+
+At any scale of the screen, whole or fractional, Patchcord MUST draw at the screen's own
+pixels: lines and text sharp, never a smaller picture stretched.
+
+Cases:
+- scale 1, 1.7, 2;
+- the window moved to a screen of another scale: drawn again at that scale.
+
+Acceptance: test `integration_desktop_scale_01`.
+
+## RENDER
+
+### INTEGRATION-DESKTOP-RENDER-01 — Drawn with what there is
+
+Patchcord MUST draw with Vulkan; where there is no Vulkan, with OpenGL; where there is no
+GPU, with a software renderer. The picture MUST be the same in each, within the tolerance
+of the reference images.
+
+Cases:
+- no Vulkan driver: OpenGL;
+- no GPU at all: the software renderer, slower (QUALITY-PERFORMANCE-FRAME-02).
+
+Acceptance: test `integration_desktop_render_01`, the reference images drawn by each.
+
+## FILES
+
+### INTEGRATION-DESKTOP-FILES-01 — The desktop's own file dialog
+
+When Patchcord asks for a file to open or to save, it MUST use the desktop's own dialog,
+through the XDG Desktop Portal (`org.freedesktop.portal.FileChooser`).
+
+Cases:
+- no portal running: the action fails with a message, written into `spec/ui/messages.md`
+  with the first action that asks for a file.
+
+Acceptance: test `integration_desktop_files_01`.
+
+## CLIPBOARD
+
+### INTEGRATION-DESKTOP-CLIPBOARD-01 — The desktop's clipboard
+
+What Patchcord copies MUST go to the desktop's clipboard, and what it pastes MUST come from
+it.
+
+Cases:
+- text copied in Patchcord pastes in another program, and the other way round.
+
+Acceptance: test `integration_desktop_clipboard_01`.
+
+## TEXT
+
+### INTEGRATION-DESKTOP-TEXT-01 — Any language typed
+
+A text field MUST take what the desktop's keyboard layout and input method give.
+
+Cases:
+- a Cyrillic layout; a compose key; an input method that composes a word before it's sent.
+
+Acceptance: test `integration_desktop_text_01`.
+
+## CURSOR
+
+### INTEGRATION-DESKTOP-CURSOR-01 — The desktop's cursor
+
+The pointer MUST be drawn in the desktop's cursor theme and size.
+
+Acceptance: test `integration_desktop_cursor_01`.
+
+## FONTS
+
+### INTEGRATION-DESKTOP-FONTS-01 — Fonts of its own
+
+Patchcord MUST draw text only with the fonts it carries (`font-sans`, `font-mono`), never
+with the desktop's.
+
+Cases:
+- the fonts not installed in the system: text is drawn the same.
+
+Acceptance: test `integration_desktop_fonts_01`.
+
+## ENTRY
+
+### INTEGRATION-DESKTOP-ENTRY-01 — Known to the desktop
+
+Patchcord MUST have the application id `io.github.bewzaalex.Patchcord`, and a desktop entry
+and an icon of that name, so the desktop and the portals know it.
+
+Acceptance: test `integration_desktop_entry_01`.
+
+## Non-goals
+
+- X11: Wayland is the default session of the desktops Patchcord is for; a second window
+  system doubles the work and the tests.
+- Screen readers: not yet; to be specified with Patchcord's own controls.

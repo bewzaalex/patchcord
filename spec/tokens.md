@@ -12,6 +12,23 @@ screen they are multiplied by the window's scale and by the zoom.
 | `zoom-min` | 25 % | the least Engine zooms out |
 | `zoom-max` | 300 % | the most Engine zooms in |
 
+## Budgets
+
+| Token | Value | Meaning |
+|---|---|---|
+| `graph-typical` | 60 nodes, 150 ports, 60 links | the graph `typical` |
+| `graph-stress` | 300 nodes, 1500 ports, 1000 links | the graph `stress` |
+| `idle-cpu` | 0.5 % of one core | the most Patchcord uses while nothing changes |
+| `idle-span` | 10 s | the time `idle-cpu` is averaged over |
+| `frame-time` | 16 ms | the longest a frame may take on a GPU |
+| `frame-time-soft` | 33 ms | the longest a frame may take on the software renderer |
+| `soft-window` | 1920×1080 px | the window the software renderer is measured in |
+| `start-time` | 500 ms | from start to the first frame with the graph |
+| `memory-anon` | 64 MB | Patchcord's own memory at most |
+| `gpu-memory` | 128 MB | VRAM and GTT together at most |
+| `memory-drift` | 10 MB | the most its own memory may grow over `drift-span` |
+| `drift-span` | 1 h | the time `memory-drift` is measured over |
+
 ## Colours
 
 The palette's source is `design/tokens/palette.json`; these are its values.

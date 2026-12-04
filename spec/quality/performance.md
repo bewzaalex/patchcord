@@ -1,0 +1,91 @@
+# Performance
+
+How fast and how light Patchcord is. Each budget is a token (`tokens.md`), measured on a
+named graph on the reference machine. What breaks a budget is found by measuring (P-7).
+
+## GRAPH
+
+### QUALITY-PERFORMANCE-GRAPH-01 — Two graphs to measure on
+
+Budgets MUST be measured on two graphs kept with the tests, made up, with no private data
+(P-6):
+- `typical`, of `graph-typical`: as large as the largest graph seen, with groups, two
+  drivers, a passive link and a node in error;
+- `stress`, of `graph-stress`.
+
+Acceptance: the two graphs and the script that makes them.
+
+### QUALITY-PERFORMANCE-GRAPH-02 — The reference machine
+
+Budgets MUST be met on the reference machine: a laptop of 2023 with an 8-core processor and
+the GPU built into it (Vulkan), a 2560×1600 screen at scale 1.7, a Wayland session.
+Elsewhere they are a guide.
+
+Acceptance: each measurement names the machine it ran on.
+
+## IDLE
+
+### QUALITY-PERFORMANCE-IDLE-01 — Nothing changes, nothing is drawn
+
+While the graph doesn't change and the user does nothing, Patchcord MUST draw no frame and
+MUST use at most `idle-cpu` of one core, averaged over `idle-span`.
+
+Cases:
+- a selection, the inspector open: the same;
+- the window hidden or on another workspace: no frame drawn;
+- Under the hood open on a tab that updates by itself: only that tab is drawn when it
+  updates.
+
+Acceptance: test `quality_performance_idle_01`, on `typical` and `stress`.
+
+## FRAME
+
+### QUALITY-PERFORMANCE-FRAME-01 — Every frame in time
+
+While the user zooms, pans, drags, carries a link or resizes the window, every frame MUST
+be drawn within `frame-time`.
+
+Cases:
+- `stress`, zoomed out to show it all;
+- the window resized from its narrowest to the whole screen.
+
+Acceptance: test `quality_performance_frame_01`.
+
+### QUALITY-PERFORMANCE-FRAME-02 — In time on the software renderer
+
+With no GPU, on the software renderer, every frame of FRAME-01 MUST be drawn within
+`frame-time-soft`, in a window of `soft-window`.
+
+Acceptance: test `quality_performance_frame_02`, on the software renderer.
+
+## START
+
+### QUALITY-PERFORMANCE-START-01 — Up quickly
+
+From the start of Patchcord to the first frame showing the graph MUST take at most
+`start-time`, on `typical`.
+
+Acceptance: test `quality_performance_start_01`.
+
+## MEMORY
+
+### QUALITY-PERFORMANCE-MEMORY-01 — Little memory
+
+Patchcord's own memory (anonymous, without the libraries it maps) MUST stay within
+`memory-anon` on `stress`, with the inspector and Under the hood open.
+
+Acceptance: test `quality_performance_memory_01`, reading `RssAnon` of the process.
+
+### QUALITY-PERFORMANCE-MEMORY-02 — Memory doesn't creep
+
+Over `drift-span` of the graph changing and the panels opening and closing, Patchcord's own
+memory MUST grow by at most `memory-drift`.
+
+Acceptance: test `quality_performance_memory_02`.
+
+### QUALITY-PERFORMANCE-MEMORY-03 — Little GPU memory
+
+The GPU memory Patchcord holds, VRAM and GTT together, MUST stay within `gpu-memory` on
+`stress`.
+
+Acceptance: test `quality_performance_memory_03`, reading the DRM `fdinfo` of the process.
