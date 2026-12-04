@@ -50,6 +50,7 @@ ERROR = '#ff3b3b'  # a link or a node in error; checked against the palette: nea
 MEDIA = {'audio': '#8fb3e8', 'midi': '#f0a35e', 'video': '#e06c9f'}
 LINK_W, LINK_SEL_W = 1.8, 2.6
 DIM_ALPHA = .25
+LINK_PAUSED = .38
 DIM_DASH = '2 3'  # what isn't tied to the selection: faded, grey and dotted
 PILL = '#363a41'
 PILL_GAP = 16  # between the pills of a row's input and output
@@ -106,9 +107,6 @@ LINKS = [
 ]
 PORT_MEDIA = {('bw', 'midi_in'): 'midi'}
 
-# columns: where sound comes in on the left, where it goes out on the right (P-3)
-COLS = [['mic', 'midi', 'ff', 'btint'], ['bw', 'eq', 'eqout', 'bt'], ['spk', 'obs']]
-GAP_X = 340
 
 
 def esc(s):
@@ -119,39 +117,13 @@ def clip(s, n):
     return s if len(s) <= n else s[:n - 1] + '…'
 
 
-def place(variant, x0, y0):
-    """Positions of the blocks. In B a group's nodes touch: the second right under the first."""
-    pos, gx = {}, GAP_X
-    for c, keys in enumerate(COLS):
-        y = y0
-        for k in keys:
-            n = BY[k]
-            in_group = next((g for g in GROUPS if k in g[1]), None)
-            if variant == 'A' and in_group and in_group[1][0] == k:
-                y += 22  # room for the frame's title
-            pos[k] = (x0 + c * gx, y)
-            joined = in_group and variant == 'B' and in_group[1][0] == k
-            y += height(n) + (0 if joined else 26)
-            if variant == 'A' and in_group and in_group[1][-1] == k:
-                y += 14
-    # the Bluetooth microphone and its internal half share a row; sound goes from the internal
-    # stream into the microphone, so the internal half is on the left (P-3)
-    row = max(pos['bt'][1], pos['btint'][1])
-    pos['bt'] = (pos['bt'][0], row)
-    pos['btint'] = (pos['bt'][0] - W if variant == 'B' else pos['btint'][0], row)
-    # video last, in its own row: the camera on the left, what records it next to it
-    vrow = row + height(BY['bt']) + 44
-    pos['cam'] = (x0, vrow)
-    pos['ffv'] = (x0 + gx, vrow)
-    return pos
-
 
 def port_y(n, y, side, port):
     i = (n['ins'] if side == 'in' else n['outs']).index(port)
     return y + HEAD + i * ROW + ROW / 2 + 2
 
 
-def block(n, x, y, out, joined_top=False, joined_bottom=False, sel=(), chosen=False, dim=False):
+def block(n, x, y, out, joined_top=False, joined_bottom=False, sel=(), chosen=False, dim=False, hover_err=False, faded=()):
     err = n.get('error')
     """chosen: the selected node: its frame and its ports' dots in the selection's colour, thicker.
     dim: not the selected node nor linked to it."""
@@ -181,6 +153,8 @@ def block(n, x, y, out, joined_top=False, joined_bottom=False, sel=(), chosen=Fa
             py = port_y(n, y, side, p)
             m = PORT_MEDIA.get((n['key'], p), n['media'])
             c = SELECTED if chosen else pcol(p, m)
+            fade = p in faded and p not in sel
+            if fade: c = grey(c)
             on = p in sel
             # the place to click a port: a pill from the frame's edge past its name, one neutral
             # colour; a selected port's pill is the selection's colour
@@ -205,10 +179,10 @@ def block(n, x, y, out, joined_top=False, joined_bottom=False, sel=(), chosen=Fa
             out.append(f'<path d="{d}" fill="{SELECTED if on else PILL}"/>')
             if side == 'in':
                 out.append(f'<circle cx="{x}" cy="{py}" r="4.6" fill="{c}" stroke="#111215" stroke-width="1.8"/>')
-                out.append(f'<text x="{x + 10}" y="{py + 3.5}" font-family="{MONO}" font-size="9.5" font-weight="{600 if on else 400}" fill="{SEL_INK if on else TEXT}">{esc(name)}</text>')
+                out.append(f'<text x="{x + 10}" y="{py + 3.5}" font-family="{MONO}" font-size="9.5" font-weight="{600 if on else 400}" fill="{SEL_INK if on else TEXT}"{' opacity="%s"' % DIM_ALPHA if fade else ''}>{esc(name)}</text>')
             else:
                 out.append(f'<circle cx="{x + W}" cy="{py}" r="4.6" fill="{c}" stroke="#111215" stroke-width="1.8"/>')
-                out.append(f'<text x="{x + W - 10}" y="{py + 3.5}" font-family="{MONO}" font-size="9.5" font-weight="{600 if on else 400}" fill="{SEL_INK if on else TEXT}" text-anchor="end">{esc(name)}</text>')
+                out.append(f'<text x="{x + W - 10}" y="{py + 3.5}" font-family="{MONO}" font-size="9.5" font-weight="{600 if on else 400}" fill="{SEL_INK if on else TEXT}" text-anchor="end"{' opacity="%s"' % DIM_ALPHA if fade else ''}>{esc(name)}</text>')
     if err:  # over everything in the block: a cross in its middle, PipeWire's reason under it
         mx, my = x + W / 2, y + h / 2 - 6
         # one line, never past the frame: clipped with an ellipsis; the whole reason in a tooltip
@@ -221,120 +195,14 @@ def block(n, x, y, out, joined_top=False, joined_bottom=False, sel=(), chosen=Fa
         out.append(f'<path d="M{mx - 4.5},{my - 4.5} L{mx + 4.5},{my + 4.5} M{mx + 4.5},{my - 4.5} L{mx - 4.5},{my + 4.5}" stroke="{BG}" stroke-width="2.4" stroke-linecap="round"/>')
         out.append(f'<rect x="{mx - tw / 2}" y="{my + 15}" width="{tw}" height="17" rx="4" fill="#0f1013" stroke="{ERROR}"/>')
         out.append(f'<text x="{mx}" y="{my + 27}" font-family="{SANS}" font-size="10" fill="{ERROR}" text-anchor="middle">{esc(shown)}</text>')
-        if n.get('hover'):  # the pointer over the reason: all of it, in a tooltip
+        if hover_err:  # the pointer over the reason: all of it, in a tooltip
             fw = text_w(err, 11) + 20
-            out.append(f'<path d="M{mx + 20},{my + 22} l3,10 l3,-3 l3,6 l2,-1 l-3,-6 l4,0 z" fill="#e8e8e8" stroke="#111" stroke-width=".8"/>')
+            cursor(mx + 20, my + 22, out)
             out.append(f'<rect x="{mx + 6}" y="{my + 40}" width="{fw}" height="22" rx="4" fill="#0f1013" stroke="{LINE}"/>')
             out.append(f'<text x="{mx + 16}" y="{my + 55}" font-family="{SANS}" font-size="11" fill="{TEXT}">{esc(err)}</text>')
     if dim: out.append('</g>')
 
 
-def draw(variant, x0, y0, out, sel=None, port=None):
-    """sel: a selected node's key. It and all its links are in the selection's colour; the nodes
-    linked to it stay as they are; everything else is dimmed."""
-    pos = place(variant, x0, y0)
-    near = {sel} | {b for a, _, b, _, _ in LINKS if a == sel} | {a for a, _, b, _, _ in LINKS if b == sel} if sel else set(pos)
-    # port: a selected port (node key, port name): only it in the selection's colour; its links,
-    # its node and the nodes it is linked to stay as they are; everything else dimmed
-    plinks = [l for l in LINKS if port and ((l[0], l[1]) == port or (l[2], l[3]) == port)]
-    if port:
-        near = {port[0]} | {l[0] for l in plinks} | {l[2] for l in plinks}
-    psel = {port[0]: {port[1]}} if port else {}
-    # groups under the blocks
-    for kind, keys in GROUPS:
-        if not near & set(keys): out.append(f'<g opacity="{DIM_ALPHA}" filter="url(#desat)">')
-        xs = [pos[k][0] for k in keys]; ys = [pos[k][1] for k in keys]
-        x1 = min(xs) - 12; y1 = min(ys) - (24 if variant == 'A' else 6)
-        x2 = max(xs) + W + 12; y2 = max(pos[k][1] + height(BY[k]) for k in keys) + 10
-        if variant == 'A':
-            out.append(f'<rect x="{x1}" y="{y1}" width="{x2 - x1}" height="{y2 - y1}" rx="8" fill="none" stroke="{DIM}" stroke-dasharray="5 4"/>')
-            out.append(f'<text x="{x1 + 10}" y="{y1 + 14}" font-family="{MONO}" font-size="9" fill="{DIM}">GROUP · {kind.upper()} · SOUND PASSES INSIDE</text>')
-        else:
-            out.append(f'<rect x="{x1 + 6}" y="{y1}" width="{x2 - x1 - 12}" height="{y2 - y1 - 4}" rx="7" fill="#262a30" stroke="none"/>')
-        if not near & set(keys): out.append('</g>')
-    # sound passing inside a group: a dashed arrow from the half that takes it to the half that sends it on
-    for kind, keys in GROUPS:
-        if not near & set(keys): out.append(f'<g opacity="{DIM_ALPHA}" filter="url(#desat)">')
-        a, b = BY[keys[0]], BY[keys[1]]
-        (ax, ay), (bx, by) = pos[keys[0]], pos[keys[1]]
-        if kind == 'filter-chain':  # sink on top, its output stream below
-            sx, sy = ax + W / 2, ay + height(a); ex, ey = bx + W / 2, by
-            if variant == 'A':
-                out.append(f'<path d="M{sx},{sy + 2} L{ex},{ey - 4}" stroke="{DIM}" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>')
-            else:
-                out.append(f'<text x="{sx + 10}" y="{sy + 1}" font-family="{MONO}" font-size="8" fill="{DIM}">▼ inside</text>')
-        else:  # the Bluetooth microphone: its internal stream (b) feeds it (a)
-            sx, sy = bx + W, by + 24; ex, ey = ax, ay + 24
-            if variant == 'A':
-                out.append(f'<path d="M{sx + 4},{sy} L{ex - 6},{ey}" stroke="{DIM}" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>')
-            else:
-                out.append(f'<text x="{bx + W - 8}" y="{by + height(b) - 4}" font-family="{MONO}" font-size="8" fill="{DIM}" text-anchor="end">inside ▶</text>')
-        if not near & set(keys): out.append('</g>')
-    # links under the blocks
-    for a, ap, b, bp, m in LINKS:
-        (ax, ay), (bx, by) = pos[a], pos[b]
-        sx, sy = ax + W, port_y(BY[a], ay, 'out', ap)
-        ex, ey = bx, port_y(BY[b], by, 'in', bp)
-        dx = max(40, (ex - sx) / 2)
-        mine, tied = (a == sel or b == sel, False) if sel else (False, (a, ap, b, bp, m) in plinks)
-        c, w = (SELECTED, LINK_SEL_W) if mine else (pcol(ap, m), LINK_W)
-        op = '' if (mine or tied or not (sel or port)) else f' opacity="{DIM_ALPHA}" stroke-dasharray="{DIM_DASH}" filter="url(#desat)"'
-        out.append(f'<path d="M{sx},{sy} C{sx + dx},{sy} {ex - dx},{ey} {ex},{ey}" stroke="{c}" stroke-width="{w}" fill="none"{op}/>')
-    for k, (x, y) in pos.items():
-        block(BY[k], x, y, out, chosen=(k == sel), dim=(k not in near), sel=psel.get(k, ()))
-
-
-def combined(x0, y0, out):
-    """A group of six from a real graph: a combined sink plays into five outputs at once.
-    Firefox's FL is selected: its port, the link and the port it reaches are yellow."""
-    sink = node('cs', 'My Combined Sink', 'Combine stream', 34, 'Audio/Sink', 'virtual',
-                ins=['playback_FL', 'playback_FR'], outs=['monitor_FL', 'monitor_FR'])
-    ids = [74, 50, 62, 83, 122]
-    outs = [node(f's{i}', 'My Combined Sink output', '', nid, 'Stream/Output/Audio', 'virtual',
-                 outs=['output_FL', 'output_FR']) for i, nid in enumerate(ids)]
-    targets = [node('h3', 'Ice Lake-LP Smart Sound Technology Audio Controller HDMI / DisplayPort 3 Output', '', 58, 'Audio/Sink', 'hardware', ins=['playback_FL', 'playback_FR']),
-               node('h2', 'Ice Lake-LP Smart Sound Technology Audio Controller HDMI / DisplayPort 2 Output', '', 51, 'Audio/Sink', 'hardware', ins=['playback_FL', 'playback_FR']),
-               node('h1', 'Ice Lake-LP Smart Sound Technology Audio Controller HDMI / DisplayPort 1 Output', '', 80, 'Audio/Sink', 'hardware', ins=['playback_FL', 'playback_FR']),
-               node('sp', 'Ice Lake-LP Smart Sound Technology Audio Controller Speaker + Headphones', '', 59, 'Audio/Sink', 'hardware', ins=['playback_FL', 'playback_FR']),
-               node('ee', 'Easy Effects Sink', '', 104, 'Audio/Sink', 'virtual', ins=['playback_FL', 'playback_FR'], outs=['monitor_FL', 'monitor_FR'])]
-    ff = node('ffc', 'Firefox', 'AudioStream', 71, 'Stream/Output/Audio', 'program', outs=['output_FL', 'output_FR'])
-    gx = 290
-    pos = {'ffc': (x0, y0 + 30), 'cs': (x0 + gx, y0 + 30)}
-    y = y0 + 30
-    for n in outs:
-        pos[n['key']] = (x0 + gx + W + 30, y); y += height(n) + 10
-    y = y0 + 30
-    for n in targets:
-        pos[n['key']] = (x0 + gx + 2 * W + 90, y); y += height(n) + 10
-    allnodes = {n['key']: n for n in [ff, sink] + outs + targets}
-    gxs = [pos[k][0] for k in ['cs'] + [n['key'] for n in outs]]; gys = [pos[k][1] for k in ['cs'] + [n['key'] for n in outs]]
-    fx1, fy1 = min(gxs) - 12, min(gys) - 24
-    fx2 = max(gxs) + W + 12; fy2 = max(pos[n['key']][1] + height(n) for n in outs) + 10
-    out.append(f'<rect x="{fx1}" y="{fy1}" width="{fx2 - fx1}" height="{fy2 - fy1}" rx="8" fill="none" stroke="{DIM}" stroke-dasharray="5 4"/>')
-    out.append(f'<text x="{fx1 + 10}" y="{fy1 + 14}" font-family="{MONO}" font-size="9" fill="{DIM}">GROUP · COMBINE-SINK · SOUND PASSES INSIDE · 6 NODES</text>')
-    sx, sy = pos["cs"][0] + W / 2, pos["cs"][1] + height(sink)
-    for n in outs:
-        ex, ey = pos[n['key']][0], pos[n['key']][1] + 22
-        out.append(f'<path d="M{sx},{sy + 4} C{sx},{ey} {ex - 40},{ey} {ex - 6},{ey}" stroke="{DIM}" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>')
-    links = [('ffc', 'output_FL', 'cs', 'playback_FL'), ('ffc', 'output_FR', 'cs', 'playback_FR')]
-    for n, t in zip(outs, targets):
-        links += [(n['key'], 'output_FL', t['key'], 'playback_FL'), (n['key'], 'output_FR', t['key'], 'playback_FR')]
-    for a, ap, b, bp in links:
-        A, B = allnodes[a], allnodes[b]
-        (ax, ay), (bx, by) = pos[a], pos[b]
-        x1, y1 = ax + W, port_y(A, ay, 'out', ap); x2, y2 = bx, port_y(B, by, 'in', bp)
-        dx = max(30, (x2 - x1) / 2)
-        out.append(f'<path d="M{x1},{y1} C{x1 + dx},{y1} {x2 - dx},{y2} {x2},{y2}" stroke="{pcol(ap)}" stroke-width="{LINK_W}" fill="none"/>')
-    for k, (x, y) in pos.items():
-        block(allnodes[k], x, y, out, sel={'output_FL'} if k == 'ffc' else ())
-    # the pointer over a clipped name: the whole name in a tooltip
-    tx, ty = pos['h3']
-    full = targets[0]['name']
-    tw = text_w(full, 11) + 20
-    out.append(f'<path d="M{tx + 60},{ty + 12} l3,10 l3,-3 l3,6 l2,-1 l-3,-6 l4,0 z" fill="#e8e8e8" stroke="#111" stroke-width=".8"/>')
-    out.append(f'<rect x="{tx + W - tw + 10}" y="{ty - 30}" width="{tw}" height="22" rx="4" fill="#0f1013" stroke="{LINE}"/>')
-    out.append(f'<text x="{tx + W - tw + 20}" y="{ty - 15}" font-family="{SANS}" font-size="11" fill="{TEXT}">{esc(full)}</text>')
-    return fy2
 
 
 CASES = [
@@ -350,8 +218,8 @@ CASES = [
     ('EVERY WAY TO A NAME (MODEL-GRAPH-NAME-01)', [
         ('hardware · node.description', node('n1', 'Scarlett 2i2 USB Analog Stereo', '', 48, 'Audio/Source', 'hardware', outs=['capture_FL', 'capture_FR'])),
         ('hardware · node.nick (none seen yet)', node('n2', 'ALC287 Analog', '', 52, 'Audio/Sink', 'hardware', ins=['playback_FL', 'playback_FR'])),
-        ('hardware · node.name', node('n3', 'Midi-Bridge', '', 33, 'Midi/Bridge', 'hardware', outs=['Midi Through: Port-0 (capture)'], media='midi')),
         ('program · its application.name', node('n4', 'PulseAudio Volume Control', 'Peak detect', 80, 'Stream/Input/Audio', 'program', ins=['input_FL', 'input_FR'])),
+        ('hardware · node.name · port name hovered', node('n3', 'Midi-Bridge', '', 33, 'Midi/Bridge', 'hardware', outs=['Midi Through: Port-0 (capture) Midi Through Port-0'], media='midi')),
         ('program · its client\'s application.name', node('n5', 'kwin_wayland', 'kwin-screencast-HDMI-A-1', 105, 'Stream/Output/Video', 'program', outs=['output_1'], media='video')),
         ('program · its client\'s binary', node('n6', 'plasmashell', 'PlasmaPA-VolumeMeter', 207, 'Stream/Input/Audio', 'program', ins=['input_FL', 'input_FR'])),
         ('program · node.name (none seen yet)', node('n7', 'rec-bus-out', '', 140, 'Stream/Output/Audio', 'program', outs=['output_FL', 'output_FR'])),
@@ -378,6 +246,13 @@ def cases(x0, y0, out):
                 y += row_h + 30; row_h = 0
             out.append(f'<text x="{cx}" y="{y + 8}" font-family="{MONO}" font-size="8.5" fill="{DIM}">{esc(cap)}</text>')
             block(n, cx, y + 14, out)
+            if n['key'] == 'n3':  # the pointer over a cut port name: the whole name (UI-ENGINE-PORT-04)
+                py = port_y(n, y + 14, 'out', n['outs'][0])
+                full = n['outs'][0]; tw = mono_w(full, 10) + 20
+                cursor(cx + 150, py, out)
+                ty = y + 14 + height(n) + 6
+                out.append(f'<rect x="{cx + W - tw}" y="{ty}" width="{tw}" height="22" rx="4" fill="#0f1013" stroke="{LINE}"/>')
+                out.append(f'<text x="{cx + W - tw + 10}" y="{ty + 15}" font-family="{MONO}" font-size="10" fill="{TEXT}">{esc(full)}</text>')
             row_h = max(row_h, height(n) + 14)
         y += row_h + 40
     return y
@@ -473,18 +348,19 @@ def frame_box(x1, y1, x2, y2, title, out, dashed=False, dim=False):
 CLEARANCE = 10  # a link keeps this far from every port's dot it doesn't end at
 
 
-def clearance_check(pos, links, sag=0):
+def clearance_check(pos, links, sag=0, nodes=None, quiet=False):
     """A link may pass under a block, never near a port's dot it doesn't end at: it would look
     linked there. Samples each link's curve and prints every dot it comes nearer than CLEARANCE."""
+    nodes = nodes or ALL
     dots = []
     for k, (x, y) in pos.items():
-        n = ALL[k]
+        n = nodes[k]
         dots += [(k, p, x, port_y(n, y, 'in', p)) for p in n['ins']]
         dots += [(k, p, x + W, port_y(n, y, 'out', p)) for p in n['outs']]
     bad = 0
     for a, ap, b, bp, m in links:
         (ax, ay), (bx, by) = pos[a], pos[b]
-        x1, y1 = ax + W, port_y(ALL[a], ay, 'out', ap); x2, y2 = bx, port_y(ALL[b], by, 'in', bp)
+        x1, y1 = ax + W, port_y(nodes[a], ay, 'out', ap); x2, y2 = bx, port_y(nodes[b], by, 'in', bp)
         c1, c2 = link_ctrl(x1, y1, x2, y2, sag)
         pts = [(x1, y1), c1, c2, (x2, y2)]
         for i in range(101):
@@ -494,119 +370,13 @@ def clearance_check(pos, links, sag=0):
             for k, p, dxp, dyp in dots:
                 if (k, p) in ((a, ap), (b, bp)): continue
                 if (px - dxp) ** 2 + (py - dyp) ** 2 < CLEARANCE ** 2:
-                    print(f'too near: {a}:{ap} -> {b}:{bp} passes {k}:{p}'); bad += 1; break
+                    if not quiet: print(f'too near: {a}:{ap} -> {b}:{bp} passes {k}:{p}')
+                    bad += 1; break
             else: continue
             break
-    print('clearance: links too near a port they do not end at:', bad)
+    if not quiet: print('clearance: links too near a port they do not end at:', bad)
     return bad
 
-
-def areas(x0, y0, out, sel_link=None):
-    """With a link selected: it on top, yellow; only the two nodes it joins stay, the rest dims.
-    One graph, three areas top to bottom: active (each driver's nodes in a frame of their own),
-    asleep, not linked. Columns follow the sound left to right in each frame."""
-    cx = [x0 + 30 + i * 310 for i in range(4)]
-    pos = {}
-    links = list(LINKS) + [('spot', 'output_FL', 'hdmi', 'playback_FL', 'audio'), ('spot', 'output_FR', 'hdmi', 'playback_FR', 'audio'),
-                           ('mpvs', 'output_FL', 'usb', 'playback_FL', 'audio'), ('mpvs', 'output_FR', 'usb', 'playback_FR', 'audio')]
-    links += LOOP
-    asleep = {'spot', 'hdmi', 'mpvs', 'usb'}
-    y = y0
-    def area(title):
-        nonlocal y
-        out.append(f'<text x="{x0}" y="{y + 12}" font-family="{MONO}" font-size="10" fill="#d99a3c" letter-spacing="1">{title}</text>')
-        out.append(f'<line x1="{x0}" y1="{y + 20}" x2="{x0 + 1280}" y2="{y + 20}" stroke="{LINE}"/>')
-        y += 36
-    def stack(keys, col, top, gap=26):
-        yy = top
-        for k in keys:
-            pos[k] = (cx[col], yy); yy += height(ALL[k]) + gap
-        return yy
-    area('ACTIVE · EACH DRIVER\'S NODES IN A FRAME OF THEIR OWN')
-    # driver 1: the Scarlett: mic, MIDI and Firefox in; Bitwig and the EQ; the Scarlett's output
-    top = y + 34
-    b1 = stack(['mic', 'midi', 'ff'], 0, top)
-    # by the sound: Bitwig sends into the EQ, so the EQ is a column further right; the EQ's output
-    # goes back into Bitwig (the loop) and on to the Scarlett's output
-    b2 = stack(['bw'], 1, top)
-    b3 = stack(['eq', 'eqout'], 2, b2 + 24, gap=26)  # lower: higher, links pass too near Bitwig's and the EQ's dots
-    b4 = stack(['spk'], 3, top)
-    loop_y = max(b1, b2, b3, b4) + 4  # the loop's way back runs here, under the blocks, not through them
-    bot = loop_y + 30
-    frame_box(x0 + 10, y, x0 + 1270, bot, 'DRIVER · 47 · Scarlett 2i2 USB Analog Stereo · 48 kHz · quantum 1024 · 21.3 ms', out)
-    y = bot + 18
-    # driver 2: the headset in its headset profile: its internal half, its microphone, OBS
-    top = y + 34 + 22
-    pos['btint'] = (cx[0], top); pos['bt'] = (cx[1], top); pos['obs'] = (cx[2], top)
-    bot = top + max(height(ALL[k]) for k in ('btint', 'bt', 'obs')) + 18
-    frame_box(x0 + 10, y, x0 + 1270, bot, 'DRIVER · 90 · WH-1000XM4 · 16 kHz · quantum 512 · 32 ms', out, dim=bool(sel_link))
-    y = bot + 18
-    # driver 3: the camera
-    top = y + 34
-    pos['cam'] = (cx[0], top); pos['ffv'] = (cx[1], top)
-    bot = top + height(ALL['cam']) + 18
-    frame_box(x0 + 10, y, x0 + 1270, bot, 'DRIVER · 60 · Integrated Camera (V4L2) · 30 fps', out, dim=bool(sel_link))
-    y = bot + 30
-    area('ASLEEP · LINKED, NO DRIVER RUNS THEM NOW (IN ERROR TOO)')
-    top = y + 4
-    pos['spot'] = (cx[0], top); pos['hdmi'] = (cx[1], top)
-    top += max(height(ALL['spot']), height(ALL['hdmi'])) + 26
-    pos['mpvs'] = (cx[0], top); pos['usb'] = (cx[1], top)
-    y = top + max(height(ALL['mpvs']), height(ALL['usb'])) + 30
-    area('NOT LINKED')
-    top = y + 4
-    pos['bia'] = (cx[0], top); pos['disc'] = (cx[1], top)
-    y = top + max(height(ALL['bia']), height(ALL['disc'])) + 10
-    # groups, inside their driver's frame
-    for kind, keys in GROUPS:
-        xs = [pos[k][0] for k in keys]; ys = [pos[k][1] for k in keys]
-        x1, y1 = min(xs) - 12, min(ys) - 24
-        x2, y2 = max(xs) + W + 12, max(pos[k][1] + height(ALL[k]) for k in keys) + 10
-        frame_box(x1, y1, x2, y2, f'GROUP · {kind.upper()} · SOUND PASSES INSIDE', out, dashed=True,
-                  dim=bool(sel_link) and not ({sel_link[0], sel_link[2]} & set(keys)))
-    (ax, ay), (bx, by) = pos['eq'], pos['eqout']
-    out.append(f'<path d="M{ax + W / 2},{ay + height(ALL["eq"]) + 2} L{bx + W / 2},{by - 4}" stroke="{DIM}" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>')
-    (ix, iy), (mx, my) = pos['btint'], pos['bt']
-    out.append(f'<path d="M{ix + W + 4},{iy + 24} L{mx - 6},{my + 24}" stroke="{DIM}" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>')
-    # links under the blocks; asleep ones paused
-    for a, ap, b, bp, m in links:
-        (sx, sy0), (ex, ey0) = pos[a], pos[b]
-        x1, y1 = sx + W, port_y(ALL[a], sy0, 'out', ap); x2, y2 = ex, port_y(ALL[b], ey0, 'in', bp)
-        op = ' opacity=".38"' if a in asleep else ''
-        if sel_link: op = f' opacity="{DIM_ALPHA}" stroke-dasharray="{DIM_DASH}" filter="url(#desat)"'
-        out.append(f'<path d="{link_path(x1, y1, x2, y2)}" stroke="{pcol(ap, m)}" stroke-width="{LINK_W}" fill="none"{op}/>')
-    # a loop: the EQ's output back into Bitwig. Sound can't go left as the graph reads, so the link
-    # leaves its port to the right, runs down and back under the blocks, and comes up into the input
-    # from the left, through the gap between columns: never under a block, never past a port's dot
-    # how far the way back swings below: down to the space under the frame's lowest blocks, so it
-    # reads as one wide loop, then checked clear of every dot
-    lowest = max(y1 for y1 in [pos['eqout'][1] + height(ALL['eqout'])])
-    on_top = None
-    sag = (loop_y - lowest) + (lowest - pos['eqout'][1]) * 1.25
-    assert clearance_check(pos, BACK, sag) == 0
-    for a, ap, b, bp, m in BACK:
-        (ax, ay), (bx, by) = pos[a], pos[b]
-        x1, y1 = ax + W, port_y(ALL[a], ay, 'out', ap)
-        x2, y2 = bx, port_y(ALL[b], by, 'in', bp)
-        if (a, ap, b, bp, m) == sel_link:
-            on_top = link_path(x1, y1, x2, y2, sag); continue
-        dl = f' opacity="{DIM_ALPHA}" stroke-dasharray="{DIM_DASH}" filter="url(#desat)"' if sel_link else ''
-        out.append(f'<path d="{link_path(x1, y1, x2, y2, sag)}" stroke="{pcol(ap, m)}" stroke-width="{LINK_W}" fill="none"{dl}/>')
-    clearance_check(pos, links)  # the way back has its own path, drawn clear of every dot
- 
-    lx = pos['eqout'][0] + W / 2
-    out.append(f'<text x="{lx}" y="{loop_y + 26}" font-family="{MONO}" font-size="8.5" fill="{DIM}" text-anchor="middle">a loop: back from the EQ into Bitwig</text>')
-    lit = {}
-    if sel_link:
-        lit = {sel_link[0]: {sel_link[1]}, sel_link[2]: {sel_link[3]}}
-    for k, (x, yy) in pos.items():
-        block(ALL[k], x, yy, out, sel=lit.get(k, ()), dim=bool(sel_link) and k not in lit)
-    if sel_link:  # the selected link comes to the front: over the blocks it passes under
-        out.append(f'<path d="{on_top}" stroke="{SELECTED}" stroke-width="{LINK_SEL_W}" fill="none"/>')
-        for k, p, side in ((sel_link[0], sel_link[1], 'out'), (sel_link[2], sel_link[3], 'in')):
-            x, yy = pos[k]; cx_ = x + W if side == 'out' else x
-            out.append(f'<circle cx="{cx_}" cy="{port_y(ALL[k], yy, side, p)}" r="4.6" fill="{SELECTED}" stroke="#111215" stroke-width="1.8"/>')
-    return y
 
 
 def anatomy(x, y, out):
@@ -634,57 +404,301 @@ def anatomy(x, y, out):
         out.append(f'<text x="{x + 74 + i * 84}" y="{ly + 20}" font-family="{MONO}" font-size="9.5" fill="{TEXT}">{k.split(" ")[0]}</text>')
 
 
+TITLE_47 = 'DRIVER · 47 · Scarlett 2i2 USB Analog Stereo · 48 kHz · quantum 1024 · 21.3 ms'
+TITLE_90 = 'DRIVER · 90 · WH-1000XM4 · 16 kHz · quantum 512 · 32 ms'
+TITLE_60 = 'DRIVER · 60 · Integrated Camera (V4L2) · 30 fps'
+GRAPH = dict(
+    nodes={k: ALL[k] for k in ['mic', 'midi', 'ff', 'bw', 'eq', 'eqout', 'spk', 'btint', 'bt', 'obs', 'cam', 'ffv',
+                               'spot', 'mpvs', 'hdmi', 'usb', 'bia', 'disc']},
+    links=LINKS + LOOP + BACK + [('spot', 'output_FL', 'hdmi', 'playback_FL', 'audio'), ('spot', 'output_FR', 'hdmi', 'playback_FR', 'audio'),
+                                ('mpvs', 'output_FL', 'usb', 'playback_FL', 'audio'), ('mpvs', 'output_FR', 'usb', 'playback_FR', 'audio')],
+    groups=[('filter-chain', ['eq', 'eqout'], [('eq', ['eqout'])]), ('loopback', ['btint', 'bt'], [('btint', ['bt'])])],
+    drivers=[(TITLE_47, ['mic', 'midi', 'ff', 'bw', 'eq', 'eqout', 'spk']), (TITLE_90, ['btint', 'bt', 'obs']),
+             (TITLE_60, ['cam', 'ffv'])],
+    asleep=['spot', 'mpvs', 'hdmi', 'usb'], unlinked=['bia', 'disc'], back=BACK,
+    nudge={'eq': 150, 'eqout': 150})
+
+
+def combined_graph():
+    """A group of six from a real graph (15-ee-combined in the graph base): a combined sink plays
+    into five outputs at once, each to a device of its own."""
+    ns = [node('ffc', 'Firefox', 'AudioStream', 71, 'Stream/Output/Audio', 'program', outs=['output_FL', 'output_FR']),
+          node('cs', 'My Combined Sink', 'Combine stream', 34, 'Audio/Sink', 'virtual', ins=['playback_FL', 'playback_FR'], outs=['monitor_FL', 'monitor_FR'])]
+    outs = [node(f's{i}', 'My Combined Sink output', '', nid, 'Stream/Output/Audio', 'virtual', outs=['output_FL', 'output_FR'])
+            for i, nid in enumerate([74, 50, 62, 83, 122])]
+    tg = [node('h3', 'Ice Lake-LP Smart Sound Technology Audio Controller HDMI / DisplayPort 3 Output', '', 58, 'Audio/Sink', 'hardware', ins=['playback_FL', 'playback_FR']),
+          node('h2', 'Ice Lake-LP Smart Sound Technology Audio Controller HDMI / DisplayPort 2 Output', '', 51, 'Audio/Sink', 'hardware', ins=['playback_FL', 'playback_FR']),
+          node('h1', 'Ice Lake-LP Smart Sound Technology Audio Controller HDMI / DisplayPort 1 Output', '', 80, 'Audio/Sink', 'hardware', ins=['playback_FL', 'playback_FR']),
+          node('sp', 'Ice Lake-LP Smart Sound Technology Audio Controller Speaker + Headphones', '', 59, 'Audio/Sink', 'hardware', ins=['playback_FL', 'playback_FR']),
+          node('ee', 'Easy Effects Sink', '', 104, 'Audio/Sink', 'virtual', ins=['playback_FL', 'playback_FR'], outs=['monitor_FL', 'monitor_FR'])]
+    links = [('ffc', 'output_FL', 'cs', 'playback_FL', 'audio'), ('ffc', 'output_FR', 'cs', 'playback_FR', 'audio')]
+    for o, t in zip(outs, tg):
+        links += [(o['key'], 'output_FL', t['key'], 'playback_FL', 'audio'), (o['key'], 'output_FR', t['key'], 'playback_FR', 'audio')]
+    keys = [n['key'] for n in ns + outs + tg]
+    return dict(nodes={n['key']: n for n in ns + outs + tg}, links=links,
+                groups=[('combine-sink', ['cs'] + [o['key'] for o in outs], [('cs', [o['key'] for o in outs])])],
+                drivers=[('DRIVER · 59 · Ice Lake-LP Smart Sound Technology Audio Controller Speaker + Headphones · 48 kHz · quantum 1024 · 21.3 ms', keys)])
+
+
+def panel(out, y, title, draw, width=1480):
+    body = []
+    bottom = draw(body, y + 44)
+    out.append(f'<rect x="20" y="{y}" width="{width}" height="{bottom - y + 24}" rx="8" fill="{PANEL}" stroke="{LINE}"/>')
+    out.append(f'<text x="36" y="{y + 22}" font-family="{MONO}" font-size="11" fill="#d99a3c" letter-spacing="1">{esc(title)}</text>')
+    out.extend(body)
+    return bottom + 44
+
+
 def main():
     out = []
-    width, h = 1360, 5000
-    out.append(f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{h}" viewBox="0 0 {width} {h}">')
+    width = 1520
+    out.append('HEAD')
     out.append('<defs><filter id="desat"><feColorMatrix type="saturate" values="0"/></filter><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">'
                f'<path d="M0,0 L8,4 L0,8 z" fill="{DIM}"/></marker></defs>')
-    out.append(f'<rect width="{width}" height="{h}" fill="{BG}"/>')
+    out.append('GROUND')
     out.append(f'<text x="30" y="38" font-family="{MONO}" font-size="13" fill="#d99a3c" letter-spacing="1">ENGINE · LAYOUT · MOCKUP</text>')
-    out.append(f'<text x="30" y="58" font-family="{SANS}" font-size="12" fill="{DIM}">A node\'s block, and the graph left to right as sound goes; a group in a frame.</text>')
+    out.append(f'<text x="30" y="58" font-family="{SANS}" font-size="12" fill="{DIM}">A node\'s block; the graph in three areas, each driver\'s nodes in a frame, columns as the sound goes, a group in a frame; links; what is selected.</text>')
     anatomy(30, 90, out)
-    gtop = 250
-    body = []
-    gbot = areas(40, gtop + 44, body)
-    out.append(f'<rect x="20" y="{gtop}" width="1320" height="{gbot - gtop + 20}" rx="8" fill="{PANEL}" stroke="{LINE}"/>')
-    out.append(f'<text x="36" y="{gtop + 22}" font-family="{MONO}" font-size="11" fill="#d99a3c" letter-spacing="1">THE GRAPH · ACTIVE BY DRIVER, ASLEEP, NOT LINKED · A GROUP IN A FRAME</text>')
-    out.extend(body)
-    py = gbot + 40
-    out.append(f'<rect x="20" y="{py}" width="1135" height="630" rx="8" fill="{PANEL}" stroke="{LINE}"/>')
-    out.append(f'<text x="36" y="{py + 22}" font-family="{MONO}" font-size="11" fill="#d99a3c" letter-spacing="1">A GROUP OF SIX · A COMBINED SINK, FROM A REAL GRAPH · FIREFOX FL SELECTED</text>')
-    combined(36, py + 50, out)
-    cy = py + 660
-    out.append(f'<rect x="20" y="{cy}" width="1135" height="1010" rx="8" fill="{PANEL}" stroke="{LINE}"/>')
-    out.append(f'<text x="36" y="{cy + 22}" font-family="{MONO}" font-size="11" fill="#d99a3c" letter-spacing="1">CASES · REAL ONES FROM THE GRAPH BASE, EXCEPT WHERE «NONE SEEN YET»</text>')
-    cases(40, cy + 56, out)
-    ly0 = cy + 1030
-    out.append(f'<rect x="20" y="{ly0}" width="1135" height="380" rx="8" fill="{PANEL}" stroke="{LINE}"/>')
-    out.append(f'<text x="36" y="{ly0 + 22}" font-family="{MONO}" font-size="11" fill="#d99a3c" letter-spacing="1">LINKS · THEIR STATE, AND WHETHER THEY ARE PASSIVE</text>')
-    links_panel(40, ly0 + 44, out)
-    sy0 = ly0 + 400
-    out.append(f'<rect x="20" y="{sy0}" width="1000" height="690" rx="8" fill="{PANEL}" stroke="{LINE}"/>')
-    out.append(f'<text x="36" y="{sy0 + 22}" font-family="{MONO}" font-size="11" fill="#d99a3c" letter-spacing="1">A NODE SELECTED · BITWIG STUDIO: ITS FRAME, PORTS AND ALL ITS LINKS YELLOW; WHAT ISN\'T TIED TO IT, DIMMED</text>')
-    draw('A', 50, sy0 + 50, out, sel='bw')
-    py0 = sy0 + 710
-    out.append(f'<rect x="20" y="{py0}" width="1000" height="690" rx="8" fill="{PANEL}" stroke="{LINE}"/>')
-    out.append(f'<text x="36" y="{py0 + 22}" font-family="{MONO}" font-size="11" fill="#d99a3c" letter-spacing="1">A PORT SELECTED · SCARLETT\'S CAPTURE_FL: ONLY IT YELLOW; ITS LINKS, ITS NODE AND THE NODES IT REACHES STAY; THE REST DIMMED</text>')
-    draw('A', 50, py0 + 50, out, port=('mic', 'capture_FL'))
-    ly1 = py0 + 710
-    body = []
-    lbot = areas(40, ly1 + 44, body, sel_link=BACK[0])
-    out.append(f'<rect x="20" y="{ly1}" width="1320" height="{lbot - ly1 + 20}" rx="8" fill="{PANEL}" stroke="{LINE}"/>')
-    out.append(f'<text x="36" y="{ly1 + 22}" font-family="{MONO}" font-size="11" fill="#d99a3c" letter-spacing="1">A LINK SELECTED · THE LOOP\'S WAY BACK: YELLOW, OVER THE BLOCKS IT PASSES UNDER; ONLY THE TWO NODES IT JOINS STAY, THE REST DIMMED</text>')
-    out.extend(body)
-    end = lbot + 40
+    y = 250
+    y = panel(out, y, 'THE GRAPH · ACTIVE BY DRIVER, ASLEEP, NOT LINKED · THE POINTER OVER A NODE IN ERROR',
+              lambda o, t: scene(40, t, o, hover=('error', 'usb'), **GRAPH))
+    y = panel(out, y, 'A GROUP OF SIX · A COMBINED SINK, FROM A REAL GRAPH · THE POINTER OVER A CUT NAME',
+              lambda o, t: scene(40, t + 24, o, hover=('name', 'h3'), **combined_graph()))
+    out.append(f'<rect x="20" y="{y}" width="1135" height="1010" rx="8" fill="{PANEL}" stroke="{LINE}"/>')
+    out.append(f'<text x="36" y="{y + 22}" font-family="{MONO}" font-size="11" fill="#d99a3c" letter-spacing="1">CASES · REAL ONES FROM THE GRAPH BASE, EXCEPT WHERE «NONE SEEN YET»</text>')
+    cases(40, y + 56, out)
+    y += 1030
+    out.append(f'<rect x="20" y="{y}" width="1135" height="380" rx="8" fill="{PANEL}" stroke="{LINE}"/>')
+    out.append(f'<text x="36" y="{y + 22}" font-family="{MONO}" font-size="11" fill="#d99a3c" letter-spacing="1">LINKS · THEIR STATE, AND WHETHER THEY ARE PASSIVE</text>')
+    links_panel(40, y + 44, out)
+    y += 400
+    y = panel(out, y, 'A NODE SELECTED · BITWIG STUDIO: ITS FRAME, PORTS AND ALL ITS LINKS YELLOW; WHAT ISN\'T TIED TO IT, DIMMED',
+              lambda o, t: scene(40, t, o, sel=('node', 'bw'), **GRAPH))
+    y = panel(out, y, 'A PORT SELECTED · SCARLETT\'S CAPTURE_FL: ONLY IT YELLOW; ITS NODE, ITS LINKS AND THE NODES THEY REACH STAY',
+              lambda o, t: scene(40, t, o, sel=('port', 'mic', 'capture_FL'), **GRAPH))
+    y = panel(out, y, 'A LINK SELECTED · THE LOOP\'S WAY BACK: YELLOW, OVER THE BLOCKS; ONLY THE TWO NODES IT JOINS STAY',
+              lambda o, t: scene(40, t, o, sel=('link', BACK[0]), **GRAPH))
     out.append('</svg>')
-    out[0] = out[0].replace(f'height="{h}"', f'height="{end}"').replace(f'0 0 {width} {h}', f'0 0 {width} {end}')
-    out[2] = out[2].replace(f'height="{h}"', f'height="{end}"')
+    out[0] = f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{y}" viewBox="0 0 {width} {y}">'
+    out[2] = f'<rect width="{width}" height="{y}" fill="{BG}"/>'
     svg = os.path.join(HERE, 'layout.svg')
     with open(svg, 'w') as f:
         f.write('\n'.join(out))
     subprocess.run(['rsvg-convert', '-z', '1.5', '-o', os.path.join(HERE, 'layout.png'), svg], check=True)
 
+
+
+
+# ---------------------------------------------------------------------------------------------
+# One way to draw a graph, used by every panel: areas, drivers, columns by the sound (a group's
+# inside counting as a link, LAYOUT-01 and AREA-03), groups, links, and what is selected or
+# carried. A panel names its nodes, links, groups and drivers; places follow from the rules.
+
+COL_W = 290  # from a column's left edge to the next's
+
+
+def columns(keys, edges):
+    """LAYOUT-01: a node no edge comes into is in column 0; else one right of the furthest
+    node coming into it. edges: links that don't close a loop, and each group's inside."""
+    col = {k: 0 for k in keys}
+    for _ in range(len(keys)):
+        for a, b in edges:
+            if a in col and b in col and col[b] < col[a] + 1:
+                col[b] = col[a] + 1
+    return col
+
+
+def takes(nodes, links, src, k, p):
+    """Can port p of node k take a link carried from src = (node, port, side)?"""
+    sk, sp, side = src
+    n = nodes[k]
+    if n['origin'] == 'patchcord' or nodes[sk]['origin'] == 'patchcord':
+        return False
+    want = n['ins'] if side == 'out' else n['outs']
+    if p not in want:
+        return False
+    if PORT_MEDIA.get((k, p), n['media']) != PORT_MEDIA.get((sk, sp), nodes[sk]['media']):
+        return False
+    return not any({(a, ap), (b, bp)} == {(sk, sp), (k, p)} for a, ap, b, bp, _ in links)
+
+
+def scene(x0, y0, out, nodes, links, groups, drivers, asleep=(), unlinked=(), back=(), sel=None,
+          hover=None, nudge=None, width=1440):
+    """sel: ('node', k) | ('port', k, p) | ('link', l) | ('carry', k, p, pointer, snap) |
+    ('move', l, pointer, snap); hover: ('error', k) | ('name', k). Returns the bottom."""
+    nudge = nudge or {}
+    edges = [(a, b) for a, _, b, _, _ in links if (a, _, b, _, _) not in back]
+    edges = [(a, b) for a, ap, b, bp, m in links if (a, ap, b, bp, m) not in back]
+    for kind, keys, arrows in groups:
+        edges += [(s, d) for s, ds in arrows for d in ds]
+    pos, y = {}, y0
+    frames = []  # (x1, y1, x2, y2, title, keys, kind)
+
+    def area(title):
+        nonlocal y
+        out.append(f'<text x="{x0}" y="{y + 12}" font-family="{MONO}" font-size="10" fill="#d99a3c" letter-spacing="1">{title}</text>')
+        out.append(f'<line x1="{x0}" y1="{y + 20}" x2="{x0 + width}" y2="{y + 20}" stroke="{LINE}"/>')
+        y += 36
+
+    def lay(keys, top, gap=26):
+        col = columns(keys, edges)
+        bottom = top
+        for c in range(max(col.values()) + 1 if col else 0):
+            yy = top
+            for k in [k for k in keys if col[k] == c]:
+                yy += nudge.get(k, 0)
+                pos[k] = (x0 + 30 + c * COL_W, yy)
+                yy += height(nodes[k]) + gap
+            bottom = max(bottom, yy)
+        return bottom - gap
+
+    if drivers:
+        area('ACTIVE · EACH DRIVER\'S NODES IN A FRAME OF THEIR OWN')
+    for title, keys in drivers:
+        top = y + 34 + (24 if any(set(keys) & set(g[1]) for g in groups) else 0)
+        bot = lay(keys, top) + 22
+        frames.append((x0 + 10, y, x0 + width - 10, bot, title, keys, 'driver'))
+        y = bot + 18
+    if asleep:
+        y += 12
+        area('ASLEEP · LINKED, NO DRIVER RUNS THEM NOW (IN ERROR TOO)')
+        y = lay(list(asleep), y + 4) + 30
+    if unlinked:
+        area('NOT LINKED')
+        y = lay(list(unlinked), y + 4) + 10
+
+    # what stays as it is, what is lit, what turns yellow; everything else dimmed
+    kind = sel[0] if sel else None
+    keep, lit, yellow, normal, chosen = set(nodes), {}, set(), set(links), None
+    can = None
+    if kind == 'node':
+        k = sel[1]; chosen = k
+        mine = {l for l in links if k in (l[0], l[2])}
+        keep = {k} | {l[0] for l in mine} | {l[2] for l in mine}
+        yellow, normal = mine, set()
+        lit = {}
+    elif kind == 'port':
+        k, p = sel[1], sel[2]
+        mine = {l for l in links if (l[0], l[1]) == (k, p) or (l[2], l[3]) == (k, p)}
+        keep = {k} | {l[0] for l in mine} | {l[2] for l in mine}
+        normal, lit = mine, {k: {p}}
+    elif kind == 'link':
+        l = sel[1]
+        keep, yellow, normal = {l[0], l[2]}, {l}, set()
+        lit = {l[0]: {l[1]}, l[2]: {l[3]}}
+    elif kind in ('carry', 'move'):
+        if kind == 'carry':
+            k, p = sel[1], sel[2]
+            side = 'out' if p in nodes[k]['outs'] else 'in'
+            src = (k, p, side)
+        else:
+            l = sel[1]
+            src = (l[0], l[1], 'out')  # the input end is carried: the new link comes from the output
+        can = {(n, q) for n in nodes for q in nodes[n]['ins'] + nodes[n]['outs'] if takes(nodes, links, src, n, q)}
+        keep = {n for n, _ in can} | {src[0]}
+        normal = {l for l in links if (l[0], l[1]) == src[:2] or (l[2], l[3]) == src[:2]}
+        lit = {src[0]: {src[1]}}
+        if kind == 'move':
+            l = sel[1]
+            keep |= {l[2]}; lit.setdefault(l[2], set()).add(l[3])
+            normal = normal - {l}
+    dimmed = (lambda k: sel is not None and k not in keep)
+    dim_attr = f' opacity="{DIM_ALPHA}" stroke-dasharray="{DIM_DASH}" filter="url(#desat)"'
+
+    # frames: drivers, then groups
+    for x1, y1, x2, y2, title, keys, _ in frames:
+        frame_box(x1, y1, x2, y2, title, out, dim=sel is not None and not (set(keys) & keep))
+    for gk, keys, arrows in groups:
+        xs = [pos[k][0] for k in keys]; ys = [pos[k][1] for k in keys]
+        gd = sel is not None and not (set(keys) & keep)
+        frame_box(min(xs) - 12, min(ys) - 24, max(xs) + W + 12, max(pos[k][1] + height(nodes[k]) for k in keys) + 10,
+                  f'GROUP · {gk.upper()} · SOUND PASSES INSIDE', out, dashed=True, dim=gd)
+        for s, ds in arrows:
+            sx, sy = pos[s][0] + W, pos[s][1] + 24
+            for d in ds:
+                ex, ey = pos[d][0], pos[d][1] + 24
+                g = f' opacity="{DIM_ALPHA}"' if gd else ''
+                out.append(f'<path d="M{sx + 4},{sy} C{sx + 30},{sy} {ex - 30},{ey} {ex - 6},{ey}" stroke="{DIM}" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"{g}/>')
+
+    # links under the blocks; a loop's way back swings below, its sag the least that keeps clear
+    lowest = max(pos[k][1] + height(nodes[k]) for k in pos)
+    sags = {}
+    for l in back:
+        a, ap, b, bp, m = l
+        x1, y1 = pos[a][0] + W, port_y(nodes[a], pos[a][1], 'out', ap)
+        x2, y2 = pos[b][0], port_y(nodes[b], pos[b][1], 'in', bp)
+        for s in range(60, 900, 20):
+            if clearance_check(pos, [l], s, nodes=nodes, quiet=True) == 0:
+                sags[l] = s; break
+    on_top = []
+    for l in links:
+        a, ap, b, bp, m = l
+        x1, y1 = pos[a][0] + W, port_y(nodes[a], pos[a][1], 'out', ap)
+        x2, y2 = pos[b][0], port_y(nodes[b], pos[b][1], 'in', bp)
+        d = link_path(x1, y1, x2, y2, sags.get(l, 0))
+        if kind == 'move' and l == sel[1]:
+            on_top.append(f'<path d="{d}" stroke="{SELECTED}" stroke-width="{LINK_SEL_W}" stroke-dasharray="6 4" fill="none"/>')
+            continue
+        if l in yellow:
+            path = f'<path d="{d}" stroke="{SELECTED}" stroke-width="{LINK_SEL_W}" fill="none"/>'
+            (on_top if kind == 'link' else out).append(path)
+            continue
+        extra = ''
+        if sel is not None and l not in normal:
+            extra = dim_attr
+        elif a in asleep or b in asleep:
+            extra = f' opacity="{LINK_PAUSED}"'
+        out.append(f'<path d="{d}" stroke="{pcol(ap, m)}" stroke-width="{LINK_W}" fill="none"{extra}/>')
+
+    # blocks
+    for k, (x, yy) in pos.items():
+        n = nodes[k]
+        if dimmed(k): out.append('<g filter="url(#desat)">')
+        faded = set()
+        if can is not None and k in keep:  # in a bright block, the ports that can't take the link
+            faded = {p for p in n['ins'] + n['outs'] if (k, p) not in can and p not in lit.get(k, ())}
+        block(n, x, yy, out, sel=lit.get(k, ()), chosen=(k == chosen), dim=dimmed(k), hover_err=(hover == ('error', k)), faded=faded)
+        if dimmed(k): out.append('</g>')
+    out.extend(on_top)
+
+    # what is carried, over everything
+    if kind in ('carry', 'move'):
+        if kind == 'carry':
+            k, p = sel[1], sel[2]; pointer, snap = sel[3], sel[4]
+        else:
+            k, p = sel[1][0], sel[1][1]; pointer, snap = sel[2], sel[3]
+        sx, sy = pos[k][0] + W, port_y(nodes[k], pos[k][1], 'out', p)
+        if snap:
+            tk, tp = snap
+            tx, ty = pos[tk][0], port_y(nodes[tk], pos[tk][1], 'in', tp)
+            out.append(f'<path d="{link_path(sx, sy, tx, ty)}" stroke="{SELECTED}" stroke-width="{LINK_SEL_W}" fill="none"/>')
+            out.append(f'<circle cx="{tx}" cy="{ty}" r="9" fill="none" stroke="{SELECTED}" stroke-width="2"/>')
+            px, py = tx - 6, ty + 8
+        else:
+            px, py = pointer
+            out.append(f'<path d="{link_path(sx, sy, px, py)}" stroke="{SELECTED}" stroke-width="{LINK_SEL_W}" fill="none"/>')
+        cursor(px, py, out)
+
+    # a hovered name: the whole of it
+    if hover and hover[0] == 'name':
+        k = hover[1]; x, yy = pos[k]
+        full = nodes[k]['name']; tw = text_w(full, 11) + 20
+        cursor(x + 60, yy + 12, out)
+        out.append(f'<rect x="{x + W - tw + 10}" y="{yy - 30}" width="{tw}" height="22" rx="4" fill="#0f1013" stroke="{LINE}"/>')
+        out.append(f'<text x="{x + W - tw + 20}" y="{yy - 15}" font-family="{SANS}" font-size="11" fill="{TEXT}">{esc(full)}</text>')
+    clearance_check(pos, [l for l in links if l not in back], nodes=nodes)
+    return y
+
+
+def cursor(x, y, out):
+    """The pointer: an arrow, its tip at (x, y)."""
+    out.append(f'<path d="M{x},{y} l0,17 l4.2,-4 l3.3,7.4 l2.9,-1.3 l-3.2,-7.1 l5.8,0 z" fill="#f2f2f2" stroke="#0b0b0c" stroke-width="1.2" stroke-linejoin="round"/>')
+
+
+def grey(hx):
+    r, g, b = (int(hx[i:i + 2], 16) for i in (1, 3, 5))
+    v = round(.2126 * r + .7152 * g + .0722 * b)
+    return f'#{v:02x}{v:02x}{v:02x}'
 
 if __name__ == '__main__':
     main()
