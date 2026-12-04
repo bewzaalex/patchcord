@@ -427,3 +427,50 @@ the graph, but for the tooltips of UI-ENGINE-BLOCK-04, UI-ENGINE-PORT-04, UI-ENG
 and UI-ENGINE-AREA-04.
 
 Acceptance: test `ui_engine_select_04`.
+
+## Inspector
+
+Everything PipeWire has on the selected object, as it has it. This is its first form; more will
+come in later versions.
+
+### UI-ENGINE-INSPECT-01 — Beside the graph
+
+The inspector, when on, MUST stand at the graph's right, `inspector-width` wide at first; under
+its header, the object's name (for a link, its two nodes' names, «Firefox → Speakers EQ») and
+what it is with its id («node 47 · Audio/Sink», «link 85 · output_FL → playback_FL»).
+
+Acceptance: test `ui_engine_inspect_01`; reference `design/ui/engine/inspector.png`, «1», «3».
+
+### UI-ENGINE-INSPECT-02 — As PipeWire has it
+
+The inspector MUST show every key and value PipeWire gives for the object, spelled as PipeWire
+spells them: no key renamed, no value turned into a nicer one, nothing explained of our own. It
+MAY only lay them out: in tabs, folded, wrapped.
+
+Cases:
+- `error` with no error: «null»; `node.driver`: «true».
+
+Acceptance: test `ui_engine_inspect_02` on the test graphs: every key of the object found.
+
+### UI-ENGINE-INSPECT-03 — Three tabs
+
+The inspector MUST show three classic tabs, each with how many it holds, the one shown joined to
+the sheet under it, the others behind: INFO (the object's own fields), PROPS (its properties),
+PARAMS (its parameters). INFO and PROPS MUST be a line a key, the key then its value; PARAMS a
+folding heading a parameter («EnumFormat · 1»), its content as JSON, indented, as `pw-dump`
+gives it. A value too long for a line MUST go on to the next.
+
+Acceptance: test `ui_engine_inspect_03`; reference `design/ui/engine/inspector.png`, «1», «2».
+
+### UI-ENGINE-INSPECT-04 — Patchcord's own
+
+For a node or a link Patchcord runs, the inspector MUST say so first, above the tabs: that
+Patchcord makes and takes it away itself, so it can't be changed by hand.
+
+Acceptance: test `ui_engine_inspect_04`; reference `design/ui/engine/inspector.png`, «4».
+
+### UI-ENGINE-INSPECT-05 — Nothing selected
+
+With nothing selected, the inspector MUST be empty but for «Select a node, a port or a link».
+
+Acceptance: test `ui_engine_inspect_05`; reference `design/ui/engine/inspector.png`, «5».

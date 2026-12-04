@@ -235,3 +235,47 @@ the graph moves to show it. The field MUST then say which one it is: «1 of 2».
 
 Acceptance: test `behavior_engine_find_03` on the test graphs; reference
 `design/ui/engine/find.png`, «2».
+
+## The inspector
+
+### BEHAVIOR-ENGINE-INSPECT-01 — On and off
+
+I MUST turn the inspector on and off (`spec/behavior/keys.md`); while on, it shows what is
+selected, and changes as the selection does.
+
+Acceptance: test `behavior_engine_inspect_01`.
+
+### BEHAVIOR-ENGINE-INSPECT-02 — Its width
+
+Dragging the inspector's left edge MUST change its width, between `inspector-min` and
+`inspector-max`.
+
+Acceptance: test `behavior_engine_inspect_02`.
+
+### BEHAVIOR-ENGINE-INSPECT-03 — The same tab
+
+Selecting another object MUST keep the tab that was shown.
+
+Acceptance: test `behavior_engine_inspect_03`.
+
+### BEHAVIOR-ENGINE-INSPECT-04 — Its own scrolling
+
+What doesn't fit MUST scroll with the wheel over the inspector, apart from the graph, which
+doesn't zoom then; a scrollbar at its right.
+
+Acceptance: test `behavior_engine_inspect_04`.
+
+### BEHAVIOR-ENGINE-INSPECT-05 — Live
+
+A change PipeWire reports on the shown object MUST appear in the inspector within
+`graph-update`.
+
+Acceptance: test `behavior_engine_inspect_05` on the test graphs.
+
+### BEHAVIOR-ENGINE-INSPECT-06 — Kept between runs
+
+Whether the inspector is on, and its width, MUST be kept while Patchcord runs and written to
+Patchcord's configuration (a specification of its own to come) when it quits; the next start
+takes them from there. With nothing kept, it starts off, `inspector-width` wide.
+
+Acceptance: test `behavior_engine_inspect_06`.

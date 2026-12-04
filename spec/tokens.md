@@ -84,6 +84,9 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `link-clearance` | 10 px | the least a link keeps from a port's dot it doesn't end at |
 | `find-min` | 200 px | the find field, empty or short |
 | `find-max` | 360 px | the find field at its widest |
+| `inspector-width` | 460 px | the inspector, the first time it opens |
+| `inspector-min` | 320 px | the inspector at its narrowest |
+| `inspector-max` | half the window | the inspector at its widest |
 | `link-hit` | 6 px | how far from a link's line a click still selects it |
 | `link-snap` | 14 px | how near a port a carried link holds to it |
 | `edge-zone` | 40 px | how near the window's edge a carried link moves the graph |
