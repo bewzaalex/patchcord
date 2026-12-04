@@ -116,9 +116,9 @@
 <rect x="70" y="478" width="230" height="71" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
 <text x="82" y="495" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Midi-Bridge</text>
 <text x="82" y="509" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">33 · Midi/Bridge</text>
-<path d="M299.2,526.5 H154.0 A8,8 0 0 0 154.0,542.5 H299.2 Z" fill="#363a41"/>
+<path d="M299.2,526.5 H130.0 A8,8 0 0 0 130.0,542.5 H299.2 Z" fill="#363a41"/>
 <circle cx="300" cy="534.5" r="4.6" fill="#f8b8f3" stroke="#111215" stroke-width="1.8"/>
-<text x="290" y="538.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">Keystep 37: (capture)…</text>
+<text x="290" y="538.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">Keystep 37: (capture) Key…</text>
 <rect x="70" y="575" width="230" height="88" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
 <text x="82" y="592" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Firefox</text>
 <text x="82" y="606" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">71 · Stream/Output/Audio</text>
@@ -548,9 +548,9 @@
 <rect x="580" y="2656" width="230" height="71" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
 <text x="592" y="2673" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Midi-Bridge</text>
 <text x="592" y="2687" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">33 · Midi/Bridge</text>
-<path d="M809.2,2704.5 H664.0 A8,8 0 0 0 664.0,2720.5 H809.2 Z" fill="#363a41"/>
+<path d="M809.2,2704.5 H640.0 A8,8 0 0 0 640.0,2720.5 H809.2 Z" fill="#363a41"/>
 <circle cx="810" cy="2712.5" r="4.6" fill="#f8b8f3" stroke="#111215" stroke-width="1.8"/>
-<text x="800" y="2716.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">Midi Through: Port-0 …</text>
+<text x="800" y="2716.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">Midi Through: Port-0 (cap…</text>
 <text x="850" y="2650" font-family="Atkinson Hyperlegible Mono, monospace" font-size="8.5" fill="#8b9098">program · its application.name</text>
 <rect x="850" y="2656" width="230" height="88" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
 <text x="862" y="2673" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">PulseAudio Volume Control</text>
@@ -759,9 +759,9 @@
 <rect x="50" y="3870" width="230" height="71" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
 <text x="62" y="3887" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Midi-Bridge</text>
 <text x="62" y="3901" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">33 · Midi/Bridge</text>
-<path d="M279.2,3918.5 H134.0 A8,8 0 0 0 134.0,3934.5 H279.2 Z" fill="#363a41"/>
+<path d="M279.2,3918.5 H110.0 A8,8 0 0 0 110.0,3934.5 H279.2 Z" fill="#363a41"/>
 <circle cx="280" cy="3926.5" r="4.6" fill="#f8b8f3" stroke="#111215" stroke-width="1.8"/>
-<text x="270" y="3930.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">Keystep 37: (capture)…</text>
+<text x="270" y="3930.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">Keystep 37: (capture) Key…</text>
 <g opacity="0.25">
 <rect x="50" y="3967" width="230" height="88" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
 <text x="62" y="3984" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Firefox</text>
@@ -922,9 +922,9 @@
 <rect x="50" y="4580" width="230" height="71" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
 <text x="62" y="4597" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Midi-Bridge</text>
 <text x="62" y="4611" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">33 · Midi/Bridge</text>
-<path d="M279.2,4628.5 H134.0 A8,8 0 0 0 134.0,4644.5 H279.2 Z" fill="#363a41"/>
+<path d="M279.2,4628.5 H110.0 A8,8 0 0 0 110.0,4644.5 H279.2 Z" fill="#363a41"/>
 <circle cx="280" cy="4636.5" r="4.6" fill="#f8b8f3" stroke="#111215" stroke-width="1.8"/>
-<text x="270" y="4640.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">Keystep 37: (capture)…</text>
+<text x="270" y="4640.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">Keystep 37: (capture) Key…</text>
 </g>
 <g opacity="0.25">
 <rect x="50" y="4677" width="230" height="88" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
@@ -1108,9 +1108,9 @@
 <rect x="70" y="5354" width="230" height="71" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
 <text x="82" y="5371" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Midi-Bridge</text>
 <text x="82" y="5385" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9" fill="#8b9098">33 · Midi/Bridge</text>
-<path d="M299.2,5402.5 H154.0 A8,8 0 0 0 154.0,5418.5 H299.2 Z" fill="#363a41"/>
+<path d="M299.2,5402.5 H130.0 A8,8 0 0 0 130.0,5418.5 H299.2 Z" fill="#363a41"/>
 <circle cx="300" cy="5410.5" r="4.6" fill="#f8b8f3" stroke="#111215" stroke-width="1.8"/>
-<text x="290" y="5414.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">Keystep 37: (capture)…</text>
+<text x="290" y="5414.0" font-family="Atkinson Hyperlegible Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">Keystep 37: (capture) Key…</text>
 </g>
 <g opacity="0.25">
 <rect x="70" y="5451" width="230" height="88" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>

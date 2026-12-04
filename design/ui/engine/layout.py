@@ -44,7 +44,9 @@ ERROR = '#ff3b3b'  # a link or a node in error; checked against the palette: nea
 MEDIA = {'audio': '#8fb3e8', 'midi': '#f0a35e', 'video': '#e06c9f'}
 LINK_W, LINK_SEL_W = 1.8, 2.6
 DIM_ALPHA = .25
-PILL = '#363a41'  # a port's click area: one neutral colour for every port  # what isn't the selected node nor tied to it  # one width for every link, one for the selected
+PILL = '#363a41'
+PILL_GAP = 16  # between the pills of a row's input and output
+PILL_FAR = 48  # room a one-sided node's pill always leaves to the frame across  # a port's click area: one neutral colour for every port  # what isn't the selected node nor tied to it  # one width for every link, one for the selected
 SANS, MONO = 'Atkinson Hyperlegible Next, sans-serif', 'Atkinson Hyperlegible Mono, monospace'
 
 W, HEAD, ROW, PAD = 230, 46, 17, 8  # PAD: under the last pill, just its frame's corner radius
@@ -167,7 +169,14 @@ def block(n, x, y, out, joined_top=False, joined_bottom=False, sel=(), chosen=Fa
             on = p in sel
             # the place to click a port: a pill from the frame's edge past its name, one neutral
             # colour; a selected port's pill is the selection's colour
-            pw = mono_w(clip(p, 22), 9.5) + 22
+            # the widest a pill may be: half the block when the node has ports on both sides, else
+            # the block less PILL_FAR, so it never reaches the frame across; the name cut to fit
+            both = bool(n['ins']) and bool(n['outs'])
+            maxw = (W - PILL_GAP) / 2 if both else W - PILL_FAR
+            name = p
+            while mono_w(name, 9.5) + 22 > maxw and len(name) > 2:
+                name = name[:-2] + '…'
+            pw = mono_w(name, 9.5) + 22
             px = x if side == 'in' else x + W - pw
             if on: c = SELECTED
             # square against the inside of the frame's line, never over it; round at its inner end
@@ -181,10 +190,10 @@ def block(n, x, y, out, joined_top=False, joined_bottom=False, sel=(), chosen=Fa
             out.append(f'<path d="{d}" fill="{SELECTED if on else PILL}"/>')
             if side == 'in':
                 out.append(f'<circle cx="{x}" cy="{py}" r="4.6" fill="{c}" stroke="#111215" stroke-width="1.8"/>')
-                out.append(f'<text x="{x + 10}" y="{py + 3.5}" font-family="{MONO}" font-size="9.5" font-weight="{600 if on else 400}" fill="{SEL_INK if on else TEXT}">{esc(clip(p, 22))}</text>')
+                out.append(f'<text x="{x + 10}" y="{py + 3.5}" font-family="{MONO}" font-size="9.5" font-weight="{600 if on else 400}" fill="{SEL_INK if on else TEXT}">{esc(name)}</text>')
             else:
                 out.append(f'<circle cx="{x + W}" cy="{py}" r="4.6" fill="{c}" stroke="#111215" stroke-width="1.8"/>')
-                out.append(f'<text x="{x + W - 10}" y="{py + 3.5}" font-family="{MONO}" font-size="9.5" font-weight="{600 if on else 400}" fill="{SEL_INK if on else TEXT}" text-anchor="end">{esc(clip(p, 22))}</text>')
+                out.append(f'<text x="{x + W - 10}" y="{py + 3.5}" font-family="{MONO}" font-size="9.5" font-weight="{600 if on else 400}" fill="{SEL_INK if on else TEXT}" text-anchor="end">{esc(name)}</text>')
     if err:  # over everything in the block: a cross in its middle, PipeWire's reason under it
         mx, my = x + W / 2, y + h / 2 - 6
         # one line, never past the frame: clipped with an ellipsis; the whole reason in a tooltip
