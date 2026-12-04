@@ -74,8 +74,8 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 
 | Token | Value | Meaning |
 |---|---|---|
-| `font-sans` | Atkinson Hyperlegible Next | names, what a node carries, tooltips |
-| `font-mono` | Atkinson Hyperlegible Mono | ids, classes, ports, titles |
+| `font-sans` | Inter | names, what a node carries, tooltips |
+| `font-mono` | JetBrains Mono | ids, classes, ports, titles |
 | `size-name` | 12.5 px, bold | a node's name |
 | `size-detail` | 9 px | id and class |
 | `size-carries` | 10 px, italic | what a node carries |
