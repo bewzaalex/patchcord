@@ -1,0 +1,102 @@
+//! The numbers and colours of spec/tokens.md, by their names there.
+
+/// An sRGB colour, 0..1.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Colour(pub [f32; 3]);
+
+const fn hex(v: u32) -> Colour {
+    Colour([
+        ((v >> 16) & 255) as f32 / 255.0,
+        ((v >> 8) & 255) as f32 / 255.0,
+        (v & 255) as f32 / 255.0,
+    ])
+}
+
+impl Colour {
+    /// This colour laid over `under` at `alpha`, as one solid colour.
+    pub fn over(self, under: Colour, alpha: f32) -> Colour {
+        let (a, b) = (under.0, self.0);
+        Colour([
+            a[0] + (b[0] - a[0]) * alpha,
+            a[1] + (b[1] - a[1]) * alpha,
+            a[2] + (b[2] - a[2]) * alpha,
+        ])
+    }
+}
+
+pub const BACKGROUND: Colour = hex(0x1d1f23);
+pub const BLOCK: Colour = hex(0x2b2e34);
+pub const TEXT: Colour = hex(0xe3e5e8);
+pub const TEXT_DIM: Colour = hex(0x8b9098);
+pub const SELECTED: Colour = hex(0xf5bf5b);
+pub const ERROR: Colour = hex(0xff3b3b);
+pub const PILL: Colour = hex(0x363a41);
+pub const PORT_DOT_RING: Colour = hex(0x111215);
+pub const DRIVER_LINE: Colour = hex(0x5a5f68);
+pub const GROUP_LINE: Colour = hex(0x8b9098);
+/// `area-title`, `area-line`
+pub const AREA_TITLE: Colour = hex(0xd99a3c);
+pub const AREA_LINE: Colour = hex(0x3a3e46);
+
+pub const ORIGIN_HARDWARE: Colour = hex(0x6ab1f3);
+pub const ORIGIN_PROGRAM: Colour = hex(0xbe95ec);
+pub const ORIGIN_VIRTUAL: Colour = hex(0x4dcbc4);
+pub const ORIGIN_NETWORK: Colour = hex(0xf19e6a);
+pub const ORIGIN_INTERNAL: Colour = hex(0xa4a4a4);
+pub const ORIGIN_PATCHCORD: Colour = hex(0x79c77c);
+pub const ORIGIN_UNKNOWN: Colour = hex(0xef7d88);
+
+pub const PORT_FRONT: Colour = hex(0xf6aca0);
+pub const PORT_CENTER: Colour = hex(0xdb8916);
+pub const PORT_LFE: Colour = hex(0xd9d85a);
+pub const PORT_REAR: Colour = hex(0x54edb7);
+pub const PORT_SIDE: Colour = hex(0x63b092);
+pub const PORT_MONO: Colour = hex(0x75e6fa);
+pub const PORT_OTHER: Colour = hex(0xa8b5f9);
+pub const PORT_MIDI: Colour = hex(0xf8b8f3);
+pub const PORT_VIDEO: Colour = hex(0xd979b5);
+
+/// `link-paused`
+pub const LINK_PAUSED: f32 = 0.38;
+/// `dim`
+pub const DIM: f32 = 0.25;
+
+/// `size-name`, `size-detail`, `size-carries`, `size-port`, `size-title`
+pub const SIZE_NAME: f32 = 12.5;
+pub const SIZE_DETAIL: f32 = 9.0;
+pub const SIZE_CARRIES: f32 = 10.0;
+pub const SIZE_PORT: f32 = 9.5;
+pub const SIZE_TITLE: f32 = 9.0;
+/// `size-area`
+pub const SIZE_AREA: f32 = 10.0;
+
+/// `frame-line`, `frame-radius`, `port-dot`, `pill-pad`, `pill-gap`, `pill-far`
+pub const FRAME_LINE: f32 = 1.6;
+pub const FRAME_RADIUS: f32 = 6.0;
+pub const PORT_DOT: f32 = 9.2;
+pub const PILL_PAD: f32 = 12.0;
+pub const PILL_GAP: f32 = 16.0;
+pub const PILL_FAR: f32 = 48.0;
+/// `link-width`, `link-dash`
+pub const LINK_WIDTH: f32 = 1.8;
+pub const LINK_DASH: [f32; 2] = [6.0, 4.0];
+/// `group-dash`, `arrow-dash`
+pub const GROUP_DASH: [f32; 2] = [5.0, 4.0];
+pub const ARROW_DASH: [f32; 2] = [3.0, 3.0];
+
+/// `zoom-min`, `zoom-max`
+pub const ZOOM_MIN: f32 = 0.25;
+pub const ZOOM_MAX: f32 = 3.0;
+
+/// `column-pitch`, `block-gap`, `area-title-height`, `driver-top`, `group-top`, `driver-bottom`,
+/// `driver-gap`, `group-margin`, `group-bottom`, `most-moved`
+pub const COLUMN_PITCH: f32 = 290.0;
+pub const BLOCK_GAP: f32 = 26.0;
+pub const AREA_TITLE_HEIGHT: f32 = 36.0;
+pub const DRIVER_TOP: f32 = 34.0;
+pub const GROUP_TOP: f32 = 24.0;
+pub const DRIVER_BOTTOM: f32 = 22.0;
+pub const DRIVER_GAP: f32 = 18.0;
+pub const GROUP_MARGIN: f32 = 12.0;
+pub const GROUP_BOTTOM: f32 = 10.0;
+pub const MOST_MOVED: f32 = 78.0;

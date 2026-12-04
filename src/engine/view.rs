@@ -1,0 +1,69 @@
+//! Where the graph is in the window: its zoom and where it has been moved
+//! (BEHAVIOR-ENGINE-NAV-01..04). A point of the scene is at `scene × zoom + pan` in the window's
+//! logical pixels.
+
+use crate::tokens::{ZOOM_MAX, ZOOM_MIN};
+
+/// Room left round the graph when it is fit to the window.
+const FIT_MARGIN: f32 = 20.0;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct View {
+    pub zoom: f32,
+    pub pan: [f32; 2],
+}
+
+impl Default for View {
+    fn default() -> View {
+        View {
+            zoom: 1.0,
+            pan: [0.0, 0.0],
+        }
+    }
+}
+
+impl View {
+    /// Zooms by `factor` about a point of the window, which stays where it is, between
+    /// `zoom-min` and `zoom-max` (BEHAVIOR-ENGINE-NAV-01).
+    pub fn zoom_at(&mut self, at: [f32; 2], factor: f32) {
+        let zoom = (self.zoom * factor).clamp(ZOOM_MIN, ZOOM_MAX);
+        let scene = self.to_scene(at);
+        self.zoom = zoom;
+        self.pan = [at[0] - scene[0] * zoom, at[1] - scene[1] * zoom];
+    }
+
+    /// Moves the graph by a distance in the window (BEHAVIOR-ENGINE-NAV-02).
+    pub fn move_by(&mut self, by: [f32; 2]) {
+        self.pan = [self.pan[0] + by[0], self.pan[1] + by[1]];
+    }
+
+    /// Zooms and moves so a graph of `size` fits the window (BEHAVIOR-ENGINE-NAV-03).
+    pub fn fit(&mut self, size: [f32; 2], window: [f32; 2]) {
+        let room = [
+            (window[0] - 2.0 * FIT_MARGIN).max(1.0),
+            (window[1] - 2.0 * FIT_MARGIN).max(1.0),
+        ];
+        self.zoom = (room[0] / size[0].max(1.0))
+            .min(room[1] / size[1].max(1.0))
+            .clamp(ZOOM_MIN, ZOOM_MAX);
+        self.pan = [
+            (window[0] - size[0] * self.zoom) / 2.0,
+            (window[1] - size[1] * self.zoom) / 2.0,
+        ];
+        if size[1] * self.zoom > room[1] {
+            self.pan[1] = FIT_MARGIN; // taller than fits at the least zoom: its top in sight
+        }
+    }
+
+    /// Zoom 100 %, about the window's middle (BEHAVIOR-ENGINE-NAV-03).
+    pub fn actual_size(&mut self, window: [f32; 2]) {
+        self.zoom_at([window[0] / 2.0, window[1] / 2.0], 1.0 / self.zoom);
+    }
+
+    pub fn to_scene(&self, at: [f32; 2]) -> [f32; 2] {
+        [
+            (at[0] - self.pan[0]) / self.zoom,
+            (at[1] - self.pan[1]) / self.zoom,
+        ]
+    }
+}

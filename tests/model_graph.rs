@@ -1,42 +1,11 @@
 //! `spec/model/graph.md`: each requirement's cases, on small made-up graphs in `pw-dump`'s
 //! form. Names, ids and devices are invented (P-6).
 
+mod common;
+
+use common::Dump;
 use patchcord::model::{Graph, Media, Objects, Origin};
-use serde_json::{Value, json};
-
-/// A graph of objects given as (id, type, props, extra info).
-struct Dump(Vec<Value>);
-
-impl Dump {
-    fn new() -> Dump {
-        Dump(Vec::new())
-    }
-    fn object(mut self, id: u32, kind: &str, props: Value, info: Value) -> Dump {
-        let mut i = info.as_object().cloned().unwrap_or_default();
-        i.insert("props".into(), props);
-        self.0
-            .push(json!({ "id": id, "type": format!("PipeWire:Interface:{kind}"), "info": i }));
-        self
-    }
-    fn client(self, id: u32, props: Value) -> Dump {
-        self.object(id, "Client", props, json!({}))
-    }
-    fn node(self, id: u32, props: Value) -> Dump {
-        self.object(id, "Node", props, json!({ "state": "suspended" }))
-    }
-    fn port(self, id: u32, node: u32, direction: &str, name: &str, media: Value) -> Dump {
-        self.object(
-            id,
-            "Port",
-            json!({ "node.id": node, "port.name": name }),
-            json!({ "direction": direction, "params": { "EnumFormat": [media] } }),
-        )
-    }
-    fn graph(self) -> Graph {
-        let objects = Objects::from_dump(&Value::Array(self.0).to_string()).unwrap();
-        Graph::from_objects(&objects, None)
-    }
-}
+use serde_json::json;
 
 const WIREPLUMBER: u32 = 30;
 const PIPEWIRE: u32 = 31;

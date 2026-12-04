@@ -10,6 +10,12 @@ publish = false
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+pipewire = "0.10"
+wgpu = "30"
+winit = { version = "0.30", default-features = false, features = ["rwh_06", "wayland", "wayland-dlopen"] }
+glyphon = "0.12"
+bytemuck = { version = "1", features = ["derive"] }
+pollster = "1"
 
 # old/ and research/ hold projects of their own, not part of this one
 [workspace]
