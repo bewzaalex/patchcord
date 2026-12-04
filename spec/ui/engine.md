@@ -282,11 +282,14 @@ Acceptance: test `ui_engine_area_01` on the test graphs; reference `design/ui/en
 
 In the active area, the nodes one driver runs (`node.driver-id`) MUST be in a frame of their
 own, `driver-line`, titled «DRIVER · id · name · rate · quantum N · latency» for audio and
-«DRIVER · id · name · fps» for video; one driver's nodes never mixed with another's.
+«DRIVER · id · name · fps» for video; one driver's nodes never mixed with another's. Running
+nodes whose driver PipeWire doesn't name (no `node.driver-id`) MUST be in a frame of their own,
+titled «DRIVER · unknown»: their driver is not guessed (P-1).
 
 Cases:
 - a Bluetooth headset and a USB interface, each with its own clock: two frames;
-- «DRIVER · 47 · Scarlett 2i2 USB Analog Stereo · 48 kHz · quantum 1024 · 21.3 ms».
+- «DRIVER · 47 · Scarlett 2i2 USB Analog Stereo · 48 kHz · quantum 1024 · 21.3 ms»;
+- an older PipeWire that gives no `node.driver-id`: its running nodes in «DRIVER · unknown».
 
 Acceptance: test `ui_engine_area_02` on the test graphs; reference `design/ui/engine/layout.png`,
 «the graph».
