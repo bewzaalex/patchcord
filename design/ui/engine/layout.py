@@ -18,6 +18,12 @@ GROUP = {'FL': 'front', 'FR': 'front', 'FC': 'center', 'LFE': 'LFE', 'RL': 'rear
          'SL': 'side', 'SR': 'side', 'MONO': 'mono'}  # one colour a group: left and right alike
 
 
+def mix(a, b, t):
+    """Colour b laid over a at opacity t, as one solid colour."""
+    ca = [int(a[i:i + 2], 16) for i in (1, 3, 5)]; cb = [int(b[i:i + 2], 16) for i in (1, 3, 5)]
+    return '#' + ''.join(f'{round(x + (y - x) * t):02x}' for x, y in zip(ca, cb))
+
+
 def text_w(t, size, family='Atkinson Hyperlegible Next'):
     """The width of a line of text, measured with the font itself."""
     from PIL import ImageFont
@@ -44,6 +50,7 @@ ERROR = '#ff3b3b'  # a link or a node in error; checked against the palette: nea
 MEDIA = {'audio': '#8fb3e8', 'midi': '#f0a35e', 'video': '#e06c9f'}
 LINK_W, LINK_SEL_W = 1.8, 2.6
 DIM_ALPHA = .25
+DIM_DASH = '2 3'  # what isn't tied to the selection: faded, grey and dotted
 PILL = '#363a41'
 PILL_GAP = 16  # between the pills of a row's input and output
 PILL_FAR = 48  # room a one-sided node's pill always leaves to the frame across  # a port's click area: one neutral colour for every port  # what isn't the selected node nor tied to it  # one width for every link, one for the selected
@@ -150,9 +157,17 @@ def block(n, x, y, out, joined_top=False, joined_bottom=False, sel=(), chosen=Fa
     dim: not the selected node nor linked to it."""
     h = height(n)
     o = SELECTED if chosen else (ERROR if err else ORIGIN[n['origin']])
-    if dim: out.append(f'<g opacity="{DIM_ALPHA}">')
+    if dim:  # under a dimmed block, an opaque ground: links under it and its dots stay hidden, as when bright
+        # the ground: the block's fill faded onto the panel, as a faded block looked, but solid, so
+        # nothing under it shows through
+        out.append(f'<rect x="{x}" y="{y}" width="{W}" height="{h}" rx="6" fill="{mix(PANEL, BLOCK, DIM_ALPHA)}" filter="url(#desat)"/>')
+        for side, ports in (('in', n['ins']), ('out', n['outs'])):
+            for p in ports:
+                out.append(f'<circle cx="{x if side == "in" else x + W}" cy="{port_y(n, y, side, p)}" r="5.5" fill="{PANEL}"/>')
+        out.append(f'<g opacity="{DIM_ALPHA}" filter="url(#desat)">')
     sw = LINK_SEL_W if chosen else 1.6  # the frame's line; a pill stops against its inside
-    out.append(f'<rect x="{x}" y="{y}" width="{W}" height="{h}" rx="6" fill="{BLOCK}" stroke="{o}" stroke-width="{sw}"/>')
+    dash = f' stroke-dasharray="{DIM_DASH}"' if dim else ''
+    out.append(f'<rect x="{x}" y="{y}" width="{W}" height="{h}" rx="6" fill="{"none" if dim else BLOCK}" stroke="{o}" stroke-width="{sw}"{dash}/>')
     if n['name']:
         out.append(f'<text x="{x + 12}" y="{y + 17}" font-family="{SANS}" font-size="12.5" font-weight="600" fill="{TEXT}">{esc(clip(n["name"], 30))}</text>')
     else:  # no name anywhere: known by its id only (MODEL-GRAPH-NAME-01, 03)
@@ -227,7 +242,7 @@ def draw(variant, x0, y0, out, sel=None, port=None):
     psel = {port[0]: {port[1]}} if port else {}
     # groups under the blocks
     for kind, keys in GROUPS:
-        if not near & set(keys): out.append(f'<g opacity="{DIM_ALPHA}">')
+        if not near & set(keys): out.append(f'<g opacity="{DIM_ALPHA}" filter="url(#desat)">')
         xs = [pos[k][0] for k in keys]; ys = [pos[k][1] for k in keys]
         x1 = min(xs) - 12; y1 = min(ys) - (24 if variant == 'A' else 6)
         x2 = max(xs) + W + 12; y2 = max(pos[k][1] + height(BY[k]) for k in keys) + 10
@@ -239,7 +254,7 @@ def draw(variant, x0, y0, out, sel=None, port=None):
         if not near & set(keys): out.append('</g>')
     # sound passing inside a group: a dashed arrow from the half that takes it to the half that sends it on
     for kind, keys in GROUPS:
-        if not near & set(keys): out.append(f'<g opacity="{DIM_ALPHA}">')
+        if not near & set(keys): out.append(f'<g opacity="{DIM_ALPHA}" filter="url(#desat)">')
         a, b = BY[keys[0]], BY[keys[1]]
         (ax, ay), (bx, by) = pos[keys[0]], pos[keys[1]]
         if kind == 'filter-chain':  # sink on top, its output stream below
@@ -263,7 +278,7 @@ def draw(variant, x0, y0, out, sel=None, port=None):
         dx = max(40, (ex - sx) / 2)
         mine, tied = (a == sel or b == sel, False) if sel else (False, (a, ap, b, bp, m) in plinks)
         c, w = (SELECTED, LINK_SEL_W) if mine else (pcol(ap, m), LINK_W)
-        op = '' if (mine or tied or not (sel or port)) else f' opacity="{DIM_ALPHA}"'
+        op = '' if (mine or tied or not (sel or port)) else f' opacity="{DIM_ALPHA}" stroke-dasharray="{DIM_DASH}" filter="url(#desat)"'
         out.append(f'<path d="M{sx},{sy} C{sx + dx},{sy} {ex - dx},{ey} {ex},{ey}" stroke="{c}" stroke-width="{w}" fill="none"{op}/>')
     for k, (x, y) in pos.items():
         block(BY[k], x, y, out, chosen=(k == sel), dim=(k not in near), sel=psel.get(k, ()))
@@ -447,7 +462,7 @@ BACK = [('eqout', 'output_FL', 'bw', 'in_3', 'audio'), ('eqout', 'output_FR', 'b
 
 
 def frame_box(x1, y1, x2, y2, title, out, dashed=False, dim=False):
-    if dim: out.append(f'<g opacity="{DIM_ALPHA}">')
+    if dim: out.append(f'<g opacity="{DIM_ALPHA}" filter="url(#desat)">')
     dash = ' stroke-dasharray="5 4"' if dashed else ''
     col = DIM if dashed else '#5a5f68'
     out.append(f'<rect x="{x1}" y="{y1}" width="{x2 - x1}" height="{y2 - y1}" rx="8" fill="none" stroke="{col}"{dash}/>')
@@ -558,7 +573,7 @@ def areas(x0, y0, out, sel_link=None):
         (sx, sy0), (ex, ey0) = pos[a], pos[b]
         x1, y1 = sx + W, port_y(ALL[a], sy0, 'out', ap); x2, y2 = ex, port_y(ALL[b], ey0, 'in', bp)
         op = ' opacity=".38"' if a in asleep else ''
-        if sel_link: op = f' opacity="{DIM_ALPHA}"'
+        if sel_link: op = f' opacity="{DIM_ALPHA}" stroke-dasharray="{DIM_DASH}" filter="url(#desat)"'
         out.append(f'<path d="{link_path(x1, y1, x2, y2)}" stroke="{pcol(ap, m)}" stroke-width="{LINK_W}" fill="none"{op}/>')
     # a loop: the EQ's output back into Bitwig. Sound can't go left as the graph reads, so the link
     # leaves its port to the right, runs down and back under the blocks, and comes up into the input
@@ -575,7 +590,7 @@ def areas(x0, y0, out, sel_link=None):
         x2, y2 = bx, port_y(ALL[b], by, 'in', bp)
         if (a, ap, b, bp, m) == sel_link:
             on_top = link_path(x1, y1, x2, y2, sag); continue
-        dl = f' opacity="{DIM_ALPHA}"' if sel_link else ''
+        dl = f' opacity="{DIM_ALPHA}" stroke-dasharray="{DIM_DASH}" filter="url(#desat)"' if sel_link else ''
         out.append(f'<path d="{link_path(x1, y1, x2, y2, sag)}" stroke="{pcol(ap, m)}" stroke-width="{LINK_W}" fill="none"{dl}/>')
     clearance_check(pos, links)  # the way back has its own path, drawn clear of every dot
  
@@ -623,7 +638,7 @@ def main():
     out = []
     width, h = 1360, 5000
     out.append(f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{h}" viewBox="0 0 {width} {h}">')
-    out.append('<defs><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">'
+    out.append('<defs><filter id="desat"><feColorMatrix type="saturate" values="0"/></filter><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">'
                f'<path d="M0,0 L8,4 L0,8 z" fill="{DIM}"/></marker></defs>')
     out.append(f'<rect width="{width}" height="{h}" fill="{BG}"/>')
     out.append(f'<text x="30" y="38" font-family="{MONO}" font-size="13" fill="#d99a3c" letter-spacing="1">ENGINE · LAYOUT · MOCKUP</text>')
