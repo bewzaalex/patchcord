@@ -44,8 +44,9 @@ Acceptance: test `behavior_config_state_01`.
 ### BEHAVIOR-CONFIG-BAD-01 — A file or a value that doesn't do
 
 A file that can't be read as TOML, or a value that doesn't do, MUST be taken as its default; the
-rest MUST be read as written, and the user told what was set aside (UI-MESSAGES-TEXT-06, 07).
-The settings file MUST stay as it was.
+rest MUST be read as written, and the user told what was set aside: for the settings
+UI-MESSAGES-TEXT-06, 07, for the state UI-MESSAGES-TEXT-08, 09. The settings file MUST stay as
+it was.
 
 Cases:
 - `undo.steps = -5`: 100 steps, the user told;
