@@ -41,6 +41,15 @@ pub struct Object {
     pub raw: Value,
 }
 
+impl Object {
+    /// An object from what PipeWire gives; None without an id or a type.
+    pub fn from_raw(raw: Value) -> Option<Object> {
+        let id = u32::try_from(raw["id"].as_u64()?).ok()?;
+        let kind = Kind::from_type(raw["type"].as_str()?);
+        Some(Object { id, kind, raw })
+    }
+}
+
 static NO_PROPS: std::sync::LazyLock<Map<String, Value>> = std::sync::LazyLock::new(Map::new);
 
 impl Object {
@@ -92,6 +101,25 @@ impl Object {
             .and_then(|n| u32::try_from(n).ok())
     }
 
+    /// The name PipeWire gives it for its kind (UI-ENGINE-UTH-03): a node's `node.name`, a
+    /// port's `port.name`, a client's `application.name` and so on; None for a link, and for a
+    /// kind that has none.
+    pub fn listed_name(&self) -> Option<String> {
+        let t = self.raw["type"].as_str().unwrap_or("");
+        let key = match t.rsplit(':').next().unwrap_or(t) {
+            "Node" => "node.name",
+            "Port" => "port.name",
+            "Module" => "module.name",
+            "Factory" => "factory.name",
+            "Client" => "application.name",
+            "Metadata" => "metadata.name",
+            "Device" => "device.name",
+            "Core" => "core.name",
+            _ => return None,
+        };
+        self.prop(key)
+    }
+
     /// The first value of a parameter, `EnumFormat` and the like, if PipeWire has given it.
     pub fn first_param(&self, name: &str) -> Option<&Value> {
         self.info()["params"][name].as_array()?.first()
@@ -118,12 +146,9 @@ impl Objects {
     /// Adds an object, or replaces the one with its id. One without an id or a type is skipped:
     /// `pw-dump` gives none such, and nothing could be done with it.
     pub fn put(&mut self, raw: Value) {
-        let (Some(id), Some(t)) = (raw["id"].as_u64(), raw["type"].as_str()) else {
-            return;
-        };
-        let Ok(id) = u32::try_from(id) else { return };
-        let kind = Kind::from_type(t);
-        self.by_id.insert(id, Object { id, kind, raw });
+        if let Some(object) = Object::from_raw(raw) {
+            self.by_id.insert(object.id, object);
+        }
     }
 
     pub fn remove(&mut self, id: u32) {

@@ -10,6 +10,9 @@ pub enum Selection {
     Node(u32),
     Port(u32),
     Link(u32),
+    /// An object the graph doesn't show: a driver without ports, a client, a metadata; selected
+    /// from Under the hood, shown in the inspector only (BEHAVIOR-ENGINE-UTH-03).
+    Object(u32),
 }
 
 /// How the graph looks for a selection or a search.
@@ -57,6 +60,8 @@ impl Focus {
             ..Focus::default()
         };
         match selection {
+            // nothing on the graph to set apart
+            Selection::Object(_) => return Focus::default(),
             // the node, every link of it in `selected`, the nodes it is linked to as they are
             Selection::Node(n) => {
                 f.chosen_node = Some(n);

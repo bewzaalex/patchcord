@@ -4,6 +4,7 @@
 //! or taken away (BEHAVIOR-ENGINE-LINK-03, 04, BEHAVIOR-ENGINE-UNLINK-01).
 
 mod bind;
+pub mod events;
 mod params;
 mod pod;
 mod spelling;
@@ -14,7 +15,7 @@ use pw::spa::utils::dict::DictRef;
 use pw::types::ObjectType;
 use serde_json::{Map, Value, json};
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::mpsc::Sender;
 
@@ -27,6 +28,8 @@ pub enum Update {
     Remove(u32),
     /// PipeWire can't be reached, or went away.
     Gone(String),
+    /// Something PipeWire reported, for Under the hood's EVENTS.
+    Event(events::Event),
     /// What became of a request: the new link's id when one was made; PipeWire's reason when
     /// it wasn't done.
     Done {
@@ -96,6 +99,13 @@ struct Store {
     /// The core's info, which comes on the core, not with its object in the registry.
     core_info: Option<Value>,
     params: params::Params,
+    /// Objects whose coming is over: a change of them now is an event. An object with an info
+    /// comes with its first info; a metadata with its entries up to a sync after it is bound.
+    settled: HashSet<u32>,
+    /// Metadata still coming: the sync that ends it.
+    quiet: HashMap<u32, i32>,
+    /// Parameters that have come once: a later list of one is a change.
+    filled: HashSet<(u32, u32)>,
 }
 
 impl Store {
@@ -109,13 +119,70 @@ impl Store {
         });
     }
 
-    /// Changes an object, then sends it on whole.
+    /// Changes an object, then sends it on whole; once it has come, what changed as an event.
     fn edit(&mut self, id: u32, tell: &Tell, edit: impl FnOnce(&mut Value)) {
         let Some(object) = self.objects.get_mut(&id) else {
             return;
         };
+        let before = object.clone();
         edit(object);
         tell.send(Update::Put(object.clone()));
+        if self.quiet.contains_key(&id) {
+            return;
+        }
+        if !self.settled.insert(id)
+            && let Some(event) = events::changed(&before, object, None)
+        {
+            tell.send(Update::Event(event));
+        }
+    }
+
+    /// Parameters that came whole after a sync, set on their objects; those that had come
+    /// before are changes, said as events.
+    fn params_done(&mut self, sync: i32, tell: &Tell) {
+        let complete = self.params.done(sync);
+        let mut by_object: HashMap<u32, Vec<(u32, Vec<Value>)>> = HashMap::new();
+        for (object, id, values) in complete {
+            by_object.entry(object).or_default().push((id, values));
+        }
+        for (object, lists) in by_object {
+            let Some(o) = self.objects.get_mut(&object) else {
+                continue;
+            };
+            let before = o.clone();
+            let mut again = BTreeSet::new();
+            for (id, values) in lists {
+                if !self.filled.insert((object, id)) {
+                    again.insert(pod::param_name(id));
+                }
+                o["info"]["params"][pod::param_name(id)] = Value::Array(values);
+            }
+            tell.send(Update::Put(o.clone()));
+            if !again.is_empty()
+                && let Some(event) = events::changed(&before, o, Some(&again))
+            {
+                tell.send(Update::Event(event));
+            }
+        }
+        // metadata whose first entries are all in
+        let settled: Vec<u32> = self
+            .quiet
+            .iter()
+            .filter(|(_, s)| **s == sync)
+            .map(|(o, _)| *o)
+            .collect();
+        for o in settled {
+            self.quiet.remove(&o);
+            self.settled.insert(o);
+        }
+    }
+
+    fn forget(&mut self, id: u32) {
+        self.objects.remove(&id);
+        self.params.forget(id);
+        self.settled.remove(&id);
+        self.quiet.remove(&id);
+        self.filled.retain(|(o, _)| *o != id);
     }
 }
 
@@ -217,18 +284,10 @@ fn run(tell: Tell, commands: pw::channel::Receiver<Command>) -> Result<(), pw::E
             if id != pw::core::PW_ID_CORE {
                 return;
             }
-            let mut store = on_done.store.borrow_mut();
-            let complete = store.params.done(seq.raw());
-            let mut objects: Vec<u32> = complete.iter().map(|(o, _, _)| *o).collect();
-            objects.dedup();
-            for (object, id, values) in complete {
-                if let Some(o) = store.objects.get_mut(&object) {
-                    o["info"]["params"][pod::param_name(id)] = Value::Array(values);
-                }
-            }
-            for object in objects {
-                store.edit(object, &on_done.tell, |_| {});
-            }
+            on_done
+                .store
+                .borrow_mut()
+                .params_done(seq.raw(), &on_done.tell);
         })
         .error(move |id, _seq, _res, message| {
             if id == 0 {
@@ -305,6 +364,7 @@ fn run(tell: Tell, commands: pw::channel::Receiver<Command>) -> Result<(), pw::E
                 .borrow_mut()
                 .objects
                 .insert(id, object.clone());
+            shared_g.tell.send(Update::Event(events::added(&object)));
             shared_g.tell.send(Update::Put(object));
             if let Some(b) = bind::bind(&registry, global, &shared_g) {
                 bound_g.borrow_mut().insert(id, b);
@@ -316,8 +376,10 @@ fn run(tell: Tell, commands: pw::channel::Receiver<Command>) -> Result<(), pw::E
             drop(gone);
             {
                 let mut store = shared_r.store.borrow_mut();
-                store.objects.remove(&id);
-                store.params.forget(id);
+                if let Some(object) = store.objects.get(&id) {
+                    shared_r.tell.send(Update::Event(events::removed(object)));
+                }
+                store.forget(id);
             }
             shared_r.tell.send(Update::Remove(id));
             if let Some(request) = unlinking.borrow_mut().remove(&id) {

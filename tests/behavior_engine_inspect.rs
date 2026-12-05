@@ -141,6 +141,9 @@ fn behavior_engine_inspect_04() {
         inspector.wheel(-1.0, 0.0);
     }
     let last = draw(&mut inspector, &objects, Some(47));
+    let end = last.labels.iter().find(|l| l.text == "key.199").unwrap();
+    let bottom = end.clip.map(|[_, y, _, h]| y + h).unwrap();
+    assert!(end.baseline + 4.0 <= bottom, "the last line seen whole");
     assert!(
         last.labels.iter().any(|l| l.text == "key.199"),
         "scrolls to the end, no further"

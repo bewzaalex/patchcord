@@ -430,5 +430,9 @@ fn metadata(metadata: pw::metadata::Metadata, id: u32, shared: &Rc<Shared>) -> O
             0
         })
         .register();
+    // its first entries come before this sync is done: they are its coming, not changes
+    if let Ok(sync) = shared.core.sync(0) {
+        shared.store.borrow_mut().quiet.insert(id, sync.raw());
+    }
     Some(Bound::new(listener, Rc::new(metadata)))
 }

@@ -118,6 +118,9 @@ pub const FIND_MAX: f32 = 360.0;
 pub const INSPECTOR_WIDTH: f32 = 460.0;
 pub const UTH_HEIGHT: f32 = 330.0;
 
+/// `events-kept`: the most events Under the hood keeps
+pub const EVENTS_KEPT: usize = 1000;
+
 /// `message-time`, `toast-count`, `toast-share`, `toast-min`, `toast-max`, `toast-spine`
 pub const MESSAGE_TIME: std::time::Duration = std::time::Duration::from_secs(6);
 pub const TOAST_COUNT: usize = 3;

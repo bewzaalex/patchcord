@@ -21,8 +21,12 @@ pub const SIZE: f32 = 9.5;
 pub const LINE: f32 = 14.0;
 pub const ROW_GAP: f32 = 3.0;
 const TAB_SIZE: f32 = 10.0;
-const TAB_HEIGHT: f32 = 26.0;
+/// The inspector's tabs, then Under the hood's, as their mockups have them.
+pub const TAB_HEIGHT: f32 = 26.0;
+pub const UTH_TAB_HEIGHT: f32 = 24.0;
 const CAPTION_SIZE: f32 = 9.0;
+/// A wheel's step, in lines.
+const WHEEL_LINES: f32 = 3.0;
 
 /// How wide a text of mono letters is at `size`.
 pub fn mono_width(text: &str, size: f32) -> f32 {
@@ -107,6 +111,8 @@ pub struct Line {
     pub advance: f32,
     /// What a click on it does, if anything.
     pub fold: Option<String>,
+    /// A section's heading, in spaced capitals: SYSTEM's «CORE PROPS».
+    pub heading: bool,
 }
 
 impl Line {
@@ -116,6 +122,15 @@ impl Line {
             pieces: vec![(text.into(), colour)],
             advance,
             fold: None,
+            heading: false,
+        }
+    }
+
+    /// A section's heading.
+    pub fn heading(x: f32, text: impl Into<String>, colour: Colour, advance: f32) -> Line {
+        Line {
+            heading: true,
+            ..Line::text(x, text, colour, advance)
         }
     }
 }
@@ -160,7 +175,19 @@ pub struct Sheet {
 }
 
 impl Sheet {
-    /// The sheet of a panel `[x, y, w, h]` whose tabs stand at `tabs_top`.
+    /// Under the hood's sheet, in a panel `[x, y, w, h]` whose tabs stand at `tabs_top`.
+    pub fn under(panel: Rect, tabs_top: f32) -> Sheet {
+        let [x, y, w, h] = panel;
+        let top = tabs_top + UTH_TAB_HEIGHT;
+        Sheet {
+            sheet: [x + 10.0, top, w - 20.0, y + h - top - 10.0],
+            content: [x + 11.0, top + 1.0, w - 22.0, (y + h - top - 12.0).max(0.0)],
+            text_x: x + 24.0,
+            first_baseline: top + 22.0,
+        }
+    }
+
+    /// The inspector's sheet, in a panel `[x, y, w, h]` whose tabs stand at `tabs_top`.
     pub fn of(panel: Rect, tabs_top: f32) -> Sheet {
         let [x, y, w, h] = panel;
         let sheet_top = tabs_top + TAB_HEIGHT;
@@ -176,6 +203,24 @@ impl Sheet {
     /// How tall the content's room is.
     pub fn seen(&self) -> f32 {
         self.content[3]
+    }
+
+    /// How far down from the content's top its first baseline is.
+    fn above_first(&self) -> f32 {
+        self.first_baseline - self.content[1]
+    }
+
+    /// How tall lines are on this sheet, from its content's top to under the last: the
+    /// advance after the last line leaves room for its letters' tails.
+    pub fn lines_height(&self, lines: &[Line]) -> f32 {
+        self.above_first() + lines.iter().map(|l| l.advance).sum::<f32>()
+    }
+
+    /// How tall a table of `rows` is on this sheet, heading and all, from its content's top
+    /// to under the last row.
+    pub fn table_height(&self, rows: usize) -> f32 {
+        let last = TABLE_FIRST + rows.saturating_sub(1) as f32 * TABLE_ROW;
+        self.above_first() + if rows == 0 { 0.0 } else { last } + TABLE_ROW - 9.0
     }
 }
 
@@ -302,21 +347,23 @@ fn tab_edge(x: f32, top: f32, w: f32, bottom: f32) -> Vec<[f32; 2]> {
     edge
 }
 
-/// The tabs at `top` from `x`, each with how many it holds where it has a count; the shown one
-/// joined to the sheet under it, the others behind. Where each tab is, to click.
+/// The tabs at `top` from `x`, `height` high, each with how many it holds where it has a
+/// count; the shown one joined to the sheet under it, the others behind. Where each tab is, to
+/// click.
 pub fn tabs(
     pic: &mut Picture,
     sheet: &Sheet,
-    x: f32,
-    top: f32,
+    [x, top]: [f32; 2],
+    height: f32,
     tabs: &[(String, bool)],
 ) -> Vec<Rect> {
-    let bottom = top + TAB_HEIGHT;
+    let bottom = top + height;
+    let baseline = bottom - 9.0;
     let mut places = Vec::new();
     let mut tx = x;
     for (text, _) in tabs {
         let w = tracked_width(text, TAB_SIZE) + 24.0;
-        places.push([tx, top, w, TAB_HEIGHT]);
+        places.push([tx, top, w, height]);
         tx += w + 2.0;
     }
     let line = pic.plain(Look::solid(AREA_LINE));
@@ -332,7 +379,7 @@ pub fn tabs(
                 Face::MonoTracked,
                 TAB_SIZE,
                 TEXT_DIM,
-                [tx + 12.0, top + 17.0],
+                [tx + 12.0, baseline],
                 *w,
                 None,
             );
@@ -366,7 +413,7 @@ pub fn tabs(
                 Face::MonoTracked,
                 TAB_SIZE,
                 TEXT,
-                [tx + 12.0, top + 17.0],
+                [tx + 12.0, baseline],
                 *w,
                 None,
             );
@@ -383,12 +430,17 @@ pub fn content(pic: &mut Picture, sheet: &Sheet, lines: &[Line], scroll: f32) {
         if y > top - LINE && y < top + seen + LINE {
             let mut x = sheet.text_x + line.x;
             let n = line.pieces.len();
+            let (face, size) = if line.heading {
+                (Face::MonoTracked, TAB_SIZE)
+            } else {
+                (Face::Mono, SIZE)
+            };
             for (i, (text, colour)) in line.pieces.iter().enumerate() {
                 label(
                     pic,
                     text,
-                    Face::Mono,
-                    SIZE,
+                    face,
+                    size,
                     *colour,
                     [x, y],
                     f32::MAX,
@@ -403,17 +455,185 @@ pub fn content(pic: &mut Picture, sheet: &Sheet, lines: &[Line], scroll: f32) {
     }
 }
 
-/// The scrollbar, when what is shown is taller than its room.
-pub fn scrollbar(pic: &mut Picture, sheet: &Sheet, full: f32, scroll: f32) {
-    if let Some([x, y, w, h]) = thumb(sheet, full, scroll) {
-        let e = pic.plain(Look::solid(THUMB));
-        pic.fan(&rounded_rect(x, y, w, h, 2.0), e);
+/// A sheet's own scrolling (BEHAVIOR-ENGINE-INSPECT-04, UTH-04): how far it is scrolled,
+/// moved by the wheel or by dragging the scrollbar's thumb.
+#[derive(Clone, Debug, Default)]
+pub struct Scroll {
+    pub offset: f32,
+    /// While the thumb is dragged: where the pointer and the offset were.
+    grab: Option<(f32, f32)>,
+    /// The sheet and how tall its content was, as last drawn.
+    sheet: Option<Sheet>,
+    full: f32,
+}
+
+impl Scroll {
+    /// As drawn now: the sheet and its content's height; the offset kept within them.
+    pub fn fit(&mut self, sheet: Sheet, full: f32) {
+        self.sheet = Some(sheet);
+        self.full = full;
+        self.offset = self.offset.clamp(0.0, self.most());
+    }
+
+    /// How far it can go.
+    pub fn most(&self) -> f32 {
+        self.sheet.map_or(0.0, |s| most_scroll(self.full, s.seen()))
+    }
+
+    pub fn at_end(&self) -> bool {
+        self.offset >= self.most() - 0.5
+    }
+
+    pub fn to_top(&mut self) {
+        self.offset = 0.0;
+    }
+
+    /// The wheel: by lines of a wheel's steps, or by a touchpad's pixels.
+    pub fn wheel(&mut self, lines: f32, pixels: f32) {
+        let by = pixels - lines * WHEEL_LINES * LINE;
+        self.offset = (self.offset + by).clamp(0.0, self.most());
+    }
+
+    /// A press on the thumb takes it.
+    pub fn press(&mut self, p: [f32; 2]) -> bool {
+        let Some(sheet) = &self.sheet else {
+            return false;
+        };
+        match thumb(sheet, self.full, self.offset) {
+            Some([x, y, w, h]) if inside(p, [x - 4.0, y, w + 8.0, h]) => {
+                self.grab = Some((p[1], self.offset));
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// The pointer moved with the thumb taken: the content follows. True when it did.
+    pub fn drag(&mut self, p: [f32; 2]) -> bool {
+        let (Some((from, offset)), Some(sheet)) = (self.grab, &self.sheet) else {
+            return false;
+        };
+        let seen = sheet.seen();
+        let track = seen - thumb(sheet, self.full, offset).map_or(seen, |t| t[3]);
+        if track > 0.0 {
+            self.offset = (offset + (p[1] - from) * self.most() / track).clamp(0.0, self.most());
+        }
+        true
+    }
+
+    pub fn release(&mut self) -> bool {
+        self.grab.take().is_some()
+    }
+
+    /// The scrollbar, when what is shown is taller than its room.
+    pub fn draw(&self, pic: &mut Picture) {
+        if let Some(sheet) = &self.sheet
+            && let Some([x, y, w, h]) = thumb(sheet, self.full, self.offset)
+        {
+            let e = pic.plain(Look::solid(THUMB));
+            pic.fan(&rounded_rect(x, y, w, h, 2.0), e);
+        }
     }
 }
 
-/// How tall the lines are, from the first baseline to under the last, as `content` counts it.
-pub fn height(lines: &[Line]) -> f32 {
-    lines.iter().map(|l| l.advance).sum::<f32>() + 18.0
+/// A table's column: its heading and its width; the last takes what is left.
+pub type Column = (&'static str, f32);
+
+/// The first row's baseline under a table's heading, and a row's height.
+const TABLE_FIRST: f32 = 22.0;
+/// The line under a table's heading, from the heading's baseline: what the rows go under.
+const HEADING_LINE: f32 = 7.0;
+const TABLE_ROW: f32 = 17.0;
+
+/// A table on the sheet from `scroll` down: a heading row, then a row each, a cell cut with
+/// `…` where it is too long; the `selected` row marked. Only rows in sight are drawn.
+pub fn table(
+    pic: &mut Picture,
+    sheet: &Sheet,
+    columns: &[Column],
+    rows: &[Vec<String>],
+    selected: Option<usize>,
+    scroll: f32,
+) {
+    let [cx, top, cw, seen] = sheet.content;
+    let x = sheet.text_x;
+    let width = sheet.content[2] - 26.0;
+    // the heading stays where it is; the rows scroll under it, held below its line
+    let heading = sheet.first_baseline;
+    let rows_top = heading + HEADING_LINE;
+    let rows_clip = [cx, rows_top, cw, (top + seen - rows_top).max(0.0)];
+    let mut lefts = Vec::new();
+    let mut at = x;
+    for (_, w) in columns {
+        lefts.push(at);
+        at += w;
+    }
+    let cell_width = |i: usize| {
+        if i + 1 == columns.len() {
+            (x + width - lefts[i] - 10.0).max(10.0)
+        } else {
+            columns[i].1 - 10.0
+        }
+    };
+    let clip = Some(sheet.content);
+    for (i, (name, _)) in columns.iter().enumerate() {
+        label(
+            pic,
+            name,
+            Face::MonoTracked,
+            CAPTION_SIZE,
+            TEXT_DIM,
+            [lefts[i], heading],
+            cell_width(i),
+            clip,
+        );
+    }
+    let line = pic.plain(Look::solid(AREA_LINE));
+    pic.line(&[[x, heading + 6.0], [x + width, heading + 6.0]], 1.0, line);
+    let marked = pic.plain(Look::of(crate::tokens::SELECTED, 0.18, [0.0, 0.0]));
+    let bar = pic.plain(Look::solid(crate::tokens::SELECTED));
+    pic.clip(Some(rows_clip));
+    for (r, row) in rows.iter().enumerate() {
+        let y = heading + TABLE_FIRST + r as f32 * TABLE_ROW - scroll;
+        if y < top - TABLE_ROW || y > top + seen + TABLE_ROW {
+            continue;
+        }
+        if selected == Some(r) {
+            let [rx, ry, rw, rh] = [x - 8.0, y - 12.0, width + 16.0, TABLE_ROW];
+            pic.fan(
+                &[[rx, ry], [rx + rw, ry], [rx + rw, ry + rh], [rx, ry + rh]],
+                marked,
+            );
+            pic.fan(
+                &[[rx, ry], [rx + 3.0, ry], [rx + 3.0, ry + rh], [rx, ry + rh]],
+                bar,
+            );
+        }
+        for (i, cell) in row.iter().enumerate().take(columns.len()) {
+            label(
+                pic,
+                cell,
+                Face::Mono,
+                SIZE,
+                TEXT,
+                [lefts[i], y],
+                cell_width(i),
+                Some(rows_clip),
+            );
+        }
+    }
+    pic.clip(clip);
+}
+
+/// The row of a table under a point, if one is.
+pub fn table_row(sheet: &Sheet, scroll: f32, rows: usize, p: [f32; 2]) -> Option<usize> {
+    let rows_top = sheet.first_baseline + HEADING_LINE;
+    if !inside(p, sheet.content) || p[1] < rows_top {
+        return None;
+    }
+    let first_top = sheet.first_baseline - scroll + TABLE_FIRST - 12.0;
+    let r = ((p[1] - first_top) / TABLE_ROW).floor();
+    (r >= 0.0 && (r as usize) < rows).then_some(r as usize)
 }
 
 pub fn inside(p: [f32; 2], [x, y, w, h]: Rect) -> bool {

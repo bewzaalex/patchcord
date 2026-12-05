@@ -19,7 +19,7 @@ fn read_both(wait: Duration) -> (Objects, Objects) {
             Update::Put(v) => objects.put(v),
             Update::Remove(id) => objects.remove(id),
             Update::Gone(why) => panic!("PipeWire: {why}"),
-            Update::Done { .. } => {}
+            Update::Done { .. } | Update::Event(_) => {}
         }
     }
     let dump = std::process::Command::new("pw-dump")

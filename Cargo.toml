@@ -16,6 +16,8 @@ wgpu = "30"
 winit = { version = "0.30", default-features = false, features = ["rwh_06", "wayland", "wayland-dlopen"] }
 glyphon = "0.12"
 bytemuck = { version = "1", features = ["derive"] }
+# the local time of what PipeWire reports (UI-ENGINE-UTH-05): localtime_r; already in the tree
+libc = "0.2"
 pollster = "1"
 toml = "1"
 

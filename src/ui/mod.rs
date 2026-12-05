@@ -5,6 +5,7 @@ mod find;
 pub mod inspector;
 mod messages;
 pub mod sheet;
+pub mod under_the_hood;
 
 use crate::config::{self, Paths, Settings, State};
 use crate::engine::geometry::BLOCK_WIDTH;
@@ -14,18 +15,20 @@ use crate::engine::link::{Ends, History};
 use crate::engine::select::{self, Focus, Selection};
 use crate::engine::view::View;
 use crate::model::{Graph, Kind, Objects};
+use crate::pipewire::events::Event;
 use crate::pipewire::{self, Command, Update};
 use crate::render::Renderer;
 use crate::render::picture::{Face, Look, Owner, Picture, closed, rounded_rect};
-use crate::tokens::{AREA_LINE, Colour, TEXT};
+use crate::tokens::{AREA_LINE, Colour, EVENTS_KEPT, TEXT};
 use actions::{Carrying, Pending};
 use find::Find;
 use inspector::Inspector;
 use messages::Messages;
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
+use under_the_hood::UnderTheHood;
 use winit::application::ApplicationHandler;
 use winit::dpi::LogicalSize;
 use winit::event::{ElementState, Ime, MouseButton, MouseScrollDelta, WindowEvent};
@@ -93,6 +96,9 @@ struct App {
     /// What is kept of Patchcord between runs, written when it quits.
     state: State,
     inspector: Inspector,
+    under_the_hood: UnderTheHood,
+    /// What PipeWire reported, the last `events-kept` of it (UI-ENGINE-UTH-05).
+    events: VecDeque<Event>,
     /// The pointer shown now.
     pointer: CursorIcon,
 }
@@ -111,7 +117,10 @@ impl App {
     /// The part of the window the graph is seen in: all of it but the panels.
     fn graph_size(&self) -> [f32; 2] {
         let [w, h] = self.window_size();
-        [w - self.inspector.width(w), h]
+        [
+            w - self.inspector.width(w),
+            h - self.under_the_hood.height(h),
+        ]
     }
 
     /// Whether a point of the window is on the graph, not on a panel.
@@ -123,8 +132,31 @@ impl App {
     /// The object selected, by its id, for the inspector.
     fn selected_id(&self) -> Option<u32> {
         self.selection.map(|s| match s {
-            Selection::Node(id) | Selection::Port(id) | Selection::Link(id) => id,
+            Selection::Node(id)
+            | Selection::Port(id)
+            | Selection::Link(id)
+            | Selection::Object(id) => id,
         })
+    }
+
+    /// An object selected from a row of OBJECTS: on the graph if it is there, else in the
+    /// inspector only (BEHAVIOR-ENGINE-UTH-03).
+    fn select_object(&mut self, id: u32) {
+        let placed = |n: &u32| {
+            self.layout
+                .as_ref()
+                .is_some_and(|l| l.places.contains_key(n))
+        };
+        let selection = if self.graph.links.contains_key(&id) {
+            Selection::Link(id)
+        } else if self.graph.ports.contains_key(&id) {
+            Selection::Port(id)
+        } else if placed(&id) {
+            Selection::Node(id)
+        } else {
+            Selection::Object(id)
+        };
+        self.select(Some(selection));
     }
 
     /// The theme's resize cursor over an edge that drags, its default pointer elsewhere
@@ -132,6 +164,8 @@ impl App {
     fn set_pointer(&mut self, at: [f32; 2]) {
         let icon = if self.inspector.resizes(at) {
             CursorIcon::EwResize
+        } else if self.under_the_hood.resizes(at) {
+            CursorIcon::NsResize
         } else {
             CursorIcon::Default
         };
@@ -162,6 +196,17 @@ impl App {
     fn take_updates(&mut self) {
         while let Ok(update) = self.updates.try_recv() {
             match update {
+                // an event changes no object: only what Under the hood shows
+                Update::Event(event) => {
+                    if self.events.len() == EVENTS_KEPT {
+                        self.events.pop_front();
+                    }
+                    self.events.push_back(event);
+                    if self.under_the_hood.panel.on {
+                        self.redraw();
+                    }
+                    continue;
+                }
                 Update::Put(object) => self.objects.put(object),
                 Update::Remove(id) => self.objects.remove(id),
                 Update::Gone(why) => eprintln!("PipeWire: {why}"),
@@ -191,6 +236,7 @@ impl App {
             Some(Selection::Node(n)) => self.graph.nodes.contains_key(&n),
             Some(Selection::Port(p)) => self.graph.ports.contains_key(&p),
             Some(Selection::Link(l)) => self.graph.links.contains_key(&l),
+            Some(Selection::Object(o)) => self.objects.get(o).is_some(),
             None => true,
         };
         if !still {
@@ -373,6 +419,10 @@ impl App {
             Key::Character(c) if ctrl && c == "0" => self.view.actual_size(window),
             // I: the inspector on and off (BEHAVIOR-ENGINE-INSPECT-01)
             Key::Character(c) if !ctrl && c.eq_ignore_ascii_case("i") => self.inspector.toggle(),
+            // U: Under the hood on and off (BEHAVIOR-ENGINE-UTH-01)
+            Key::Character(c) if !ctrl && c.eq_ignore_ascii_case("u") => {
+                self.under_the_hood.toggle()
+            }
             Key::Character(c) if ctrl && (c == "=" || c == "+") => self
                 .view
                 .zoom_at([window[0] / 2.0, window[1] / 2.0], KEY_ZOOM),
@@ -388,8 +438,11 @@ impl App {
     /// The surface is out of `self` while this is drawn, so the window's size is passed in.
     fn window_picture(&mut self, renderer: &mut Renderer, window: [f32; 2]) -> Picture {
         let mut pic = Picture::default();
-        let place = self.inspector.place(window, window[1]);
+        let under = self.under_the_hood.place(window);
         let id = self.selected_id();
+        self.under_the_hood
+            .draw(&mut pic, under, &self.objects, &self.events, id);
+        let place = self.inspector.place(window, under[1]);
         let mut note_lines =
             |text: &str, width: f32| renderer.lines(text, Face::Sans, inspector::NOTE_SIZE, width);
         self.inspector.draw(
@@ -403,8 +456,9 @@ impl App {
         if let Some(f) = &self.find {
             f.draw(&mut pic, renderer);
         }
+        // the messages above Under the hood (UI-MESSAGES-TOAST-01)
         self.messages
-            .draw(&mut pic, renderer, window, Instant::now());
+            .draw(&mut pic, renderer, [window[0], under[1]], Instant::now());
         if let Some(tip) = &self.tip {
             let width = renderer.measure(tip, Face::Sans, 11.0) + 20.0;
             let [x, y] = [
@@ -482,6 +536,7 @@ impl ApplicationHandler<PipeWireChanged> for App {
     /// Patchcord quits: its state is written (BEHAVIOR-CONFIG-STATE-01).
     fn exiting(&mut self, _: &ActiveEventLoop) {
         self.state.inspector = self.inspector.panel.clone();
+        self.state.under_the_hood = self.under_the_hood.panel.clone();
         if let Some(paths) = &self.paths
             && let Err(e) = self.state.write(&paths.state)
         {
@@ -532,7 +587,8 @@ impl ApplicationHandler<PipeWireChanged> for App {
                 let moved = [at[0] - self.cursor[0], at[1] - self.cursor[1]];
                 self.cursor = at;
                 self.set_pointer(at);
-                if self.inspector.drag_to(at, self.window_size()) {
+                let window = self.window_size();
+                if self.inspector.drag_to(at, window) || self.under_the_hood.drag_to(at, window) {
                     self.redraw();
                     return;
                 }
@@ -581,6 +637,18 @@ impl ApplicationHandler<PipeWireChanged> for App {
                         self.redraw();
                         return;
                     }
+                    match self.under_the_hood.press(self.cursor) {
+                        under_the_hood::Press::Missed => {}
+                        under_the_hood::Press::Taken => {
+                            self.redraw();
+                            return;
+                        }
+                        under_the_hood::Press::Select(id) => {
+                            self.select_object(id);
+                            self.redraw();
+                            return;
+                        }
+                    }
                     self.press = Some(self.cursor);
                     self.dragging = false;
                     self.press_on = self.layout.as_ref().and_then(|l| {
@@ -593,7 +661,7 @@ impl ApplicationHandler<PipeWireChanged> for App {
                     });
                 }
                 ElementState::Released => {
-                    if self.inspector.release() {
+                    if self.inspector.release() | self.under_the_hood.release() {
                         self.set_pointer(self.cursor);
                         return;
                     }
@@ -606,16 +674,23 @@ impl ApplicationHandler<PipeWireChanged> for App {
                 }
             },
             WindowEvent::MouseWheel { delta, .. } => {
-                if self.inspector.over(self.cursor) {
+                let (on_inspector, on_under) = (
+                    self.inspector.over(self.cursor),
+                    self.under_the_hood.over(self.cursor),
+                );
+                if on_inspector || on_under {
                     let scale = self
                         .surface
                         .as_ref()
                         .map_or(1.0, |s| s.window.scale_factor());
-                    match delta {
-                        MouseScrollDelta::LineDelta(_, y) => self.inspector.wheel(y, 0.0),
-                        MouseScrollDelta::PixelDelta(p) => {
-                            self.inspector.wheel(0.0, -(p.y / scale) as f32)
-                        }
+                    let (lines, pixels) = match delta {
+                        MouseScrollDelta::LineDelta(_, y) => (y, 0.0),
+                        MouseScrollDelta::PixelDelta(p) => (0.0, -(p.y / scale) as f32),
+                    };
+                    if on_inspector {
+                        self.inspector.wheel(lines, pixels);
+                    } else {
+                        self.under_the_hood.wheel(lines, pixels);
                     }
                     self.redraw();
                     return;
@@ -752,6 +827,8 @@ pub fn run() {
         select_when_seen: None,
         paths,
         inspector: Inspector::new(state.inspector.clone()),
+        under_the_hood: UnderTheHood::new(state.under_the_hood.clone()),
+        events: VecDeque::new(),
         pointer: CursorIcon::Default,
         state,
     };

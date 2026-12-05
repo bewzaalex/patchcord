@@ -4,7 +4,9 @@
 //! PICTURE_ZOOM=z, PICTURE_SELECT=node:id|port:id|link:id, PICTURE_FIND=text,
 //! PICTURE_CARRY=port (a new link carried from it, 300 right and 100 up of its dot),
 //! PICTURE_INSPECT=info|props|params (the inspector on, on that tab, showing the selection),
-//! PICTURE_FOLD=EnumFormat,Props (those parameters folded), PICTURE_SCROLL=lines.
+//! PICTURE_FOLD=EnumFormat,Props (those parameters folded), PICTURE_SCROLL=lines,
+//! PICTURE_UTH=system|objects|pw-top|events|problems (Under the hood on, on that tab),
+//! PICTURE_UTH_SCROLL=lines.
 
 mod common;
 
@@ -103,16 +105,36 @@ fn ui_engine_picture() {
         view_formats: &[],
     });
     let mut window = Picture::default();
+    let size = [w as f32 / scale, h as f32 / scale];
+    let mut under = [0.0, size[1], size[0], 0.0];
+    let selected = selection.map(|s| match s {
+        Selection::Node(id) | Selection::Port(id) | Selection::Link(id) | Selection::Object(id) => {
+            id
+        }
+    });
+    if let Ok(tab) = std::env::var("PICTURE_UTH") {
+        let mut panel = patchcord::config::State::default().under_the_hood;
+        panel.on = true;
+        panel.tab = tab;
+        let mut uth = patchcord::ui::under_the_hood::UnderTheHood::new(panel);
+        under = uth.place(size);
+        let events = std::collections::VecDeque::new();
+        // a first drawing finds how tall it is, to scroll it as the wheel would
+        uth.draw(&mut Picture::default(), under, &objects, &events, selected);
+        let scroll: f32 = std::env::var("PICTURE_UTH_SCROLL")
+            .ok()
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(0.0);
+        uth.wheel(-scroll / 3.0, 0.0);
+        uth.draw(&mut window, under, &objects, &events, selected);
+    }
     if let Ok(tab) = std::env::var("PICTURE_INSPECT") {
         let mut panel = patchcord::config::State::default().inspector;
         panel.on = true;
         panel.tab = tab;
         let mut inspector = Inspector::new(panel);
-        let size = [w as f32 / scale, h as f32 / scale];
-        let place = inspector.place(size, size[1]);
-        let id = selection.map(|s| match s {
-            Selection::Node(id) | Selection::Port(id) | Selection::Link(id) => id,
-        });
+        let place = inspector.place(size, under[1]);
+        let id = selected;
         let folds = std::env::var("PICTURE_FOLD").unwrap_or_default();
         let mut note_lines = |text: &str, width: f32| {
             renderer.lines(
@@ -123,7 +145,8 @@ fn ui_engine_picture() {
             )
         };
         // a first drawing finds where the headings are, to fold them as a click would
-        inspector.draw(&mut window, &mut note_lines, place, &objects, &g, id);
+        let mut first = Picture::default();
+        inspector.draw(&mut first, &mut note_lines, place, &objects, &g, id);
         for name in folds.split(',').filter(|n| !n.is_empty()) {
             inspector.fold(name);
         }
@@ -132,7 +155,6 @@ fn ui_engine_picture() {
             .and_then(|s| s.parse().ok())
             .unwrap_or(0.0);
         inspector.wheel(-scroll / 3.0, 0.0);
-        window = Picture::default();
         inspector.draw(&mut window, &mut note_lines, place, &objects, &g, id);
     }
     renderer.draw(
