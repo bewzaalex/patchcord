@@ -3,12 +3,13 @@
 //! has, as it has it (UI-ENGINE-SHOWN-05); and what the user asks of it done there: a link made
 //! or taken away (BEHAVIOR-ENGINE-LINK-03, 04, BEHAVIOR-ENGINE-UNLINK-01).
 
+mod bind;
+mod params;
+mod pod;
+mod spelling;
+
 use pipewire as pw;
-use pw::proxy::{Listener, ProxyT};
-use pw::spa::param::ParamType;
-use pw::spa::param::format::{MediaSubtype, MediaType};
-use pw::spa::param::format_utils::parse_format;
-use pw::spa::pod::Pod;
+use pw::proxy::ProxyT;
 use pw::spa::utils::dict::DictRef;
 use pw::types::ObjectType;
 use serde_json::{Map, Value, json};
@@ -60,12 +61,15 @@ pub fn start(
         .name("pipewire".into())
         .spawn(move || {
             pw::init();
-            let tell = Rc::new(Tell {
+            let (gone, wake_gone) = (updates.clone(), Rc::new(wake));
+            let wake_run = wake_gone.clone();
+            let tell = Tell {
                 updates,
-                wake: Box::new(wake),
-            });
-            if let Err(e) = run(tell.clone(), receiver) {
-                tell.send(Update::Gone(e.to_string()));
+                wake: Box::new(move || wake_run()),
+            };
+            if let Err(e) = run(tell, receiver) {
+                let _ = gone.send(Update::Gone(e.to_string()));
+                wake_gone();
             }
         })
         .expect("a thread for PipeWire");
@@ -85,61 +89,56 @@ impl Tell {
     }
 }
 
-/// A bound object's proxy and what listens to it. The listener comes first, so it is dropped
-/// before the proxy it hangs on.
-struct Bound {
-    _listener: Box<dyn Listener>,
-    _proxy: Box<dyn ProxyT>,
-}
-
-/// Every object as it is now, in `pw-dump`'s form.
+/// Every object as it is now, in `pw-dump`'s form, and what is still being asked for.
 #[derive(Default)]
 struct Store {
     objects: HashMap<u32, Value>,
+    /// The core's info, which comes on the core, not with its object in the registry.
+    core_info: Option<Value>,
+    params: params::Params,
 }
 
 impl Store {
     /// Changes an object's info, then sends the whole object on.
     fn change(&mut self, id: u32, tell: &Tell, edit: impl FnOnce(&mut Map<String, Value>)) {
+        self.edit(id, tell, |object| {
+            if !object["info"].is_object() {
+                object["info"] = json!({});
+            }
+            edit(object["info"].as_object_mut().expect("info is an object"));
+        });
+    }
+
+    /// Changes an object, then sends it on whole.
+    fn edit(&mut self, id: u32, tell: &Tell, edit: impl FnOnce(&mut Value)) {
         let Some(object) = self.objects.get_mut(&id) else {
             return;
         };
-        if !object["info"].is_object() {
-            object["info"] = json!({});
-        }
-        edit(object["info"].as_object_mut().expect("info is an object"));
+        edit(object);
         tell.send(Update::Put(object.clone()));
     }
 }
 
-fn props(dict: Option<&DictRef>) -> Value {
-    let mut map = Map::new();
-    for (k, v) in dict.into_iter().flat_map(|d| d.iter()) {
-        map.insert(k.to_string(), Value::String(v.to_string()));
-    }
-    Value::Object(map)
+/// What every listener shares: the objects, the way to tell the window, and the core, to sync.
+struct Shared {
+    store: RefCell<Store>,
+    tell: Tell,
+    core: pw::core::CoreRc,
 }
 
-/// A format as `pw-dump` writes its media type: `{ "mediaType": "audio", … }`.
-fn format_json(pod: &Pod) -> Option<Value> {
-    let (t, s) = parse_format(pod).ok()?;
-    let media_type = match t {
-        MediaType::Audio => "audio",
-        MediaType::Video => "video",
-        MediaType::Image => "image",
-        MediaType::Binary => "binary",
-        MediaType::Stream => "stream",
-        MediaType::Application => "application",
-        _ => "unknown",
-    };
-    let media_subtype = match s {
-        MediaSubtype::Raw => "raw",
-        MediaSubtype::Dsp => "dsp",
-        MediaSubtype::Control => "control",
-        MediaSubtype::Midi => "midi",
-        _ => "other",
-    };
-    Some(json!({ "mediaType": media_type, "mediaSubtype": media_subtype }))
+/// The kinds `pw-dump` writes with an `info`; the others carry their properties on themselves.
+fn has_info(t: &ObjectType) -> bool {
+    matches!(
+        t,
+        ObjectType::Core
+            | ObjectType::Client
+            | ObjectType::Module
+            | ObjectType::Factory
+            | ObjectType::Device
+            | ObjectType::Node
+            | ObjectType::Port
+            | ObjectType::Link
+    )
 }
 
 fn type_name(t: &ObjectType) -> String {
@@ -149,14 +148,42 @@ fn type_name(t: &ObjectType) -> String {
     )
 }
 
-fn run(tell: Rc<Tell>, commands: pw::channel::Receiver<Command>) -> Result<(), pw::Error> {
+/// An object as the registry first lists it, in `pw-dump`'s form; its info comes once bound.
+fn listed(global: &pw::registry::GlobalObject<&DictRef>, core_info: Option<&Value>) -> Value {
+    let mut object = json!({
+        "id": global.id,
+        "type": type_name(&global.type_),
+        "version": global.version,
+        "permissions": spelling::permissions(global.permissions.bits()),
+    });
+    let props = spelling::dict(global.props);
+    if global.id == 0
+        && let Some(info) = core_info
+    {
+        object["info"] = info.clone();
+    } else if has_info(&global.type_) {
+        object["info"] = json!({ "props": props });
+    } else {
+        object["props"] = props;
+    }
+    if global.type_ == ObjectType::Metadata {
+        object["metadata"] = json!([]);
+    }
+    object
+}
+
+fn run(tell: Tell, commands: pw::channel::Receiver<Command>) -> Result<(), pw::Error> {
     let main_loop = pw::main_loop::MainLoopRc::new(None)?;
     let context = pw::context::ContextRc::new(&main_loop, None)?;
     let core = context.connect_rc(None)?;
     let registry = core.get_registry_rc()?;
 
-    let store = Rc::new(RefCell::new(Store::default()));
-    let bound: Rc<RefCell<HashMap<u32, Bound>>> = Rc::default();
+    let shared = Rc::new(Shared {
+        store: RefCell::default(),
+        tell,
+        core: core.clone(),
+    });
+    let bound: Rc<RefCell<HashMap<u32, bind::Bound>>> = Rc::default();
 
     // links being made, until PipeWire binds them or refuses; unlinks asked, by link
     let making: Rc<RefCell<HashMap<u64, Making>>> = Rc::default();
@@ -164,17 +191,53 @@ fn run(tell: Rc<Tell>, commands: pw::channel::Receiver<Command>) -> Result<(), p
     let unlinking: Rc<RefCell<HashMap<u32, u64>>> = Rc::default();
 
     let main_loop_weak = main_loop.downgrade();
-    let (gone, unlinking_e) = (tell.clone(), unlinking.clone());
+    let (on_error, on_info, on_done) = (shared.clone(), shared.clone(), shared.clone());
+    let unlinking_e = unlinking.clone();
     let _core_listener = core
         .add_listener_local()
+        .info(move |info| {
+            let mut store = on_info.store.borrow_mut();
+            let mut i = store.core_info.take().unwrap_or_else(|| json!({}));
+            i["cookie"] = json!(info.cookie());
+            i["user-name"] = json!(info.user_name());
+            i["host-name"] = json!(info.host_name());
+            i["version"] = json!(info.version());
+            i["name"] = json!(info.name());
+            i["change-mask"] = spelling::flags(
+                info.change_mask().bits(),
+                &[("props", pw::core::ChangeMask::PROPS.bits())],
+            );
+            if info.change_mask().contains(pw::core::ChangeMask::PROPS) {
+                i["props"] = spelling::dict(info.props());
+            }
+            store.core_info = Some(i.clone());
+            store.edit(0, &on_info.tell, |object| object["info"] = i);
+        })
+        .done(move |id, seq| {
+            if id != pw::core::PW_ID_CORE {
+                return;
+            }
+            let mut store = on_done.store.borrow_mut();
+            let complete = store.params.done(seq.raw());
+            let mut objects: Vec<u32> = complete.iter().map(|(o, _, _)| *o).collect();
+            objects.dedup();
+            for (object, id, values) in complete {
+                if let Some(o) = store.objects.get_mut(&object) {
+                    o["info"]["params"][pod::param_name(id)] = Value::Array(values);
+                }
+            }
+            for object in objects {
+                store.edit(object, &on_done.tell, |_| {});
+            }
+        })
         .error(move |id, _seq, _res, message| {
             if id == 0 {
-                gone.send(Update::Gone(message.to_string()));
+                on_error.tell.send(Update::Gone(message.to_string()));
                 if let Some(l) = main_loop_weak.upgrade() {
                     l.quit();
                 }
             } else if let Some(request) = unlinking_e.borrow_mut().remove(&id) {
-                gone.send(Update::Done {
+                on_error.tell.send(Update::Done {
                     request,
                     result: Err(message.to_string()),
                 });
@@ -182,11 +245,9 @@ fn run(tell: Rc<Tell>, commands: pw::channel::Receiver<Command>) -> Result<(), p
         })
         .register();
 
-    let (core_c, registry_c, store_c, tell_c, making_c, unlinking_c, finished_c) = (
-        core.clone(),
+    let (registry_c, shared_c, making_c, unlinking_c, finished_c) = (
         registry.clone(),
-        store.clone(),
-        tell.clone(),
+        shared.clone(),
         making.clone(),
         unlinking.clone(),
         finished.clone(),
@@ -206,9 +267,7 @@ fn run(tell: Rc<Tell>, commands: pw::channel::Receiver<Command>) -> Result<(), p
                 input_port,
             } => {
                 make_link(
-                    &core_c,
-                    &store_c.borrow(),
-                    &tell_c,
+                    &shared_c,
                     &making_c,
                     &finished_c,
                     request,
@@ -221,7 +280,7 @@ fn run(tell: Rc<Tell>, commands: pw::channel::Receiver<Command>) -> Result<(), p
                 let result = registry_c.destroy_global(link);
                 if let Err(e) = result.into_result() {
                     unlinking_c.borrow_mut().remove(&link);
-                    tell_c.send(Update::Done {
+                    shared_c.tell.send(Update::Done {
                         request,
                         result: Err(e.to_string()),
                     });
@@ -231,8 +290,8 @@ fn run(tell: Rc<Tell>, commands: pw::channel::Receiver<Command>) -> Result<(), p
     });
 
     let registry_weak = registry.downgrade();
-    let (store_g, bound_g, tell_g) = (store.clone(), bound.clone(), tell.clone());
-    let (store_r, bound_r, tell_r) = (store.clone(), bound.clone(), tell.clone());
+    let (shared_g, bound_g) = (shared.clone(), bound.clone());
+    let (shared_r, bound_r) = (shared.clone(), bound.clone());
     let _registry_listener = registry
         .add_listener_local()
         .global(move |global| {
@@ -240,15 +299,14 @@ fn run(tell: Rc<Tell>, commands: pw::channel::Receiver<Command>) -> Result<(), p
                 return;
             };
             let id = global.id;
-            let object = json!({
-                "id": id,
-                "type": type_name(&global.type_),
-                "version": global.version,
-                "info": { "props": props(global.props) },
-            });
-            store_g.borrow_mut().objects.insert(id, object.clone());
-            tell_g.send(Update::Put(object));
-            if let Some(b) = bind(&registry, global, &store_g, &tell_g) {
+            let object = listed(global, shared_g.store.borrow().core_info.as_ref());
+            shared_g
+                .store
+                .borrow_mut()
+                .objects
+                .insert(id, object.clone());
+            shared_g.tell.send(Update::Put(object));
+            if let Some(b) = bind::bind(&registry, global, &shared_g) {
                 bound_g.borrow_mut().insert(id, b);
             }
         })
@@ -256,10 +314,14 @@ fn run(tell: Rc<Tell>, commands: pw::channel::Receiver<Command>) -> Result<(), p
             // taken out first, dropped after: dropping a proxy may call back into PipeWire
             let gone = bound_r.borrow_mut().remove(&id);
             drop(gone);
-            store_r.borrow_mut().objects.remove(&id);
-            tell_r.send(Update::Remove(id));
+            {
+                let mut store = shared_r.store.borrow_mut();
+                store.objects.remove(&id);
+                store.params.forget(id);
+            }
+            shared_r.tell.send(Update::Remove(id));
             if let Some(request) = unlinking.borrow_mut().remove(&id) {
-                tell_r.send(Update::Done {
+                shared_r.tell.send(Update::Done {
                     request,
                     result: Ok(None),
                 });
@@ -271,171 +333,6 @@ fn run(tell: Rc<Tell>, commands: pw::channel::Receiver<Command>) -> Result<(), p
     Ok(())
 }
 
-/// Binds an object PipeWire lists, to hear its info and, for a port, its formats; None for the
-/// kinds Engine doesn't need yet. An info event carries only what its change mask names; the
-/// rest of it may be empty, so only that is taken.
-fn bind(
-    registry: &pw::registry::RegistryRc,
-    global: &pw::registry::GlobalObject<&DictRef>,
-    store: &Rc<RefCell<Store>>,
-    tell: &Rc<Tell>,
-) -> Option<Bound> {
-    let id = global.id;
-    let (s, t) = (store.clone(), tell.clone());
-    let (proxy, listener): (Box<dyn ProxyT>, Box<dyn Listener>) = match global.type_ {
-        ObjectType::Node => {
-            let node: pw::node::Node = registry.bind(global).ok()?;
-            let listener = node
-                .add_listener_local()
-                .info(move |info| {
-                    let changed = info.change_mask();
-                    s.borrow_mut().change(id, &t, |i| {
-                        use pw::node::NodeChangeMask as M;
-                        let (state, error) = match info.state() {
-                            pw::node::NodeState::Error(e) => {
-                                ("error", Value::String(e.to_string()))
-                            }
-                            pw::node::NodeState::Creating => ("creating", Value::Null),
-                            pw::node::NodeState::Suspended => ("suspended", Value::Null),
-                            pw::node::NodeState::Idle => ("idle", Value::Null),
-                            pw::node::NodeState::Running => ("running", Value::Null),
-                        };
-                        if changed.contains(M::STATE) {
-                            i.insert("state".into(), json!(state));
-                            i.insert("error".into(), error);
-                        }
-                        if changed.intersects(M::INPUT_PORTS | M::OUTPUT_PORTS) {
-                            i.insert("n-input-ports".into(), json!(info.n_input_ports()));
-                            i.insert("n-output-ports".into(), json!(info.n_output_ports()));
-                        }
-                        if changed.contains(M::PROPS) {
-                            i.insert("props".into(), props(info.props()));
-                        }
-                    })
-                })
-                .register();
-            (Box::new(node), Box::new(listener))
-        }
-        ObjectType::Port => {
-            let port: pw::port::Port = registry.bind(global).ok()?;
-            port.subscribe_params(&[ParamType::EnumFormat]);
-            let (s2, t2) = (s.clone(), t.clone());
-            let listener = port
-                .add_listener_local()
-                .info(move |info| {
-                    let changed = info.change_mask();
-                    s.borrow_mut().change(id, &t, |i| {
-                        let input = info.direction() == pw::spa::utils::Direction::Input;
-                        i.insert(
-                            "direction".into(),
-                            json!(if input { "input" } else { "output" }),
-                        );
-                        if changed.contains(pw::port::PortChangeMask::PROPS) {
-                            i.insert("props".into(), props(info.props()));
-                        }
-                    })
-                })
-                .param(move |_seq, kind, index, _next, pod| {
-                    let Some(format) = pod.and_then(format_json) else {
-                        return;
-                    };
-                    if kind != ParamType::EnumFormat {
-                        return;
-                    }
-                    s2.borrow_mut().change(id, &t2, |i| {
-                        let params = i.entry("params").or_insert_with(|| json!({}));
-                        let list = params
-                            .as_object_mut()
-                            .expect("params is an object")
-                            .entry("EnumFormat")
-                            .or_insert_with(|| json!([]));
-                        let list = list.as_array_mut().expect("EnumFormat is a list");
-                        if index == 0 {
-                            list.clear();
-                        }
-                        list.push(format);
-                    })
-                })
-                .register();
-            (Box::new(port), Box::new(listener))
-        }
-        ObjectType::Link => {
-            let link: pw::link::Link = registry.bind(global).ok()?;
-            let listener = link
-                .add_listener_local()
-                .info(move |info| {
-                    let changed = info.change_mask();
-                    s.borrow_mut().change(id, &t, |i| {
-                        use pw::link::LinkChangeMask as M;
-                        let (state, error) = match info.state() {
-                            pw::link::LinkState::Error(e) => {
-                                ("error", Value::String(e.to_string()))
-                            }
-                            pw::link::LinkState::Unlinked => ("unlinked", Value::Null),
-                            pw::link::LinkState::Init => ("init", Value::Null),
-                            pw::link::LinkState::Negotiating => ("negotiating", Value::Null),
-                            pw::link::LinkState::Allocating => ("allocating", Value::Null),
-                            pw::link::LinkState::Paused => ("paused", Value::Null),
-                            pw::link::LinkState::Active => ("active", Value::Null),
-                        };
-                        i.insert("output-node-id".into(), json!(info.output_node_id()));
-                        i.insert("output-port-id".into(), json!(info.output_port_id()));
-                        i.insert("input-node-id".into(), json!(info.input_node_id()));
-                        i.insert("input-port-id".into(), json!(info.input_port_id()));
-                        if changed.contains(M::STATE) {
-                            i.insert("state".into(), json!(state));
-                            i.insert("error".into(), error);
-                        }
-                        if changed.contains(M::PROPS) {
-                            i.insert("props".into(), props(info.props()));
-                        }
-                    })
-                })
-                .register();
-            (Box::new(link), Box::new(listener))
-        }
-        ObjectType::Client => {
-            let client: pw::client::Client = registry.bind(global).ok()?;
-            let listener = client
-                .add_listener_local()
-                .info(move |info| {
-                    if info
-                        .change_mask()
-                        .contains(pw::client::ClientChangeMask::PROPS)
-                    {
-                        s.borrow_mut().change(id, &t, |i| {
-                            i.insert("props".into(), props(info.props()));
-                        })
-                    }
-                })
-                .register();
-            (Box::new(client), Box::new(listener))
-        }
-        ObjectType::Device => {
-            let device: pw::device::Device = registry.bind(global).ok()?;
-            let listener = device
-                .add_listener_local()
-                .info(move |info| {
-                    if info
-                        .change_mask()
-                        .contains(pw::device::DeviceChangeMask::PROPS)
-                    {
-                        s.borrow_mut().change(id, &t, |i| {
-                            i.insert("props".into(), props(info.props()));
-                        })
-                    }
-                })
-                .register();
-            (Box::new(device), Box::new(listener))
-        }
-        _ => return None,
-    };
-    Some(Bound {
-        _listener: listener,
-        _proxy: proxy,
-    })
-}
-
 /// A link being made: its proxy kept until PipeWire binds it or refuses, and what listens.
 struct Making {
     _listener: pw::proxy::ProxyListener,
@@ -443,22 +340,25 @@ struct Making {
 }
 
 /// Asks PipeWire for a link through its link factory; the answer comes back as `Done`.
-#[allow(clippy::too_many_arguments)]
 fn make_link(
-    core: &pw::core::CoreRc,
-    store: &Store,
-    tell: &Rc<Tell>,
+    shared: &Rc<Shared>,
     making: &Rc<RefCell<HashMap<u64, Making>>>,
     finished: &Rc<RefCell<Vec<u64>>>,
     request: u64,
     output_port: u32,
     input_port: u32,
 ) {
+    let (core, tell) = (&shared.core, &shared.tell);
+    let store = shared.store.borrow();
     let node_of = |port: u32| {
         store
             .objects
             .get(&port)
-            .and_then(|p| p["info"]["props"]["node.id"].as_str().map(str::to_string))
+            .and_then(|p| match &p["info"]["props"]["node.id"] {
+                Value::Null => None,
+                Value::String(s) => Some(s.clone()),
+                other => Some(other.to_string()),
+            })
     };
     let (Some(output_node), Some(input_node)) = (node_of(output_port), node_of(input_port)) else {
         tell.send(Update::Done {
@@ -467,6 +367,7 @@ fn make_link(
         });
         return;
     };
+    drop(store);
     let props = pw::properties::properties! {
         "link.output.port" => output_port.to_string(),
         "link.input.port" => input_port.to_string(),
@@ -486,20 +387,20 @@ fn make_link(
     };
     // the answer marks the request finished; its proxy is dropped later, outside its own call
     // (a link lingers, so the proxy can go once PipeWire has it)
-    let (tell_b, tell_e) = (tell.clone(), tell.clone());
+    let (tell_b, tell_e) = (shared.clone(), shared.clone());
     let (finished_b, finished_e) = (finished.clone(), finished.clone());
     let listener = link
         .upcast_ref()
         .add_listener_local()
         .bound(move |id| {
-            tell_b.send(Update::Done {
+            tell_b.tell.send(Update::Done {
                 request,
                 result: Ok(Some(id)),
             });
             finished_b.borrow_mut().push(request);
         })
         .error(move |_seq, _res, message| {
-            tell_e.send(Update::Done {
+            tell_e.tell.send(Update::Done {
                 request,
                 result: Err(message.to_string()),
             });

@@ -48,8 +48,13 @@ impl Object {
         &self.raw["info"]
     }
 
+    /// Its properties: in its info, or, for a kind without one (metadata, a profiler), on
+    /// the object itself, as `pw-dump` writes them.
     pub fn props(&self) -> &Map<String, Value> {
-        self.info()["props"].as_object().unwrap_or(&NO_PROPS)
+        self.info()["props"]
+            .as_object()
+            .or_else(|| self.raw["props"].as_object())
+            .unwrap_or(&NO_PROPS)
     }
 
     /// A property as text. PipeWire gives properties as strings; `pw-dump` writes numbers and
