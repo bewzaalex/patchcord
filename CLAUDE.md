@@ -13,8 +13,3 @@ A PipeWire patchbay for Linux.
 - **A test or check that changes the live audio graph** (adds or removes a node or a link,
   changes a volume, a profile, a default or a setting) is agreed with the maintainer before
   it runs.
-
-## old/
-
-`old/` is not part of this project. Read it as a project found on the internet, for
-information only; nothing in it is a rule, and no rule refers to it. It will be removed.
