@@ -44,6 +44,8 @@ pub struct Settings {
     pub undo_steps: usize,
     /// `messages.time`
     pub message_time: Duration,
+    /// `text.hinting`
+    pub text_hinting: bool,
 }
 
 impl Default for Settings {
@@ -51,6 +53,7 @@ impl Default for Settings {
         Settings {
             undo_steps: UNDO_STEPS,
             message_time: MESSAGE_TIME,
+            text_hinting: false,
         }
     }
 }
@@ -69,7 +72,12 @@ pub fn settings_template() -> String {
          \n\
          [messages]\n\
          # how long a notice stays, in seconds from 1\n\
-         # time = {}\n",
+         # time = {}\n\
+         \n\
+         [text]\n\
+         # whether text is fitted to the screen's pixels: true may look sharper at scale 1, but\n\
+         # every zoom step then takes some four times longer, and on a big graph zooming stutters\n\
+         # hinting = false\n",
         UNDO_STEPS,
         MESSAGE_TIME.as_secs()
     )
@@ -232,6 +240,18 @@ pub fn read_settings(path: &Path) -> Read<Settings> {
                 v,
                 "a number of seconds from 1",
                 &MESSAGE_TIME.as_secs().to_string(),
+            )),
+        }
+    }
+    if let Some(v) = at(&table, "text.hinting") {
+        match v.as_bool() {
+            Some(b) => settings.text_hinting = b,
+            None => notices.push(setting_set_aside(
+                path,
+                "text.hinting",
+                v,
+                "true or false",
+                "false",
             )),
         }
     }

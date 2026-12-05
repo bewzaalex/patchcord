@@ -87,14 +87,16 @@ pub struct Renderer {
     /// same from frame to frame, while a notice's ring asks for a frame each 16 ms.
     window_shaped: HashMap<ShapeKey, Shaped>,
     viewport: Viewport,
+    /// `text.hinting`
+    hinting: bool,
 }
 
-fn shape_all(fonts: &mut FontSystem, labels: Vec<Label>) -> Text {
+fn shape_all(fonts: &mut FontSystem, labels: Vec<Label>, hinting: bool) -> Text {
     Text {
         lines: labels
             .into_iter()
             .map(|label| {
-                let shaped = text::shape(fonts, &label);
+                let shaped = text::shape(fonts, &label, hinting);
                 (label, shaped)
             })
             .collect(),
@@ -142,6 +144,18 @@ fn scissor(rect: Option<Rect>, scale: f32, size: [u32; 2]) -> Option<[u32; 4]> {
 
 impl Renderer {
     pub fn new(device: wgpu::Device, queue: wgpu::Queue, format: wgpu::TextureFormat) -> Renderer {
+        Renderer::with_fonts(device, queue, format, text::font_system(), false)
+    }
+
+    /// A renderer with fonts made ready before (`text::fonts_ready`), its text hinted as
+    /// `text.hinting` says (INTEGRATION-DESKTOP-FONTS-02).
+    pub fn with_fonts(
+        device: wgpu::Device,
+        queue: wgpu::Queue,
+        format: wgpu::TextureFormat,
+        fonts: FontSystem,
+        hinting: bool,
+    ) -> Renderer {
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("graph"),
             source: wgpu::ShaderSource::Wgsl(include_str!("graph.wgsl").into()),
@@ -214,7 +228,8 @@ impl Renderer {
             chosen_looks: Vec::new(),
             chosen_text: Text { lines: Vec::new() },
             msaa: None,
-            fonts: text::font_system(),
+            fonts,
+            hinting,
             swash: SwashCache::new(),
             atlas,
             text,
@@ -305,7 +320,7 @@ impl Renderer {
         self.graph = self.triangles(&picture.vertices);
         picture.vertices = Vec::new(); // on the GPU now: no copy kept
         let labels = std::mem::take(&mut picture.labels);
-        self.graph_text = shape_all(&mut self.fonts, labels);
+        self.graph_text = shape_all(&mut self.fonts, labels, self.hinting);
         self.picture = picture;
         self.write_looks(&[]);
     }
@@ -317,7 +332,7 @@ impl Renderer {
         let (vertices, looks, labels) = chosen.renumbered(first);
         self.chosen = self.triangles(&vertices);
         self.chosen_looks = looks;
-        self.chosen_text = shape_all(&mut self.fonts, labels);
+        self.chosen_text = shape_all(&mut self.fonts, labels, self.hinting);
         self.write_looks(&[]);
     }
 
@@ -373,7 +388,7 @@ impl Renderer {
         for label in &window_labels {
             let key = ShapeKey::of(label);
             if !self.window_shaped.contains_key(&key) {
-                let shaped = text::shape(&mut self.fonts, label);
+                let shaped = text::shape(&mut self.fonts, label, self.hinting);
                 self.window_shaped.insert(key.clone(), shaped);
             }
             shown.insert(key);
@@ -561,7 +576,7 @@ impl Renderer {
             wrap: true,
             clip: None,
         };
-        text::shape(&mut self.fonts, &label).lines
+        text::shape(&mut self.fonts, &label, self.hinting).lines
     }
 
     /// How wide a line of text is, in logical pixels, as it would be drawn.
@@ -581,7 +596,7 @@ impl Renderer {
             wrap: false,
             clip: None,
         };
-        text::shape(&mut self.fonts, &label).width
+        text::shape(&mut self.fonts, &label, self.hinting).width
     }
 
     pub fn device(&self) -> &wgpu::Device {

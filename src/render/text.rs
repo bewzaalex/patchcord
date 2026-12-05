@@ -3,6 +3,7 @@
 //! desktop's that has it (INTEGRATION-DESKTOP-FONTS-01).
 
 use super::picture::{Face, Label};
+use glyphon::cosmic_text::CacheKeyFlags;
 use glyphon::{Attrs, Buffer, Color, Family, FontSystem, Metrics, Shaping, Style, Weight, fontdb};
 
 const FONTS: [&[u8]; 5] = [
@@ -19,14 +20,50 @@ pub fn font_system() -> FontSystem {
     FontSystem::new_with_fonts(ours)
 }
 
+/// The fonts made ready on a thread of their own, from the program's start: finding the
+/// desktop's fonts and shaping a first text in each face take some 270 ms, measured, which
+/// would otherwise stand between the start and the first frame (QUALITY-PERFORMANCE-START-01).
+pub fn fonts_ready() -> std::thread::JoinHandle<FontSystem> {
+    std::thread::Builder::new()
+        .name("fonts".into())
+        .spawn(|| {
+            let mut fs = font_system();
+            for face in [
+                Face::Sans,
+                Face::SansBold,
+                Face::SansItalic,
+                Face::Mono,
+                Face::MonoBold,
+                Face::MonoTracked,
+            ] {
+                let mut buffer = Buffer::new(&mut fs, Metrics::new(12.0, 15.0));
+                buffer.set_text("Ab 0 · → …", &attrs(face, false), Shaping::Advanced, None);
+                buffer.shape_until_scroll(&mut fs, false);
+            }
+            fs
+        })
+        .expect("a thread for the fonts")
+}
+
 /// How far `MonoTracked` spreads its letters, in parts of its size.
 pub const TRACKING: f32 = 0.1;
 
 /// How wide a letter of JetBrains Mono is, in parts of its size: every one is 600 of 1000.
 pub const MONO_ADVANCE: f32 = 0.6;
 
-fn attrs(face: Face) -> Attrs<'static> {
-    let a = Attrs::new();
+/// What a face asks of the glyphs drawn in it: hinted only when the setting `text.hinting`
+/// says so (INTEGRATION-DESKTOP-FONTS-02).
+pub fn flags(hinting: bool) -> CacheKeyFlags {
+    if hinting {
+        CacheKeyFlags::empty()
+    } else {
+        CacheKeyFlags::DISABLE_HINTING
+    }
+}
+
+/// How a face is drawn: its font, weight, style and spacing, hinted or not.
+pub fn attrs(face: Face, hinting: bool) -> Attrs<'static> {
+    let a = Attrs::new().cache_key_flags(flags(hinting));
     match face {
         Face::Sans => a.family(Family::Name("Inter")),
         Face::SansBold => a.family(Family::Name("Inter")).weight(Weight::SEMIBOLD),
@@ -56,11 +93,11 @@ pub struct Shaped {
 /// approved messages mockup has them.
 pub const WRAPPED_LINE: f32 = 1.5;
 
-fn shape_line(fs: &mut FontSystem, text: &str, label: &Label) -> Shaped {
+fn shape_line(fs: &mut FontSystem, text: &str, label: &Label, hinting: bool) -> Shaped {
     let line = if label.wrap { WRAPPED_LINE } else { 1.25 };
     let mut buffer = Buffer::new(fs, Metrics::new(label.size, label.size * line));
     buffer.set_size(label.wrap.then_some(label.width), None);
-    buffer.set_text(text, &attrs(label.face), Shaping::Advanced, None);
+    buffer.set_text(text, &attrs(label.face, hinting), Shaping::Advanced, None);
     buffer.shape_until_scroll(fs, false);
     let (width, above_baseline) = buffer
         .layout_runs()
@@ -77,8 +114,8 @@ fn shape_line(fs: &mut FontSystem, text: &str, label: &Label) -> Shaped {
 }
 
 /// A label shaped, cut with `…` to its width when longer (UI-ENGINE-BLOCK-04, PORT-04).
-pub fn shape(fs: &mut FontSystem, label: &Label) -> Shaped {
-    let whole = shape_line(fs, &label.text, label);
+pub fn shape(fs: &mut FontSystem, label: &Label, hinting: bool) -> Shaped {
+    let whole = shape_line(fs, &label.text, label, hinting);
     if label.wrap || whole.width <= label.width {
         return whole;
     }
@@ -87,7 +124,7 @@ pub fn shape(fs: &mut FontSystem, label: &Label) -> Shaped {
     while lo < hi {
         let mid = (lo + hi).div_ceil(2);
         let cut: String = chars[..mid].iter().collect::<String>() + "…";
-        if shape_line(fs, &cut, label).width <= label.width {
+        if shape_line(fs, &cut, label, hinting).width <= label.width {
             lo = mid
         } else {
             hi = mid - 1
@@ -95,7 +132,12 @@ pub fn shape(fs: &mut FontSystem, label: &Label) -> Shaped {
     }
     Shaped {
         cut: true,
-        ..shape_line(fs, &(chars[..lo].iter().collect::<String>() + "…"), label)
+        ..shape_line(
+            fs,
+            &(chars[..lo].iter().collect::<String>() + "…"),
+            label,
+            hinting,
+        )
     }
 }
 

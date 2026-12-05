@@ -105,6 +105,10 @@ struct App {
     pointer: CursorIcon,
     /// Why PipeWire's connection was lost, once it is.
     lost: Option<String>,
+    /// `text.hinting` (INTEGRATION-DESKTOP-FONTS-02).
+    text_hinting: bool,
+    /// The fonts being made ready, until the renderer takes them.
+    fonts: Option<std::thread::JoinHandle<glyphon::FontSystem>>,
 }
 
 impl App {
@@ -582,7 +586,11 @@ impl ApplicationHandler<PipeWireChanged> for App {
         config.format = config.format.remove_srgb_suffix();
         config.present_mode = wgpu::PresentMode::AutoVsync;
         surface.configure(&device, &config);
-        let renderer = Renderer::new(device, queue, config.format);
+        let fonts = match self.fonts.take().map(|f| f.join()) {
+            Some(Ok(fonts)) => fonts,
+            _ => crate::render::text::font_system(),
+        };
+        let renderer = Renderer::with_fonts(device, queue, config.format, fonts, self.text_hinting);
         self.surface = Some(Surface {
             window,
             surface,
@@ -839,6 +847,7 @@ pub fn run() {
         eprintln!("Patchcord needs Wayland: WAYLAND_DISPLAY is not set.");
         std::process::exit(1);
     }
+    let fonts = crate::render::text::fonts_ready();
     let event_loop = EventLoop::<PipeWireChanged>::with_user_event()
         .build()
         .expect("an event loop");
@@ -895,6 +904,8 @@ pub fn run() {
         profile: under_the_hood::Profile::new(),
         pointer: CursorIcon::Default,
         lost: None,
+        fonts: Some(fonts),
+        text_hinting: settings.text_hinting,
         state,
     };
     event_loop.run_app(&mut app).expect("the event loop");

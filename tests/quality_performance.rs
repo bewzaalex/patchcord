@@ -1,0 +1,480 @@
+//! Patchcord's budgets (spec/quality/performance.md), measured without a window: the program's
+//! own parts (the graph, its layout, the renderer, the panels) put together here and drawn into
+//! a texture, the GPU waited for after each frame. What a window adds (the compositor, the
+//! connection to PipeWire, the event loop) is not in these figures; QUALITY-PERFORMANCE-IDLE-01
+//! is measured on the running program instead. Each test prints the machine it ran on
+//! (QUALITY-PERFORMANCE-GRAPH-02). Ignored by default: they need a GPU and are run in release:
+//! `cargo test --release --test quality_performance -- --ignored --nocapture --test-threads 1`.
+
+mod common;
+
+use patchcord::config::State;
+use patchcord::engine::layout::Layout;
+use patchcord::engine::link::takers;
+use patchcord::engine::select::{Focus, Selection};
+use patchcord::engine::view::View;
+use patchcord::model::{Graph, Objects};
+use patchcord::render::Renderer;
+use patchcord::render::picture::{Face, Picture};
+use patchcord::ui::inspector::{self, Inspector};
+use patchcord::ui::under_the_hood::{Profile, UnderTheHood};
+use std::collections::VecDeque;
+use std::time::{Duration, Instant};
+
+/// The reference machine's screen (QUALITY-PERFORMANCE-GRAPH-02) and its scale.
+const SCREEN: [u32; 2] = [2560, 1600];
+const SCALE: f32 = 1.7;
+/// `frame-time`, `frame-time-soft`, `soft-window`, `start-time`, `memory-anon`, `gpu-memory`,
+/// `memory-drift`, `drift-span` (spec/tokens.md).
+const FRAME_TIME: Duration = Duration::from_millis(16);
+const FRAME_TIME_SOFT: Duration = Duration::from_millis(33);
+const SOFT_WINDOW: [u32; 2] = [1920, 1080];
+const START_TIME: Duration = Duration::from_millis(500);
+const MEMORY_ANON: f64 = 64.0;
+const GPU_MEMORY: f64 = 128.0;
+const MEMORY_DRIFT: f64 = 10.0;
+const DRIFT_SPAN: Duration = Duration::from_secs(3600);
+/// The first frames make what later ones reuse; they are the start's, not a frame's.
+const WARM_UP: usize = 2;
+
+/// The GPU to draw on, the hardware one or the software renderer (lavapipe): its device and
+/// queue, and its name.
+fn device(software: bool) -> (wgpu::Device, wgpu::Queue, String) {
+    let instance =
+        wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle_from_env());
+    let adapters = pollster::block_on(instance.enumerate_adapters(wgpu::Backends::all()));
+    let adapter = adapters
+        .into_iter()
+        .find(|a| (a.get_info().device_type == wgpu::DeviceType::Cpu) == software)
+        .expect(if software { "lavapipe" } else { "a GPU" });
+    let name = adapter.get_info().name;
+    let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+        memory_hints: wgpu::MemoryHints::MemoryUsage,
+        ..Default::default()
+    }))
+    .unwrap();
+    (device, queue, name)
+}
+
+/// A renderer on that GPU.
+fn renderer(software: bool) -> (Renderer, String) {
+    let (device, queue, name) = device(software);
+    (
+        Renderer::new(device, queue, wgpu::TextureFormat::Rgba8Unorm),
+        name,
+    )
+}
+
+/// The machine a measurement ran on (QUALITY-PERFORMANCE-GRAPH-02).
+fn machine(gpu: &str) -> String {
+    let cpu = std::fs::read_to_string("/proc/cpuinfo")
+        .unwrap_or_default()
+        .lines()
+        .find_map(|l| {
+            l.strip_prefix("model name")
+                .map(|m| m.trim_start_matches([' ', '\t', ':']).to_string())
+        })
+        .unwrap_or_default();
+    format!("{cpu}; {gpu}")
+}
+
+/// A frame drawn into a texture the window's size, and waited for: how long it took.
+fn frame(renderer: &mut Renderer, size: [u32; 2], view: &View, window: Picture) -> Duration {
+    let started = Instant::now();
+    let texture = renderer.device().create_texture(&wgpu::TextureDescriptor {
+        label: None,
+        size: wgpu::Extent3d {
+            width: size[0],
+            height: size[1],
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::Rgba8Unorm,
+        usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+        view_formats: &[],
+    });
+    renderer.draw(
+        &texture.create_view(&Default::default()),
+        size,
+        SCALE,
+        view,
+        window,
+    );
+    renderer
+        .device()
+        .poll(wgpu::PollType::wait_indefinitely())
+        .unwrap();
+    started.elapsed()
+}
+
+/// What the window shows over the graph: the inspector on the selection's params, Under the hood
+/// on its objects; drawn as the program draws them each frame.
+struct Panels {
+    inspector: Inspector,
+    under: UnderTheHood,
+}
+
+impl Panels {
+    fn open() -> Panels {
+        let state = State::default();
+        let mut panel = state.inspector;
+        panel.on = true;
+        panel.tab = "params".into();
+        let mut under = state.under_the_hood;
+        under.on = true;
+        under.tab = "objects".into();
+        Panels {
+            inspector: Inspector::new(panel),
+            under: UnderTheHood::new(under),
+        }
+    }
+
+    fn picture(
+        &mut self,
+        renderer: &mut Renderer,
+        size: [u32; 2],
+        objects: &Objects,
+        graph: &Graph,
+        selected: Option<u32>,
+    ) -> Picture {
+        let window = [size[0] as f32 / SCALE, size[1] as f32 / SCALE];
+        let mut pic = Picture::default();
+        let under = self.under.place(window);
+        self.under.draw(
+            &mut pic,
+            under,
+            objects,
+            &VecDeque::new(),
+            &Profile::new(),
+            selected,
+        );
+        let place = self.inspector.place(window, under[1]);
+        let mut lines =
+            |text: &str, width: f32| renderer.lines(text, Face::Sans, inspector::NOTE_SIZE, width);
+        self.inspector
+            .draw(&mut pic, &mut lines, place, objects, graph, selected);
+        pic
+    }
+}
+
+/// `stress` with everything set up, as the program has it once the graph is shown.
+struct Scene {
+    objects: Objects,
+    graph: Graph,
+    layout: Layout,
+}
+
+impl Scene {
+    fn of(name: &str) -> Scene {
+        let objects = common::test_objects(name);
+        let graph = Graph::from_objects(&objects, None);
+        let layout = Layout::afresh(&graph);
+        Scene {
+            objects,
+            graph,
+            layout,
+        }
+    }
+}
+
+/// The slowest frame and the 95th percentile, past the warm-up.
+fn worst(frames: &[Duration]) -> (Duration, Duration) {
+    let mut v: Vec<Duration> = frames.iter().skip(WARM_UP).copied().collect();
+    v.sort();
+    (v[v.len() * 95 / 100], *v.last().unwrap())
+}
+
+/// Every frame of zooming, panning, selecting, carrying a link and resizing, on `stress`
+/// zoomed out to show it all, the panels open; how long each took.
+fn frames_of_use(renderer: &mut Renderer, size: [u32; 2]) -> Vec<(&'static str, Vec<Duration>)> {
+    let scene = Scene::of("stress");
+    renderer.set_picture(Picture::of(&scene.graph, &scene.layout));
+    let mut panels = Panels::open();
+    let logical = [size[0] as f32 / SCALE, size[1] as f32 / SCALE];
+    let mut view = View::default();
+    view.fit(scene.layout.size(), logical);
+    let port = *scene.graph.ports.keys().next().unwrap();
+    let node = scene.graph.ports[&port].node;
+    let mut out = Vec::new();
+
+    let mut zoom = Vec::new();
+    for k in 0..40 {
+        let factor = if k < 20 { 1.08 } else { 1.0 / 1.08 };
+        view.zoom_at([logical[0] / 2.0, logical[1] / 2.0], factor);
+        let window = panels.picture(renderer, size, &scene.objects, &scene.graph, None);
+        zoom.push(frame(renderer, size, &view, window));
+    }
+    out.push(("zoom", zoom));
+
+    let mut pan = Vec::new();
+    for k in 0..40 {
+        view.move_by([if k < 20 { 15.0 } else { -15.0 }, 5.0]);
+        let window = panels.picture(renderer, size, &scene.objects, &scene.graph, None);
+        pan.push(frame(renderer, size, &view, window));
+    }
+    out.push(("pan", pan));
+
+    // a selection: the looks again, what turns selected drawn over
+    let mut select = Vec::new();
+    for selection in [
+        Selection::Node(node),
+        Selection::Port(port),
+        Selection::Node(node),
+    ]
+    .into_iter()
+    .cycle()
+    .take(20)
+    {
+        let started = Instant::now();
+        let focus = Focus::of_selection(&scene.graph, selection);
+        let chosen = Picture::chosen(&scene.graph, &scene.layout, &focus);
+        renderer.set_focus(focus, chosen);
+        let id = match selection {
+            Selection::Node(id)
+            | Selection::Port(id)
+            | Selection::Link(id)
+            | Selection::Object(id) => id,
+        };
+        let window = panels.picture(renderer, size, &scene.objects, &scene.graph, Some(id));
+        select.push(started.elapsed() + frame(renderer, size, &view, window));
+    }
+    out.push(("select", select));
+
+    // a link carried from a port, the pointer moving: the carried line again each frame
+    let ends = takers(&scene.graph, port);
+    let dot = patchcord::engine::geometry::port_dot(&scene.graph, &scene.layout, port).unwrap();
+    let mut carry = Vec::new();
+    for k in 0..40 {
+        let started = Instant::now();
+        let focus = Focus::of_carry(&scene.graph, port, &ends, None);
+        let mut chosen = Picture::chosen(&scene.graph, &scene.layout, &focus);
+        chosen.append(Picture::carried(
+            &scene.graph,
+            &scene.layout,
+            port,
+            [dot[0] + 10.0 * k as f32, dot[1] + 4.0 * k as f32],
+            false,
+            None,
+        ));
+        renderer.set_focus(focus, chosen);
+        let window = panels.picture(renderer, size, &scene.objects, &scene.graph, Some(port));
+        carry.push(started.elapsed() + frame(renderer, size, &view, window));
+    }
+    out.push(("carry", carry));
+
+    // the window resized from its narrowest to the whole screen
+    let mut resize = Vec::new();
+    for k in 0..=40 {
+        let t = k as f32 / 40.0;
+        let at = [
+            (480.0 + (size[0] as f32 - 480.0) * t) as u32,
+            (360.0 + (size[1] as f32 - 360.0) * t) as u32,
+        ];
+        let window = panels.picture(renderer, at, &scene.objects, &scene.graph, None);
+        resize.push(frame(renderer, at, &view, window));
+    }
+    out.push(("resize", resize));
+    out
+}
+
+fn report_and_check(software: bool, size: [u32; 2], budget: Duration) {
+    let (mut renderer, gpu) = renderer(software);
+    eprintln!("machine: {}", machine(&gpu));
+    let mut over = Vec::new();
+    for (what, frames) in frames_of_use(&mut renderer, size) {
+        let (p95, max) = worst(&frames);
+        eprintln!("{what}: p95 {p95:.1?}, slowest {max:.1?}");
+        if max > budget {
+            over.push(format!("{what} {max:.1?}"));
+        }
+    }
+    assert!(over.is_empty(), "frames over {budget:?}: {over:?}");
+}
+
+#[test]
+#[ignore = "needs a GPU; run in release"]
+fn quality_performance_frame_01() {
+    report_and_check(false, SCREEN, FRAME_TIME);
+}
+
+#[test]
+#[ignore = "needs lavapipe; run in release"]
+fn quality_performance_frame_02() {
+    report_and_check(true, SOFT_WINDOW, FRAME_TIME_SOFT);
+}
+
+#[test]
+#[ignore = "needs a GPU; run in release"]
+fn quality_performance_start_01() {
+    // as the program starts: the fonts on a thread of their own first, the rest meanwhile
+    let started = Instant::now();
+    let fonts = patchcord::render::text::fonts_ready();
+    let scene = Scene::of("typical");
+    let (device, queue, gpu) = device(false);
+    let fonts = fonts.join().expect("the fonts");
+    let mut renderer =
+        Renderer::with_fonts(device, queue, wgpu::TextureFormat::Rgba8Unorm, fonts, false);
+    renderer.set_picture(Picture::of(&scene.graph, &scene.layout));
+    let mut view = View::default();
+    view.fit(
+        scene.layout.size(),
+        [SCREEN[0] as f32 / SCALE, SCREEN[1] as f32 / SCALE],
+    );
+    frame(&mut renderer, SCREEN, &view, Picture::default());
+    let took = started.elapsed();
+    eprintln!("machine: {}", machine(&gpu));
+    eprintln!("from reading typical to its first frame drawn: {took:.1?}");
+    assert!(took <= START_TIME, "{took:?} over {START_TIME:?}");
+}
+
+/// This process's own memory, its anonymous pages, in MB.
+fn memory_anon() -> f64 {
+    std::fs::read_to_string("/proc/self/status")
+        .unwrap_or_default()
+        .lines()
+        .find_map(|l| l.strip_prefix("RssAnon:"))
+        .and_then(|v| v.split_whitespace().next()?.parse::<f64>().ok())
+        .unwrap_or(0.0)
+        / 1024.0
+}
+
+/// The GPU memory this process holds, VRAM and GTT, from its DRM fdinfo, in MB.
+fn gpu_memory() -> f64 {
+    let mut clients = std::collections::BTreeMap::new();
+    for entry in std::fs::read_dir("/proc/self/fdinfo")
+        .into_iter()
+        .flatten()
+        .flatten()
+    {
+        let text = std::fs::read_to_string(entry.path()).unwrap_or_default();
+        let mut client = None;
+        let mut kib = 0.0;
+        for line in text.lines() {
+            if let Some(c) = line.strip_prefix("drm-client-id:") {
+                client = Some(c.trim().to_string());
+            }
+            for key in ["drm-total-vram:", "drm-total-gtt:"] {
+                if let Some(v) = line.strip_prefix(key) {
+                    kib += v
+                        .split_whitespace()
+                        .next()
+                        .and_then(|n| n.parse::<f64>().ok())
+                        .unwrap_or(0.0);
+                }
+            }
+        }
+        if let Some(c) = client {
+            clients.insert(c, kib);
+        }
+    }
+    clients.values().sum::<f64>() / 1024.0
+}
+
+/// `stress` drawn with the panels open, as the program shows it: its own memory and its GPU
+/// memory then.
+fn memory_on_stress() -> (f64, f64, String) {
+    let (mut renderer, gpu) = renderer(false);
+    let scene = Scene::of("stress");
+    renderer.set_picture(Picture::of(&scene.graph, &scene.layout));
+    let mut panels = Panels::open();
+    let mut view = View::default();
+    view.fit(
+        scene.layout.size(),
+        [SCREEN[0] as f32 / SCALE, SCREEN[1] as f32 / SCALE],
+    );
+    let node = *scene.layout.places.keys().next().unwrap();
+    for _ in 0..5 {
+        let window = panels.picture(
+            &mut renderer,
+            SCREEN,
+            &scene.objects,
+            &scene.graph,
+            Some(node),
+        );
+        frame(&mut renderer, SCREEN, &view, window);
+    }
+    (memory_anon(), gpu_memory(), machine(&gpu))
+}
+
+#[test]
+#[ignore = "needs a GPU; run in release"]
+fn quality_performance_memory_01() {
+    let (anon, _, machine) = memory_on_stress();
+    eprintln!("machine: {machine}");
+    eprintln!("stress, the panels open: own memory {anon:.1} MB");
+    assert!(
+        anon <= MEMORY_ANON,
+        "own memory {anon:.1} MB over {MEMORY_ANON} MB"
+    );
+}
+
+#[test]
+#[ignore = "needs a GPU; run in release"]
+fn quality_performance_memory_03() {
+    let (_, held, machine) = memory_on_stress();
+    eprintln!("machine: {machine}");
+    eprintln!("stress, the panels open: GPU memory {held:.1} MB");
+    assert!(
+        held <= GPU_MEMORY,
+        "GPU memory {held:.1} MB over {GPU_MEMORY} MB"
+    );
+}
+
+#[test]
+#[ignore = "needs a GPU and drift-span (QUALITY_DRIFT_SECONDS shortens it); run in release"]
+fn quality_performance_memory_02() {
+    let span = std::env::var("QUALITY_DRIFT_SECONDS")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .map(Duration::from_secs)
+        .unwrap_or(DRIFT_SPAN);
+    let (mut renderer, gpu) = renderer(false);
+    let mut scene = Scene::of("typical");
+    let mut panels = Panels::open();
+    let mut view = View::default();
+    view.fit(
+        scene.layout.size(),
+        [SCREEN[0] as f32 / SCALE, SCREEN[1] as f32 / SCALE],
+    );
+    // a node that comes and goes, as programs start and stop
+    let extra = common::Dump::new()
+        .node(9000, serde_json::json!({ "node.name": "comes and goes", "media.class": "Stream/Output/Audio" }))
+        .audio(9001, 9000, "output", "output_FL", "FL")
+        .objects();
+    let mut round = |scene: &mut Scene, k: usize| {
+        if k % 2 == 0 {
+            for o in extra.all() {
+                scene.objects.put(o.raw.clone());
+            }
+        } else {
+            scene.objects.remove(9000);
+            scene.objects.remove(9001);
+        }
+        scene.graph = Graph::from_objects(&scene.objects, None);
+        scene.layout = scene.layout.update(&scene.graph);
+        renderer.set_picture(Picture::of(&scene.graph, &scene.layout));
+        panels.inspector.toggle();
+        panels.under.toggle();
+        let window = panels.picture(&mut renderer, SCREEN, &scene.objects, &scene.graph, None);
+        frame(&mut renderer, SCREEN, &view, window);
+    };
+    for k in 0..20 {
+        round(&mut scene, k);
+    }
+    let before = memory_anon();
+    let started = Instant::now();
+    let mut k = 0;
+    while started.elapsed() < span {
+        round(&mut scene, k);
+        k += 1;
+    }
+    let grew = memory_anon() - before;
+    eprintln!("machine: {}", machine(&gpu));
+    eprintln!("over {span:?}, {k} changes: own memory grew {grew:.1} MB");
+    assert!(
+        grew <= MEMORY_DRIFT,
+        "grew {grew:.1} MB over {MEMORY_DRIFT} MB"
+    );
+}

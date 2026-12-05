@@ -63,7 +63,7 @@ fn behavior_config_settings_01() {
     assert_eq!(first.values, Settings::default());
     assert!(first.notices.is_empty());
     let written = std::fs::read_to_string(&path).unwrap();
-    for setting in ["# steps = 100", "# time = 6"] {
+    for setting in ["# steps = 100", "# time = 6", "# hinting = false"] {
         assert!(written.contains(setting), "{setting} in\n{written}");
     }
     assert!(
@@ -75,9 +75,10 @@ fn behavior_config_settings_01() {
     );
 
     // the user sets them; Patchcord reads them and doesn't write the file again
-    let theirs = "[undo]\nsteps = 20\n\n[messages]\ntime = 2.5\n";
+    let theirs = "[undo]\nsteps = 20\n\n[messages]\ntime = 2.5\n\n[text]\nhinting = true\n";
     std::fs::write(&path, theirs).unwrap();
     let read = read_settings(&path);
+    assert!(read.values.text_hinting);
     assert_eq!(read.values.undo_steps, 20);
     assert_eq!(read.values.message_time, Duration::from_millis(2500));
     assert!(read.notices.is_empty());
@@ -132,6 +133,19 @@ fn behavior_config_bad_01() {
         )]
     );
     assert_eq!(std::fs::read_to_string(&settings).unwrap(), theirs);
+
+    // text.hinting not a true or false
+    std::fs::write(&settings, "[text]\nhinting = \"yes\"\n").unwrap();
+    let read = read_settings(&settings);
+    assert!(!read.values.text_hinting);
+    assert_eq!(
+        read.notices,
+        [format!(
+            "In {}, text.hinting = \"yes\" can't be used: it must be true or false. Patchcord \
+             uses false until you change it.",
+            settings.display()
+        )]
+    );
 
     // a file that isn't TOML: every default, the user told, the file as it was
     let broken = "[undo\nsteps = 3\n";
