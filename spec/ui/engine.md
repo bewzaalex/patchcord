@@ -287,15 +287,16 @@ Acceptance: test `ui_engine_area_01` on the test graphs; reference `design/ui/en
 ### UI-ENGINE-AREA-02 — A driver's nodes together
 
 In the active area, the nodes one driver runs (`node.driver-id`) MUST be in a frame of their
-own, `driver-line`, titled «DRIVER · id · name · rate · quantum N · latency» for audio and
-«DRIVER · id · name · fps» for video; one driver's nodes never mixed with another's. Running
+own, `driver-line`, titled «DRIVER · id · name»; one driver's nodes never mixed with another's.
+Its rate and quantum are not in the title: only the profiler tells them, and Patchcord listens
+to it only while they are shown in PW-TOP (UI-ENGINE-UTH-04). Running
 nodes whose driver PipeWire doesn't name (no `node.driver-id`) MUST be in a frame of their own,
 titled «DRIVER · unknown»: their driver is not guessed (P-1). A running node that other nodes
 name as their driver is that driver's, whether or not it names itself.
 
 Cases:
 - a Bluetooth headset and a USB interface, each with its own clock: two frames;
-- «DRIVER · 47 · Scarlett 2i2 USB Analog Stereo · 48 kHz · quantum 1024 · 21.3 ms»;
+- «DRIVER · 47 · Scarlett 2i2 USB Analog Stereo»;
 - an older PipeWire that gives no `node.driver-id`: its running nodes in «DRIVER · unknown»;
 - PipeWire 1.6, which gives `node.driver-id` to the followers only: the driver in its own
   frame.
@@ -546,6 +547,11 @@ Patchcord doesn't load one into PipeWire. To read the one there is, Patchcord lo
 profiler's protocol into its own connection, as `pw-top` does: nothing in PipeWire changes by
 it.
 
+Patchcord MUST listen to the profiler only while Under the hood shows PW-TOP or PROBLEMS: while
+a driver runs, the profiler sends every one of its cycles, hundreds a second, and taking them
+cost 1 % of a core, measured, over `idle-cpu` (QUALITY-PERFORMANCE-IDLE-01). Elsewhere it
+doesn't listen, and nothing of the profiler is shown.
+
 Acceptance: test `ui_engine_uth_04`; reference `design/ui/engine/uth.png`, «3», «6».
 
 ### UI-ENGINE-UTH-05 — EVENTS
@@ -560,6 +566,7 @@ Acceptance: test `ui_engine_uth_05`; reference `design/ui/engine/uth.png`, «4»
 ### UI-ENGINE-UTH-06 — PROBLEMS
 
 PROBLEMS MUST list only what PipeWire itself calls one: a node or a link in `error`, with its
-reason, and a driver's errors from the profiler. Patchcord adds no judgement of its own.
+reason, and a driver's errors from the profiler, while it is listened to (UI-ENGINE-UTH-04).
+Patchcord adds no judgement of its own.
 
 Acceptance: test `ui_engine_uth_06`; reference `design/ui/engine/uth.png`, «5».
