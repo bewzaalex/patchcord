@@ -107,6 +107,18 @@ Cases:
 
 Acceptance: test `integration_desktop_fonts_01`.
 
+### INTEGRATION-DESKTOP-FONTS-02 — Hinted or not, as the user sets
+
+Text MUST be drawn from the fonts' outlines as they are, not hinted, unless the setting
+`text.hinting` (`spec/behavior/config.md`) asks for hinting. Hinting fits each glyph to the
+screen's pixels, by a program in the font run for every glyph at every size; a zoom draws every
+glyph at a new size. Measured on `stress` on the reference machine: a zoom step took 62 ms
+hinted, over `frame-time` (QUALITY-PERFORMANCE-FRAME-01), and 15 ms not hinted. At a scale of
+1.7 the two look the same; on a screen at scale 1, hinted text may look sharper.
+
+Acceptance: test `integration_desktop_fonts_02`: every face the text is drawn in asks for
+hinting as the setting says.
+
 ## ENTRY
 
 ### INTEGRATION-DESKTOP-ENTRY-01 — Known to the desktop
