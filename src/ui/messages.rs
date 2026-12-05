@@ -22,9 +22,11 @@ const GROUND: Colour = Colour([0.086, 0.094, 0.106]);
 struct Toast {
     text: String,
     error: bool,
-    /// What is left of a notice's time, and since when it runs (None: it stands still).
+    /// What is left of a notice's time, and since when it runs (None: it stands still, as it
+    /// does until it is first drawn: a notice said before the window is up waits for it).
     left: Duration,
     since: Option<Instant>,
+    drawn: bool,
 }
 
 impl Toast {
@@ -41,10 +43,17 @@ struct Drawn {
     close: [f32; 2],
 }
 
-#[derive(Default)]
 pub struct Messages {
     shown: Vec<Toast>,
     drawn: Vec<Drawn>,
+    /// How long a notice stays: `messages.time`.
+    time: Duration,
+}
+
+impl Default for Messages {
+    fn default() -> Messages {
+        Messages::new(MESSAGE_TIME)
+    }
 }
 
 fn inside(p: [f32; 2], [x, y, w, h]: [f32; 4]) -> bool {
@@ -52,14 +61,29 @@ fn inside(p: [f32; 2], [x, y, w, h]: [f32; 4]) -> bool {
 }
 
 impl Messages {
+    /// No messages yet; a notice stays `time`.
+    pub fn new(time: Duration) -> Messages {
+        Messages {
+            shown: Vec::new(),
+            drawn: Vec::new(),
+            time,
+        }
+    }
+
+    /// A notice: it goes by itself (BEHAVIOR-MESSAGES-LIFE-01).
+    pub fn notice(&mut self, text: String) {
+        self.say(text, false);
+    }
+
     /// A new message, at the bottom; past `toast-count` the oldest notice goes, never an error
     /// (BEHAVIOR-MESSAGES-STACK-01).
-    pub fn say(&mut self, text: String, error: bool, now: Instant) {
+    pub fn say(&mut self, text: String, error: bool) {
         self.shown.push(Toast {
             text,
             error,
-            left: MESSAGE_TIME,
-            since: Some(now),
+            left: self.time,
+            since: None,
+            drawn: false,
         });
         while self.shown.len() > TOAST_COUNT {
             match self.shown.iter().position(|t| !t.error) {
@@ -72,13 +96,16 @@ impl Messages {
     }
 
     pub fn error(&mut self, text: String) {
-        self.say(text, true, Instant::now());
+        self.say(text, true);
     }
 
     /// Notices whose time is up go (BEHAVIOR-MESSAGES-LIFE-01); an error stays (LIFE-02). With
     /// the pointer on a notice, its time stands still. True when one went.
     pub fn tick(&mut self, pointer: [f32; 2], now: Instant) -> bool {
         for (t, d) in self.shown.iter_mut().zip(&self.drawn) {
+            if !t.drawn {
+                continue;
+            }
             let on = inside(pointer, d.area);
             match (on, t.since) {
                 (true, Some(s)) => {
@@ -92,6 +119,14 @@ impl Messages {
         let before = self.shown.len();
         self.shown.retain(|t| t.error || !t.left_now(now).is_zero());
         before != self.shown.len()
+    }
+
+    /// The clocks of messages on screen for the first time start now.
+    fn first_shown(&mut self, now: Instant) {
+        for t in self.shown.iter_mut().filter(|t| !t.drawn) {
+            t.drawn = true;
+            t.since = Some(now);
+        }
     }
 
     /// Any notice running, whose ring must be drawn again as its time goes.
@@ -128,6 +163,7 @@ impl Messages {
         let room = width - TOAST_SPINE - 2.0 * PAD - CLOSE;
         let mut bottom = window[1] - BOTTOM;
         let mut drawn = Vec::new();
+        self.first_shown(now);
         for t in self.shown.iter().rev() {
             let lines = renderer.lines(&t.text, Face::Sans, SIZE, room);
             let height = SIZE * WRAPPED_LINE * lines as f32 + 24.0;
@@ -175,10 +211,15 @@ impl Messages {
                 // the time left: a ring round the cross, its arc shrinking as the time does
                 let ring = pic.plain(Look::solid(AREA_LINE));
                 pic.line(&closed(circle(close, 9.0)), 2.0, ring);
-                let left = t.left_now(now).as_secs_f32() / MESSAGE_TIME.as_secs_f32();
-                let steps = (40.0 * left).ceil() as usize;
+                let left = t.left_now(now).as_secs_f32() / self.time.as_secs_f32();
+                // whole steps of the ring, then its end exactly where the time left puts it,
+                // so the arc shrinks smoothly, not a step at a time
+                let end = left * std::f32::consts::TAU;
+                let steps = (40.0 * left).floor() as usize;
                 let arc: Vec<[f32; 2]> = (0..=steps)
                     .map(|k| k as f32 / 40.0 * std::f32::consts::TAU)
+                    // no second point where a whole step already ends
+                    .chain(Some(end).filter(|e| *e > steps as f32 / 40.0 * std::f32::consts::TAU))
                     .map(|a| [close[0] + 9.0 * a.sin(), close[1] - 9.0 * a.cos()])
                     .collect();
                 pic.line(&arc, 2.0, cross);
@@ -214,11 +255,10 @@ mod tests {
 
     #[test]
     fn behavior_messages_stack_01() {
-        let now = Instant::now();
         let mut m = Messages::default();
-        m.say("an error".into(), true, now);
+        m.say("an error".into(), true);
         for k in 0..4 {
-            m.say(format!("notice {k}"), false, now);
+            m.say(format!("notice {k}"), false);
         }
         assert_eq!(m.shown.len(), TOAST_COUNT, "at most toast-count");
         assert!(m.shown[0].error, "an error is never sent away");
@@ -233,8 +273,13 @@ mod tests {
     fn behavior_messages_life_01_02() {
         let now = Instant::now();
         let mut m = Messages::default();
-        m.say("an error".into(), true, now);
-        m.say("a notice".into(), false, now);
+        m.say("an error".into(), true);
+        m.say("a notice".into(), false);
+        assert!(
+            !m.tick([-1.0, -1.0], now + MESSAGE_TIME * 2),
+            "not on screen yet: its time hasn't started"
+        );
+        m.first_shown(now);
         assert!(m.tick([-1.0, -1.0], now + MESSAGE_TIME + Duration::from_millis(1)));
         assert_eq!(m.shown.len(), 1, "the notice went by itself");
         assert!(m.shown[0].error, "the error stays");

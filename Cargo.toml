@@ -16,6 +16,7 @@ winit = { version = "0.30", default-features = false, features = ["rwh_06", "way
 glyphon = "0.12"
 bytemuck = { version = "1", features = ["derive"] }
 pollster = "1"
+toml = "1"
 
 # old/ and research/ hold projects of their own, not part of this one
 [workspace]

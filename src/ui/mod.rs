@@ -4,6 +4,7 @@ mod actions;
 mod find;
 mod messages;
 
+use crate::config::{self, Paths, Settings, State};
 use crate::engine::geometry::BLOCK_WIDTH;
 use crate::engine::hit::hit;
 use crate::engine::layout::Layout;
@@ -84,6 +85,10 @@ struct App {
     messages: Messages,
     /// A link to select as soon as it is in the graph: the new one of a move.
     select_when_seen: Option<u32>,
+    /// Where the settings and the state are; none without a home.
+    paths: Option<Paths>,
+    /// What is kept of Patchcord between runs, written when it quits.
+    state: State,
 }
 
 impl App {
@@ -337,12 +342,12 @@ impl App {
     }
 
     /// What the window shows over the graph: the find field, a tooltip, the messages.
-    fn window_picture(&mut self, renderer: &mut Renderer) -> Picture {
+    /// The surface is out of `self` while this is drawn, so the window's size is passed in.
+    fn window_picture(&mut self, renderer: &mut Renderer, window: [f32; 2]) -> Picture {
         let mut pic = Picture::default();
         if let Some(f) = &self.find {
             f.draw(&mut pic, renderer);
         }
-        let window = self.window_size();
         self.messages
             .draw(&mut pic, renderer, window, Instant::now());
         if let Some(tip) = &self.tip {
@@ -419,6 +424,15 @@ impl ApplicationHandler<PipeWireChanged> for App {
         self.take_updates();
     }
 
+    /// Patchcord quits: its state is written (BEHAVIOR-CONFIG-STATE-01).
+    fn exiting(&mut self, _: &ActiveEventLoop) {
+        if let Some(paths) = &self.paths
+            && let Err(e) = self.state.write(&paths.state)
+        {
+            eprintln!("Patchcord can't write {}: {e}", paths.state.display());
+        }
+    }
+
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         if std::mem::take(&mut self.changed) {
             self.rebuild();
@@ -434,7 +448,8 @@ impl ApplicationHandler<PipeWireChanged> for App {
         }
         if self.messages.running() {
             self.redraw();
-            next = next.or(Some(now + Duration::from_millis(50)));
+            // a frame each 16 ms, so the ring's arc moves smoothly
+            next = next.or(Some(now + Duration::from_millis(16)));
         }
         event_loop.set_control_flow(next.map_or(ControlFlow::Wait, ControlFlow::WaitUntil));
     }
@@ -573,10 +588,11 @@ impl ApplicationHandler<PipeWireChanged> for App {
             }
             WindowEvent::RedrawRequested => {
                 // the surface taken out a moment, so the window's picture can measure its text
+                let window = self.window_size();
                 let Some(mut s) = self.surface.take() else {
                     return;
                 };
-                let picture = self.window_picture(&mut s.renderer);
+                let picture = self.window_picture(&mut s.renderer, window);
                 if let wgpu::CurrentSurfaceTexture::Success(frame)
                 | wgpu::CurrentSurfaceTexture::Suboptimal(frame) =
                     s.surface.get_current_texture()
@@ -615,6 +631,21 @@ pub fn run() {
     let commands = pipewire::start(tx, move || {
         let _ = proxy.send_event(PipeWireChanged);
     });
+    let paths = Paths::here();
+    let settings = paths.as_ref().map(|p| config::read_settings(&p.settings));
+    let state = paths.as_ref().map(|p| config::read_state(&p.state));
+    let (settings, mut notices) = settings.map_or_else(
+        || (Settings::default(), Vec::new()),
+        |r| (r.values, r.notices),
+    );
+    let state = state.map_or_else(State::default, |r| {
+        notices.extend(r.notices);
+        r.values
+    });
+    let mut messages = Messages::new(settings.message_time);
+    for n in notices {
+        messages.notice(n);
+    }
     let mut app = App {
         updates: rx,
         objects: Objects::default(),
@@ -637,9 +668,11 @@ pub fn run() {
         next_request: 0,
         pending: HashMap::new(),
         made: HashMap::new(),
-        history: History::default(),
-        messages: Messages::default(),
+        history: History::new(settings.undo_steps),
+        messages,
         select_when_seen: None,
+        paths,
+        state,
     };
     event_loop.run_app(&mut app).expect("the event loop");
 }

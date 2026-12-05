@@ -238,11 +238,18 @@ impl App {
         };
         let Some(step) = step else { return };
         let then = if again { Then::Redoing } else { Then::Undoing };
+        // UI-MESSAGES-TEXT-01, 02
         let gone = |name: &str| {
             if again {
-                format!("Can't do it again: {name} is gone.")
+                format!(
+                    "Can't redo the change: {name} is no longer in PipeWire. The change is \
+                     taken off the redo list."
+                )
             } else {
-                format!("Can't put the link back: {name} is gone.")
+                format!(
+                    "Can't undo the last change: {name} is no longer in PipeWire. The change \
+                     is taken off the undo list."
+                )
             }
         };
         match step {

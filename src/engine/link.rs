@@ -5,7 +5,7 @@
 use crate::model::{Direction, Graph, Origin};
 use std::collections::{BTreeSet, VecDeque};
 
-/// `undo.steps`, while the configuration isn't read yet (spec/behavior/config.md).
+/// `undo.steps` when the settings don't say (spec/behavior/config.md).
 pub const UNDO_STEPS: usize = 100;
 
 /// Is this node Patchcord's own?
@@ -158,15 +158,20 @@ pub struct History {
 
 impl Default for History {
     fn default() -> History {
-        History {
-            done: VecDeque::new(),
-            undone: Vec::new(),
-            limit: UNDO_STEPS,
-        }
+        History::new(UNDO_STEPS)
     }
 }
 
 impl History {
+    /// No steps yet; at most `limit` kept (`undo.steps`).
+    pub fn new(limit: usize) -> History {
+        History {
+            done: VecDeque::new(),
+            undone: Vec::new(),
+            limit,
+        }
+    }
+
     /// A new change: the way forward is dropped (BEHAVIOR-ENGINE-UNDO-03); the oldest goes when
     /// there are more than `undo.steps`.
     pub fn record(&mut self, step: Step) {

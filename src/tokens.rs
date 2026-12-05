@@ -114,6 +114,10 @@ pub const MOST_MOVED: f32 = 78.0;
 pub const FIND_MIN: f32 = 200.0;
 pub const FIND_MAX: f32 = 360.0;
 
+/// `inspector-width`, `uth-height`: the panels, the first time they open
+pub const INSPECTOR_WIDTH: f32 = 460.0;
+pub const UTH_HEIGHT: f32 = 330.0;
+
 /// `message-time`, `toast-count`, `toast-share`, `toast-min`, `toast-max`, `toast-spine`
 pub const MESSAGE_TIME: std::time::Duration = std::time::Duration::from_secs(6);
 pub const TOAST_COUNT: usize = 3;
