@@ -98,7 +98,7 @@ pub const ZOOM_MIN: f32 = 0.25;
 pub const ZOOM_MAX: f32 = 3.0;
 
 /// `column-pitch`, `block-gap`, `area-title-height`, `driver-top`, `group-top`, `driver-bottom`,
-/// `driver-gap`, `group-margin`, `group-bottom`, `most-moved`
+/// `driver-gap`, `group-margin`, `group-bottom`, `loop-gap`
 pub const COLUMN_PITCH: f32 = 290.0;
 pub const BLOCK_GAP: f32 = 26.0;
 pub const AREA_TITLE_HEIGHT: f32 = 36.0;
@@ -108,7 +108,7 @@ pub const DRIVER_BOTTOM: f32 = 22.0;
 pub const DRIVER_GAP: f32 = 18.0;
 pub const GROUP_MARGIN: f32 = 12.0;
 pub const GROUP_BOTTOM: f32 = 10.0;
-pub const MOST_MOVED: f32 = 78.0;
+pub const LOOP_GAP: f32 = 13.0;
 
 /// `find-min`, `find-max`
 pub const FIND_MIN: f32 = 200.0;

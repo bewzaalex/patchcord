@@ -4,9 +4,10 @@
 mod common;
 
 use common::{Dump, test_graph};
-use patchcord::engine::geometry::BLOCK_WIDTH;
-use patchcord::engine::layout::{Area, Band, FrameKind, Layout, links_too_near};
+use patchcord::engine::geometry::{BLOCK_WIDTH, link_curve_of, on_curve};
+use patchcord::engine::layout::{Area, Band, FrameKind, Layout};
 use patchcord::model::Graph;
+use patchcord::tokens::LOOP_GAP;
 use serde_json::json;
 
 /// No two blocks overlap.
@@ -235,36 +236,63 @@ fn ui_engine_layout_02() {
     }
 }
 
-/// Links too near a port they don't end at, recorded for each test graph: the layout may find
-/// fewer, never more (UI-ENGINE-LAYOUT-04).
-const TOO_NEAR: [(&str, usize); 2] = [("typical", 8), ("stress", 652)];
+/// Bitwig sends to an EQ that returns to Bitwig and plays to a sink: the return is a loop.
+fn a_loop() -> Graph {
+    Dump::new()
+        .running(10, Some(10), json!({ "media.class": "Audio/Sink" }))
+        .audio(11, 10, "input", "playback_FL", "FL")
+        .running(20, Some(10), json!({ "node.name": "Bitwig" }))
+        .audio(21, 20, "input", "in_1", "AUX0")
+        .audio(22, 20, "output", "out_1", "AUX0")
+        .audio(23, 20, "output", "out_2", "AUX1")
+        .running(30, Some(10), json!({ "node.name": "EQ" }))
+        .audio(31, 30, "input", "in_1", "AUX0")
+        .audio(32, 30, "output", "out_1", "AUX0")
+        .link(60, (20, 23), (30, 31), "active")
+        .link(61, (30, 32), (20, 21), "active")
+        .link(62, (20, 22), (10, 11), "active")
+        .graph()
+}
 
-#[test]
-fn ui_engine_layout_04() {
-    for (name, recorded) in TOO_NEAR {
-        let g = test_graph(name);
-        // every pass of the search, so the count doesn't hang on the machine's load
-        let layout = Layout::afresh_whole(&g);
-        no_overlap(&layout);
-        let near = links_too_near(&g, &layout).len();
+/// Every loop's lowest point, sampled, is `loop-gap` (to a pixel) under the lower of its two
+/// blocks; how many loops there are.
+fn loops_just_under(g: &Graph, layout: &Layout) -> usize {
+    let mut loops = 0;
+    for l in g.links.values() {
+        let Some(curve) = link_curve_of(g, layout, l.id) else {
+            continue;
+        };
+        if curve[3][0] > curve[0][0] + 40.0 {
+            continue;
+        }
+        loops += 1;
+        let bottom = |id: u32| layout.places[&id].y + layout.places[&id].height;
+        let lower = bottom(l.output_node).max(bottom(l.input_node));
+        let lowest = (0..=2000)
+            .map(|k| on_curve(&curve, k as f32 / 2000.0)[1])
+            .fold(f32::MIN, f32::max);
         assert!(
-            near <= recorded,
-            "{name}: {near} links too near a port, more than {recorded}"
+            (lowest - (lower + LOOP_GAP)).abs() <= 1.0,
+            "link {}: lowest at {lowest}, its lower block's bottom {lower}",
+            l.id
         );
     }
+    loops
 }
 
 #[test]
-fn ui_engine_link_05() {
-    for (name, _) in TOO_NEAR {
-        let g = test_graph(name);
-        let near = links_too_near(&g, &Layout::afresh_whole(&g));
-        eprintln!(
-            "{name}: {} of {} links pass too near a port",
-            near.len(),
-            g.links.len()
-        );
-    }
+fn ui_engine_link_06() {
+    let g = a_loop();
+    let layout = Layout::afresh(&g);
+    let back = link_curve_of(&g, &layout, 61).unwrap();
+    assert!(
+        back[1][1] > back[0][1] && back[1][0] > back[0][0],
+        "the return leaves to the right and swings round below"
+    );
+    assert_eq!(loops_just_under(&g, &layout), 1);
+    // the stress graph's loops join blocks far apart in one column
+    let g = test_graph("stress");
+    assert!(loops_just_under(&g, &Layout::afresh(&g)) > 0);
 }
 
 #[test]
@@ -285,6 +313,7 @@ fn ui_engine_layout_05() {
             .filter(|n| !n.inputs.is_empty() || !n.outputs.is_empty())
             .count()
     );
+    no_overlap(&layout);
 }
 
 #[test]

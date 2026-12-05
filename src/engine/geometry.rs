@@ -11,8 +11,6 @@ pub const BLOCK_HEAD: f32 = 46.0;
 pub const PORT_ROW: f32 = 17.0;
 /// Room under the last row of ports: `frame-radius` (UI-ENGINE-BLOCK-07).
 pub const BLOCK_FOOT: f32 = crate::tokens::FRAME_RADIUS;
-/// `link-clearance`
-pub const LINK_CLEARANCE: f32 = 10.0;
 
 /// The order of channel positions on a block's side (UI-ENGINE-BLOCK-06).
 const POSITIONS: [&str; 9] = ["FL", "FR", "FC", "LFE", "RL", "RR", "SL", "SR", "MONO"];

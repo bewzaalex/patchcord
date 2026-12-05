@@ -1,12 +1,10 @@
 //! Where each block stands (spec/ui/engine.md, «Areas, drivers and groups» and «Layout»).
 
-use super::geometry::{
-    BLOCK_WIDTH, LINK_CLEARANCE, block_height, link_curve, on_curve, ordered_ports, port_row_y,
-};
+use super::geometry::{BLOCK_WIDTH, block_height, link_curve, on_curve, ordered_ports, port_row_y};
 use crate::model::{Graph, Node};
 use crate::tokens::{
     AREA_TITLE_HEIGHT, BLOCK_GAP, COLUMN_PITCH, DRIVER_BOTTOM, DRIVER_GAP, DRIVER_TOP,
-    GROUP_BOTTOM, GROUP_MARGIN, GROUP_TOP, MOST_MOVED,
+    GROUP_BOTTOM, GROUP_MARGIN, GROUP_TOP, LOOP_GAP,
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::time::{Duration, Instant};
@@ -15,11 +13,10 @@ use std::time::{Duration, Instant};
 const LEFT: f32 = 30.0;
 /// `layout-time`
 const LAYOUT_TIME: Duration = Duration::from_millis(50);
-/// How many passes the order is looked for, and blocks moved down: the same on any machine, so a
-/// graph is laid out the same everywhere. In the window, `layout-time` past by SAFETY stops them
-/// even so, so a graph too big for them never holds the window up.
+/// How many passes the order is looked for: the same on any machine, so a graph is laid out the
+/// same everywhere. `layout-time` past by SAFETY stops them even so, so a graph too big for them
+/// never holds the window up.
 const ORDER_PASSES: usize = 8;
-const MOVE_PASSES: usize = 8;
 const SAFETY: Duration = Duration::from_secs(2);
 
 /// The three areas, top to bottom (UI-ENGINE-AREA-01).
@@ -228,54 +225,6 @@ impl Dots {
     }
 }
 
-/// Links that pass nearer than `link-clearance` to a dot they don't end at, and the blocks
-/// whose dots they pass (UI-ENGINE-LINK-05).
-fn too_near(
-    graph: &Graph,
-    places: &BTreeMap<u32, Place>,
-    sags: &BTreeMap<u32, f32>,
-    only: Option<&BTreeSet<u32>>,
-) -> Vec<(u32, u32)> {
-    let dots = Dots::of(graph, places);
-    let cell = 2.0 * LINK_CLEARANCE;
-    // the dots by the cell of a grid they fall in, so a sample looks only at those near it
-    type Grid = HashMap<(i32, i32), Vec<(u32, [f32; 2])>>;
-    let mut grid: Grid = HashMap::new();
-    for (port, p) in &dots.at {
-        grid.entry(((p[0] / cell) as i32, (p[1] / cell) as i32))
-            .or_default()
-            .push((*port, *p));
-    }
-    let mut found = Vec::new();
-    for l in graph.links.values() {
-        if only.is_some_and(|o| !o.contains(&l.output_node) || !o.contains(&l.input_node)) {
-            continue;
-        }
-        let (Some(a), Some(b)) = (dots.at.get(&l.output_port), dots.at.get(&l.input_port)) else {
-            continue;
-        };
-        let curve = link_curve(*a, *b, sags.get(&l.id).copied().unwrap_or(0.0));
-        'samples: for k in 0..=60 {
-            let p = on_curve(&curve, k as f32 / 60.0);
-            let (cx, cy) = ((p[0] / cell) as i32, (p[1] / cell) as i32);
-            for gx in cx - 1..=cx + 1 {
-                for gy in cy - 1..=cy + 1 {
-                    for (port, d) in grid.get(&(gx, gy)).into_iter().flatten() {
-                        if *port == l.output_port || *port == l.input_port {
-                            continue;
-                        }
-                        if (p[0] - d[0]).hypot(p[1] - d[1]) < LINK_CLEARANCE {
-                            found.push((l.id, graph.ports[port].node));
-                            break 'samples;
-                        }
-                    }
-                }
-            }
-        }
-    }
-    found
-}
-
 /// How many pairs of links cross, their ends joined straight: what ordering in a column lowers
 /// (UI-ENGINE-LAYOUT-03).
 fn crossings(graph: &Graph, places: &BTreeMap<u32, Place>, members: &BTreeSet<u32>) -> usize {
@@ -303,14 +252,13 @@ fn crossings(graph: &Graph, places: &BTreeMap<u32, Place>, members: &BTreeSet<u3
     n
 }
 
-/// One band's blocks: its units, in an order, each where the columns it spans are free, with
-/// `pad` more room above some (UI-ENGINE-LAYOUT-02, 04).
+/// One band's blocks: its units, in an order, each where the columns it spans are free
+/// (UI-ENGINE-LAYOUT-02).
 fn pack(
     graph: &Graph,
     units: &[Unit],
     order: &[usize],
     column: &BTreeMap<u32, usize>,
-    pad: &HashMap<usize, f32>,
     top: f32,
 ) -> BTreeMap<u32, Place> {
     let mut bottom: BTreeMap<usize, f32> = BTreeMap::new();
@@ -319,8 +267,7 @@ fn pack(
         let unit = &units[u];
         let start = (unit.first..=unit.last)
             .map(|c| bottom.get(&c).copied().unwrap_or(top))
-            .fold(top, f32::max)
-            + pad.get(&u).copied().unwrap_or(0.0);
+            .fold(top, f32::max);
         // a group's nodes in one column stand one under another
         let mut ends: BTreeMap<usize, f32> = BTreeMap::new();
         for m in &unit.members {
@@ -436,16 +383,9 @@ fn lay_band(
     let mut order: Vec<usize> = (0..units.len()).collect();
     order.sort_by_key(|u| (units[*u].first, units[*u].members[0]));
 
-    // the order with the fewest links too near a port, then the fewest crossings, found in time
-    let none = HashMap::new();
-    let cost = |places: &BTreeMap<u32, Place>| {
-        (
-            too_near(graph, places, &BTreeMap::new(), Some(members)).len(),
-            crossings(graph, places, members),
-        )
-    };
-    let mut places = pack(graph, &units, &order, &column, &none, top);
-    let mut best = (cost(&places), order.clone(), places.clone());
+    // the order with the fewest crossings, found in time (UI-ENGINE-LAYOUT-03)
+    let mut places = pack(graph, &units, &order, &column, top);
+    let mut best = (crossings(graph, &places, members), places.clone());
     let mut passes = 0;
     let in_time = || stop.is_none_or(|s| Instant::now() < s);
     while passes < ORDER_PASSES && in_time() {
@@ -455,55 +395,13 @@ fn lay_band(
             break;
         }
         order = next;
-        places = pack(graph, &units, &order, &column, &none, top);
-        let c = cost(&places);
+        places = pack(graph, &units, &order, &column, top);
+        let c = crossings(graph, &places, members);
         if c < best.0 {
-            best = (c, order.clone(), places.clone());
+            best = (c, places.clone());
         }
     }
-    let (_, order, mut places) = best;
-
-    // still too near: the block passed moves down, the least it takes (UI-ENGINE-LAYOUT-04)
-    let mut pad: HashMap<usize, f32> = HashMap::new();
-    let unit_of: HashMap<u32, usize> = units
-        .iter()
-        .enumerate()
-        .flat_map(|(u, unit)| unit.members.iter().map(move |m| (*m, u)))
-        .collect();
-    let mut best = (
-        too_near(graph, &places, &BTreeMap::new(), Some(members)).len(),
-        places.clone(),
-    );
-    let mut moves = 0;
-    while best.0 > 0 && moves < MOVE_PASSES && in_time() {
-        moves += 1;
-        let near = too_near(graph, &places, &BTreeMap::new(), Some(members));
-        if near.len() < best.0 {
-            best = (near.len(), places.clone());
-        }
-        if near.is_empty() {
-            break;
-        }
-        // every block passed moves at once, at most MOST_MOVED, then all is looked at again
-        let passed: BTreeSet<usize> = near.iter().map(|(_, block)| unit_of[block]).collect();
-        let mut moved = false;
-        for u in passed {
-            let p = pad.entry(u).or_default();
-            if *p < MOST_MOVED {
-                *p += LINK_CLEARANCE;
-                moved = true;
-            }
-        }
-        if !moved {
-            break;
-        }
-        places = pack(graph, &units, &order, &column, &pad, top);
-    }
-    let places = if too_near(graph, &places, &BTreeMap::new(), Some(members)).len() <= best.0 {
-        places
-    } else {
-        best.1
-    };
+    let (_, places) = best;
 
     let bottom = places.values().map(|p| p.y + p.height).fold(top, f32::max);
     for (g, ms) in &groups {
@@ -530,18 +428,35 @@ fn lay_band(
     bottom
 }
 
+/// How far a loop from `a` back to `b` is pulled down so that its lowest point is `loop-gap`
+/// under `bottom`. Pulled further, every point of it only goes lower, so the sag is found by
+/// halving.
+fn loop_sag(a: [f32; 2], b: [f32; 2], bottom: f32) -> f32 {
+    let lowest = |sag: f32| {
+        let curve = link_curve(a, b, sag);
+        (0..=200)
+            .map(|k| on_curve(&curve, k as f32 / 200.0)[1])
+            .fold(f32::MIN, f32::max)
+    };
+    let goal = bottom + LOOP_GAP;
+    // halfway along, a loop is down by three quarters of its sag from between its ends
+    let (mut low, mut high) = (0.0, ((goal - a[1].min(b[1])) / 0.75).max(0.0));
+    for _ in 0..30 {
+        let mid = (low + high) / 2.0;
+        if lowest(mid) < goal {
+            low = mid;
+        } else {
+            high = mid;
+        }
+    }
+    high
+}
+
 impl Layout {
-    /// The whole graph laid out afresh (UI-ENGINE-AREA-*, UI-ENGINE-LAYOUT-01..05), its search
+    /// The whole graph laid out afresh (UI-ENGINE-AREA-*, UI-ENGINE-LAYOUT-01..03, 05), its search
     /// stopped if it runs past `layout-time` by SAFETY.
     pub fn afresh(graph: &Graph) -> Layout {
         Layout::laid(graph, Some(Instant::now() + LAYOUT_TIME + SAFETY))
-    }
-
-    /// The whole graph laid out afresh with every pass of its search, however long they take:
-    /// what the search finds, the same on any machine under any load, for the tests that judge
-    /// it (UI-ENGINE-LAYOUT-04).
-    pub fn afresh_whole(graph: &Graph) -> Layout {
-        Layout::laid(graph, None)
     }
 
     fn laid(graph: &Graph, stop: Option<Instant>) -> Layout {
@@ -596,7 +511,7 @@ impl Layout {
         layout
     }
 
-    /// A loop's way back swings below, the least that keeps it clear of other ports.
+    /// A loop's way back swings round just under the lower of its two blocks (UI-ENGINE-LINK-06).
     fn place_loops(&mut self, graph: &Graph) {
         self.sags.clear();
         let dots = Dots::of(graph, &self.places);
@@ -608,18 +523,9 @@ impl Layout {
             if b[0] > a[0] + 40.0 {
                 continue;
             }
-            let mut sag = 60.0;
-            while sag < 900.0 {
-                self.sags.insert(l.id, sag);
-                let ends: BTreeSet<u32> = [l.output_node, l.input_node].into();
-                let near = too_near(graph, &self.places, &self.sags, Some(&ends))
-                    .into_iter()
-                    .any(|(id, _)| id == l.id);
-                if !near {
-                    break;
-                }
-                sag += 20.0;
-            }
+            let bottom = |id: &u32| self.places[id].y + self.places[id].height;
+            let lower = bottom(&l.output_node).max(bottom(&l.input_node));
+            self.sags.insert(l.id, loop_sag(*a, *b, lower));
         }
     }
 
@@ -792,10 +698,4 @@ impl Layout {
             .fold(0.0, f32::max);
         [right + 20.0, low + 20.0]
     }
-}
-
-/// Links that pass nearer than `link-clearance` to a port's dot they don't end at, and whose
-/// dot it is, as laid out (UI-ENGINE-LINK-05).
-pub fn links_too_near(graph: &Graph, layout: &Layout) -> Vec<(u32, u32)> {
-    too_near(graph, &layout.places, &layout.sags, None)
 }
