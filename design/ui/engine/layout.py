@@ -344,25 +344,20 @@ def frame_box(x1, y1, x2, y2, title, out, dashed=False, dim=False):
     if dim: out.append('</g>')
 
 
-LOOP_GAP = 13  # from the lowest block a loop passes under to the loop
+LOOP_GAP = 13  # from the lower of a loop's two blocks to its lowest point
 
 
-def loop_sag(x1, y1, x2, y2, blocks):
-    """How far a loop's curve is pulled down so that wherever it passes over a block, it passes
-    LOOP_GAP under it. blocks: (left, right, bottom) of every block but its two ends."""
-    def clear(sag):
+def loop_sag(x1, y1, x2, y2, lowest):
+    """How far a loop's curve is pulled down so that its lowest point is LOOP_GAP under `lowest`."""
+    def bottom(sag):
         c1, c2 = link_ctrl(x1, y1, x2, y2, sag)
         pts = [(x1, y1), c1, c2, (x2, y2)]
-        for t in (i / 200 for i in range(201)):
-            w = ((1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3)
-            px = sum(c * pt[0] for c, pt in zip(w, pts)); py = sum(c * pt[1] for c, pt in zip(w, pts))
-            if any(l <= px <= r and py < b + LOOP_GAP for l, r, b in blocks):
-                return False
-        return True
+        return max(sum(c * pt[1] for c, pt in zip(((1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3), pts))
+                   for t in (i / 200 for i in range(201)))
     lo, hi = 0.0, 4000.0
     for _ in range(40):
         mid = (lo + hi) / 2
-        lo, hi = (lo, mid) if clear(mid) else (mid, hi)
+        lo, hi = (mid, hi) if bottom(mid) < lowest + LOOP_GAP else (lo, mid)
     return hi
 
 
@@ -610,17 +605,14 @@ def scene(x0, y0, out, nodes, links, groups, drivers, asleep=(), unlinked=(), ba
                 g = f' opacity="{DIM_ALPHA}"' if gd else ''
                 out.append(f'<path d="M{sx + 4},{sy} C{sx + 30},{sy} {ex - 30},{ey} {ex - 6},{ey}" stroke="{DIM}" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"{g}/>')
 
-    # links under the blocks; a loop's way back swings below every block of its frame or area it
-    # passes over
-    bands = [keys for _, keys in drivers] + [list(asleep), list(unlinked)]
+    # links under the blocks; a loop's way back swings round just under the lower of its blocks
     sags = {}
     for l in back:
         a, ap, b, bp, m = l
         x1, y1 = pos[a][0] + W, port_y(nodes[a], pos[a][1], 'out', ap)
         x2, y2 = pos[b][0], port_y(nodes[b], pos[b][1], 'in', bp)
-        band = next(keys for keys in bands if a in keys)
-        blocks = [(pos[k][0], pos[k][0] + W, pos[k][1] + height(nodes[k])) for k in band if k not in (a, b)]
-        sags[l] = loop_sag(x1, y1, x2, y2, blocks)
+        lowest = max(pos[k][1] + height(nodes[k]) for k in (a, b))
+        sags[l] = loop_sag(x1, y1, x2, y2, lowest)
     on_top = []
     for l in links:
         a, ap, b, bp, m = l

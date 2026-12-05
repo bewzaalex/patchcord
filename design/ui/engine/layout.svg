@@ -97,8 +97,8 @@
 <path d="M300,1003.5 C340,1003.5 320,1003.5 360,1003.5" stroke="#d979b5" stroke-width="1.8" fill="none"/>
 <path d="M590,478.5 C630,478.5 610,594.5 650,594.5" stroke="#a8b5f9" stroke-width="1.8" fill="none"/>
 <path d="M590,495.5 C630,495.5 610,611.5 650,611.5" stroke="#a8b5f9" stroke-width="1.8" fill="none"/>
-<path d="M1170,594.5 C1534.5,748.7688597328379 -4.5,632.7688597328379 360,478.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
-<path d="M1170,611.5 C1534.5,742.7125412841851 -4.5,626.7125412841851 360,495.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M1170,594.5 C1534.5,704.745291787578 -4.5,588.745291787578 360,478.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M1170,611.5 C1534.5,692.5263742714596 -4.5,576.5263742714596 360,495.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
 <path d="M300,1166.5 C340,1166.5 320,1166.5 360,1166.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.38"/>
 <path d="M300,1183.5 C340,1183.5 320,1183.5 360,1183.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.38"/>
 <path d="M300,1280.5 C340,1280.5 320,1280.5 360,1280.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.38"/>
@@ -765,8 +765,8 @@
 <path d="M300,4594.5 C340,4594.5 320,4594.5 360,4594.5" stroke="#d979b5" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
 <path d="M590,4069.5 C630,4069.5 610,4185.5 650,4185.5" stroke="#f5bf5b" stroke-width="2.6" fill="none"/>
 <path d="M590,4086.5 C630,4086.5 610,4202.5 650,4202.5" stroke="#f5bf5b" stroke-width="2.6" fill="none"/>
-<path d="M1170,4185.5 C1534.5,4339.768859732838 -4.5,4223.768859732838 360,4069.5" stroke="#f5bf5b" stroke-width="2.6" fill="none"/>
-<path d="M1170,4202.5 C1534.5,4333.712541284185 -4.5,4217.712541284185 360,4086.5" stroke="#f5bf5b" stroke-width="2.6" fill="none"/>
+<path d="M1170,4185.5 C1534.5,4295.745291787578 -4.5,4179.745291787578 360,4069.5" stroke="#f5bf5b" stroke-width="2.6" fill="none"/>
+<path d="M1170,4202.5 C1534.5,4283.52637427146 -4.5,4167.52637427146 360,4086.5" stroke="#f5bf5b" stroke-width="2.6" fill="none"/>
 <path d="M300,4757.5 C340,4757.5 320,4757.5 360,4757.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
 <path d="M300,4774.5 C340,4774.5 320,4774.5 360,4774.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
 <path d="M300,4871.5 C340,4871.5 320,4871.5 360,4871.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
@@ -1095,8 +1095,8 @@
 <path d="M300,5965.5 C340,5965.5 320,5965.5 360,5965.5" stroke="#d979b5" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
 <path d="M590,5440.5 C630,5440.5 610,5556.5 650,5556.5" stroke="#a8b5f9" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
 <path d="M590,5457.5 C630,5457.5 610,5573.5 650,5573.5" stroke="#a8b5f9" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
-<path d="M1170,5556.5 C1534.5,5710.768859732838 -4.5,5594.768859732838 360,5440.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
-<path d="M1170,5573.5 C1534.5,5704.712541284185 -4.5,5588.712541284185 360,5457.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M1170,5556.5 C1534.5,5666.745291787578 -4.5,5550.745291787578 360,5440.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M1170,5573.5 C1534.5,5654.52637427146 -4.5,5538.52637427146 360,5457.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
 <path d="M300,6128.5 C340,6128.5 320,6128.5 360,6128.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
 <path d="M300,6145.5 C340,6145.5 320,6145.5 360,6145.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
 <path d="M300,6242.5 C340,6242.5 320,6242.5 360,6242.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
@@ -1454,7 +1454,7 @@
 <path d="M300,7336.5 C340,7336.5 320,7336.5 360,7336.5" stroke="#d979b5" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
 <path d="M590,6811.5 C630,6811.5 610,6927.5 650,6927.5" stroke="#a8b5f9" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
 <path d="M590,6828.5 C630,6828.5 610,6944.5 650,6944.5" stroke="#a8b5f9" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
-<path d="M1170,6944.5 C1534.5,7075.712541284185 -4.5,6959.712541284185 360,6828.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
+<path d="M1170,6944.5 C1534.5,7025.52637427146 -4.5,6909.52637427146 360,6828.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
 <path d="M300,7499.5 C340,7499.5 320,7499.5 360,7499.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
 <path d="M300,7516.5 C340,7516.5 320,7516.5 360,7516.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
 <path d="M300,7613.5 C340,7613.5 320,7613.5 360,7613.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3" filter="url(#desat)"/>
@@ -1772,5 +1772,5 @@
 <text x="80" y="7889.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
 </g>
 </g>
-<path d="M1170,6927.5 C1534.5,7081.768859732838 -4.5,6965.768859732838 360,6811.5" stroke="#f5bf5b" stroke-width="2.6" fill="none"/>
+<path d="M1170,6927.5 C1534.5,7037.745291787578 -4.5,6921.745291787578 360,6811.5" stroke="#f5bf5b" stroke-width="2.6" fill="none"/>
 </svg>
