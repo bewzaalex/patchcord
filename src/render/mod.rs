@@ -17,6 +17,14 @@ use picture::{Face, Label, Look, Picture, Rect, Vertex};
 use std::collections::{HashMap, HashSet};
 use text::Shaped;
 
+/// How the GPU's memory is handed out: in blocks of 4 to 32 MB. wgpu's own choice for little
+/// memory took larger blocks, whose unused ends held a third of what Patchcord had: on `stress`,
+/// the panels open, 136.5 MB, and 91.4 MB in these blocks, measured
+/// (QUALITY-PERFORMANCE-MEMORY-03).
+pub const MEMORY_HINTS: wgpu::MemoryHints = wgpu::MemoryHints::Manual {
+    suballocated_device_memory_block_size: 4 << 20..32 << 20,
+};
+
 /// Samples a pixel: the graph's triangles are smoothed by multisampling.
 const SAMPLES: u32 = 4;
 

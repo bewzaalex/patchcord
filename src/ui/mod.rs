@@ -561,7 +561,7 @@ impl ApplicationHandler<PipeWireChanged> for App {
         }))
         .expect("a GPU, or lavapipe");
         let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
-            memory_hints: wgpu::MemoryHints::MemoryUsage, // decision 0001: the default holds 226 MB
+            memory_hints: crate::render::MEMORY_HINTS,
             ..Default::default()
         }))
         .expect("a device");

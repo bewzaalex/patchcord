@@ -49,7 +49,7 @@ fn device(software: bool) -> (wgpu::Device, wgpu::Queue, String) {
         .expect(if software { "lavapipe" } else { "a GPU" });
     let name = adapter.get_info().name;
     let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
-        memory_hints: wgpu::MemoryHints::MemoryUsage,
+        memory_hints: patchcord::render::MEMORY_HINTS,
         ..Default::default()
     }))
     .unwrap();
