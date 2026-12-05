@@ -82,7 +82,12 @@ impl App {
         self.next_request += 1;
         let request = self.next_request;
         if self.commands.send(command(request)).is_err() {
-            self.messages.error("PipeWire can't be reached.".into());
+            // the thread that talks to PipeWire is gone: said once, with why if it told
+            let why = self
+                .lost
+                .clone()
+                .unwrap_or_else(|| "Patchcord's PipeWire thread ended".into());
+            self.lost(why);
             return;
         }
         self.pending.insert(request, Pending { action, then });

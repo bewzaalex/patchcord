@@ -1,0 +1,113 @@
+//! How Patchcord's messages come and go (spec/behavior/messages.md).
+
+use patchcord::render::picture::Picture;
+use patchcord::tokens::{MESSAGE_TIME, TOAST_COUNT};
+use patchcord::ui::messages::Messages;
+use std::time::{Duration, Instant};
+
+const WINDOW: [f32; 2] = [1280.0, 800.0];
+
+/// The texts drawn, top to bottom, as the window would show them at `now`.
+fn shown(m: &mut Messages, now: Instant) -> Vec<String> {
+    let mut pic = Picture::default();
+    m.draw(&mut pic, &mut |_: &str, _: f32| 1, WINDOW, now);
+    pic.labels.iter().map(|l| l.text.clone()).collect()
+}
+
+/// Where a single one-line toast stands in the window: its middle, and its close cross, by the
+/// mockup's sizes (40 % of 1280, 16 under it, 42 high).
+const MIDDLE: [f32; 2] = [640.0, 763.0];
+const CROSS: [f32; 2] = [876.0, 763.0];
+
+#[test]
+fn behavior_messages_life_01() {
+    let t0 = Instant::now();
+    let mut m = Messages::default();
+    m.notice("a notice".into());
+    assert!(
+        !m.tick([0.0, 0.0], t0 + MESSAGE_TIME * 2),
+        "not on screen yet: its time waits"
+    );
+    shown(&mut m, t0);
+    assert!(!m.tick([0.0, 0.0], t0 + MESSAGE_TIME - Duration::from_millis(1)));
+    assert!(
+        m.tick([0.0, 0.0], t0 + MESSAGE_TIME + Duration::from_millis(1)),
+        "it went by itself"
+    );
+    assert!(shown(&mut m, t0 + MESSAGE_TIME * 2).is_empty());
+
+    // the pointer on it: its time stands still, and goes on once the pointer leaves
+    let mut m = Messages::default();
+    m.notice("a notice".into());
+    shown(&mut m, t0);
+    m.tick(MIDDLE, t0 + Duration::from_secs(1));
+    assert!(
+        !m.tick(MIDDLE, t0 + MESSAGE_TIME * 10),
+        "stands still under the pointer"
+    );
+    let left = t0 + MESSAGE_TIME * 10;
+    m.tick([0.0, 0.0], left);
+    assert!(!m.tick(
+        [0.0, 0.0],
+        left + MESSAGE_TIME - Duration::from_millis(1100)
+    ));
+    assert!(
+        m.tick([0.0, 0.0], left + MESSAGE_TIME),
+        "the rest of its time, then gone"
+    );
+}
+
+#[test]
+fn behavior_messages_life_02() {
+    let t0 = Instant::now();
+    let mut m = Messages::default();
+    m.error("an error".into());
+    shown(&mut m, t0);
+    assert!(!m.tick([0.0, 0.0], t0 + MESSAGE_TIME * 100));
+    assert_eq!(
+        shown(&mut m, t0 + MESSAGE_TIME * 100),
+        ["an error"],
+        "it stays"
+    );
+}
+
+#[test]
+fn behavior_messages_life_03() {
+    let t0 = Instant::now();
+    for error in [true, false] {
+        let mut m = Messages::default();
+        m.say("a message".into(), error);
+        shown(&mut m, t0);
+        assert!(m.click(CROSS), "the click is on it");
+        assert!(shown(&mut m, t0).is_empty(), "closed at once");
+    }
+}
+
+#[test]
+fn behavior_messages_stack_01() {
+    let t0 = Instant::now();
+    let mut m = Messages::default();
+    m.error("an error".into());
+    for k in 0..4 {
+        m.notice(format!("notice {k}"));
+    }
+    let texts = shown(&mut m, t0);
+    assert_eq!(texts.len(), TOAST_COUNT, "at most toast-count");
+    assert!(
+        texts.contains(&"an error".to_string()),
+        "an error is never sent away"
+    );
+    assert!(
+        !texts.contains(&"notice 0".to_string()),
+        "the oldest notice sent away"
+    );
+    // drawn newest first, from the bottom up
+    assert_eq!(texts[0], "notice 3", "the newest at the bottom");
+
+    // errors are never sent away: there may be more of them
+    let mut m = Messages::default();
+    for k in 0..5 {
+        m.error(format!("error {k}"));
+    }
+    assert_eq!(shown(&mut m, t0).len(), 5);
+}

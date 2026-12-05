@@ -3,7 +3,7 @@
 mod actions;
 mod find;
 pub mod inspector;
-mod messages;
+pub mod messages;
 pub mod sheet;
 pub mod under_the_hood;
 
@@ -103,6 +103,8 @@ struct App {
     profile: under_the_hood::Profile,
     /// The pointer shown now.
     pointer: CursorIcon,
+    /// Why PipeWire's connection was lost, once it is.
+    lost: Option<String>,
 }
 
 impl App {
@@ -223,10 +225,20 @@ impl App {
                 }
                 Update::Put(object) => self.objects.put(object),
                 Update::Remove(id) => self.objects.remove(id),
-                Update::Gone(why) => eprintln!("PipeWire: {why}"),
+                Update::Gone(why) => self.lost(why),
                 Update::Done { request, result } => self.done(request, result),
             }
             self.changed = true;
+        }
+    }
+
+    /// PipeWire's connection lost: said once (UI-MESSAGES-TEXT-10); what is shown stays as it
+    /// was, and nothing more can be asked of PipeWire.
+    fn lost(&mut self, reason: String) {
+        if self.lost.is_none() {
+            self.messages.error(messages::lost_text(&reason));
+            self.lost = Some(reason);
+            self.redraw();
         }
     }
 
@@ -506,8 +518,10 @@ impl App {
             f.draw(&mut pic, renderer);
         }
         // the messages above Under the hood (UI-MESSAGES-TOAST-01)
+        let mut lines =
+            |text: &str, width: f32| renderer.lines(text, Face::Sans, messages::SIZE, width);
         self.messages
-            .draw(&mut pic, renderer, [window[0], under[1]], Instant::now());
+            .draw(&mut pic, &mut lines, [window[0], under[1]], Instant::now());
         if let Some(tip) = &self.tip {
             let width = renderer.measure(tip, Face::Sans, 11.0) + 20.0;
             let [x, y] = [
@@ -880,6 +894,7 @@ pub fn run() {
         events: VecDeque::new(),
         profile: under_the_hood::Profile::new(),
         pointer: CursorIcon::Default,
+        lost: None,
         state,
     };
     event_loop.run_app(&mut app).expect("the event loop");

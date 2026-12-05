@@ -1,7 +1,6 @@
 //! What Patchcord says: toasts at the window's bottom middle (spec/ui/messages.md) that come and
 //! go as spec/behavior/messages.md says.
 
-use crate::render::Renderer;
 use crate::render::picture::{Face, Look, Owner, Picture, circle, closed, rounded_rect};
 use crate::render::text::WRAPPED_LINE;
 use crate::tokens::{
@@ -13,7 +12,8 @@ use std::time::{Duration, Instant};
 /// Inside a toast, round its text; the room for its close cross; as the approved mockup has them.
 const PAD: f32 = 14.0;
 const CLOSE: f32 = 30.0;
-const SIZE: f32 = 12.0;
+/// A message's text, in Inter.
+pub const SIZE: f32 = 12.0;
 /// Under the lowest toast, and between two.
 const BOTTOM: f32 = 16.0;
 const GAP: f32 = 8.0;
@@ -34,6 +34,14 @@ impl Toast {
         self.since
             .map_or(self.left, |s| self.left.saturating_sub(now - s))
     }
+}
+
+/// PipeWire's connection lost (UI-MESSAGES-TEXT-10).
+pub fn lost_text(reason: &str) -> String {
+    format!(
+        "Patchcord lost its connection to PipeWire: {reason}. What is shown is as it was then, \
+         and changes can't be made; start Patchcord again once PipeWire runs."
+    )
 }
 
 /// Where a toast was drawn: all of it, and its close cross.
@@ -147,11 +155,13 @@ impl Messages {
         self.drawn.iter().any(|d| inside(p, d.area))
     }
 
-    /// The toasts drawn into the window's picture, newest at the bottom (UI-MESSAGES-TOAST-01, 02).
+    /// The toasts drawn into the window's picture, newest at the bottom, `window` being the room
+    /// above Under the hood (UI-MESSAGES-TOAST-01, 02). `lines` says how many lines a text takes
+    /// at a width, as the renderer wraps it.
     pub fn draw(
         &mut self,
         pic: &mut Picture,
-        renderer: &mut Renderer,
+        lines: &mut dyn FnMut(&str, f32) -> usize,
         window: [f32; 2],
         now: Instant,
     ) {
@@ -165,8 +175,7 @@ impl Messages {
         let mut drawn = Vec::new();
         self.first_shown(now);
         for t in self.shown.iter().rev() {
-            let lines = renderer.lines(&t.text, Face::Sans, SIZE, room);
-            let height = SIZE * WRAPPED_LINE * lines as f32 + 24.0;
+            let height = SIZE * WRAPPED_LINE * lines(&t.text, room) as f32 + 24.0;
             let y = bottom - height;
             let spine = pic.plain(Look::solid(if t.error { ERROR } else { TEXT_DIM }));
             pic.fan(&rounded_rect(x, y, width, height, 7.0), spine);
@@ -248,41 +257,4 @@ fn right_rounded(x: f32, y: f32, w: f32, h: f32, r: f32) -> Vec<[f32; 2]> {
     }
     edge.push([x, y + h]);
     edge
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn behavior_messages_stack_01() {
-        let mut m = Messages::default();
-        m.say("an error".into(), true);
-        for k in 0..4 {
-            m.say(format!("notice {k}"), false);
-        }
-        assert_eq!(m.shown.len(), TOAST_COUNT, "at most toast-count");
-        assert!(m.shown[0].error, "an error is never sent away");
-        assert_eq!(
-            m.shown.last().unwrap().text,
-            "notice 3",
-            "the newest at the bottom"
-        );
-    }
-
-    #[test]
-    fn behavior_messages_life_01_02() {
-        let now = Instant::now();
-        let mut m = Messages::default();
-        m.say("an error".into(), true);
-        m.say("a notice".into(), false);
-        assert!(
-            !m.tick([-1.0, -1.0], now + MESSAGE_TIME * 2),
-            "not on screen yet: its time hasn't started"
-        );
-        m.first_shown(now);
-        assert!(m.tick([-1.0, -1.0], now + MESSAGE_TIME + Duration::from_millis(1)));
-        assert_eq!(m.shown.len(), 1, "the notice went by itself");
-        assert!(m.shown[0].error, "the error stays");
-    }
 }
