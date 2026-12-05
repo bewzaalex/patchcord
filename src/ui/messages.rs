@@ -188,6 +188,7 @@ impl Messages {
                 owner: Owner::Nobody,
                 tip: false,
                 wrap: true,
+                clip: None,
             });
             let close = [x + width - PAD - 6.0, y + 12.0 + 9.0];
             let cross = pic.plain(Look::solid(TEXT_DIM));

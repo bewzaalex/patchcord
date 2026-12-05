@@ -13,7 +13,8 @@ use glyphon::{
     Cache, ColorMode, FontSystem, Resolution, SwashCache, TextArea, TextAtlas, TextBounds,
     TextRenderer, Viewport,
 };
-use picture::{Label, Look, Picture, Vertex};
+use picture::{Face, Label, Look, Picture, Rect, Vertex};
+use std::collections::{HashMap, HashSet};
 use text::Shaped;
 
 /// Samples a pixel: the graph's triangles are smoothed by multisampling.
@@ -32,6 +33,28 @@ struct Triangles(wgpu::Buffer, u32);
 /// Lines of text, shaped.
 struct Text {
     lines: Vec<(Label, Shaped)>,
+}
+
+/// What a line of the window's text is shaped from: the same key, the same shape.
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct ShapeKey {
+    text: String,
+    face: Face,
+    size: u32,
+    width: u32,
+    wrap: bool,
+}
+
+impl ShapeKey {
+    fn of(label: &Label) -> ShapeKey {
+        ShapeKey {
+            text: label.text.clone(),
+            face: label.face,
+            size: label.size.to_bits(),
+            width: label.width.to_bits(),
+            wrap: label.wrap,
+        }
+    }
 }
 
 pub struct Renderer {
@@ -60,6 +83,9 @@ pub struct Renderer {
     /// The graph's text, drawn after the graph; the window's, after what the window shows.
     text: TextRenderer,
     window_text: TextRenderer,
+    /// The window's text, shaped once and kept while it is shown: a panel's lines stay the
+    /// same from frame to frame, while a notice's ring asks for a frame each 16 ms.
+    window_shaped: HashMap<ShapeKey, Shaped>,
     viewport: Viewport,
 }
 
@@ -84,6 +110,34 @@ fn left_of(label: &Label, shaped: &Shaped) -> f32 {
     } else {
         label.x
     }
+}
+
+/// The window's triangles in pieces, each with the rectangle it is held to (None: the whole
+/// window).
+fn pieces(clips: &[(u32, Option<Rect>)], count: u32) -> Vec<(std::ops::Range<u32>, Option<Rect>)> {
+    let mut pieces = Vec::new();
+    let (mut from, mut rect) = (0, None);
+    for &(at, next) in clips {
+        let at = at.min(count);
+        if at > from {
+            pieces.push((from..at, rect));
+        }
+        (from, rect) = (at, next);
+    }
+    if count > from {
+        pieces.push((from..count, rect));
+    }
+    pieces
+}
+
+/// A rectangle of the window in the target's pixels, within it; None when nothing of it is.
+fn scissor(rect: Option<Rect>, scale: f32, size: [u32; 2]) -> Option<[u32; 4]> {
+    let [x, y, w, h] = rect.unwrap_or([0.0, 0.0, f32::MAX, f32::MAX]);
+    let left = (x * scale).floor().clamp(0.0, size[0] as f32) as u32;
+    let top = (y * scale).floor().clamp(0.0, size[1] as f32) as u32;
+    let right = ((x + w) * scale).ceil().clamp(0.0, size[0] as f32) as u32;
+    let bottom = ((y + h) * scale).ceil().clamp(0.0, size[1] as f32) as u32;
+    (right > left && bottom > top).then_some([left, top, right - left, bottom - top])
 }
 
 impl Renderer {
@@ -165,6 +219,7 @@ impl Renderer {
             atlas,
             text,
             window_text,
+            window_shaped: HashMap::new(),
             viewport,
         }
     }
@@ -309,10 +364,21 @@ impl Renderer {
                 offset: [-1.0, 1.0],
             }),
         );
+        let mut window = window;
+        let clips = std::mem::take(&mut window.clips);
         let (window_vertices, window_looks, window_labels) = window.renumbered(self.graph_looks());
         self.write_looks(&window_looks);
         let window_triangles = self.triangles(&window_vertices);
-        let window_text = shape_all(&mut self.fonts, window_labels);
+        let mut shown = HashSet::new();
+        for label in &window_labels {
+            let key = ShapeKey::of(label);
+            if !self.window_shaped.contains_key(&key) {
+                let shaped = text::shape(&mut self.fonts, label);
+                self.window_shaped.insert(key.clone(), shaped);
+            }
+            shown.insert(key);
+        }
+        self.window_shaped.retain(|k, _| shown.contains(k));
 
         // text: the graph's, only what is in the window; then the window's own
         self.viewport.update(
@@ -356,9 +422,16 @@ impl Renderer {
             });
         }
         let mut window_areas = Vec::new();
-        for (label, shaped) in &window_text.lines {
+        for label in &window_labels {
+            let shaped = &self.window_shaped[&ShapeKey::of(label)];
             let left = left_of(label, shaped) * scale;
             let top = (label.baseline - shaped.above_baseline) * scale;
+            let bounds = label.clip.map_or(bounds, |[x, y, cw, ch]| TextBounds {
+                left: (x * scale).floor() as i32,
+                top: (y * scale).floor() as i32,
+                right: ((x + cw) * scale).ceil() as i32,
+                bottom: ((y + ch) * scale).ceil() as i32,
+            });
             window_areas.push(TextArea {
                 buffer: &shaped.buffer,
                 left,
@@ -450,7 +523,15 @@ impl Renderer {
                 pass.set_pipeline(&self.pipeline);
                 pass.set_bind_group(0, &self.window_bind, &[]);
                 pass.set_vertex_buffer(0, buffer.slice(..));
-                pass.draw(0..*count, 0..1);
+                // a piece at a time, each held to its rectangle
+                for (range, rect) in pieces(&clips, *count) {
+                    match scissor(rect, scale, size) {
+                        Some([x, y, sw, sh]) => pass.set_scissor_rect(x, y, sw, sh),
+                        None => continue,
+                    }
+                    pass.draw(range, 0..1);
+                }
+                pass.set_scissor_rect(0, 0, w, h);
             }
             if let Err(e) = self
                 .window_text
@@ -478,6 +559,7 @@ impl Renderer {
             owner: picture::Owner::Nobody,
             tip: false,
             wrap: true,
+            clip: None,
         };
         text::shape(&mut self.fonts, &label).lines
     }
@@ -497,6 +579,7 @@ impl Renderer {
             owner: picture::Owner::Nobody,
             tip: false,
             wrap: false,
+            clip: None,
         };
         text::shape(&mut self.fonts, &label).width
     }

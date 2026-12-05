@@ -2,7 +2,9 @@
 
 mod actions;
 mod find;
+pub mod inspector;
 mod messages;
+pub mod sheet;
 
 use crate::config::{self, Paths, Settings, State};
 use crate::engine::geometry::BLOCK_WIDTH;
@@ -18,6 +20,7 @@ use crate::render::picture::{Face, Look, Owner, Picture, closed, rounded_rect};
 use crate::tokens::{AREA_LINE, Colour, TEXT};
 use actions::{Carrying, Pending};
 use find::Find;
+use inspector::Inspector;
 use messages::Messages;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -29,7 +32,7 @@ use winit::event::{ElementState, Ime, MouseButton, MouseScrollDelta, WindowEvent
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
 use winit::keyboard::{Key, ModifiersState, NamedKey};
 use winit::platform::wayland::WindowAttributesExtWayland;
-use winit::window::{Window, WindowId};
+use winit::window::{CursorIcon, Window, WindowId};
 
 /// The application's id (INTEGRATION-DESKTOP-ENTRY-01).
 pub const APP_ID: &str = "io.github.bewzaalex.Patchcord";
@@ -89,6 +92,9 @@ struct App {
     paths: Option<Paths>,
     /// What is kept of Patchcord between runs, written when it quits.
     state: State,
+    inspector: Inspector,
+    /// The pointer shown now.
+    pointer: CursorIcon,
 }
 
 impl App {
@@ -100,6 +106,41 @@ impl App {
                 .to_logical::<f32>(s.window.scale_factor());
             [size.width, size.height]
         })
+    }
+
+    /// The part of the window the graph is seen in: all of it but the panels.
+    fn graph_size(&self) -> [f32; 2] {
+        let [w, h] = self.window_size();
+        [w - self.inspector.width(w), h]
+    }
+
+    /// Whether a point of the window is on the graph, not on a panel.
+    fn on_graph(&self, p: [f32; 2]) -> bool {
+        let [w, h] = self.graph_size();
+        p[0] < w && p[1] < h
+    }
+
+    /// The object selected, by its id, for the inspector.
+    fn selected_id(&self) -> Option<u32> {
+        self.selection.map(|s| match s {
+            Selection::Node(id) | Selection::Port(id) | Selection::Link(id) => id,
+        })
+    }
+
+    /// The theme's resize cursor over an edge that drags, its default pointer elsewhere
+    /// (INTEGRATION-DESKTOP-CURSOR-02); set only when it changes.
+    fn set_pointer(&mut self, at: [f32; 2]) {
+        let icon = if self.inspector.resizes(at) {
+            CursorIcon::EwResize
+        } else {
+            CursorIcon::Default
+        };
+        if icon != self.pointer {
+            self.pointer = icon;
+            if let Some(s) = &self.surface {
+                s.window.set_cursor(icon);
+            }
+        }
     }
 
     fn redraw(&self) {
@@ -138,7 +179,7 @@ impl App {
             _ => Layout::afresh(&self.graph),
         };
         if !self.fitted && !layout.places.is_empty() {
-            self.view.fit(layout.size(), self.window_size());
+            self.view.fit(layout.size(), self.graph_size());
             self.fitted = true;
         }
         if let Some(s) = &mut self.surface {
@@ -221,7 +262,7 @@ impl App {
         else {
             return;
         };
-        let window = self.window_size();
+        let window = self.graph_size();
         let (left, top) = (
             place.x * self.view.zoom + self.view.pan[0],
             place.y * self.view.zoom + self.view.pan[1],
@@ -306,7 +347,7 @@ impl App {
 
     /// A key in Engine's graph (spec/behavior/keys.md, «Engine / the graph»).
     fn graph_key(&mut self, key: &Key) {
-        let window = self.window_size();
+        let window = self.graph_size();
         let ctrl = self.modifiers.control_key();
         match key {
             Key::Named(NamedKey::Escape) => self.select(None),
@@ -330,6 +371,8 @@ impl App {
                 }
             }
             Key::Character(c) if ctrl && c == "0" => self.view.actual_size(window),
+            // I: the inspector on and off (BEHAVIOR-ENGINE-INSPECT-01)
+            Key::Character(c) if !ctrl && c.eq_ignore_ascii_case("i") => self.inspector.toggle(),
             Key::Character(c) if ctrl && (c == "=" || c == "+") => self
                 .view
                 .zoom_at([window[0] / 2.0, window[1] / 2.0], KEY_ZOOM),
@@ -345,6 +388,18 @@ impl App {
     /// The surface is out of `self` while this is drawn, so the window's size is passed in.
     fn window_picture(&mut self, renderer: &mut Renderer, window: [f32; 2]) -> Picture {
         let mut pic = Picture::default();
+        let place = self.inspector.place(window, window[1]);
+        let id = self.selected_id();
+        let mut note_lines =
+            |text: &str, width: f32| renderer.lines(text, Face::Sans, inspector::NOTE_SIZE, width);
+        self.inspector.draw(
+            &mut pic,
+            &mut note_lines,
+            place,
+            &self.objects,
+            &self.graph,
+            id,
+        );
         if let Some(f) = &self.find {
             f.draw(&mut pic, renderer);
         }
@@ -426,6 +481,7 @@ impl ApplicationHandler<PipeWireChanged> for App {
 
     /// Patchcord quits: its state is written (BEHAVIOR-CONFIG-STATE-01).
     fn exiting(&mut self, _: &ActiveEventLoop) {
+        self.state.inspector = self.inspector.panel.clone();
         if let Some(paths) = &self.paths
             && let Err(e) = self.state.write(&paths.state)
         {
@@ -475,6 +531,11 @@ impl ApplicationHandler<PipeWireChanged> for App {
                 let at = [position.x as f32 / scale, position.y as f32 / scale];
                 let moved = [at[0] - self.cursor[0], at[1] - self.cursor[1]];
                 self.cursor = at;
+                self.set_pointer(at);
+                if self.inspector.drag_to(at, self.window_size()) {
+                    self.redraw();
+                    return;
+                }
                 if let Some(from) = self.press {
                     if !self.dragging
                         && (at[0] - from[0]).abs() + (at[1] - from[1]).abs() > DRAG_FROM
@@ -493,7 +554,7 @@ impl ApplicationHandler<PipeWireChanged> for App {
                     }
                 }
                 // the pointer changes nothing but the tooltips (UI-ENGINE-SELECT-04)
-                let tip = if self.press.is_some() {
+                let tip = if self.press.is_some() || !self.on_graph(at) {
                     None
                 } else {
                     self.surface
@@ -516,7 +577,7 @@ impl ApplicationHandler<PipeWireChanged> for App {
                 ..
             } => match state {
                 ElementState::Pressed => {
-                    if self.messages.click(self.cursor) {
+                    if self.messages.click(self.cursor) || self.inspector.press(self.cursor) {
                         self.redraw();
                         return;
                     }
@@ -532,6 +593,10 @@ impl ApplicationHandler<PipeWireChanged> for App {
                     });
                 }
                 ElementState::Released => {
+                    if self.inspector.release() {
+                        self.set_pointer(self.cursor);
+                        return;
+                    }
                     if self.carrying.is_some() {
                         self.let_go();
                     } else if self.press.is_some() && !self.dragging {
@@ -541,6 +606,20 @@ impl ApplicationHandler<PipeWireChanged> for App {
                 }
             },
             WindowEvent::MouseWheel { delta, .. } => {
+                if self.inspector.over(self.cursor) {
+                    let scale = self
+                        .surface
+                        .as_ref()
+                        .map_or(1.0, |s| s.window.scale_factor());
+                    match delta {
+                        MouseScrollDelta::LineDelta(_, y) => self.inspector.wheel(y, 0.0),
+                        MouseScrollDelta::PixelDelta(p) => {
+                            self.inspector.wheel(0.0, -(p.y / scale) as f32)
+                        }
+                    }
+                    self.redraw();
+                    return;
+                }
                 match delta {
                     // a wheel's steps zoom about the pointer; a touchpad's swipe moves the graph
                     MouseScrollDelta::LineDelta(_, y) => {
@@ -558,7 +637,7 @@ impl ApplicationHandler<PipeWireChanged> for App {
                 self.tip = None;
                 self.redraw();
             }
-            WindowEvent::PinchGesture { delta, .. } => {
+            WindowEvent::PinchGesture { delta, .. } if self.on_graph(self.cursor) => {
                 self.view.zoom_at(self.cursor, 1.0 + delta as f32);
                 self.redraw();
             }
@@ -672,6 +751,8 @@ pub fn run() {
         messages,
         select_when_seen: None,
         paths,
+        inspector: Inspector::new(state.inspector.clone()),
+        pointer: CursorIcon::Default,
         state,
     };
     event_loop.run_app(&mut app).expect("the event loop");

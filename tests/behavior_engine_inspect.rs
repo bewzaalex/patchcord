@@ -1,0 +1,196 @@
+//! What the user does with the inspector (spec/behavior/engine.md «The inspector»).
+
+mod common;
+
+use common::Dump;
+use patchcord::config::{Panel, State, read_state};
+use patchcord::model::{Graph, Objects};
+use patchcord::render::picture::Picture;
+use patchcord::ui::inspector::{Inspector, lines};
+use serde_json::json;
+use std::collections::BTreeSet;
+
+const WINDOW: [f32; 2] = [1280.0, 800.0];
+
+fn on() -> Inspector {
+    let mut panel = State::default().inspector;
+    panel.on = true;
+    Inspector::new(panel)
+}
+
+fn objects() -> Objects {
+    Dump::new()
+        .node(
+            47,
+            json!({ "node.description": "Sink", "media.class": "Audio/Sink" }),
+        )
+        .node(
+            48,
+            json!({ "node.description": "Source", "media.class": "Audio/Source" }),
+        )
+        .objects()
+}
+
+/// Draws the inspector, as a frame does, showing `id`.
+fn draw(inspector: &mut Inspector, objects: &Objects, id: Option<u32>) -> Picture {
+    let graph = Graph::from_objects(objects, None);
+    let mut pic = Picture::default();
+    let place = inspector.place(WINDOW, WINDOW[1]);
+    inspector.draw(
+        &mut pic,
+        &mut |_: &str, _: f32| 2,
+        place,
+        objects,
+        &graph,
+        id,
+    );
+    pic
+}
+
+#[test]
+fn behavior_engine_inspect_01() {
+    let mut inspector = Inspector::new(State::default().inspector);
+    assert_eq!(inspector.width(WINDOW[0]), 0.0, "off: no room taken");
+    inspector.toggle();
+    assert!(inspector.panel.on);
+    assert_eq!(inspector.width(WINDOW[0]), 460.0);
+    // while on, it shows what is selected and changes as the selection does
+    let objects = objects();
+    let titles = |pic: &Picture| {
+        pic.labels
+            .iter()
+            .map(|l| l.text.clone())
+            .collect::<Vec<_>>()
+    };
+    assert!(titles(&draw(&mut inspector, &objects, Some(47))).contains(&"Sink".to_string()));
+    assert!(titles(&draw(&mut inspector, &objects, Some(48))).contains(&"Source".to_string()));
+    inspector.toggle();
+    assert!(
+        draw(&mut inspector, &objects, Some(47)).labels.is_empty(),
+        "off: nothing drawn"
+    );
+}
+
+#[test]
+fn behavior_engine_inspect_02() {
+    let mut inspector = on();
+    let objects = objects();
+    draw(&mut inspector, &objects, Some(47));
+    let edge = WINDOW[0] - 460.0;
+    assert!(
+        inspector.press([edge, 300.0]),
+        "its left edge takes the press"
+    );
+    inspector.drag_to([edge - 100.0, 300.0], WINDOW);
+    assert_eq!(inspector.width(WINDOW[0]), 560.0);
+    inspector.drag_to([WINDOW[0] - 100.0, 300.0], WINDOW);
+    assert_eq!(inspector.width(WINDOW[0]), 320.0, "inspector-min");
+    inspector.drag_to([10.0, 300.0], WINDOW);
+    assert_eq!(
+        inspector.width(WINDOW[0]),
+        WINDOW[0] / 2.0,
+        "inspector-max: half the window"
+    );
+    assert!(inspector.release());
+}
+
+#[test]
+fn behavior_engine_inspect_03() {
+    let mut inspector = on();
+    let objects = objects();
+    draw(&mut inspector, &objects, Some(47));
+    // PROPS, the second tab, clicked
+    let props_tab = [WINDOW[0] - 460.0 + 14.0 + 100.0, 82.0 + 13.0];
+    inspector.press(props_tab);
+    inspector.release();
+    assert_eq!(inspector.panel.tab, "props");
+    draw(&mut inspector, &objects, Some(48));
+    assert_eq!(
+        inspector.panel.tab, "props",
+        "the same tab for another object"
+    );
+}
+
+#[test]
+fn behavior_engine_inspect_04() {
+    let mut inspector = on();
+    let long: serde_json::Map<String, serde_json::Value> =
+        (0..200).map(|k| (format!("key.{k}"), json!(k))).collect();
+    let objects = Dump::new()
+        .node(47, serde_json::Value::Object(long))
+        .objects();
+    draw(&mut inspector, &objects, Some(47));
+    inspector.panel.tab = "props".into();
+    let first = |pic: &Picture| {
+        pic.labels
+            .iter()
+            .find(|l| l.text.starts_with("key."))
+            .map(|l| (l.text.clone(), l.baseline))
+            .unwrap()
+    };
+    let before = first(&draw(&mut inspector, &objects, Some(47)));
+    assert!(
+        inspector.over([WINDOW[0] - 200.0, 400.0]),
+        "the wheel goes to it, not the graph"
+    );
+    inspector.wheel(-1.0, 0.0);
+    let after = first(&draw(&mut inspector, &objects, Some(47)));
+    assert!(after.1 < before.1, "scrolled: {before:?} then {after:?}");
+    // a scrollbar at its right: a rounded thumb drawn while content is longer than its room
+    for _ in 0..1000 {
+        inspector.wheel(-1.0, 0.0);
+    }
+    let last = draw(&mut inspector, &objects, Some(47));
+    assert!(
+        last.labels.iter().any(|l| l.text == "key.199"),
+        "scrolls to the end, no further"
+    );
+}
+
+#[test]
+fn behavior_engine_inspect_05() {
+    let objects = Dump::new()
+        .object(47, "Node", json!({}), json!({ "state": "idle" }))
+        .objects();
+    let state = |objects: &Objects| {
+        lines(objects.get(47).unwrap(), "info", 400.0, &BTreeSet::new())
+            .iter()
+            .find(|l| l.pieces[0].0 == "state")
+            .map(|l| l.pieces[1].0.clone())
+    };
+    assert_eq!(state(&objects).as_deref(), Some("idle"));
+    // PipeWire says the node runs: the next frame shows it
+    let mut changed = objects.clone();
+    let mut raw = changed.get(47).unwrap().raw.clone();
+    raw["info"]["state"] = json!("running");
+    changed.put(raw);
+    assert_eq!(state(&changed).as_deref(), Some("running"));
+}
+
+#[test]
+fn behavior_engine_inspect_06() {
+    // nothing kept: off, inspector-width wide, on INFO
+    let first = State::default().inspector;
+    assert_eq!(
+        first,
+        Panel {
+            on: false,
+            size: 460.0,
+            tab: "info".into()
+        }
+    );
+    // kept: as it was left
+    let dir = std::env::temp_dir().join(format!("patchcord-inspect-{}", std::process::id()));
+    let path = dir.join("state.toml");
+    let mut state = State::default();
+    let mut inspector = Inspector::new(state.inspector.clone());
+    inspector.toggle();
+    inspector.panel.size = 520.0;
+    inspector.panel.tab = "params".into();
+    state.inspector = inspector.panel.clone();
+    state.write(&path).unwrap();
+    let again = Inspector::new(read_state(&path).values.inspector);
+    assert_eq!(again.panel, inspector.panel);
+    assert_eq!(again.width(WINDOW[0]), 520.0);
+    let _ = std::fs::remove_dir_all(dir);
+}

@@ -61,7 +61,7 @@ fn list_params(
     info: &mut Map<String, Value>,
 ) -> Vec<u32> {
     let old = info
-        .remove("params")
+        .shift_remove("params")
         .and_then(|p| match p {
             Value::Object(m) => Some(m),
             _ => None,

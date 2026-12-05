@@ -376,7 +376,7 @@ impl App {
         if self.carrying.is_none() {
             return false;
         }
-        let window = self.window_size();
+        let window = self.graph_size();
         let push = |at: f32, size: f32| {
             if at < EDGE_ZONE {
                 EDGE_SPEED * (EDGE_ZONE - at.max(0.0)) / EDGE_ZONE

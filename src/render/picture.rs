@@ -92,6 +92,9 @@ pub enum Face {
     SansItalic,
     Mono,
     MonoBold,
+    /// Mono with its letters spread by a tenth of its size: a panel's caption and tabs, as
+    /// the approved mockups space them.
+    MonoTracked,
 }
 
 /// A line of text: where its baseline starts, how wide it may be (cut with `…` past it).
@@ -113,7 +116,12 @@ pub struct Label {
     pub tip: bool,
     /// Wrapped onto more lines at `width`, never cut: a message's text (UI-MESSAGES-TOAST-01).
     pub wrap: bool,
+    /// Drawn only inside this rectangle (x, y, width, height): a panel's scrolled content.
+    pub clip: Option<Rect>,
 }
+
+/// A rectangle: x, y, width, height.
+pub type Rect = [f32; 4];
 
 #[derive(Default)]
 pub struct Picture {
@@ -121,6 +129,9 @@ pub struct Picture {
     elements: Vec<Element>,
     pub labels: Vec<Label>,
     pub size: [f32; 2],
+    /// Where drawing is held to a rectangle: from which vertex on, and the rectangle (None:
+    /// the whole window again). Only the window's picture has these.
+    pub clips: Vec<(u32, Option<Rect>)>,
 }
 
 type P = [f32; 2];
@@ -184,6 +195,11 @@ impl Picture {
             along += self.segment(points[k - 1], points[k], width, along, e);
         }
     }
+    /// What is drawn from here on is held to `rect`; None lets it go again.
+    pub fn clip(&mut self, rect: Option<Rect>) {
+        self.clips.push((self.vertices.len() as u32, rect));
+    }
+
     /// An element of a fixed look, never dimmed.
     pub fn plain(&mut self, look: Look) -> u32 {
         self.element(&Owner::Nobody, Part::Plain, look)
@@ -214,6 +230,7 @@ impl Picture {
                 owner,
                 tip,
                 wrap: false,
+                clip: None,
             });
         }
     }
@@ -405,6 +422,7 @@ fn error_mark(pic: &mut Picture, owner: &Owner, mid: P, reason: &str) {
         owner: owner.clone(),
         tip: true,
         wrap: false,
+        clip: None,
     });
 }
 
@@ -437,6 +455,7 @@ fn port_label(
         owner,
         tip: true,
         wrap: false,
+        clip: None,
     }
 }
 

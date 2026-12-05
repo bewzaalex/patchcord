@@ -41,10 +41,12 @@ pub fn float(v: f32) -> Value {
     serde_json::Number::from_f64(written).map_or(Value::Null, Value::Number)
 }
 
-/// Properties, each value spelled as `pw-dump` spells it.
+/// Properties, each value spelled as `pw-dump` spells it, sorted by key as it sorts them.
 pub fn dict(dict: Option<&DictRef>) -> Value {
+    let mut items: Vec<(&str, &str)> = dict.into_iter().flat_map(|d| d.iter()).collect();
+    items.sort_by(|a, b| a.0.cmp(b.0));
     let mut map = Map::new();
-    for (k, v) in dict.into_iter().flat_map(|d| d.iter()) {
+    for (k, v) in items {
         map.insert(k.to_string(), simple(Some(v)));
     }
     Value::Object(map)

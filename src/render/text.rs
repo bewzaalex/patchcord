@@ -19,6 +19,12 @@ pub fn font_system() -> FontSystem {
     FontSystem::new_with_fonts(ours)
 }
 
+/// How far `MonoTracked` spreads its letters, in parts of its size.
+pub const TRACKING: f32 = 0.1;
+
+/// How wide a letter of JetBrains Mono is, in parts of its size: every one is 600 of 1000.
+pub const MONO_ADVANCE: f32 = 0.6;
+
 fn attrs(face: Face) -> Attrs<'static> {
     let a = Attrs::new();
     match face {
@@ -29,6 +35,9 @@ fn attrs(face: Face) -> Attrs<'static> {
         Face::MonoBold => a
             .family(Family::Name("JetBrains Mono"))
             .weight(Weight::SEMIBOLD),
+        Face::MonoTracked => a
+            .family(Family::Name("JetBrains Mono"))
+            .letter_spacing(TRACKING),
     }
 }
 

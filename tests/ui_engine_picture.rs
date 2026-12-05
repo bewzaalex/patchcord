@@ -2,7 +2,9 @@
 //! a PPM in target/. Ignored by default; run with
 //! `cargo test --release --test ui_engine_picture -- --ignored`; PICTURE_GRAPH=name|live,
 //! PICTURE_ZOOM=z, PICTURE_SELECT=node:id|port:id|link:id, PICTURE_FIND=text,
-//! PICTURE_CARRY=port (a new link carried from it, 300 right and 100 up of its dot).
+//! PICTURE_CARRY=port (a new link carried from it, 300 right and 100 up of its dot),
+//! PICTURE_INSPECT=info|props|params (the inspector on, on that tab, showing the selection),
+//! PICTURE_FOLD=EnumFormat,Props (those parameters folded), PICTURE_SCROLL=lines.
 
 mod common;
 
@@ -12,20 +14,18 @@ use patchcord::engine::view::View;
 use patchcord::model::{Graph, Objects};
 use patchcord::render::Renderer;
 use patchcord::render::picture::Picture;
+use patchcord::ui::inspector::Inspector;
 
-fn graph() -> Graph {
+fn objects() -> Objects {
     match std::env::var("PICTURE_GRAPH").as_deref() {
         Ok("live") => {
             let out = std::process::Command::new("pw-dump")
                 .output()
                 .expect("pw-dump");
-            Graph::from_objects(
-                &Objects::from_dump(&String::from_utf8_lossy(&out.stdout)).unwrap(),
-                None,
-            )
+            Objects::from_dump(&String::from_utf8_lossy(&out.stdout)).unwrap()
         }
-        Ok(name) => common::test_graph(name),
-        Err(_) => common::test_graph("typical"),
+        Ok(name) => common::test_objects(name),
+        Err(_) => common::test_objects("typical"),
     }
 }
 
@@ -33,7 +33,8 @@ fn graph() -> Graph {
 #[ignore = "draws a picture to look at"]
 fn ui_engine_picture() {
     let (w, h, scale) = (1920u32, 1080u32, 1.7f32);
-    let g = graph();
+    let objects = objects();
+    let g = Graph::from_objects(&objects, None);
     let layout = Layout::afresh(&g);
     let mut view = View::default();
     let zoom: f32 = std::env::var("PICTURE_ZOOM")
@@ -101,12 +102,45 @@ fn ui_engine_picture() {
         usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
         view_formats: &[],
     });
+    let mut window = Picture::default();
+    if let Ok(tab) = std::env::var("PICTURE_INSPECT") {
+        let mut panel = patchcord::config::State::default().inspector;
+        panel.on = true;
+        panel.tab = tab;
+        let mut inspector = Inspector::new(panel);
+        let size = [w as f32 / scale, h as f32 / scale];
+        let place = inspector.place(size, size[1]);
+        let id = selection.map(|s| match s {
+            Selection::Node(id) | Selection::Port(id) | Selection::Link(id) => id,
+        });
+        let folds = std::env::var("PICTURE_FOLD").unwrap_or_default();
+        let mut note_lines = |text: &str, width: f32| {
+            renderer.lines(
+                text,
+                patchcord::render::picture::Face::Sans,
+                patchcord::ui::inspector::NOTE_SIZE,
+                width,
+            )
+        };
+        // a first drawing finds where the headings are, to fold them as a click would
+        inspector.draw(&mut window, &mut note_lines, place, &objects, &g, id);
+        for name in folds.split(',').filter(|n| !n.is_empty()) {
+            inspector.fold(name);
+        }
+        let scroll: f32 = std::env::var("PICTURE_SCROLL")
+            .ok()
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(0.0);
+        inspector.wheel(-scroll / 3.0, 0.0);
+        window = Picture::default();
+        inspector.draw(&mut window, &mut note_lines, place, &objects, &g, id);
+    }
     renderer.draw(
         &texture.create_view(&Default::default()),
         [w, h],
         scale,
         &view,
-        Picture::default(),
+        window,
     );
     let buffer = renderer.device().create_buffer(&wgpu::BufferDescriptor {
         label: None,

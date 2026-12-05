@@ -52,6 +52,10 @@ impl Dump {
     pub fn link(self, id: u32, from: (u32, u32), to: (u32, u32), state: &str) -> Dump {
         self.object(id, "Link", json!({}), json!({ "output-node-id": from.0, "output-port-id": from.1, "input-node-id": to.0, "input-port-id": to.1, "state": state }))
     }
+    #[allow(dead_code)]
+    pub fn objects(&self) -> Objects {
+        Objects::from_dump(&Value::Array(self.0.clone()).to_string()).unwrap()
+    }
     pub fn graph(self) -> Graph {
         let objects = Objects::from_dump(&Value::Array(self.0).to_string()).unwrap();
         Graph::from_objects(&objects, None)
@@ -63,12 +67,19 @@ impl Dump {
     }
 }
 
-/// One of the test graphs in tests/graphs.
-pub fn test_graph(name: &str) -> Graph {
+/// The objects of one of the test graphs in tests/graphs.
+#[allow(dead_code)]
+pub fn test_objects(name: &str) -> Objects {
     let text = std::fs::read_to_string(format!(
         "{}/tests/graphs/{name}.json",
         env!("CARGO_MANIFEST_DIR")
     ))
     .unwrap();
-    Graph::from_objects(&Objects::from_dump(&text).unwrap(), None)
+    Objects::from_dump(&text).unwrap()
+}
+
+/// One of the test graphs in tests/graphs.
+#[allow(dead_code)]
+pub fn test_graph(name: &str) -> Graph {
+    Graph::from_objects(&test_objects(name), None)
 }
