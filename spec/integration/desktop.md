@@ -85,6 +85,15 @@ The pointer MUST be drawn in the desktop's cursor theme and size.
 
 Acceptance: test `integration_desktop_cursor_01`.
 
+### INTEGRATION-DESKTOP-CURSOR-02 — An edge that drags
+
+Over an edge that drags to change a panel's size (the inspector's left edge, Under the hood's
+top edge), and while it is dragged, the pointer MUST be the theme's resize cursor for that way:
+`ew-resize` for an edge that moves left and right, `ns-resize` for one that moves up and down.
+Anywhere else it MUST be the theme's default pointer. Patchcord draws no cursor of its own.
+
+Acceptance: test `integration_desktop_cursor_02`.
+
 ## FONTS
 
 ### INTEGRATION-DESKTOP-FONTS-01 — Fonts of its own first
