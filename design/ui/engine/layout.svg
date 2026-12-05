@@ -72,11 +72,11 @@
 <text x="40" y="1354" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
 <line x1="40" y1="1362" x2="1480" y2="1362" stroke="#3a3e46"/>
 <rect x="50" y="330" width="1420" height="379" rx="8" fill="none" stroke="#5a5f68"/>
-<text x="60" y="345" font-family="JetBrains Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 47 · Scarlett 2i2 USB Analog Stereo · 48 kHz · quantum 1024 · 21.3 ms</text>
+<text x="60" y="345" font-family="JetBrains Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 47 · Scarlett 2i2 USB Analog Stereo</text>
 <rect x="50" y="727" width="1420" height="168" rx="8" fill="none" stroke="#5a5f68"/>
-<text x="60" y="742" font-family="JetBrains Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 90 · WH-1000XM4 · 16 kHz · quantum 512 · 32 ms</text>
+<text x="60" y="742" font-family="JetBrains Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 90 · WH-1000XM4</text>
 <rect x="50" y="913" width="1420" height="127" rx="8" fill="none" stroke="#5a5f68"/>
-<text x="60" y="928" font-family="JetBrains Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 60 · Integrated Camera (V4L2) · 30 fps</text>
+<text x="60" y="928" font-family="JetBrains Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 60 · Integrated Camera (V4L2)</text>
 <rect x="638" y="514" width="544" height="122" rx="8" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
 <text x="648" y="529" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">GROUP · FILTER-CHAIN · SOUND PASSES INSIDE</text>
 <path d="M884,562 C910,562 910,562 934,562" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
@@ -310,7 +310,7 @@
 <text x="40" y="1701" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">ACTIVE · EACH DRIVER'S NODES IN A FRAME OF THEIR OWN</text>
 <line x1="40" y1="1709" x2="1480" y2="1709" stroke="#3a3e46"/>
 <rect x="50" y="1725" width="1420" height="624" rx="8" fill="none" stroke="#5a5f68"/>
-<text x="60" y="1740" font-family="JetBrains Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 59 · Ice Lake-LP Smart Sound Technology Audio Controller Speaker + Headphones · 48 kHz · quantum 1024 · 21.3 ms</text>
+<text x="60" y="1740" font-family="JetBrains Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 59 · Ice Lake-LP Smart Sound Technology Audio Controller Speaker + Headphones</text>
 <rect x="348" y="1759" width="544" height="578" rx="8" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
 <text x="358" y="1774" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">GROUP · COMBINE-SINK · SOUND PASSES INSIDE</text>
 <path d="M594,1807 C620,1807 620,1807 644,1807" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
@@ -734,14 +734,14 @@
 <text x="40" y="4945" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
 <line x1="40" y1="4953" x2="1480" y2="4953" stroke="#3a3e46"/>
 <rect x="50" y="3921" width="1420" height="379" rx="8" fill="none" stroke="#5a5f68"/>
-<text x="60" y="3936" font-family="JetBrains Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 47 · Scarlett 2i2 USB Analog Stereo · 48 kHz · quantum 1024 · 21.3 ms</text>
+<text x="60" y="3936" font-family="JetBrains Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 47 · Scarlett 2i2 USB Analog Stereo</text>
 <g opacity="0.25" filter="url(#desat)">
 <rect x="50" y="4318" width="1420" height="168" rx="8" fill="none" stroke="#5a5f68"/>
-<text x="60" y="4333" font-family="JetBrains Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 90 · WH-1000XM4 · 16 kHz · quantum 512 · 32 ms</text>
+<text x="60" y="4333" font-family="JetBrains Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 90 · WH-1000XM4</text>
 </g>
 <g opacity="0.25" filter="url(#desat)">
 <rect x="50" y="4504" width="1420" height="127" rx="8" fill="none" stroke="#5a5f68"/>
-<text x="60" y="4519" font-family="JetBrains Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 60 · Integrated Camera (V4L2) · 30 fps</text>
+<text x="60" y="4519" font-family="JetBrains Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 60 · Integrated Camera (V4L2)</text>
 </g>
 <rect x="638" y="4105" width="544" height="122" rx="8" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
 <text x="648" y="4120" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">GROUP · FILTER-CHAIN · SOUND PASSES INSIDE</text>
@@ -1062,14 +1062,14 @@
 <text x="40" y="6316" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
 <line x1="40" y1="6324" x2="1480" y2="6324" stroke="#3a3e46"/>
 <rect x="50" y="5292" width="1420" height="379" rx="8" fill="none" stroke="#5a5f68"/>
-<text x="60" y="5307" font-family="JetBrains Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 47 · Scarlett 2i2 USB Analog Stereo · 48 kHz · quantum 1024 · 21.3 ms</text>
+<text x="60" y="5307" font-family="JetBrains Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 47 · Scarlett 2i2 USB Analog Stereo</text>
 <g opacity="0.25" filter="url(#desat)">
 <rect x="50" y="5689" width="1420" height="168" rx="8" fill="none" stroke="#5a5f68"/>
-<text x="60" y="5704" font-family="JetBrains Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 90 · WH-1000XM4 · 16 kHz · quantum 512 · 32 ms</text>
+<text x="60" y="5704" font-family="JetBrains Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 90 · WH-1000XM4</text>
 </g>
 <g opacity="0.25" filter="url(#desat)">
 <rect x="50" y="5875" width="1420" height="127" rx="8" fill="none" stroke="#5a5f68"/>
-<text x="60" y="5890" font-family="JetBrains Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 60 · Integrated Camera (V4L2) · 30 fps</text>
+<text x="60" y="5890" font-family="JetBrains Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 60 · Integrated Camera (V4L2)</text>
 </g>
 <g opacity="0.25" filter="url(#desat)">
 <rect x="638" y="5476" width="544" height="122" rx="8" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
@@ -1423,14 +1423,14 @@
 <text x="40" y="7687" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
 <line x1="40" y1="7695" x2="1480" y2="7695" stroke="#3a3e46"/>
 <rect x="50" y="6663" width="1420" height="379" rx="8" fill="none" stroke="#5a5f68"/>
-<text x="60" y="6678" font-family="JetBrains Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 47 · Scarlett 2i2 USB Analog Stereo · 48 kHz · quantum 1024 · 21.3 ms</text>
+<text x="60" y="6678" font-family="JetBrains Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 47 · Scarlett 2i2 USB Analog Stereo</text>
 <g opacity="0.25" filter="url(#desat)">
 <rect x="50" y="7060" width="1420" height="168" rx="8" fill="none" stroke="#5a5f68"/>
-<text x="60" y="7075" font-family="JetBrains Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 90 · WH-1000XM4 · 16 kHz · quantum 512 · 32 ms</text>
+<text x="60" y="7075" font-family="JetBrains Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 90 · WH-1000XM4</text>
 </g>
 <g opacity="0.25" filter="url(#desat)">
 <rect x="50" y="7246" width="1420" height="127" rx="8" fill="none" stroke="#5a5f68"/>
-<text x="60" y="7261" font-family="JetBrains Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 60 · Integrated Camera (V4L2) · 30 fps</text>
+<text x="60" y="7261" font-family="JetBrains Mono, monospace" font-size="9" fill="#e3e5e8">DRIVER · 60 · Integrated Camera (V4L2)</text>
 </g>
 <rect x="638" y="6847" width="544" height="122" rx="8" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
 <text x="648" y="6862" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">GROUP · FILTER-CHAIN · SOUND PASSES INSIDE</text>

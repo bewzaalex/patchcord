@@ -404,9 +404,9 @@ def anatomy(x, y, out):
         out.append(f'<text x="{x + 74 + i * 84}" y="{ly + 20}" font-family="{MONO}" font-size="9.5" fill="{TEXT}">{k.split(" ")[0]}</text>')
 
 
-TITLE_47 = 'DRIVER · 47 · Scarlett 2i2 USB Analog Stereo · 48 kHz · quantum 1024 · 21.3 ms'
-TITLE_90 = 'DRIVER · 90 · WH-1000XM4 · 16 kHz · quantum 512 · 32 ms'
-TITLE_60 = 'DRIVER · 60 · Integrated Camera (V4L2) · 30 fps'
+TITLE_47 = 'DRIVER · 47 · Scarlett 2i2 USB Analog Stereo'
+TITLE_90 = 'DRIVER · 90 · WH-1000XM4'
+TITLE_60 = 'DRIVER · 60 · Integrated Camera (V4L2)'
 GRAPH = dict(
     nodes={k: ALL[k] for k in ['mic', 'midi', 'ff', 'bw', 'eq', 'eqout', 'spk', 'btint', 'bt', 'obs', 'cam', 'ffv',
                                'spot', 'mpvs', 'hdmi', 'usb', 'bia', 'disc']},
@@ -437,7 +437,7 @@ def combined_graph():
     keys = [n['key'] for n in ns + outs + tg]
     return dict(nodes={n['key']: n for n in ns + outs + tg}, links=links,
                 groups=[('combine-sink', ['cs'] + [o['key'] for o in outs], [('cs', [o['key'] for o in outs])])],
-                drivers=[('DRIVER · 59 · Ice Lake-LP Smart Sound Technology Audio Controller Speaker + Headphones · 48 kHz · quantum 1024 · 21.3 ms', keys)])
+                drivers=[('DRIVER · 59 · Ice Lake-LP Smart Sound Technology Audio Controller Speaker + Headphones', keys)])
 
 
 def panel(out, y, title, draw, width=1480):
