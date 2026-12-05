@@ -541,7 +541,10 @@ Acceptance: test `ui_engine_uth_03` on the test graphs; reference `design/ui/eng
 
 PW-TOP MUST show what `pw-top` shows, from PipeWire's profiler: each driver, the nodes it runs
 under it, and for each its state, id, quantum, rate, wait, busy, W/Q, B/Q, errors, format and
-name. With no profiler loaded, it MUST say so; Patchcord doesn't load it.
+name. With no profiler loaded in PipeWire (none in the objects PipeWire lists), it MUST say so;
+Patchcord doesn't load one into PipeWire. To read the one there is, Patchcord loads the
+profiler's protocol into its own connection, as `pw-top` does: nothing in PipeWire changes by
+it.
 
 Acceptance: test `ui_engine_uth_04`; reference `design/ui/engine/uth.png`, «3», «6».
 
