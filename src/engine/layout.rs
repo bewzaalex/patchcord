@@ -109,7 +109,9 @@ pub fn band_of(graph: &Graph, node: &Node) -> Band {
     if node.state.as_deref() == Some("running") {
         // PipeWire names a driver in its followers' node.driver-id, not always in its own
         let drives_others = graph.nodes.values().any(|n| n.driver == Some(node.id));
-        Band::Driver(node.driver.or(drives_others.then_some(node.id)))
+        // a driver id that names no node is as none: a driver gone, its id now another's
+        let named = node.driver.filter(|d| graph.nodes.contains_key(d));
+        Band::Driver(named.or(drives_others.then_some(node.id)))
     } else if linked(node.id) || mates.into_iter().any(|m| m.id != node.id) {
         Band::Asleep
     } else {

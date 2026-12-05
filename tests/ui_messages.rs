@@ -5,7 +5,7 @@ use patchcord::render::picture::{Look, Picture};
 use patchcord::tokens::{
     AREA_LINE, ERROR, TEXT_DIM, TOAST_MAX, TOAST_MIN, TOAST_SHARE, TOAST_SPINE,
 };
-use patchcord::ui::messages::Messages;
+use patchcord::ui::messages::{Messages, connected_text, lost_text};
 use std::time::Instant;
 
 fn draw(m: &mut Messages, window: [f32; 2]) -> Picture {
@@ -78,5 +78,29 @@ fn ui_messages_toast_02() {
     assert!(
         !has(&draw(&mut error, [1280.0, 800.0]), AREA_LINE),
         "an error: none"
+    );
+}
+
+#[test]
+fn ui_messages_text_11() {
+    let mut m = Messages::default();
+    m.error(lost_text("connection error"));
+    m.notice("a notice before".into());
+    // connected again: the loss's message goes, the new one is said
+    m.withdraw(&lost_text("connection error"));
+    m.notice(connected_text());
+    let mut texts: Vec<String> = draw(&mut m, [1280.0, 800.0])
+        .labels
+        .iter()
+        .map(|l| l.text.clone())
+        .collect();
+    texts.sort();
+    assert_eq!(
+        texts,
+        [
+            "Patchcord is connected to PipeWire again. The graph is read afresh, and changes can be made.",
+            "a notice before",
+        ],
+        "the loss's message gone, the rest kept"
     );
 }

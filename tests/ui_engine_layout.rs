@@ -113,6 +113,22 @@ fn ui_engine_area_02() {
         ],
         "one frame a driver, and one for a driver not named"
     );
+    // a driver gone, its id now a link's: as no driver named
+    let g = Dump::new()
+        .running(
+            201,
+            Some(91),
+            json!({ "media.class": "Stream/Input/Audio" }),
+        )
+        .audio(202, 201, "input", "input_FL", "FL")
+        .link(91, (300, 301), (201, 202), "init")
+        .graph();
+    let layout = Layout::afresh(&g);
+    assert_eq!(
+        layout.frames.iter().map(|f| &f.kind).collect::<Vec<_>>(),
+        [&FrameKind::Driver(None)],
+        "a driver id that names no node"
+    );
     for f in &layout.frames {
         for (id, p) in &layout.places {
             let inside = p.y >= f.y && p.y + p.height <= f.y + f.height;

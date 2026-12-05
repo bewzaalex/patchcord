@@ -128,9 +128,10 @@ fn node(node: pw::node::Node, id: u32, shared: &Rc<Shared>) -> Option<Bound> {
             let params = changed
                 .contains(M::PARAMS)
                 .then(|| s.store.borrow_mut().params.changed(id, info.params()));
+            if changed.contains(M::STATE) {
+                s.graph_changed();
+            }
             s.store.borrow_mut().change(id, &s.tell, |i| {
-                i.insert("max-input-ports".into(), json!(info.max_input_ports()));
-                i.insert("max-output-ports".into(), json!(info.max_output_ports()));
                 i.insert(
                     "change-mask".into(),
                     spelling::flags(
@@ -144,24 +145,7 @@ fn node(node: pw::node::Node, id: u32, shared: &Rc<Shared>) -> Option<Bound> {
                         ],
                     ),
                 );
-                if changed.intersects(M::INPUT_PORTS | M::OUTPUT_PORTS) {
-                    i.insert("n-input-ports".into(), json!(info.n_input_ports()));
-                    i.insert("n-output-ports".into(), json!(info.n_output_ports()));
-                }
-                if changed.contains(M::STATE) {
-                    let (state, error) = match info.state() {
-                        pw::node::NodeState::Error(e) => ("error", json!(e)),
-                        pw::node::NodeState::Creating => ("creating", Value::Null),
-                        pw::node::NodeState::Suspended => ("suspended", Value::Null),
-                        pw::node::NodeState::Idle => ("idle", Value::Null),
-                        pw::node::NodeState::Running => ("running", Value::Null),
-                    };
-                    i.insert("state".into(), json!(state));
-                    i.insert("error".into(), error);
-                }
-                if changed.contains(M::PROPS) {
-                    i.insert("props".into(), spelling::dict(info.props()));
-                }
+                node_fields(info, changed, i);
                 if let Some(params) = params {
                     ask = list_params(params, info.params(), i);
                 }
@@ -171,6 +155,73 @@ fn node(node: pw::node::Node, id: u32, shared: &Rc<Shared>) -> Option<Bound> {
             }
         })
         .param(move |_seq, param, _index, _next, pod| arrived(&s2, id, param, pod))
+        .register();
+    Some(Bound::new(listener, node))
+}
+
+/// A node's info, the fields its change mask names, as `pw-dump` writes them; its change mask
+/// and parameters are the caller's.
+fn node_fields(
+    info: &pw::node::NodeInfoRef,
+    changed: pw::node::NodeChangeMask,
+    i: &mut Map<String, Value>,
+) {
+    use pw::node::NodeChangeMask as M;
+    i.insert("max-input-ports".into(), json!(info.max_input_ports()));
+    i.insert("max-output-ports".into(), json!(info.max_output_ports()));
+    if changed.intersects(M::INPUT_PORTS | M::OUTPUT_PORTS) {
+        i.insert("n-input-ports".into(), json!(info.n_input_ports()));
+        i.insert("n-output-ports".into(), json!(info.n_output_ports()));
+    }
+    if changed.contains(M::STATE) {
+        let (state, error) = match info.state() {
+            pw::node::NodeState::Error(e) => ("error", json!(e)),
+            pw::node::NodeState::Creating => ("creating", Value::Null),
+            pw::node::NodeState::Suspended => ("suspended", Value::Null),
+            pw::node::NodeState::Idle => ("idle", Value::Null),
+            pw::node::NodeState::Running => ("running", Value::Null),
+        };
+        i.insert("state".into(), json!(state));
+        i.insert("error".into(), error);
+    }
+    if changed.contains(M::PROPS) {
+        i.insert("props".into(), spelling::dict(info.props()));
+    }
+}
+
+/// A node read again: bound anew, PipeWire sends its info whole, as it is now. Where it differs
+/// from what PipeWire told before, what it changed without telling, it is taken and said as
+/// corrected (INTEGRATION-PIPEWIRE-READ-01, 02). Its parameters are not read again.
+pub fn read_again(registry: &RegistryRc, id: u32, shared: &Rc<Shared>) -> Option<Bound> {
+    let global = GlobalObject {
+        id,
+        permissions: pw::permissions::PermissionFlags::empty(),
+        type_: ObjectType::Node,
+        version: 0,
+        props: None::<&DictRef>,
+    };
+    let node: pw::node::Node = registry.bind(&global).ok()?;
+    let node = Rc::new(node);
+    let (s, read) = (shared.clone(), std::cell::Cell::new(false));
+    let listener = node
+        .add_listener_local()
+        .info(move |info| {
+            if read.replace(true) {
+                return;
+            }
+            let mut store = s.store.borrow_mut();
+            let Some(object) = store.objects.get_mut(&id) else {
+                return;
+            };
+            let before = object.clone();
+            if let Some(i) = object["info"].as_object_mut() {
+                node_fields(info, pw::node::NodeChangeMask::all(), i);
+            }
+            if let Some(event) = super::events::corrected(&before, object) {
+                s.tell.send(super::Update::Put(object.clone()));
+                s.tell.send(super::Update::Event(event));
+            }
+        })
         .register();
     Some(Bound::new(listener, node))
 }
@@ -261,6 +312,9 @@ fn link(link: pw::link::Link, id: u32, shared: &Rc<Shared>) -> Option<Bound> {
         .info(move |info| {
             use pw::link::LinkChangeMask as M;
             let changed = info.change_mask();
+            if changed.contains(M::STATE) {
+                s.graph_changed();
+            }
             s.store.borrow_mut().change(id, &s.tell, |i| {
                 i.insert("output-node-id".into(), json!(info.output_node_id()));
                 i.insert("output-port-id".into(), json!(info.output_port_id()));

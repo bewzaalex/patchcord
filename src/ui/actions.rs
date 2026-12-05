@@ -79,6 +79,11 @@ pub(super) struct Pending {
 
 impl App {
     fn ask(&mut self, command: impl FnOnce(u64) -> Command, action: Action, then: Then) {
+        // while the connection is lost, nothing is asked: what is shown may no longer be there
+        // (UI-MESSAGES-TEXT-10)
+        if self.lost.is_some() {
+            return;
+        }
         self.next_request += 1;
         let request = self.next_request;
         if self.commands.send(command(request)).is_err() {

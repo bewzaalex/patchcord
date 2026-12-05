@@ -1,6 +1,8 @@
 //! PipeWire, on a thread of its own: every object it lists, kept in `pw-dump`'s form and sent
 //! on whole each time it changes, so the model (`crate::model::Objects`) sees what PipeWire
-//! has, as it has it (UI-ENGINE-SHOWN-05); and what the user asks of it done there: a link made
+//! has, as it has it (UI-ENGINE-SHOWN-05); what PipeWire changes without telling read again
+//! once the graph is still (INTEGRATION-PIPEWIRE-READ-02); connected again when the connection
+//! is lost (INTEGRATION-PIPEWIRE-LOST-01); and what the user asks of it done there: a link made
 //! or taken away (BEHAVIOR-ENGINE-LINK-03, 04, BEHAVIOR-ENGINE-UNLINK-01).
 
 mod bind;
@@ -15,10 +17,16 @@ use pw::proxy::ProxyT;
 use pw::spa::utils::dict::DictRef;
 use pw::types::ObjectType;
 use serde_json::{Map, Value, json};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::mpsc::Sender;
+use std::time::{Duration, Instant};
+
+/// `reread-after`
+const READ_AGAIN_AFTER: Duration = Duration::from_secs(1);
+/// `reconnect-time`
+const RECONNECT_TIME: Duration = Duration::from_secs(3);
 
 /// What the PipeWire thread tells the rest of Patchcord.
 #[derive(Debug)]
@@ -27,8 +35,11 @@ pub enum Update {
     Put(Value),
     /// An object PipeWire no longer lists.
     Remove(u32),
-    /// PipeWire can't be reached, or went away.
+    /// PipeWire can't be reached, or went away; said once, until it is connected again.
     Gone(String),
+    /// Connected again after `Gone`, and everything PipeWire lists read afresh: objects it no
+    /// longer lists have been removed (INTEGRATION-PIPEWIRE-LOST-01).
+    Connected,
     /// Something PipeWire reported, for Under the hood's EVENTS.
     Event(events::Event),
     /// The profiler's latest cycles, a driver each (UI-ENGINE-UTH-04).
@@ -69,24 +80,39 @@ pub fn start(
         .name("pipewire".into())
         .spawn(move || {
             pw::init();
-            let (gone, wake_gone) = (updates.clone(), Rc::new(wake));
-            let wake_run = wake_gone.clone();
             let tell = Tell {
                 updates,
-                wake: Box::new(move || wake_run()),
+                wake: Rc::new(wake),
             };
-            if let Err(e) = run(tell, receiver) {
-                let _ = gone.send(Update::Gone(e.to_string()));
-                wake_gone();
+            let connection = Connection::default();
+            let mut commands = receiver;
+            loop {
+                let (back, lost) = run(&tell, commands, &connection);
+                commands = back;
+                // said once, until connected again; then tried again and again
+                if !connection.gone.replace(true) {
+                    tell.send(Update::Gone(lost));
+                }
+                std::thread::sleep(RECONNECT_TIME);
             }
         })
         .expect("a thread for PipeWire");
     commands
 }
 
+/// What outlives one connection to PipeWire: the objects the window has from the last, whether
+/// it was told the connection is lost, and whether it wants the profiler.
+#[derive(Default)]
+struct Connection {
+    known: RefCell<HashSet<u32>>,
+    gone: Cell<bool>,
+    profiler_wanted: Cell<bool>,
+}
+
+#[derive(Clone)]
 struct Tell {
     updates: Sender<Update>,
-    wake: Box<dyn Fn()>,
+    wake: Rc<dyn Fn()>,
 }
 
 impl Tell {
@@ -205,6 +231,15 @@ struct Shared {
     store: RefCell<Store>,
     tell: Tell,
     core: pw::core::CoreRc,
+    /// When the graph last changed, until its nodes are read again (INTEGRATION-PIPEWIRE-READ-02).
+    changed_at: Cell<Option<Instant>>,
+}
+
+impl Shared {
+    /// An object added or removed, or a node's or a link's state changed.
+    fn graph_changed(&self) {
+        self.changed_at.set(Some(Instant::now()));
+    }
 }
 
 /// The kinds `pw-dump` writes with an `info`; the others carry their properties on themselves.
@@ -253,20 +288,43 @@ fn listed(global: &pw::registry::GlobalObject<&DictRef>, core_info: Option<&Valu
     object
 }
 
-fn run(tell: Tell, commands: pw::channel::Receiver<Command>) -> Result<(), pw::Error> {
-    let main_loop = pw::main_loop::MainLoopRc::new(None)?;
-    let context = pw::context::ContextRc::new(&main_loop, None)?;
+/// One connection to PipeWire, until it is lost: the commands' receiver given back, and why it
+/// was lost.
+fn run(
+    tell: &Tell,
+    commands: pw::channel::Receiver<Command>,
+    connection: &Connection,
+) -> (pw::channel::Receiver<Command>, String) {
+    let main_loop = match pw::main_loop::MainLoopRc::new(None) {
+        Ok(l) => l,
+        Err(e) => return (commands, e.to_string()),
+    };
+    let context = match pw::context::ContextRc::new(&main_loop, None) {
+        Ok(c) => c,
+        Err(e) => return (commands, e.to_string()),
+    };
     if !profiler::load_protocol(&context) {
         eprintln!("PipeWire's profiler protocol can't be loaded: PW-TOP will have no figures.");
     }
-    let core = context.connect_rc(None)?;
-    let registry = core.get_registry_rc()?;
+    let core = match context.connect_rc(None) {
+        Ok(c) => c,
+        Err(e) => return (commands, e.to_string()),
+    };
+    let registry = match core.get_registry_rc() {
+        Ok(r) => r,
+        Err(e) => return (commands, e.to_string()),
+    };
+    // everything listed once this sync is done: then what the window had and PipeWire no
+    // longer lists goes, and the window is told it is connected
+    let all_listed = core.sync(0).map(|s| s.raw()).ok();
 
     let shared = Rc::new(Shared {
         store: RefCell::default(),
-        tell,
+        tell: tell.clone(),
         core: core.clone(),
+        changed_at: Cell::new(None),
     });
+    let lost: Rc<RefCell<String>> = Rc::default();
     let bound: Rc<RefCell<HashMap<u32, bind::Bound>>> = Rc::default();
 
     // links being made, until PipeWire binds them or refuses; unlinks asked, by link
@@ -276,6 +334,10 @@ fn run(tell: Tell, commands: pw::channel::Receiver<Command>) -> Result<(), pw::E
 
     let main_loop_weak = main_loop.downgrade();
     let (on_error, on_info, on_done) = (shared.clone(), shared.clone(), shared.clone());
+    let lost_e = lost.clone();
+    let known = connection.known.take();
+    let gone = Rc::new(Cell::new(connection.gone.get()));
+    let gone_d = gone.clone();
     let unlinking_e = unlinking.clone();
     let _core_listener = core
         .add_listener_local()
@@ -301,6 +363,15 @@ fn run(tell: Tell, commands: pw::channel::Receiver<Command>) -> Result<(), pw::E
             if id != pw::core::PW_ID_CORE {
                 return;
             }
+            if Some(seq.raw()) == all_listed {
+                let store = on_done.store.borrow();
+                for id in known.iter().filter(|id| !store.objects.contains_key(id)) {
+                    on_done.tell.send(Update::Remove(*id));
+                }
+                if gone_d.replace(false) {
+                    on_done.tell.send(Update::Connected);
+                }
+            }
             on_done
                 .store
                 .borrow_mut()
@@ -311,7 +382,7 @@ fn run(tell: Tell, commands: pw::channel::Receiver<Command>) -> Result<(), pw::E
             // is about one request: one for an object gone a moment before, say «unknown
             // resource» for its parameters, asked as it went
             if id == pw::core::PW_ID_CORE && res == -libc::EPIPE {
-                on_error.tell.send(Update::Gone(message.to_string()));
+                *lost_e.borrow_mut() = message.to_string();
                 if let Some(l) = main_loop_weak.upgrade() {
                     l.quit();
                 }
@@ -325,7 +396,10 @@ fn run(tell: Tell, commands: pw::channel::Receiver<Command>) -> Result<(), pw::E
         .register();
 
     // the profiler PipeWire lists, bound only while the window wants it
-    let profiler: Rc<RefCell<ProfilerState>> = Rc::default();
+    let profiler = Rc::new(RefCell::new(ProfilerState {
+        wanted: connection.profiler_wanted.get(),
+        ..Default::default()
+    }));
     let (profiler_c, profiler_g, profiler_r) =
         (profiler.clone(), profiler.clone(), profiler.clone());
     let (registry_c, shared_c, making_c, unlinking_c, finished_c) = (
@@ -335,7 +409,7 @@ fn run(tell: Tell, commands: pw::channel::Receiver<Command>) -> Result<(), pw::E
         unlinking.clone(),
         finished.clone(),
     );
-    let _commands = commands.attach(main_loop.loop_(), move |command| {
+    let commands = commands.attach(main_loop.loop_(), move |command| {
         // proxies of links PipeWire has answered for go now, outside their own calls
         let done: Vec<u64> = finished_c.borrow_mut().drain(..).collect();
         let gone: Vec<Making> = done
@@ -389,9 +463,41 @@ fn run(tell: Tell, commands: pw::channel::Receiver<Command>) -> Result<(), pw::E
         }
     });
 
+    // nodes read again once the graph has been still for `reread-after`, looked at each
+    // `reread-after`; the bindings of the last reading go first
+    let read_again: Rc<RefCell<HashMap<u32, bind::Bound>>> = Rc::default();
+    let (shared_t, registry_t, read_again_t) =
+        (shared.clone(), registry.clone(), read_again.clone());
+    let timer = main_loop.loop_().add_timer(move |_| {
+        let still = shared_t
+            .changed_at
+            .get()
+            .is_some_and(|at| at.elapsed() >= READ_AGAIN_AFTER);
+        if !still {
+            return;
+        }
+        shared_t.changed_at.set(None);
+        let last = std::mem::take(&mut *read_again_t.borrow_mut());
+        drop(last);
+        let nodes: Vec<u32> = shared_t
+            .store
+            .borrow()
+            .objects
+            .iter()
+            .filter(|(_, o)| o["type"] == "PipeWire:Interface:Node")
+            .map(|(id, _)| *id)
+            .collect();
+        for id in nodes {
+            if let Some(b) = bind::read_again(&registry_t, id, &shared_t) {
+                read_again_t.borrow_mut().insert(id, b);
+            }
+        }
+    });
+    let _ = timer.update_timer(Some(READ_AGAIN_AFTER), Some(READ_AGAIN_AFTER));
+
     let registry_weak = registry.downgrade();
     let (shared_g, bound_g) = (shared.clone(), bound.clone());
-    let (shared_r, bound_r) = (shared.clone(), bound.clone());
+    let (shared_r, bound_r, unlinking_r) = (shared.clone(), bound.clone(), unlinking.clone());
     let _registry_listener = registry
         .add_listener_local()
         .global(move |global| {
@@ -399,6 +505,12 @@ fn run(tell: Tell, commands: pw::channel::Receiver<Command>) -> Result<(), pw::E
                 return;
             };
             let id = global.id;
+            if matches!(
+                global.type_,
+                ObjectType::Node | ObjectType::Port | ObjectType::Link
+            ) {
+                shared_g.graph_changed();
+            }
             let object = listed(global, shared_g.store.borrow().core_info.as_ref());
             shared_g
                 .store
@@ -425,6 +537,8 @@ fn run(tell: Tell, commands: pw::channel::Receiver<Command>) -> Result<(), pw::E
             // taken out first, dropped after: dropping a proxy may call back into PipeWire
             let gone = bound_r.borrow_mut().remove(&id);
             drop(gone);
+            let gone = read_again.borrow_mut().remove(&id);
+            drop(gone);
             let gone = {
                 let mut p = profiler_r.borrow_mut();
                 if p.id == Some(id) {
@@ -438,12 +552,19 @@ fn run(tell: Tell, commands: pw::channel::Receiver<Command>) -> Result<(), pw::E
             {
                 let mut store = shared_r.store.borrow_mut();
                 if let Some(object) = store.objects.get(&id) {
+                    let t = &object["type"];
+                    if t == "PipeWire:Interface:Node"
+                        || t == "PipeWire:Interface:Port"
+                        || t == "PipeWire:Interface:Link"
+                    {
+                        shared_r.graph_changed();
+                    }
                     shared_r.tell.send(Update::Event(events::removed(object)));
                 }
                 store.forget(id);
             }
             shared_r.tell.send(Update::Remove(id));
-            if let Some(request) = unlinking.borrow_mut().remove(&id) {
+            if let Some(request) = unlinking_r.borrow_mut().remove(&id) {
                 shared_r.tell.send(Update::Done {
                     request,
                     result: Ok(None),
@@ -453,7 +574,26 @@ fn run(tell: Tell, commands: pw::channel::Receiver<Command>) -> Result<(), pw::E
         .register();
 
     main_loop.run();
-    Ok(())
+
+    // what the window has now, to be checked against the next connection's listing
+    *connection.known.borrow_mut() = shared.store.borrow().objects.keys().copied().collect();
+    connection.gone.set(gone.get());
+    connection.profiler_wanted.set(profiler.borrow().wanted);
+    // asked and never answered: they can't be now
+    let unanswered: Vec<u64> = making
+        .borrow()
+        .keys()
+        .copied()
+        .chain(unlinking.borrow().values().copied())
+        .collect();
+    for request in unanswered {
+        tell.send(Update::Done {
+            request,
+            result: Err("the connection to PipeWire was lost".into()),
+        });
+    }
+    let why = lost.borrow().clone();
+    (commands.deattach(), why)
 }
 
 /// A link being made: its proxy kept until PipeWire binds it or refuses, and what listens.

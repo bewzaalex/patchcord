@@ -1,10 +1,11 @@
-//! On the running PipeWire, read only: what Patchcord's PipeWire thread reads against what
-//! `pw-dump` gives at the same time. Ignored by default; run with
+//! On the running PipeWire: what Patchcord's PipeWire thread reads against what `pw-dump` gives
+//! at the same time. Ignored by default; run with
 //! `cargo test --test pipewire_live -- --ignored --nocapture`.
 
 use patchcord::model::{Graph, Kind, Objects};
 use patchcord::pipewire::{Update, start};
 use serde_json::Value;
+use std::collections::BTreeSet;
 use std::sync::mpsc::channel;
 use std::time::{Duration, Instant};
 
@@ -19,7 +20,7 @@ fn read_both(wait: Duration) -> (Objects, Objects) {
             Update::Put(v) => objects.put(v),
             Update::Remove(id) => objects.remove(id),
             Update::Gone(why) => panic!("PipeWire: {why}"),
-            Update::Done { .. } | Update::Event(_) | Update::Profile(_) => {}
+            Update::Done { .. } | Update::Event(_) | Update::Profile(_) | Update::Connected => {}
         }
     }
     let dump = std::process::Command::new("pw-dump")
@@ -58,12 +59,19 @@ fn differences(path: &str, ours: &Value, theirs: &Value, out: &mut Vec<String>) 
 }
 
 /// Every object PipeWire lists, read as `pw-dump` writes it: the same objects, the same keys,
-/// the same values (UI-ENGINE-INSPECT-02). Two are left aside: `pw-dump`'s own client, which
-/// only it sees; and a metadata with no entries, which `pw-dump` doesn't write at all.
+/// the same values (UI-ENGINE-INSPECT-02); after the graph has changed too, what PipeWire
+/// changed without telling read again (INTEGRATION-PIPEWIRE-READ-01). Two are left aside:
+/// `pw-dump`'s own client, which only it sees; and a metadata with no entries, which `pw-dump`
+/// doesn't write at all. PATCHCORD_WATCH=seconds keeps Patchcord reading that long first, for
+/// the graph to be changed by hand meanwhile; it is still read only.
 #[test]
 #[ignore = "needs a running PipeWire"]
-fn pipewire_live_reads_every_object_as_pw_dump_does() {
-    let (ours, theirs) = read_both(Duration::from_secs(2));
+fn integration_pipewire_read_01() {
+    let watch = std::env::var("PATCHCORD_WATCH")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(2);
+    let (ours, theirs) = read_both(Duration::from_secs(watch));
     let mut found = Vec::new();
     for t in theirs.all() {
         match ours.get(t.id) {
@@ -191,4 +199,58 @@ fn pipewire_live_a_node_that_goes() {
         "the node came: {log:?}"
     );
     assert!(left.is_empty(), "still there after it ended: {left:?}");
+}
+
+/// PipeWire restarted by hand while Patchcord reads it: the connection lost, said once,
+/// connected again, and everything read afresh: the same objects as `pw-dump` then gives
+/// (INTEGRATION-PIPEWIRE-LOST-01).
+#[test]
+#[ignore = "changes the live graph: PipeWire is restarted by hand while it runs"]
+fn integration_pipewire_lost_01() {
+    let (tx, rx) = channel();
+    let _commands = start(tx, || {});
+    let mut objects = Objects::default();
+    let (mut gone, mut connected) = (0, false);
+    eprintln!("restart PipeWire now: systemctl --user restart pipewire");
+    let until = Instant::now() + Duration::from_secs(60);
+    while !connected {
+        let update = rx
+            .recv_timeout(until.saturating_duration_since(Instant::now()))
+            .expect("connected again within a minute");
+        match update {
+            Update::Put(v) => objects.put(v),
+            Update::Remove(id) => objects.remove(id),
+            Update::Gone(why) => {
+                eprintln!("lost: {why}");
+                gone += 1;
+            }
+            Update::Connected => connected = true,
+            _ => {}
+        }
+    }
+    assert_eq!(gone, 1, "the loss said once");
+    // what comes after being connected, then pw-dump
+    let settle = Instant::now() + Duration::from_secs(2);
+    while let Ok(update) = rx.recv_timeout(settle.saturating_duration_since(Instant::now())) {
+        match update {
+            Update::Put(v) => objects.put(v),
+            Update::Remove(id) => objects.remove(id),
+            _ => {}
+        }
+    }
+    let dump = std::process::Command::new("pw-dump")
+        .output()
+        .expect("pw-dump");
+    let theirs = Objects::from_dump(&String::from_utf8_lossy(&dump.stdout)).unwrap();
+    let graph = |o: &Objects| -> BTreeSet<u32> {
+        o.all()
+            .filter(|x| matches!(x.kind, Kind::Node | Kind::Port | Kind::Link))
+            .map(|x| x.id)
+            .collect()
+    };
+    assert_eq!(
+        graph(&objects),
+        graph(&theirs),
+        "the graph read afresh, nothing of the old one left"
+    );
 }

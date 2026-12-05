@@ -40,8 +40,14 @@ impl Toast {
 pub fn lost_text(reason: &str) -> String {
     format!(
         "Patchcord lost its connection to PipeWire: {reason}. What is shown is as it was then, \
-         and changes can't be made; start Patchcord again once PipeWire runs."
+         and changes can't be made until it connects again; it tries every 3 s."
     )
+}
+
+/// Connected to PipeWire again (UI-MESSAGES-TEXT-11).
+pub fn connected_text() -> String {
+    "Patchcord is connected to PipeWire again. The graph is read afresh, and changes can be made."
+        .into()
 }
 
 /// Where a toast was drawn: all of it, and its close cross.
@@ -105,6 +111,13 @@ impl Messages {
 
     pub fn error(&mut self, text: String) {
         self.say(text, true);
+    }
+
+    /// A message taken away, error or not, when what it says is no longer so
+    /// (BEHAVIOR-MESSAGES-LIFE-02).
+    pub fn withdraw(&mut self, text: &str) {
+        self.shown.retain(|t| t.text != text);
+        self.drawn.clear();
     }
 
     /// Notices whose time is up go (BEHAVIOR-MESSAGES-LIFE-01); an error stays (LIFE-02). With

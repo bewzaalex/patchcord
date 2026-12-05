@@ -1,7 +1,8 @@
 //! What PipeWire reports, as it comes, for Under the hood's EVENTS (UI-ENGINE-UTH-05): an object
 //! added, changed or removed, when, and for a change the fields that changed with their new
 //! values. An object's first info and the first of each of its parameters are part of its
-//! coming, not changes of it.
+//! coming, not changes of it. What Patchcord corrects on reading PipeWire again, which PipeWire
+//! changed without telling, is listed too (INTEGRATION-PIPEWIRE-READ-02).
 
 use crate::model::Object;
 use serde_json::Value;
@@ -13,6 +14,7 @@ pub enum EventKind {
     Added,
     Changed,
     Removed,
+    Corrected,
 }
 
 impl EventKind {
@@ -21,6 +23,7 @@ impl EventKind {
             EventKind::Added => "added",
             EventKind::Changed => "changed",
             EventKind::Removed => "removed",
+            EventKind::Corrected => "corrected",
         }
     }
 }
@@ -190,6 +193,15 @@ pub fn changed(before: &Value, after: &Value, params: Option<&BTreeSet<String>>)
         type_name: short_type(after),
         id: after["id"].as_u64().unwrap_or(0) as u32,
         what: found.join(", "),
+    })
+}
+
+/// What reading an object again found different from what PipeWire had told, when it did
+/// (INTEGRATION-PIPEWIRE-READ-02).
+pub fn corrected(before: &Value, after: &Value) -> Option<Event> {
+    changed(before, after, None).map(|e| Event {
+        kind: EventKind::Corrected,
+        ..e
     })
 }
 

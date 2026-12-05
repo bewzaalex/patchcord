@@ -230,10 +230,21 @@ impl App {
                 Update::Put(object) => self.objects.put(object),
                 Update::Remove(id) => self.objects.remove(id),
                 Update::Gone(why) => self.lost(why),
+                Update::Connected => self.connected(),
                 Update::Done { request, result } => self.done(request, result),
             }
             self.changed = true;
         }
+    }
+
+    /// Connected to PipeWire again, the graph read afresh: changes can be made again; the loss's
+    /// message goes, and the user is told (INTEGRATION-PIPEWIRE-LOST-01, UI-MESSAGES-TEXT-11).
+    fn connected(&mut self) {
+        if let Some(reason) = self.lost.take() {
+            self.messages.withdraw(&messages::lost_text(&reason));
+            self.messages.notice(messages::connected_text());
+        }
+        self.redraw();
     }
 
     /// PipeWire's connection lost: said once (UI-MESSAGES-TEXT-10); what is shown stays as it
