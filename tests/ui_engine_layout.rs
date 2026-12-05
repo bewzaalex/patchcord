@@ -243,7 +243,8 @@ const TOO_NEAR: [(&str, usize); 2] = [("typical", 8), ("stress", 652)];
 fn ui_engine_layout_04() {
     for (name, recorded) in TOO_NEAR {
         let g = test_graph(name);
-        let layout = Layout::afresh(&g);
+        // every pass of the search, so the count doesn't hang on the machine's load
+        let layout = Layout::afresh_whole(&g);
         no_overlap(&layout);
         let near = links_too_near(&g, &layout).len();
         assert!(
@@ -257,7 +258,7 @@ fn ui_engine_layout_04() {
 fn ui_engine_link_05() {
     for (name, _) in TOO_NEAR {
         let g = test_graph(name);
-        let near = links_too_near(&g, &Layout::afresh(&g));
+        let near = links_too_near(&g, &Layout::afresh_whole(&g));
         eprintln!(
             "{name}: {} of {} links pass too near a port",
             near.len(),

@@ -16,7 +16,8 @@ const LEFT: f32 = 30.0;
 /// `layout-time`
 const LAYOUT_TIME: Duration = Duration::from_millis(50);
 /// How many passes the order is looked for, and blocks moved down: the same on any machine, so a
-/// graph is laid out the same everywhere. `layout-time` past by SAFETY stops them even so.
+/// graph is laid out the same everywhere. In the window, `layout-time` past by SAFETY stops them
+/// even so, so a graph too big for them never holds the window up.
 const ORDER_PASSES: usize = 8;
 const MOVE_PASSES: usize = 8;
 const SAFETY: Duration = Duration::from_secs(2);
@@ -384,7 +385,7 @@ fn lay_band(
     graph: &Graph,
     members: &BTreeSet<u32>,
     top: f32,
-    deadline: Instant,
+    stop: Option<Instant>,
     layout: &mut Layout,
 ) -> f32 {
     // the band's links, and each group's inside, as edges
@@ -446,7 +447,8 @@ fn lay_band(
     let mut places = pack(graph, &units, &order, &column, &none, top);
     let mut best = (cost(&places), order.clone(), places.clone());
     let mut passes = 0;
-    while passes < ORDER_PASSES && Instant::now() < deadline + SAFETY {
+    let in_time = || stop.is_none_or(|s| Instant::now() < s);
+    while passes < ORDER_PASSES && in_time() {
         passes += 1;
         let next = reorder(graph, &units, &order, &places);
         if next == order {
@@ -473,7 +475,7 @@ fn lay_band(
         places.clone(),
     );
     let mut moves = 0;
-    while best.0 > 0 && moves < MOVE_PASSES && Instant::now() < deadline + SAFETY {
+    while best.0 > 0 && moves < MOVE_PASSES && in_time() {
         moves += 1;
         let near = too_near(graph, &places, &BTreeMap::new(), Some(members));
         if near.len() < best.0 {
@@ -529,9 +531,20 @@ fn lay_band(
 }
 
 impl Layout {
-    /// The whole graph laid out afresh (UI-ENGINE-AREA-*, UI-ENGINE-LAYOUT-01..05).
+    /// The whole graph laid out afresh (UI-ENGINE-AREA-*, UI-ENGINE-LAYOUT-01..05), its search
+    /// stopped if it runs past `layout-time` by SAFETY.
     pub fn afresh(graph: &Graph) -> Layout {
-        let deadline = Instant::now() + LAYOUT_TIME;
+        Layout::laid(graph, Some(Instant::now() + LAYOUT_TIME + SAFETY))
+    }
+
+    /// The whole graph laid out afresh with every pass of its search, however long they take:
+    /// what the search finds, the same on any machine under any load, for the tests that judge
+    /// it (UI-ENGINE-LAYOUT-04).
+    pub fn afresh_whole(graph: &Graph) -> Layout {
+        Layout::laid(graph, None)
+    }
+
+    fn laid(graph: &Graph, stop: Option<Instant>) -> Layout {
         let mut layout = Layout::default();
         let mut bands: BTreeMap<Band, BTreeSet<u32>> = BTreeMap::new();
         for n in shown(graph) {
@@ -556,8 +569,7 @@ impl Layout {
                 Band::Driver(id) => {
                     let has_group = members.iter().any(|m| graph.nodes[m].group.is_some());
                     let top = y + DRIVER_TOP + if has_group { GROUP_TOP } else { 0.0 };
-                    let bottom =
-                        lay_band(graph, members, top, deadline, &mut layout) + DRIVER_BOTTOM;
+                    let bottom = lay_band(graph, members, top, stop, &mut layout) + DRIVER_BOTTOM;
                     let columns = members.iter().map(|m| layout.columns[m]).max().unwrap_or(0) + 1;
                     let width = LEFT + columns as f32 * COLUMN_PITCH - (COLUMN_PITCH - BLOCK_WIDTH)
                         + LEFT
@@ -576,7 +588,7 @@ impl Layout {
                     // room for a group's frame and its title above the first blocks
                     let has_group = members.iter().any(|m| graph.nodes[m].group.is_some());
                     let top = y + 4.0 + if has_group { GROUP_TOP } else { 0.0 };
-                    y = lay_band(graph, members, top, deadline, &mut layout) + 30.0;
+                    y = lay_band(graph, members, top, stop, &mut layout) + 30.0;
                 }
             }
         }
