@@ -241,25 +241,19 @@ Cases:
 Acceptance: test `ui_engine_link_04` on the test graphs; reference `design/ui/engine/layout.png`,
 «links».
 
-### UI-ENGINE-LINK-05 — Under blocks, clear of other ports
-
-A link MAY pass under a block. It SHOULD NOT pass nearer than `link-clearance` to the dot of a
-port it doesn't end at, so it doesn't look linked there; as few as the layout can find do
-(UI-ENGINE-LAYOUT-04).
-
-Acceptance: test `ui_engine_link_05` on the test graphs: every link's curve, sampled, against
-every dot, counted; reference `design/ui/engine/layout.py`, its clearance check.
-
 ### UI-ENGINE-LINK-06 — A loop
 
 A link whose input is left of its output (it closes a loop) MUST be drawn as the same kind of
 curve, leaving to the right, swinging round below, and entering from the left; nothing else
-marks it.
+marks it. It swings round `loop-gap` below the lowest block in the columns from its input's
+to its output's, so it passes under every block between them, not across their ports.
 
 Cases:
 - Bitwig's send to an EQ and the EQ's return to Bitwig: the return swings round below.
+- Firefox and a sink stand under Bitwig and the EQ: the return swings round below them too.
 
-Acceptance: test `ui_engine_link_06`; reference `design/ui/engine/layout.png`, «the graph».
+Acceptance: test `ui_engine_link_06`: the loop's lowest point against the lowest block's
+bottom; reference `design/ui/engine/layout.png`, «the graph».
 
 ## Areas, drivers and groups
 
@@ -366,20 +360,6 @@ In each column, nodes MUST be ordered so that links cross as little as can be fo
 Acceptance: test `ui_engine_layout_03` on the test graphs: crossings counted against a
 reference order.
 
-### UI-ENGINE-LAYOUT-04 — Clear of other ports
-
-Where a link would pass too near another port's dot (UI-ENGINE-LINK-05), the nodes in the
-columns MUST be reordered, and moved down by at most `most-moved`, so that as few links do as
-can be found within `layout-time`. On a dense graph some may still: a link crossing a column of
-blocks can pass clear only between them.
-
-Cases:
-- Firefox playing into an EQ that stands beside Bitwig, its links passing Bitwig's `out_3`:
-  the EQ moved below Bitwig.
-
-Acceptance: test `ui_engine_layout_04` on the test graphs: the links too near a port counted,
-no more than the count recorded for each graph.
-
 ### UI-ENGINE-LAYOUT-05 — A big graph
 
 A graph bigger than the window MUST be laid out the same; it is zoomed and moved
@@ -390,7 +370,7 @@ Acceptance: test `ui_engine_layout_05` on the largest test graph.
 ### UI-ENGINE-LAYOUT-06 — Blocks stay where they are
 
 When the graph changes, nodes already on it MUST keep their places; a new node MUST be put in
-the nearest place that keeps UI-ENGINE-LAYOUT-01 to 04. The whole graph is laid out afresh
+the nearest place that keeps UI-ENGINE-LAYOUT-01 to 03. The whole graph is laid out afresh
 only when the user asks, or when the rules can't be kept otherwise.
 
 Cases:
