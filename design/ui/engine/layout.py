@@ -3,7 +3,6 @@ Needs rsvg-convert, Pillow and Inter and JetBrains Mono; colours from design/tok
 
 The graph is made up from cases seen in real graphs (spec/model/graph.md); no private data.
 Writes layout.svg and layout.png next to this file; run: python3 -I layout.py
-It also checks that no link passes nearer than CLEARANCE to a port's dot it doesn't end at.
 """
 import os
 import subprocess
@@ -345,37 +344,26 @@ def frame_box(x1, y1, x2, y2, title, out, dashed=False, dim=False):
     if dim: out.append('</g>')
 
 
-CLEARANCE = 10  # a link keeps this far from every port's dot it doesn't end at
+LOOP_GAP = 13  # from the lowest block a loop passes under to the loop
 
 
-def clearance_check(pos, links, sag=0, nodes=None, quiet=False):
-    """A link may pass under a block, never near a port's dot it doesn't end at: it would look
-    linked there. Samples each link's curve and prints every dot it comes nearer than CLEARANCE."""
-    nodes = nodes or ALL
-    dots = []
-    for k, (x, y) in pos.items():
-        n = nodes[k]
-        dots += [(k, p, x, port_y(n, y, 'in', p)) for p in n['ins']]
-        dots += [(k, p, x + W, port_y(n, y, 'out', p)) for p in n['outs']]
-    bad = 0
-    for a, ap, b, bp, m in links:
-        (ax, ay), (bx, by) = pos[a], pos[b]
-        x1, y1 = ax + W, port_y(nodes[a], ay, 'out', ap); x2, y2 = bx, port_y(nodes[b], by, 'in', bp)
+def loop_sag(x1, y1, x2, y2, blocks):
+    """How far a loop's curve is pulled down so that wherever it passes over a block, it passes
+    LOOP_GAP under it. blocks: (left, right, bottom) of every block but its two ends."""
+    def clear(sag):
         c1, c2 = link_ctrl(x1, y1, x2, y2, sag)
         pts = [(x1, y1), c1, c2, (x2, y2)]
-        for i in range(101):
-            t = i / 100
-            px = sum(c * pt[0] for c, pt in zip(((1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3), pts))
-            py = sum(c * pt[1] for c, pt in zip(((1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3), pts))
-            for k, p, dxp, dyp in dots:
-                if (k, p) in ((a, ap), (b, bp)): continue
-                if (px - dxp) ** 2 + (py - dyp) ** 2 < CLEARANCE ** 2:
-                    if not quiet: print(f'too near: {a}:{ap} -> {b}:{bp} passes {k}:{p}')
-                    bad += 1; break
-            else: continue
-            break
-    if not quiet: print('clearance: links too near a port they do not end at:', bad)
-    return bad
+        for t in (i / 200 for i in range(201)):
+            w = ((1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3)
+            px = sum(c * pt[0] for c, pt in zip(w, pts)); py = sum(c * pt[1] for c, pt in zip(w, pts))
+            if any(l <= px <= r and py < b + LOOP_GAP for l, r, b in blocks):
+                return False
+        return True
+    lo, hi = 0.0, 4000.0
+    for _ in range(40):
+        mid = (lo + hi) / 2
+        lo, hi = (lo, mid) if clear(mid) else (mid, hi)
+    return hi
 
 
 
@@ -622,16 +610,17 @@ def scene(x0, y0, out, nodes, links, groups, drivers, asleep=(), unlinked=(), ba
                 g = f' opacity="{DIM_ALPHA}"' if gd else ''
                 out.append(f'<path d="M{sx + 4},{sy} C{sx + 30},{sy} {ex - 30},{ey} {ex - 6},{ey}" stroke="{DIM}" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"{g}/>')
 
-    # links under the blocks; a loop's way back swings below, its sag the least that keeps clear
-    lowest = max(pos[k][1] + height(nodes[k]) for k in pos)
+    # links under the blocks; a loop's way back swings below every block of its frame or area it
+    # passes over
+    bands = [keys for _, keys in drivers] + [list(asleep), list(unlinked)]
     sags = {}
     for l in back:
         a, ap, b, bp, m = l
         x1, y1 = pos[a][0] + W, port_y(nodes[a], pos[a][1], 'out', ap)
         x2, y2 = pos[b][0], port_y(nodes[b], pos[b][1], 'in', bp)
-        for s in range(60, 900, 20):
-            if clearance_check(pos, [l], s, nodes=nodes, quiet=True) == 0:
-                sags[l] = s; break
+        band = next(keys for keys in bands if a in keys)
+        blocks = [(pos[k][0], pos[k][0] + W, pos[k][1] + height(nodes[k])) for k in band if k not in (a, b)]
+        sags[l] = loop_sag(x1, y1, x2, y2, blocks)
     on_top = []
     for l in links:
         a, ap, b, bp, m = l
@@ -688,7 +677,6 @@ def scene(x0, y0, out, nodes, links, groups, drivers, asleep=(), unlinked=(), ba
         cursor(x + 60, yy + 12, out)
         out.append(f'<rect x="{x + W - tw + 10}" y="{yy - 30}" width="{tw}" height="22" rx="4" fill="#0f1013" stroke="{LINE}"/>')
         out.append(f'<text x="{x + W - tw + 20}" y="{yy - 15}" font-family="{SANS}" font-size="11" fill="{TEXT}">{esc(full)}</text>')
-    clearance_check(pos, [l for l in links if l not in back], nodes=nodes)
     return y
 
 
