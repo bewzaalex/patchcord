@@ -108,7 +108,7 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `dim-dash` | 2 px, 3 px | the dotted lines of what is dimmed |
 | `column-pitch` | 290 px | from a column's left edge to the next's |
 | `block-gap` | 26 px | between two blocks in a column |
-| `loop-gap` | 13 px | from the lowest block a loop passes under to the loop |
+| `loop-gap` | 13 px | from the lower of a loop's two blocks to its lowest point |
 | `area-title-height` | 36 px | an area's title and its line |
 | `driver-top` | 34 px | from a driver's frame's top to its first blocks |
 | `group-top` | 24 px | above a group's blocks, for its frame's title |

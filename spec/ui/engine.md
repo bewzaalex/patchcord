@@ -245,15 +245,15 @@ Acceptance: test `ui_engine_link_04` on the test graphs; reference `design/ui/en
 
 A link whose input is left of its output (it closes a loop) MUST be drawn as the same kind of
 curve, leaving to the right, swinging round below, and entering from the left; nothing else
-marks it. It swings round deep enough to pass at least `loop-gap` under every block of its
-frame or area it passes over, but its own two, so it never runs across their ports.
+marks it. Its lowest point is `loop-gap` below the lower of its own two blocks; on its way it
+may pass across other blocks, as any link may.
 
 Cases:
 - Bitwig's send to an EQ and the EQ's return to Bitwig: the return swings round below.
-- Firefox and a sink stand under Bitwig and the EQ: the return swings round below them too.
+- the return's two blocks stand far apart in one column: it swings round just under the lower.
 
-Acceptance: test `ui_engine_link_06`: the loop's curve, sampled, against every block it passes
-over; reference `design/ui/engine/layout.png`, «the graph».
+Acceptance: test `ui_engine_link_06`: the loop's lowest point, sampled, against the lower of
+its two blocks' bottoms; reference `design/ui/engine/layout.png`, «the graph».
 
 ## Areas, drivers and groups
 
