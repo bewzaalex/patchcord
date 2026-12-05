@@ -37,7 +37,9 @@ read again, corrected and listed.
 
 When its connection to PipeWire is lost, Patchcord MUST try to connect again every
 `reconnect-time`. Connected, it reads everything afresh; nodes still there keep their places
-(UI-ENGINE-LAYOUT-06).
+(UI-ENGINE-LAYOUT-06). The message that the connection was lost goes, and Patchcord says it
+is connected again (UI-MESSAGES-TEXT-11).
 
 Acceptance: test `integration_pipewire_lost_01`: the connection dropped, connected again, the
-graph read afresh with its places kept.
+graph read afresh with its places kept; test `ui_messages_text_11`: the loss's message gone,
+the new one said.

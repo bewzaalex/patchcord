@@ -11,7 +11,8 @@ Acceptance: test `behavior_messages_life_01`.
 
 ### BEHAVIOR-MESSAGES-LIFE-02 — An error stays
 
-An error MUST stay until it is closed.
+An error MUST stay until it is closed, or until what it says is no longer so: the lost
+connection to PipeWire (UI-MESSAGES-TEXT-10) goes once it is connected again.
 
 Acceptance: test `behavior_messages_life_02`.
 
