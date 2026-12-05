@@ -1,0 +1,38 @@
+# Every push and pull request: formatted (PROC-4), clippy clean, tests pass.
+# Tests that need a live PipeWire, a GPU or the reference machine are #[ignore]d and run by hand.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@v4
+
+      # pipewire-sys and libspa-sys build their bindings with bindgen, which needs libclang
+      - name: PipeWire headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libpipewire-0.3-dev libclang-dev pkg-config
+
+      # the version Cargo.toml names in rust-version
+      - name: Rust
+        run: |
+          rustup toolchain install 1.98 --profile minimal -c rustfmt,clippy
+          rustup default 1.98
+
+      - name: Formatted
+        run: cargo fmt --check
+
+      - name: Clippy
+        run: cargo clippy --all-targets --locked -- -D warnings
+
+      - name: Tests
+        run: cargo test --locked
