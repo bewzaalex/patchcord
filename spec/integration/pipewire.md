@@ -1,0 +1,43 @@
+# PipeWire
+
+How Patchcord reads PipeWire, and keeps what it shows as PipeWire has it.
+
+### INTEGRATION-PIPEWIRE-READ-01 — What PipeWire doesn't tell
+
+Patchcord MUST show what PipeWire reports: objects as its registry adds and removes them, each
+object's info and params as PipeWire sends them, metadata as it changes. Where PipeWire changes
+a field without telling its clients, Patchcord MUST read it again (READ-02). The fields known
+to be so, found in PipeWire's source:
+
+| Field | Changed without telling when | PipeWire |
+|---|---|---|
+| a node's `node.driver-id` | the node moves to another driver | 1.6.9 |
+| a node's `n-input-ports`, `n-output-ports` | a port is added or removed | 1.6.9 |
+
+A field found so later is added here.
+
+Cases:
+- nodes 201 and 202 move from driver 91, which goes away, to driver 374: PipeWire tells no
+  one; Patchcord reads them again.
+
+Acceptance: test `integration_pipewire_read_01`, live and read only, run after the graph has
+changed and with each new PipeWire: what Patchcord has against `pw-dump`, the same.
+
+### INTEGRATION-PIPEWIRE-READ-02 — Read again once the graph is still
+
+When the graph changes (an object added or removed, a node's or a link's state changed) and is
+then still for `reread-after`, Patchcord MUST read again the info of each node, without its
+params. Where it differs from what Patchcord had, Patchcord MUST take what it read, and EVENTS
+MUST list it as corrected, with the fields and their new values (UI-ENGINE-UTH-05).
+
+Acceptance: test `integration_pipewire_read_02`: a node's driver changed without a report,
+read again, corrected and listed.
+
+### INTEGRATION-PIPEWIRE-LOST-01 — Connected again
+
+When its connection to PipeWire is lost, Patchcord MUST try to connect again every
+`reconnect-time`. Connected, it reads everything afresh; nodes still there keep their places
+(UI-ENGINE-LAYOUT-06).
+
+Acceptance: test `integration_pipewire_lost_01`: the connection dropped, connected again, the
+graph read afresh with its places kept.

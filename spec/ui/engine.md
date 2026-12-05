@@ -285,15 +285,18 @@ own, `driver-line`, titled «DRIVER · id · name»; one driver's nodes never mi
 Its rate and quantum are not in the title: only the profiler tells them, and Patchcord listens
 to it only while they are shown in PW-TOP (UI-ENGINE-UTH-04). Running
 nodes whose driver PipeWire doesn't name (no `node.driver-id`) MUST be in a frame of their own,
-titled «DRIVER · unknown»: their driver is not guessed (P-1). A running node that other nodes
-name as their driver is that driver's, whether or not it names itself.
+titled «DRIVER · unknown»: their driver is not guessed (P-1); a `node.driver-id` that names no
+node is as none. A running node that other nodes name as their driver is that driver's,
+whether or not it names itself.
 
 Cases:
 - a Bluetooth headset and a USB interface, each with its own clock: two frames;
 - «DRIVER · 47 · Scarlett 2i2 USB Analog Stereo»;
 - an older PipeWire that gives no `node.driver-id`: its running nodes in «DRIVER · unknown»;
 - PipeWire 1.6, which gives `node.driver-id` to the followers only: the driver in its own
-  frame.
+  frame;
+- a driver that has gone, its id now a link's: its nodes in «DRIVER · unknown» until PipeWire
+  is read again (INTEGRATION-PIPEWIRE-READ-02).
 
 Acceptance: test `ui_engine_area_02` on the test graphs; reference `design/ui/engine/layout.png`,
 «the graph».
@@ -537,7 +540,8 @@ Acceptance: test `ui_engine_uth_04`; reference `design/ui/engine/uth.png`, «3»
 ### UI-ENGINE-UTH-05 — EVENTS
 
 EVENTS MUST list what PipeWire reports, as it comes: the time, added, changed or removed, the
-type, the id, and for a change the fields PipeWire names as changed with their new values. It
+type, the id, and for a change the fields PipeWire names as changed with their new values; and
+what Patchcord corrects on reading again (INTEGRATION-PIPEWIRE-READ-02), as corrected. It
 MUST keep the last `events-kept`; past them the oldest goes, so its memory doesn't grow while
 Patchcord runs (QUALITY-PERFORMANCE-MEMORY-02).
 

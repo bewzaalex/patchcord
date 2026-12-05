@@ -10,6 +10,8 @@ screen they are multiplied by the window's scale and by the zoom.
 | `message-time` | 6 s | how long a notice stays, when the configuration doesn't say |
 | `toast-count` | 3 | the most messages at once, errors aside |
 | `events-kept` | 1000 | the most events Under the hood keeps |
+| `reread-after` | 1 s | how long the graph is still before nodes are read again |
+| `reconnect-time` | 3 s | between tries to connect to PipeWire again |
 | `zoom-min` | 25 % | the least Engine zooms out |
 | `zoom-max` | 300 % | the most Engine zooms in |
 
