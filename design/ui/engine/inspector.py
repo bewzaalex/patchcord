@@ -9,8 +9,10 @@ import layout as L
 
 NODE = {
     'title': 'Scarlett 2i2 USB Analog Stereo', 'what': 'node 47 · Audio/Sink',
-    'Info': {'id': 47, 'type': 'PipeWire:Interface:Node', 'version': 3, 'state': 'running', 'error': None,
-             'max-input-ports': 65, 'max-output-ports': 0, 'n-input-ports': 2, 'n-output-ports': 2},
+    'Info': {'id': 47, 'type': 'PipeWire:Interface:Node', 'version': 3, 'permissions': ['r', 'w', 'x', 'm'],
+             'max-input-ports': 65, 'max-output-ports': 0,
+             'change-mask': ['input-ports', 'output-ports', 'state', 'props', 'params'],
+             'n-input-ports': 2, 'n-output-ports': 2, 'state': 'running', 'error': None},
     'Props': {'alsa.card': 0, 'alsa.card_name': 'Scarlett 2i2 4th Gen', 'alsa.class': 'generic', 'alsa.device': 0,
               'alsa.driver_name': 'snd_usb_audio', 'alsa.id': 'USB Audio',
               'alsa.long_card_name': 'Focusrite Scarlett 2i2 4th Gen at usb-0000:09:00.3-6.4, high speed',
@@ -32,8 +34,9 @@ NODE = {
 }
 LINK = {
     'title': 'Firefox → Speakers EQ', 'what': 'link 85 · output_FL → playback_FL',
-    'Info': {'id': 85, 'type': 'PipeWire:Interface:Link', 'version': 3, 'output-node-id': 71, 'output-port-id': 76,
-             'input-node-id': 102, 'input-port-id': 167, 'state': 'active', 'error': None,
+    'Info': {'id': 85, 'type': 'PipeWire:Interface:Link', 'version': 3, 'permissions': ['r', 'x'],
+             'output-node-id': 71, 'output-port-id': 76, 'input-node-id': 102, 'input-port-id': 167,
+             'change-mask': ['state', 'format', 'props'], 'state': 'active', 'error': None,
              'format': {'mediaType': 'audio', 'mediaSubtype': 'dsp', 'format': 'F32P'}},
     'Props': {'client.id': 34, 'factory.id': 20, 'link.input.node': 102, 'link.input.port': 167,
               'link.output.node': 71, 'link.output.port': 76, 'object.id': 85, 'object.serial': 7636},
