@@ -327,21 +327,3 @@ fn ui_engine_area_03_frame_below_the_title() {
         }
     }
 }
-
-#[test]
-fn ui_engine_area_02_clock() {
-    use patchcord::model::DriverClock;
-    use patchcord::render::picture::clock_title;
-    let clock = |denom, quantum| DriverClock {
-        rate: (1, denom),
-        quantum,
-    };
-    assert_eq!(
-        clock_title(&clock(48000, 1024), false),
-        "48 kHz · quantum 1024 · 21.3 ms"
-    );
-    assert_eq!(
-        clock_title(&clock(44100, 512), false),
-        "44.1 kHz · quantum 512 · 11.6 ms"
-    );
-}

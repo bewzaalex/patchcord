@@ -87,21 +87,11 @@ pub struct Link {
     pub media: Media,
 }
 
-/// A driver's clock as PipeWire's profiler last told it: its rate as a fraction (1/48000) and
-/// how many samples a cycle is, the quantum (UI-ENGINE-AREA-02).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct DriverClock {
-    pub rate: (u32, u32),
-    pub quantum: i64,
-}
-
 #[derive(Clone, Debug, Default)]
 pub struct Graph {
     pub nodes: BTreeMap<u32, Node>,
     pub ports: BTreeMap<u32, Port>,
     pub links: BTreeMap<u32, Link>,
-    /// Drivers' clocks, by driver, where the profiler has told them; none without it.
-    pub clocks: BTreeMap<u32, DriverClock>,
 }
 
 /// A client that is PipeWire's own or WirePlumber (MODEL-GRAPH-ORIGIN-02).

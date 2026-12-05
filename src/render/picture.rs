@@ -10,7 +10,7 @@ use crate::engine::geometry::{
 };
 use crate::engine::layout::{Area, FrameKind, Layout};
 use crate::engine::select::Focus;
-use crate::model::{DriverClock, Graph, Media, Node, Origin, Port};
+use crate::model::{Graph, Media, Node, Origin, Port};
 use crate::tokens::*;
 
 /// A vertex: where, how far along its line (for dashes), whose.
@@ -300,30 +300,6 @@ fn rounded(x: f32, y: f32, w: f32, h: f32, r: f32) -> Vec<P> {
         }
     }
     edge
-}
-
-/// What a driver's title says of its clock: «48 kHz · quantum 1024 · 21.3 ms» for audio, «30 fps»
-/// for video (UI-ENGINE-AREA-02).
-pub fn clock_title(clock: &DriverClock, video: bool) -> String {
-    let (num, denom) = clock.rate;
-    let seconds = clock.quantum as f64 * num as f64 / denom.max(1) as f64;
-    if video {
-        let fps = if seconds > 0.0 { 1.0 / seconds } else { 0.0 };
-        return format!("{} fps", trimmed(fps));
-    }
-    let khz = denom as f64 / num.max(1) as f64 / 1000.0;
-    format!(
-        "{} kHz · quantum {} · {:.1} ms",
-        trimmed(khz),
-        clock.quantum,
-        seconds * 1000.0
-    )
-}
-
-/// A number with one decimal, the decimal left out when it is 0: «48», «44.1».
-fn trimmed(v: f64) -> String {
-    let text = format!("{v:.1}");
-    text.strip_suffix(".0").map_or(text.clone(), str::to_string)
 }
 
 pub fn rounded_rect(x: f32, y: f32, w: f32, h: f32, r: f32) -> Vec<P> {
@@ -637,17 +613,7 @@ impl Picture {
                         .get(id)
                         .and_then(|n| n.name.clone())
                         .unwrap_or_default();
-                    let title = match graph.clocks.get(id) {
-                        Some(clock) => {
-                            let video = graph
-                                .nodes
-                                .get(id)
-                                .and_then(|n| n.class.as_deref())
-                                .is_some_and(|c| c.contains("Video"));
-                            format!("DRIVER · {id} · {name} · {}", clock_title(clock, video))
-                        }
-                        None => format!("DRIVER · {id} · {name}"),
-                    };
+                    let title = format!("DRIVER · {id} · {name}");
                     (Look::solid(DRIVER_LINE), title, TEXT)
                 }
                 FrameKind::Driver(None) => (

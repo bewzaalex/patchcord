@@ -14,7 +14,7 @@ use crate::engine::layout::Layout;
 use crate::engine::link::{Ends, History};
 use crate::engine::select::{self, Focus, Selection};
 use crate::engine::view::View;
-use crate::model::{DriverClock, Graph, Kind, Objects};
+use crate::model::{Graph, Kind, Objects};
 use crate::pipewire::events::Event;
 use crate::pipewire::{self, Command, Update};
 use crate::render::Renderer;
@@ -24,7 +24,7 @@ use actions::{Carrying, Pending};
 use find::Find;
 use inspector::Inspector;
 use messages::Messages;
-use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
@@ -99,8 +99,10 @@ struct App {
     under_the_hood: UnderTheHood,
     /// What PipeWire reported, the last `events-kept` of it (UI-ENGINE-UTH-05).
     events: VecDeque<Event>,
-    /// The profiler's latest cycle of each driver (UI-ENGINE-UTH-04).
+    /// The profiler's latest cycle of each driver (UI-ENGINE-UTH-04), and whether it is
+    /// listened to.
     profile: under_the_hood::Profile,
+    profiler_on: bool,
     /// The pointer shown now.
     pointer: CursorIcon,
     /// Why PipeWire's connection was lost, once it is.
@@ -215,14 +217,12 @@ impl App {
                     }
                     continue;
                 }
-                // a profile changes no object: PW-TOP, PROBLEMS and the drivers' titles
+                // a profile changes no object: only PW-TOP and PROBLEMS, which it comes for
                 Update::Profile(points) => {
-                    for point in points {
-                        self.profile.insert(point.driver.id, point);
-                    }
-                    self.clocks_changed();
-                    let tab = self.under_the_hood.panel.tab.as_str();
-                    if self.under_the_hood.panel.on && (tab == "pw-top" || tab == "problems") {
+                    if self.profiler_on {
+                        for point in points {
+                            self.profile.insert(point.driver.id, point);
+                        }
                         self.redraw();
                     }
                     continue;
@@ -246,38 +246,25 @@ impl App {
         }
     }
 
-    /// The drivers' clocks, as the profiler last told them.
-    fn clocks(&self) -> BTreeMap<u32, DriverClock> {
-        self.profile
-            .iter()
-            .map(|(id, p)| {
-                let clock = DriverClock {
-                    rate: p.clock.rate,
-                    quantum: p.clock.duration,
-                };
-                (*id, clock)
-            })
-            .collect()
-    }
-
-    /// A driver's rate or quantum changed: its title again, the layout as it is
-    /// (UI-ENGINE-AREA-02).
-    fn clocks_changed(&mut self) {
-        let clocks = self.clocks();
-        if clocks == self.graph.clocks {
+    /// The profiler listened to only while Under the hood shows PW-TOP or PROBLEMS
+    /// (UI-ENGINE-UTH-04): asked of PipeWire's thread when that changes; what it told is
+    /// forgotten when it is no longer listened to.
+    fn listen_to_profiler(&mut self) {
+        let uth = &self.under_the_hood.panel;
+        let wanted = uth.on && (uth.tab == "pw-top" || uth.tab == "problems");
+        if wanted == self.profiler_on {
             return;
         }
-        self.graph.clocks = clocks;
-        if let (Some(layout), Some(s)) = (&self.layout, &mut self.surface) {
-            s.renderer.set_picture(Picture::of(&self.graph, layout));
+        self.profiler_on = wanted;
+        if !wanted {
+            self.profile.clear();
         }
-        self.redraw();
+        let _ = self.commands.send(Command::Profiler(wanted));
     }
 
     /// The graph, its layout and its picture again, after a change.
     fn rebuild(&mut self) {
         self.graph = Graph::from_objects(&self.objects, self.own_client());
-        self.graph.clocks = self.clocks();
         let layout = match &self.layout {
             Some(old) if self.fitted => old.update(&self.graph),
             _ => Layout::afresh(&self.graph),
@@ -619,6 +606,7 @@ impl ApplicationHandler<PipeWireChanged> for App {
         if std::mem::take(&mut self.changed) {
             self.rebuild();
         }
+        self.listen_to_profiler();
         // frames only while something moves by itself: a carried link at the edge, a notice's ring
         let now = Instant::now();
         let mut next = None;
@@ -902,6 +890,7 @@ pub fn run() {
         under_the_hood: UnderTheHood::new(state.under_the_hood.clone()),
         events: VecDeque::new(),
         profile: under_the_hood::Profile::new(),
+        profiler_on: false,
         pointer: CursorIcon::Default,
         lost: None,
         fonts: Some(fonts),

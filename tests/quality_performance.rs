@@ -444,7 +444,7 @@ fn quality_performance_memory_02() {
         .audio(9001, 9000, "output", "output_FL", "FL")
         .objects();
     let mut round = |scene: &mut Scene, k: usize| {
-        if k % 2 == 0 {
+        if k.is_multiple_of(2) {
             for o in extra.all() {
                 scene.objects.put(o.raw.clone());
             }

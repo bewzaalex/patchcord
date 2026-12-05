@@ -53,6 +53,8 @@ pub enum Command {
     },
     /// A link taken away.
     Unlink { request: u64, link: u32 },
+    /// The profiler listened to, or not (UI-ENGINE-UTH-04).
+    Profiler(bool),
 }
 
 /// Starts the thread. Each update is sent on `updates`, then `wake` is called so the window
@@ -189,6 +191,15 @@ impl Store {
     }
 }
 
+/// The profiler: its id once PipeWire lists it, whether the window wants it, and its binding
+/// while it is wanted and there.
+#[derive(Default)]
+struct ProfilerState {
+    id: Option<u32>,
+    wanted: bool,
+    bound: Option<profiler::Profiler>,
+}
+
 /// What every listener shares: the objects, the way to tell the window, and the core, to sync.
 struct Shared {
     store: RefCell<Store>,
@@ -313,6 +324,10 @@ fn run(tell: Tell, commands: pw::channel::Receiver<Command>) -> Result<(), pw::E
         })
         .register();
 
+    // the profiler PipeWire lists, bound only while the window wants it
+    let profiler: Rc<RefCell<ProfilerState>> = Rc::default();
+    let (profiler_c, profiler_g, profiler_r) =
+        (profiler.clone(), profiler.clone(), profiler.clone());
     let (registry_c, shared_c, making_c, unlinking_c, finished_c) = (
         registry.clone(),
         shared.clone(),
@@ -342,6 +357,23 @@ fn run(tell: Tell, commands: pw::channel::Receiver<Command>) -> Result<(), pw::E
                     output_port,
                     input_port,
                 );
+            }
+            Command::Profiler(on) => {
+                let mut p = profiler_c.borrow_mut();
+                p.wanted = on;
+                let found = p.id;
+                if !on {
+                    // taken out first, dropped after: dropping a proxy may call back
+                    let gone = p.bound.take();
+                    drop(p);
+                    drop(gone);
+                } else if let Some(id) = found
+                    && p.bound.is_none()
+                {
+                    drop(p);
+                    let bound = profiler::bind(&registry_c, id, &shared_c);
+                    profiler_c.borrow_mut().bound = bound;
+                }
             }
             Command::Unlink { request, link } => {
                 unlinking_c.borrow_mut().insert(link, request);
@@ -375,13 +407,33 @@ fn run(tell: Tell, commands: pw::channel::Receiver<Command>) -> Result<(), pw::E
                 .insert(id, object.clone());
             shared_g.tell.send(Update::Event(events::added(&object)));
             shared_g.tell.send(Update::Put(object));
-            if let Some(b) = bind::bind(&registry, global, &shared_g) {
+            if global.type_ == ObjectType::Profiler {
+                let wanted = {
+                    let mut p = profiler_g.borrow_mut();
+                    p.id = Some(id);
+                    p.wanted
+                };
+                if wanted {
+                    let bound = profiler::bind(&registry, id, &shared_g);
+                    profiler_g.borrow_mut().bound = bound;
+                }
+            } else if let Some(b) = bind::bind(&registry, global, &shared_g) {
                 bound_g.borrow_mut().insert(id, b);
             }
         })
         .global_remove(move |id| {
             // taken out first, dropped after: dropping a proxy may call back into PipeWire
             let gone = bound_r.borrow_mut().remove(&id);
+            drop(gone);
+            let gone = {
+                let mut p = profiler_r.borrow_mut();
+                if p.id == Some(id) {
+                    p.id = None;
+                    p.bound.take()
+                } else {
+                    None
+                }
+            };
             drop(gone);
             {
                 let mut store = shared_r.store.borrow_mut();
