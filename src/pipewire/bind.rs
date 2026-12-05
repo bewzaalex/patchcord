@@ -18,21 +18,22 @@ use std::rc::Rc;
 /// A bound object's proxy and what listens to it. The listener comes first, so it is dropped
 /// before the proxy it hangs on.
 pub struct Bound {
-    _listener: Box<dyn Listener>,
+    _listener: Option<Box<dyn Listener>>,
     _proxy: Rc<dyn Any>,
 }
 
 impl Bound {
     fn new(listener: impl Listener + 'static, proxy: Rc<dyn Any>) -> Bound {
         Bound {
-            _listener: Box::new(listener),
+            _listener: Some(Box::new(listener)),
             _proxy: proxy,
         }
     }
 }
 
-/// Binds an object of a kind that says more of itself than the registry does; None for the
-/// others (a profiler, a security context), which are listed only.
+/// Binds an object of a kind that says more of itself than the registry does, or, for the
+/// profiler, sends its profiles; None for the others (a security context), which are listed
+/// only.
 pub fn bind(
     registry: &RegistryRc,
     global: &GlobalObject<&DictRef>,
@@ -47,6 +48,13 @@ pub fn bind(
         ObjectType::Module => module(registry.bind(global).ok()?, global.id, shared),
         ObjectType::Factory => factory(registry.bind(global).ok()?, global.id, shared),
         ObjectType::Metadata => metadata(registry.bind(global).ok()?, global.id, shared),
+        ObjectType::Profiler => {
+            let profiler = super::profiler::bind(registry, global.id, shared)?;
+            Some(Bound {
+                _listener: None,
+                _proxy: Rc::new(profiler),
+            })
+        }
         _ => None,
     }
 }

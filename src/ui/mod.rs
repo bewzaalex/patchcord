@@ -14,7 +14,7 @@ use crate::engine::layout::Layout;
 use crate::engine::link::{Ends, History};
 use crate::engine::select::{self, Focus, Selection};
 use crate::engine::view::View;
-use crate::model::{Graph, Kind, Objects};
+use crate::model::{DriverClock, Graph, Kind, Objects};
 use crate::pipewire::events::Event;
 use crate::pipewire::{self, Command, Update};
 use crate::render::Renderer;
@@ -24,7 +24,7 @@ use actions::{Carrying, Pending};
 use find::Find;
 use inspector::Inspector;
 use messages::Messages;
-use std::collections::{HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
@@ -99,6 +99,8 @@ struct App {
     under_the_hood: UnderTheHood,
     /// What PipeWire reported, the last `events-kept` of it (UI-ENGINE-UTH-05).
     events: VecDeque<Event>,
+    /// The profiler's latest cycle of each driver (UI-ENGINE-UTH-04).
+    profile: under_the_hood::Profile,
     /// The pointer shown now.
     pointer: CursorIcon,
 }
@@ -207,6 +209,18 @@ impl App {
                     }
                     continue;
                 }
+                // a profile changes no object: PW-TOP, PROBLEMS and the drivers' titles
+                Update::Profile(points) => {
+                    for point in points {
+                        self.profile.insert(point.driver.id, point);
+                    }
+                    self.clocks_changed();
+                    let tab = self.under_the_hood.panel.tab.as_str();
+                    if self.under_the_hood.panel.on && (tab == "pw-top" || tab == "problems") {
+                        self.redraw();
+                    }
+                    continue;
+                }
                 Update::Put(object) => self.objects.put(object),
                 Update::Remove(id) => self.objects.remove(id),
                 Update::Gone(why) => eprintln!("PipeWire: {why}"),
@@ -216,9 +230,38 @@ impl App {
         }
     }
 
+    /// The drivers' clocks, as the profiler last told them.
+    fn clocks(&self) -> BTreeMap<u32, DriverClock> {
+        self.profile
+            .iter()
+            .map(|(id, p)| {
+                let clock = DriverClock {
+                    rate: p.clock.rate,
+                    quantum: p.clock.duration,
+                };
+                (*id, clock)
+            })
+            .collect()
+    }
+
+    /// A driver's rate or quantum changed: its title again, the layout as it is
+    /// (UI-ENGINE-AREA-02).
+    fn clocks_changed(&mut self) {
+        let clocks = self.clocks();
+        if clocks == self.graph.clocks {
+            return;
+        }
+        self.graph.clocks = clocks;
+        if let (Some(layout), Some(s)) = (&self.layout, &mut self.surface) {
+            s.renderer.set_picture(Picture::of(&self.graph, layout));
+        }
+        self.redraw();
+    }
+
     /// The graph, its layout and its picture again, after a change.
     fn rebuild(&mut self) {
         self.graph = Graph::from_objects(&self.objects, self.own_client());
+        self.graph.clocks = self.clocks();
         let layout = match &self.layout {
             Some(old) if self.fitted => old.update(&self.graph),
             _ => Layout::afresh(&self.graph),
@@ -440,8 +483,14 @@ impl App {
         let mut pic = Picture::default();
         let under = self.under_the_hood.place(window);
         let id = self.selected_id();
-        self.under_the_hood
-            .draw(&mut pic, under, &self.objects, &self.events, id);
+        self.under_the_hood.draw(
+            &mut pic,
+            under,
+            &self.objects,
+            &self.events,
+            &self.profile,
+            id,
+        );
         let place = self.inspector.place(window, under[1]);
         let mut note_lines =
             |text: &str, width: f32| renderer.lines(text, Face::Sans, inspector::NOTE_SIZE, width);
@@ -829,6 +878,7 @@ pub fn run() {
         inspector: Inspector::new(state.inspector.clone()),
         under_the_hood: UnderTheHood::new(state.under_the_hood.clone()),
         events: VecDeque::new(),
+        profile: under_the_hood::Profile::new(),
         pointer: CursorIcon::Default,
         state,
     };

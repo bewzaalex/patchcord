@@ -1,15 +1,17 @@
 //! Under the hood: what is deeper than the graph, all PipeWire knows, as it has it, in tables,
 //! at the window's bottom (spec/ui/engine.md «Under the hood», spec/behavior/engine.md «Under
-//! the hood»). PW-TOP and the profiler's part of PROBLEMS come with the profiler.
+//! the hood»).
 
 use super::inspector;
 use super::sheet::{self, Column, Line, Scroll, Sheet};
 use crate::config::{Panel, UTH_TABS};
 use crate::model::{Kind, Objects};
 use crate::pipewire::events::Event;
+use crate::pipewire::profiler::{Block, Point};
 use crate::render::picture::{Picture, Rect};
 use crate::tokens::{AREA_TITLE, TEXT, TEXT_DIM};
 use serde_json::Value;
+use std::collections::BTreeMap;
 use std::collections::VecDeque;
 
 /// `uth-min`; `uth-max` is half the window.
@@ -33,6 +35,19 @@ const EVENTS: [Column; 5] = [
     ("TYPE", 80.0),
     ("ID", 60.0),
     ("WHAT", 0.0),
+];
+const TOP: [Column; 11] = [
+    ("S", 30.0),
+    ("ID", 50.0),
+    ("QUANT", 70.0),
+    ("RATE", 70.0),
+    ("WAIT", 80.0),
+    ("BUSY", 80.0),
+    ("W/Q", 60.0),
+    ("B/Q", 60.0),
+    ("ERR", 50.0),
+    ("FORMAT", 140.0),
+    ("NAME", 0.0),
 ];
 const PROBLEMS: [Column; 4] = [
     ("TYPE", 90.0),
@@ -189,10 +204,18 @@ pub fn object_rows(objects: &Objects) -> Vec<(u32, Vec<String>)> {
         .collect()
 }
 
+/// The profiler's latest cycle of each driver, by driver.
+pub type Profile = BTreeMap<u32, Point>;
+
+/// A driver's xruns, as `pw-top`'s ERR counts them: its own block's, else its cycle's.
+fn driver_xruns(point: &Point) -> u32 {
+    point.driver.xruns.unwrap_or(point.info.xruns)
+}
+
 /// PROBLEMS: only what PipeWire itself calls one: a node or a link in `error`, with its
-/// reason (UI-ENGINE-UTH-06).
-pub fn problem_rows(objects: &Objects) -> Vec<Vec<String>> {
-    objects
+/// reason; a driver's xruns from the profiler (UI-ENGINE-UTH-06).
+pub fn problem_rows(objects: &Objects, profile: &Profile) -> Vec<Vec<String>> {
+    let errors = objects
         .all()
         .filter(|o| matches!(o.kind, Kind::Node | Kind::Link))
         .filter(|o| o.field("state").as_deref() == Some("error"))
@@ -203,8 +226,187 @@ pub fn problem_rows(objects: &Objects) -> Vec<Vec<String>> {
                 "error".into(),
                 o.field("error").unwrap_or_default(),
             ]
-        })
-        .collect()
+        });
+    let xruns = profile.values().filter(|p| driver_xruns(p) > 0).map(|p| {
+        vec![
+            "Driver".into(),
+            p.driver.id.to_string(),
+            "xruns".into(),
+            format!("{} (from the profiler, ERR)", driver_xruns(p)),
+        ]
+    });
+    errors.chain(xruns).collect()
+}
+
+/// A time as `pw-top` prints it: `63.6us`, `1.2ms`; `---` when it isn't known, `+++` when it
+/// went over the cycle.
+fn time(active: bool, ns: Option<i64>) -> String {
+    match ns {
+        _ if !active => "---".into(),
+        None => "---".into(),
+        Some(-2) => "+++".into(),
+        Some(v) if v < 1_000_000 => format!("{:.1}us", v as f32 / 1000.0),
+        Some(v) if v < 1_000_000_000 => format!("{:.1}ms", v as f32 / 1_000_000.0),
+        Some(v) => format!("{:.1}s", v as f32 / 1_000_000_000.0),
+    }
+}
+
+/// A time as a part of the quantum, as `pw-top` prints it: `0.01`.
+fn part(active: bool, ns: Option<i64>, quantum: f32) -> String {
+    match ns {
+        _ if !active => "---".into(),
+        None => "---".into(),
+        Some(-2) => "+++".into(),
+        Some(_) if quantum == 0.0 => "???".into(),
+        Some(v) => format!("{:.2}", v as f32 / 1_000_000_000.0 / quantum),
+    }
+}
+
+/// How long a node waited and was busy in its cycle, as `pw-top` works them out: -2 where it
+/// went over, None where nothing is known.
+fn waited_and_busy(b: &Block) -> (Option<i64>, Option<i64>) {
+    let wait = if b.awake >= b.signal {
+        Some(b.awake - b.signal)
+    } else if b.signal > b.prev_signal {
+        Some(-2)
+    } else {
+        None
+    };
+    let busy = if b.finish >= b.awake {
+        Some(b.finish - b.awake)
+    } else if b.awake > b.prev_signal {
+        Some(-2)
+    } else {
+        None
+    };
+    (wait, busy)
+}
+
+/// A node's format as `pw-top` shows it: `S32P 2 48000`, `YUY2 1280x720`, `CONTROL`.
+pub fn format(object: &crate::model::Object) -> String {
+    let Some(f) = object.first_param("Format") else {
+        return String::new();
+    };
+    let text = |k: &str| f[k].as_str().unwrap_or_default().to_string();
+    let number = |k: &str| f[k].as_i64().unwrap_or(0);
+    let size = || {
+        format!(
+            "{}x{}",
+            f["size"]["width"].as_i64().unwrap_or(0),
+            f["size"]["height"].as_i64().unwrap_or(0)
+        )
+    };
+    match (text("mediaType").as_str(), text("mediaSubtype").as_str()) {
+        ("audio", "raw") => format!(
+            "{} {} {}",
+            text("format"),
+            number("channels"),
+            number("rate")
+        ),
+        ("audio", "dsd") => format!("DSD{} {}", 8 * number("rate") / 44100, number("channels")),
+        ("audio", "iec958") => format!("IEC958 {} {}", text("codec"), number("rate")),
+        ("video", "raw") => format!("{} {}", text("format"), size()),
+        ("video", "mjpg") => format!("MJPG {}", size()),
+        ("video", "h264") => format!("H264 {}", size()),
+        ("application", "control") => "CONTROL".into(),
+        _ => String::new(),
+    }
+}
+
+/// A node's name as `pw-top` takes it: `node.name`, else its description, its program's name,
+/// its media's name, else its id.
+fn top_name(object: &crate::model::Object) -> String {
+    [
+        "node.name",
+        "node.description",
+        "application.name",
+        "media.name",
+    ]
+    .iter()
+    .find_map(|k| object.prop(k))
+    .unwrap_or_else(|| object.id.to_string())
+}
+
+/// PW-TOP: what `pw-top` shows, from the profiler: each driver, the nodes it runs under it, and
+/// every other node on its own; for each its state, id, quantum, rate, wait, busy, W/Q, B/Q,
+/// errors, format and name (UI-ENGINE-UTH-04).
+pub fn top_rows(objects: &Objects, profile: &Profile) -> Vec<Vec<String>> {
+    let followed: BTreeMap<u32, (&Point, &Block)> = profile
+        .values()
+        .flat_map(|p| p.followers.iter().map(move |f| (f.id, (p, f))))
+        .collect();
+    let row =
+        |node: &crate::model::Object, point: Option<&Point>, block: Option<&Block>, lead: &str| {
+            let state = node.field("state").unwrap_or_default();
+            let active = state == "running" || state == "idle";
+            let transport = point.and_then(|p| p.clock.transport);
+            let s = match state.as_str() {
+                "error" => "E",
+                "creating" => "C",
+                "suspended" => "S",
+                "idle" => "I",
+                "running" => match transport {
+                    Some(1) => "t",
+                    Some(2) => "T",
+                    _ => "R",
+                },
+                _ => "!",
+            };
+            let clock = point.map(|p| &p.clock);
+            let (num, denom) = clock.map_or((0, 0), |c| c.rate);
+            let duration = clock.map_or(0, |c| c.duration);
+            let quantum = if denom == 0 {
+                0.0
+            } else {
+                duration as f32 * num as f32 / denom as f32
+            };
+            let is_driver = lead.is_empty();
+            let (q, r) = match block {
+                _ if !active => (0, 0),
+                Some(b) if !is_driver => (b.latency.0 as i64, b.latency.1),
+                _ => (duration * num as i64, denom),
+            };
+            let measured = block.cloned().unwrap_or_default();
+            let (wait, busy) = waited_and_busy(&measured);
+            let err = match (block.and_then(|b| b.xruns), point) {
+                (Some(x), _) => x,
+                (None, Some(p)) => p.info.xruns,
+                (None, None) => 0,
+            };
+            vec![
+                s.to_string(),
+                node.id.to_string(),
+                q.to_string(),
+                r.to_string(),
+                time(active, wait),
+                time(active, busy),
+                part(active, wait, quantum),
+                part(active, busy, quantum),
+                err.to_string(),
+                if active { format(node) } else { String::new() },
+                format!("{lead}{}", top_name(node)),
+            ]
+        };
+    let mut rows = Vec::new();
+    for node in objects.of(Kind::Node) {
+        if followed.contains_key(&node.id) {
+            continue;
+        }
+        let point = profile.get(&node.id);
+        rows.push(row(node, point, point.map(|p| &p.driver), ""));
+        if let Some(p) = point {
+            let mut followers: Vec<&Block> =
+                p.followers.iter().filter(|f| f.id != node.id).collect();
+            followers.sort_by_key(|f| f.id);
+            for f in followers {
+                if let Some(o) = objects.get(f.id) {
+                    let lead = if f.asynchronous { " = " } else { " + " };
+                    rows.push(row(o, Some(p), Some(f), lead));
+                }
+            }
+        }
+    }
+    rows
 }
 
 /// EVENTS: what PipeWire reported, as it came (UI-ENGINE-UTH-05).
@@ -337,6 +539,7 @@ impl UnderTheHood {
         panel: Rect,
         objects: &Objects,
         events: &VecDeque<Event>,
+        profile: &Profile,
         selected: Option<u32>,
     ) {
         self.drawn = Drawn {
@@ -350,7 +553,7 @@ impl UnderTheHood {
         sheet::ground(pic, panel, false);
         sheet::caption(pic, panel, "UNDER THE HOOD");
         let objects_rows = object_rows(objects);
-        let problems = problem_rows(objects);
+        let problems = problem_rows(objects, profile);
         let tab = self.panel.tab.as_str();
         let names = [
             "SYSTEM".to_string(),
@@ -399,7 +602,25 @@ impl UnderTheHood {
                 self.scroll.fit(sheet, sheet.table_height(problems.len()));
                 sheet::table(pic, &sheet, &PROBLEMS, &problems, None, self.scroll.offset);
             }
-            "pw-top" => self.scroll.fit(sheet, 0.0),
+            "pw-top" if objects.of(Kind::Profiler).next().is_none() => {
+                self.scroll.fit(sheet, 0.0);
+                sheet::label(
+                    pic,
+                    "PipeWire's profiler module isn't loaded, so there are no figures. Patchcord \
+                     doesn't load it.",
+                    crate::render::picture::Face::Sans,
+                    12.0,
+                    TEXT_DIM,
+                    [sheet.text_x, sheet.first_baseline],
+                    sheet.content[2] - 26.0,
+                    Some(sheet.content),
+                );
+            }
+            "pw-top" => {
+                let rows = top_rows(objects, profile);
+                self.scroll.fit(sheet, sheet.table_height(rows.len()));
+                sheet::table(pic, &sheet, &TOP, &rows, None, self.scroll.offset);
+            }
             _ => {
                 let column = (w - 48.0) / 3.0;
                 let columns = system_lines(&system(objects), column);

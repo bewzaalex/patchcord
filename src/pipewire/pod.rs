@@ -74,16 +74,16 @@ pub fn to_json(pod: &[u8]) -> Value {
     }
 }
 
-fn u32_at(bytes: &[u8], at: usize) -> Option<u32> {
+pub(super) fn u32_at(bytes: &[u8], at: usize) -> Option<u32> {
     Some(u32::from_ne_bytes(bytes.get(at..at + 4)?.try_into().ok()?))
 }
 
-fn i32_at(bytes: &[u8], at: usize) -> Option<i32> {
+pub(super) fn i32_at(bytes: &[u8], at: usize) -> Option<i32> {
     Some(i32::from_ne_bytes(bytes.get(at..at + 4)?.try_into().ok()?))
 }
 
 /// A POD's size, its type, and what follows its header.
-fn header(bytes: &[u8]) -> Option<(usize, u32, &[u8])> {
+pub(super) fn header(bytes: &[u8]) -> Option<(usize, u32, &[u8])> {
     Some((
         u32_at(bytes, 0)? as usize,
         u32_at(bytes, 4)?,
@@ -92,7 +92,7 @@ fn header(bytes: &[u8]) -> Option<(usize, u32, &[u8])> {
 }
 
 /// PODs one after another, each padded to 8 bytes: a struct's fields.
-fn each_pod(mut bytes: &[u8]) -> impl Iterator<Item = (u32, &[u8])> {
+pub(super) fn each_pod(mut bytes: &[u8]) -> impl Iterator<Item = (u32, &[u8])> {
     std::iter::from_fn(move || {
         let (size, kind, body) = header(bytes)?;
         let this = body.get(..size)?;

@@ -15,6 +15,7 @@ pub enum Kind {
     Port,
     Link,
     Metadata,
+    Profiler,
     Other(String),
 }
 
@@ -28,6 +29,7 @@ impl Kind {
             "Port" => Kind::Port,
             "Link" => Kind::Link,
             "Metadata" => Kind::Metadata,
+            "Profiler" => Kind::Profiler,
             _ => Kind::Other(t.to_string()),
         }
     }

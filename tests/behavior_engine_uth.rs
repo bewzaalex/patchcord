@@ -22,7 +22,14 @@ fn on(tab: &str) -> UnderTheHood {
 fn draw(uth: &mut UnderTheHood, objects: &Objects) -> Picture {
     let mut pic = Picture::default();
     let place = uth.place(WINDOW);
-    uth.draw(&mut pic, place, objects, &VecDeque::new(), None);
+    uth.draw(
+        &mut pic,
+        place,
+        objects,
+        &VecDeque::new(),
+        &Default::default(),
+        None,
+    );
     pic
 }
 

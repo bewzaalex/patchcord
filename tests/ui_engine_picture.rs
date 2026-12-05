@@ -120,13 +120,21 @@ fn ui_engine_picture() {
         under = uth.place(size);
         let events = std::collections::VecDeque::new();
         // a first drawing finds how tall it is, to scroll it as the wheel would
-        uth.draw(&mut Picture::default(), under, &objects, &events, selected);
+        let profile = patchcord::ui::under_the_hood::Profile::new();
+        uth.draw(
+            &mut Picture::default(),
+            under,
+            &objects,
+            &events,
+            &profile,
+            selected,
+        );
         let scroll: f32 = std::env::var("PICTURE_UTH_SCROLL")
             .ok()
             .and_then(|s| s.parse().ok())
             .unwrap_or(0.0);
         uth.wheel(-scroll / 3.0, 0.0);
-        uth.draw(&mut window, under, &objects, &events, selected);
+        uth.draw(&mut window, under, &objects, &events, &profile, selected);
     }
     if let Ok(tab) = std::env::var("PICTURE_INSPECT") {
         let mut panel = patchcord::config::State::default().inspector;

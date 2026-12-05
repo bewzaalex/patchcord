@@ -19,7 +19,7 @@ fn read_both(wait: Duration) -> (Objects, Objects) {
             Update::Put(v) => objects.put(v),
             Update::Remove(id) => objects.remove(id),
             Update::Gone(why) => panic!("PipeWire: {why}"),
-            Update::Done { .. } | Update::Event(_) => {}
+            Update::Done { .. } | Update::Event(_) | Update::Profile(_) => {}
         }
     }
     let dump = std::process::Command::new("pw-dump")
@@ -136,4 +136,59 @@ fn pipewire_live_reads_what_pw_dump_reads() {
             "link {id}"
         );
     }
+}
+
+/// A node that comes and goes while Patchcord reads: it, its ports and its links go from what
+/// Patchcord has too. CHANGES THE LIVE GRAPH (agreed with the maintainer): `pw-cat` plays two
+/// seconds of silence (zeros) to the default output, then ends. Run with
+/// `cargo test --test pipewire_live pipewire_live_a_node_that_goes -- --ignored --nocapture`.
+#[test]
+#[ignore = "changes the live graph: a node playing silence for two seconds"]
+fn pipewire_live_a_node_that_goes() {
+    let (tx, rx) = channel();
+    let _commands = start(tx, || {});
+    let mut objects = Objects::default();
+    let mut log = Vec::new();
+    let take = |secs: f32, objects: &mut Objects, log: &mut Vec<String>| {
+        let until = Instant::now() + Duration::from_secs_f32(secs);
+        while let Ok(update) = rx.recv_timeout(until.saturating_duration_since(Instant::now())) {
+            match update {
+                Update::Put(v) => objects.put(v),
+                Update::Remove(id) => objects.remove(id),
+                Update::Gone(why) => panic!("PipeWire: {why}"),
+                Update::Event(e) if e.kind.word() != "changed" => log.push(format!(
+                    "{} {} {} {}",
+                    e.kind.word(),
+                    e.type_name,
+                    e.id,
+                    e.what
+                )),
+                _ => {}
+            }
+        }
+    };
+    take(2.0, &mut objects, &mut log);
+    log.clear();
+    let before: Vec<u32> = objects.all().map(|o| o.id).collect();
+    let mut silence = std::process::Command::new("sh")
+        .arg("-c")
+        .arg("head -c 384000 /dev/zero | pw-cat --playback --raw --format s16 --rate 48000 --channels 2 -")
+        .spawn()
+        .expect("pw-cat");
+    take(4.0, &mut objects, &mut log);
+    silence.wait().expect("pw-cat ends");
+    take(2.0, &mut objects, &mut log);
+    for line in &log {
+        eprintln!("{line}");
+    }
+    let left: Vec<u32> = objects
+        .all()
+        .map(|o| o.id)
+        .filter(|id| !before.contains(id))
+        .collect();
+    assert!(
+        log.iter().any(|l| l.starts_with("added Node")),
+        "the node came: {log:?}"
+    );
+    assert!(left.is_empty(), "still there after it ended: {left:?}");
 }

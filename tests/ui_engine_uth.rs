@@ -46,7 +46,14 @@ fn ui_engine_uth_01() {
         id: 47,
         what: "sink".into(),
     }]);
-    uth.draw(&mut pic, place, &objects, &events, None);
+    uth.draw(
+        &mut pic,
+        place,
+        &objects,
+        &events,
+        &Default::default(),
+        None,
+    );
     let texts: Vec<&str> = pic.labels.iter().map(|l| l.text.as_str()).collect();
     for tab in ["SYSTEM", "OBJECTS 2", "PW-TOP", "EVENTS 1", "PROBLEMS 1"] {
         assert!(texts.contains(&tab), "{tab} in {texts:?}");
@@ -155,11 +162,122 @@ fn ui_engine_uth_06() {
         .object(98, "Link", json!({}), json!({ "state": "paused" }))
         .objects();
     assert_eq!(
-        problem_rows(&objects),
+        problem_rows(&objects, &Default::default()),
         [
             ["Node", "66", "error", "Device or resource busy"],
             ["Link", "97", "error", "no common format"],
         ],
         "only what PipeWire calls an error"
+    );
+}
+
+/// A driver running Firefox, as the profiler tells its cycle.
+fn profiled() -> (
+    patchcord::model::Objects,
+    patchcord::ui::under_the_hood::Profile,
+) {
+    use patchcord::pipewire::profiler::{Block, Clock, Info, Point};
+    let objects = Dump::new()
+        .object(5, "Profiler", json!({}), json!({}))
+        .object(
+            47,
+            "Node",
+            json!({ "node.name": "alsa_output.usb-Scarlett" }),
+            json!({ "state": "running", "params": { "Format": [
+                { "mediaType": "audio", "mediaSubtype": "raw", "format": "S32P", "rate": 48000, "channels": 2 }
+            ] } }),
+        )
+        .object(71, "Node", json!({ "node.name": "Firefox" }), json!({ "state": "running" }))
+        .object(90, "Node", json!({ "node.name": "bluez_input" }), json!({ "state": "suspended" }))
+        .objects();
+    let block = |id: u32, name: &str, wait: i64, busy: i64| Block {
+        id,
+        name: name.into(),
+        prev_signal: 0,
+        signal: 1_000,
+        awake: 1_000 + wait,
+        finish: 1_000 + wait + busy,
+        status: 0,
+        latency: (1024, 48000),
+        xruns: None,
+        asynchronous: false,
+    };
+    let point = Point {
+        info: Info {
+            count: 1,
+            cpu_load: [0.0; 3],
+            xruns: 3,
+        },
+        clock: Clock {
+            id: 47,
+            name: "api.alsa.0".into(),
+            rate: (1, 48000),
+            duration: 1024,
+            transport: None,
+        },
+        driver: block(47, "alsa_output.usb-Scarlett", 63_600, 11_200),
+        followers: vec![block(71, "Firefox", 35_800, 4_200)],
+    };
+    (objects, [(47, point)].into())
+}
+
+#[test]
+fn ui_engine_uth_04() {
+    let (objects, profile) = profiled();
+    let rows = patchcord::ui::under_the_hood::top_rows(&objects, &profile);
+    assert_eq!(
+        rows[0],
+        [
+            "R",
+            "47",
+            "1024",
+            "48000",
+            "63.6us",
+            "11.2us",
+            "0.00",
+            "0.00",
+            "3",
+            "S32P 2 48000",
+            "alsa_output.usb-Scarlett"
+        ],
+        "the driver"
+    );
+    assert_eq!(rows[1][10], " + Firefox", "the node it runs, under it");
+    assert_eq!(rows[1][2..4], ["1024", "48000"]);
+    assert_eq!(
+        rows[2][0..2],
+        ["S", "90"],
+        "a node no driver runs, on its own"
+    );
+    assert_eq!(rows[2][4], "---", "not active: nothing measured");
+
+    // with no profiler loaded, it says so
+    let bare = Dump::new()
+        .node(47, json!({ "node.name": "sink" }))
+        .objects();
+    let mut uth = on("pw-top");
+    let mut pic = Picture::default();
+    let place = uth.place(WINDOW);
+    uth.draw(
+        &mut pic,
+        place,
+        &bare,
+        &VecDeque::new(),
+        &Default::default(),
+        None,
+    );
+    assert!(pic.labels.iter().any(|l| {
+        l.text
+            .starts_with("PipeWire's profiler module isn't loaded")
+    }));
+}
+
+#[test]
+fn ui_engine_uth_06_driver_errors() {
+    let (objects, profile) = profiled();
+    assert_eq!(
+        problem_rows(&objects, &profile),
+        [["Driver", "47", "xruns", "3 (from the profiler, ERR)"]],
+        "a driver's errors from the profiler"
     );
 }

@@ -7,6 +7,7 @@ mod bind;
 pub mod events;
 mod params;
 mod pod;
+pub mod profiler;
 mod spelling;
 
 use pipewire as pw;
@@ -30,6 +31,8 @@ pub enum Update {
     Gone(String),
     /// Something PipeWire reported, for Under the hood's EVENTS.
     Event(events::Event),
+    /// The profiler's latest cycles, a driver each (UI-ENGINE-UTH-04).
+    Profile(Vec<profiler::Point>),
     /// What became of a request: the new link's id when one was made; PipeWire's reason when
     /// it wasn't done.
     Done {
@@ -242,6 +245,9 @@ fn listed(global: &pw::registry::GlobalObject<&DictRef>, core_info: Option<&Valu
 fn run(tell: Tell, commands: pw::channel::Receiver<Command>) -> Result<(), pw::Error> {
     let main_loop = pw::main_loop::MainLoopRc::new(None)?;
     let context = pw::context::ContextRc::new(&main_loop, None)?;
+    if !profiler::load_protocol(&context) {
+        eprintln!("PipeWire's profiler protocol can't be loaded: PW-TOP will have no figures.");
+    }
     let core = context.connect_rc(None)?;
     let registry = core.get_registry_rc()?;
 
@@ -289,8 +295,11 @@ fn run(tell: Tell, commands: pw::channel::Receiver<Command>) -> Result<(), pw::E
                 .borrow_mut()
                 .params_done(seq.raw(), &on_done.tell);
         })
-        .error(move |id, _seq, _res, message| {
-            if id == 0 {
+        .error(move |id, _seq, res, message| {
+            // only a broken connection ends it, as pw-dump takes it; any other error on the core
+            // is about one request: one for an object gone a moment before, say «unknown
+            // resource» for its parameters, asked as it went
+            if id == pw::core::PW_ID_CORE && res == -libc::EPIPE {
                 on_error.tell.send(Update::Gone(message.to_string()));
                 if let Some(l) = main_loop_weak.upgrade() {
                     l.quit();
