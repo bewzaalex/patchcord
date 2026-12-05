@@ -107,6 +107,31 @@ fn behavior_engine_select_01() {
     let curve = link_curve_of(&g, &layout, 40).unwrap();
     let middle = on_curve(&curve, 0.5);
     assert_eq!(hit(&g, &layout, middle, None), Some(Selection::Link(40)));
+    // a selected link: a click on its line keeps it; a press on a port at its end, its dot or
+    // its pill, is on that port, to carry the end (BEHAVIOR-ENGINE-LINK-04)
+    let selected = Some(Selection::Link(40));
+    assert_eq!(
+        hit(&g, &layout, middle, selected),
+        Some(Selection::Link(40))
+    );
+    for end in [21, 11] {
+        let dot = port_dot(&g, &layout, end).unwrap();
+        assert_eq!(
+            hit(&g, &layout, dot, selected),
+            Some(Selection::Port(end)),
+            "{end}: its dot"
+        );
+        let pill = if end == 11 {
+            dot[0] + 20.0
+        } else {
+            dot[0] - 20.0
+        };
+        assert_eq!(
+            hit(&g, &layout, [pill, dot[1]], selected),
+            Some(Selection::Port(end)),
+            "{end}: its pill"
+        );
+    }
 }
 
 #[test]

@@ -47,19 +47,8 @@ fn under_a_block(layout: &Layout, p: [f32; 2]) -> bool {
         .any(|b| p[0] >= b.x && p[0] <= b.x + BLOCK_WIDTH && p[1] >= b.y && p[1] <= b.y + b.height)
 }
 
-/// What is under a point of the scene. A selected link is drawn over the blocks
-/// (UI-ENGINE-SELECT-03), so a click on it there keeps it.
-pub fn hit(
-    graph: &Graph,
-    layout: &Layout,
-    p: [f32; 2],
-    selected: Option<Selection>,
-) -> Option<Selection> {
-    if let Some(Selection::Link(l)) = selected
-        && near_link(graph, layout, l, p, true)
-    {
-        return Some(Selection::Link(l));
-    }
+/// The port whose pill or dot is under a point of the scene, if one is.
+fn port_at(graph: &Graph, layout: &Layout, p: [f32; 2]) -> Option<u32> {
     for (id, place) in &layout.places {
         let Some(node) = graph.nodes.get(id) else {
             continue;
@@ -81,10 +70,39 @@ pub fn hit(
                     (edge - width, edge + PORT_DOT / 2.0)
                 };
                 if p[0] >= left && p[0] <= right && (p[1] - y).abs() <= 8.0 {
-                    return Some(Selection::Port(*port));
+                    return Some(*port);
                 }
             }
         }
+    }
+    None
+}
+
+/// What is under a point of the scene. A selected link is drawn over the blocks
+/// (UI-ENGINE-SELECT-03), so a click on it there keeps it; but its line ends on its ports' dots,
+/// and a press on a port at its end is on that port, to carry the end (BEHAVIOR-ENGINE-LINK-04).
+pub fn hit(
+    graph: &Graph,
+    layout: &Layout,
+    p: [f32; 2],
+    selected: Option<Selection>,
+) -> Option<Selection> {
+    let port = port_at(graph, layout, p);
+    if let Some(Selection::Link(l)) = selected {
+        let ends = graph.links.get(&l).map(|l| [l.output_port, l.input_port]);
+        if let (Some(port), Some(ends)) = (port, ends)
+            && ends.contains(&port)
+        {
+            return Some(Selection::Port(port));
+        }
+        if near_link(graph, layout, l, p, true) {
+            return Some(Selection::Link(l));
+        }
+    }
+    if let Some(port) = port {
+        return Some(Selection::Port(port));
+    }
+    for (id, place) in &layout.places {
         if p[0] >= place.x
             && p[0] <= place.x + BLOCK_WIDTH
             && p[1] >= place.y
