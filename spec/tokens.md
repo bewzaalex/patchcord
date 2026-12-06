@@ -6,7 +6,7 @@ screen they are multiplied by the window's scale and by the zoom.
 | Token | Value | Meaning |
 |---|---|---|
 | `graph-update` | 100 ms | the longest a change in the graph may take to appear |
-| `layout-time` | 50 ms | the longest a layout may search for an order |
+| `layout-stop` | 1 s | past this, a layout's search stops where it is, so a graph too big never holds the window up |
 | `message-time` | 6 s | how long a notice stays, when the configuration doesn't say |
 | `toast-count` | 3 | the most messages at once, errors aside |
 | `events-kept` | 1000 | the most events Under the hood keeps |
@@ -25,6 +25,7 @@ screen they are multiplied by the window's scale and by the zoom.
 | `idle-span` | 10 s | the time `idle-cpu` is averaged over |
 | `frame-time` | 16 ms | the longest a frame may take on a GPU |
 | `frame-time-soft` | 33 ms | the longest a frame may take on the software renderer |
+| `layout-time` | 50 ms | the longest laying a graph out afresh may take |
 | `soft-window` | 1920×1080 px | the window the software renderer is measured in |
 | `start-time` | 500 ms | from start to the first frame with the graph |
 | `memory-anon` | 64 MB | Patchcord's own memory at most |

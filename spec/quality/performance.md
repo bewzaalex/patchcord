@@ -67,6 +67,13 @@ From the start of Patchcord to the first frame showing the graph MUST take at mo
 
 Acceptance: test `quality_performance_start_01`.
 
+### QUALITY-PERFORMANCE-LAYOUT-01 — Laid out quickly
+
+Laying `stress` out afresh, its whole search, MUST take at most `layout-time` on the
+reference machine.
+
+Acceptance: test `quality_performance_layout_01`.
+
 ## MEMORY
 
 ### QUALITY-PERFORMANCE-MEMORY-01 — Little memory

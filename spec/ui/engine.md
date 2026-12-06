@@ -353,7 +353,8 @@ In each column, a block MUST stand at a whole position, `slot` below the last; a
 takes as many as it needs. Each MUST stand where its links are shortest and its chain highest,
 a position up worth `slot-up` of link; no block where a link it doesn't end at passes under
 it. The links of Patchcord's own nodes don't move what they listen to. Found within
-`layout-time`.
+its whole search, the same on any machine, so one graph is laid out alike everywhere; only
+past `layout-stop` does the search stop where it is (QUALITY-PERFORMANCE-LAYOUT-01).
 
 Cases:
 - the Scarlett, Bitwig recording it, Bitwig playing to the speakers: one row, straight links;
