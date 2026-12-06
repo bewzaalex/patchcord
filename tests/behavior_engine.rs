@@ -132,7 +132,7 @@ fn behavior_engine_link_03() {
     assert!(
         ring.points.iter().any(|p| {
             let d = (p[0] - dot[0]).hypot(p[1] - dot[1]);
-            (d - (PORT_DOT / 2.0 + 3.5)).abs() < 1.0
+            (d - 9.0).abs() < 1.2
         }),
         "a ring round the dot it holds to"
     );

@@ -19,7 +19,7 @@ use crate::pipewire::events::Event;
 use crate::pipewire::{self, Command, Update};
 use crate::render::Renderer;
 use crate::render::picture::{Face, Look, Owner, Picture, closed, rounded_rect};
-use crate::tokens::{AREA_LINE, Colour, EVENTS_KEPT, TEXT};
+use crate::tokens::{AREA_LINE, EVENTS_KEPT, TEXT, TIP_GROUND};
 use actions::{Carrying, Pending};
 use find::Find;
 use inspector::Inspector;
@@ -46,9 +46,8 @@ const WHEEL: f32 = 1.0015;
 const KEY_ZOOM: f32 = 1.197;
 /// A press that moves less than this is a click, not a drag.
 const DRAG_FROM: f32 = 4.0;
-/// A tooltip: below and right of the pointer; its ground, as the approved mockup has it.
+/// A tooltip: below and right of the pointer; its ground is `tip-ground`.
 const TIP_OFFSET: [f32; 2] = [14.0, 18.0];
-const TIP_GROUND: Colour = Colour([0.059, 0.063, 0.075]);
 
 /// The PipeWire thread has something.
 #[derive(Debug)]

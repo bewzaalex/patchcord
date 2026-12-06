@@ -225,6 +225,13 @@ fn ui_engine_area_03() {
         .find(|f| matches!(&f.kind, FrameKind::Group(k) if k == "filter-chain-12"))
         .expect("a group's frame");
     assert_eq!(group.members.len(), 2);
+    let pic = Picture::of(&g, &layout);
+    assert!(
+        pic.labels
+            .iter()
+            .any(|l| l.text == "GROUP · FILTER-CHAIN · SOUND PASSES INSIDE"),
+        "titled by its kind without its numbers, in capitals"
+    );
     assert_eq!(
         layout.arrows,
         [(10, 20)],
@@ -837,4 +844,24 @@ fn ui_engine_area_04() {
         .count();
     assert_eq!(crosses, 1, "a cross with no reason under it");
     assert!(pic.over_labels.is_empty());
+
+    // a short reason: its box as wide as it, not the block
+    let g = Dump::new()
+        .object(
+            10,
+            "Node",
+            json!({ "device.id": 1, "media.class": "Audio/Sink" }),
+            json!({ "state": "error", "error": "busy" }),
+        )
+        .audio(11, 10, "input", "playback_FL", "FL")
+        .graph();
+    let pic = Picture::of(&g, &Layout::afresh_whole(&g));
+    let ground = patchcord::tokens::TIP_GROUND;
+    let boxed = pic
+        .drawn()
+        .into_iter()
+        .find(|d| d.look == Look::solid(ground))
+        .expect("a box under the reason");
+    let [l, _, r, _] = common::bounds(&boxed.points);
+    assert!(r - l < 60.0, "as wide as «busy»: {}", r - l);
 }

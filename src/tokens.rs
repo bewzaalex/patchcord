@@ -31,6 +31,14 @@ pub const TEXT_DIM: Colour = hex(0x8b9098);
 pub const SELECTED: Colour = hex(0xf5bf5b);
 pub const ERROR: Colour = hex(0xff3b3b);
 pub const PILL: Colour = hex(0x363a41);
+/// `tip-ground`, `field-ground`, `panel-ground`, `sheet`, `tab-behind`, `scrollbar`, `own-note`
+pub const TIP_GROUND: Colour = hex(0x0f1013);
+pub const FIELD_GROUND: Colour = hex(0x16181b);
+pub const PANEL_GROUND: Colour = hex(0x202226);
+pub const SHEET: Colour = hex(0x2a2d33);
+pub const TAB_BEHIND: Colour = hex(0x1c1e22);
+pub const SCROLLBAR: Colour = hex(0x4a4e56);
+pub const OWN_NOTE: Colour = hex(0x2a2618);
 pub const PORT_DOT_RING: Colour = hex(0x111215);
 pub const GROUP_LINE: Colour = hex(0x8b9098);
 /// `area-title`, `area-line`
@@ -96,11 +104,10 @@ pub const DIM_DASH: [f32; 2] = [2.0, 3.0];
 pub const ZOOM_MIN: f32 = 0.25;
 pub const ZOOM_MAX: f32 = 3.0;
 
-/// `column-pitch`, `block-gap`, `area-title-height`, `group-top`, `group-margin`,
+/// `column-pitch`, `block-gap`, `group-top`, `group-margin`,
 /// `group-bottom`, `loop-gap`, `slot`, `slot-up`, `frame-clear`
 pub const COLUMN_PITCH: f32 = 290.0;
 pub const BLOCK_GAP: f32 = 26.0;
-pub const AREA_TITLE_HEIGHT: f32 = 36.0;
 pub const GROUP_TOP: f32 = 24.0;
 pub const GROUP_MARGIN: f32 = 12.0;
 pub const GROUP_BOTTOM: f32 = 10.0;

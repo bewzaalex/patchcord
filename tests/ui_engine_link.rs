@@ -183,6 +183,19 @@ fn ui_engine_link_03() {
     );
     assert!(label.tip, "cut to fit, whole in a tooltip");
     assert_eq!(label.colour, ERROR);
+    // small, on the line, as the approved mockup has it: mono, no box under the reason
+    assert_eq!(
+        (label.face, label.size),
+        (patchcord::render::picture::Face::Mono, 8.5)
+    );
+    let [l, _, r, _] = common::bounds(&cross.points);
+    assert!(r - l < 16.0, "a cross r 7: {}", r - l);
+    assert!(
+        pic.drawn()
+            .iter()
+            .all(|d| d.look != Look::solid(TIP_GROUND)),
+        "no box"
+    );
 }
 
 #[test]

@@ -17,7 +17,7 @@ pub const SIZE: f32 = 12.0;
 /// Under the lowest toast, and between two.
 const BOTTOM: f32 = 16.0;
 const GAP: f32 = 8.0;
-const GROUND: Colour = Colour([0.086, 0.094, 0.106]);
+const GROUND: Colour = crate::tokens::FIELD_GROUND;
 
 struct Toast {
     /// Which toast it is, so where it was drawn is found by it, not by its place in the list.

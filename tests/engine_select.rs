@@ -44,6 +44,13 @@ fn ui_engine_select_01() {
         "the nodes it is linked to stay as they are"
     );
     assert!(f.dimmed(50), "everything else is dimmed");
+    // its links under the blocks, as any link; a link selected itself over them
+    use patchcord::render::picture::Picture;
+    let layout = Layout::afresh(&g);
+    let node = Picture::chosen(&g, &layout, &f);
+    assert!(node.under > 0, "the node's links drawn under the blocks");
+    let link = Picture::chosen(&g, &layout, &Focus::of_selection(&g, Selection::Link(40)));
+    assert_eq!(link.under, 0, "a selected link over them");
 }
 
 #[test]

@@ -15,7 +15,7 @@ use std::collections::BTreeSet;
 const NARROWEST: f32 = 320.0;
 /// How far from its left edge a press still takes the edge.
 const EDGE_REACH: f32 = 4.0;
-const OWN_GROUND: crate::tokens::Colour = crate::tokens::Colour([0.165, 0.149, 0.094]);
+const OWN_GROUND: crate::tokens::Colour = crate::tokens::OWN_NOTE;
 /// The size of the note on what Patchcord runs.
 pub const NOTE_SIZE: f32 = 11.0;
 

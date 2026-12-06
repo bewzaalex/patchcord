@@ -10,8 +10,8 @@ const AT: [f32; 2] = [16.0, 16.0];
 const HEIGHT: f32 = 30.0;
 /// The magnifier's box.
 const ICON: f32 = 11.0;
-/// The field's ground, as the approved mockup has it.
-const GROUND: Colour = Colour([0.086, 0.094, 0.106]);
+/// The field's ground (`field-ground`, spec/tokens.md).
+const GROUND: Colour = crate::tokens::FIELD_GROUND;
 
 #[derive(Default)]
 pub struct Find {

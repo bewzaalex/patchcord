@@ -105,6 +105,8 @@ pub struct Renderer {
     focus: Focus,
     /// What is `selected`, over the graph.
     chosen: Option<Triangles>,
+    /// Up to which of its vertices what turns `selected` is drawn under the graph's blocks.
+    chosen_under: u32,
     chosen_looks: Vec<Look>,
     chosen_text: Text,
     msaa: Option<(wgpu::Texture, [u32; 2])>,
@@ -320,6 +322,7 @@ impl Renderer {
             chosen_shaped: HashMap::new(),
             focus: Focus::default(),
             chosen: None,
+            chosen_under: 0,
             chosen_looks: Vec::new(),
             chosen_text: Text { lines: Vec::new() },
             msaa: None,
@@ -433,6 +436,7 @@ impl Renderer {
     pub fn set_focus(&mut self, focus: Focus, chosen: Picture) {
         self.focus = focus;
         let first = self.picture.looks(&Focus::default()).len() as u32;
+        self.chosen_under = chosen.under;
         let (vertices, looks, labels) = chosen.renumbered(first);
         self.chosen = self.triangles(&vertices);
         self.chosen_looks = looks;
@@ -643,10 +647,20 @@ impl Renderer {
             pass.set_bind_group(0, &self.scene_bind, &[]);
             // the graph; its text; over them its error marks and the selection, and their
             // text (UI-ENGINE-AREA-04, UI-ENGINE-SELECT-03); what the window shows over all
-            let over = self.picture.over;
+            let (blocks, over) = (self.picture.blocks_from, self.picture.over);
+            let under = self.chosen_under;
             if let Some(Triangles(buffer, count)) = &self.graph {
                 pass.set_vertex_buffer(0, buffer.slice(..));
-                pass.draw(0..over.min(*count), 0..1);
+                pass.draw(0..blocks.min(*count), 0..1);
+            }
+            // a selected node's links, under the blocks
+            if let Some(Triangles(buffer, count)) = &self.chosen {
+                pass.set_vertex_buffer(0, buffer.slice(..));
+                pass.draw(0..under.min(*count), 0..1);
+            }
+            if let Some(Triangles(buffer, count)) = &self.graph {
+                pass.set_vertex_buffer(0, buffer.slice(..));
+                pass.draw(blocks.min(*count)..over.min(*count), 0..1);
             }
             if let Err(e) = self.text.render(&self.atlas, &self.viewport, &mut pass) {
                 eprintln!("text: {e}");
@@ -660,7 +674,7 @@ impl Renderer {
             }
             if let Some(Triangles(buffer, count)) = &self.chosen {
                 pass.set_vertex_buffer(0, buffer.slice(..));
-                pass.draw(0..*count, 0..1);
+                pass.draw(under.min(*count)..*count, 0..1);
             }
             if let Err(e) = self
                 .over_text

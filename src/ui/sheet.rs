@@ -7,14 +7,11 @@ use crate::render::picture::{
     Face, Label, Look, Owner, Picture, Rect, circle, closed, rounded_rect,
 };
 use crate::render::text::{MONO_ADVANCE, TRACKING};
-use crate::tokens::{AREA_LINE, Colour, TEXT, TEXT_DIM};
+use crate::tokens::{AREA_LINE, Colour, SCROLLBAR, SHEET, TAB_BEHIND, TEXT, TEXT_DIM};
 use serde_json::Value;
 
-/// The panel's ground, the sheet's and a tab's behind it; the scrollbar.
-pub const GROUND: Colour = Colour([0.125, 0.133, 0.149]);
-pub const SHEET: Colour = Colour([0.165, 0.176, 0.2]);
-const TAB_BEHIND: Colour = Colour([0.11, 0.118, 0.133]);
-const THUMB: Colour = Colour([0.29, 0.306, 0.337]);
+/// The panel's ground (`panel-ground`, spec/tokens.md).
+pub const GROUND: Colour = crate::tokens::PANEL_GROUND;
 
 /// The sheet's text: its size, a line, the room under a key and its value.
 pub const SIZE: f32 = 9.5;
@@ -530,7 +527,7 @@ impl Scroll {
         if let Some(sheet) = &self.sheet
             && let Some([x, y, w, h]) = thumb(sheet, self.full, self.offset)
         {
-            let e = pic.plain(Look::solid(THUMB));
+            let e = pic.plain(Look::solid(SCROLLBAR));
             pic.fan(&rounded_rect(x, y, w, h, 2.0), e);
         }
     }

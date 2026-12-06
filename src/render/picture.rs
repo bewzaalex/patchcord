@@ -141,6 +141,11 @@ pub struct Picture {
     /// everything» (UI-ENGINE-AREA-04, LINK-03); and their text, drawn after the graph's.
     pub over: u32,
     pub over_labels: Vec<Label>,
+    /// The graph's: from which vertex on its blocks are drawn, its links and frames before.
+    pub blocks_from: u32,
+    /// What turns `selected`'s: up to which vertex it is drawn under the graph's blocks, a
+    /// selected node's links (UI-ENGINE-SELECT-01); the rest over everything.
+    pub under: u32,
     pub size: [f32; 2],
     /// Where drawing is held to a rectangle: from which vertex on, and the rectangle (None:
     /// the whole window again). Only the window's picture has these.
@@ -500,57 +505,56 @@ fn group_kind(group: &str) -> String {
 
 /// A cross in a red ring, with PipeWire's reason, if it gave one, under it on one line
 /// (UI-ENGINE-LINK-03, AREA-04).
-fn error_mark(pic: &mut Picture, owner: &Owner, mid: P, reason: &str) {
+fn error_mark(pic: &mut Picture, mark: &Mark) {
+    let Mark {
+        owner,
+        mid,
+        reason,
+        on_link,
+    } = mark;
     let red = pic.element(owner, Part::Plain, Look::solid(ERROR));
     let ground = pic.element(owner, Part::Plain, Look::solid(BACKGROUND));
-    pic.fan(&circle(mid, 11.0), red);
-    pic.segment(
-        [mid[0] - 4.5, mid[1] - 4.5],
-        [mid[0] + 4.5, mid[1] + 4.5],
-        2.4,
-        0.0,
-        ground,
-    );
-    pic.segment(
-        [mid[0] + 4.5, mid[1] - 4.5],
-        [mid[0] - 4.5, mid[1] + 4.5],
-        2.4,
-        0.0,
-        ground,
-    );
+    // a link's mark small, on its line; a node's larger, ringed in the ground, as the approved
+    // mockup has them (design/ui/engine/layout.png, «links», «the graph»)
+    let (r, arm, stroke) = if *on_link {
+        (7.0, 3.0, 1.8)
+    } else {
+        (11.0, 4.5, 2.4)
+    };
+    pic.fan(&circle(*mid, r), red);
+    if !on_link {
+        pic.line(&closed(circle(*mid, r)), 2.0, ground);
+    }
+    let [x, y] = *mid;
+    pic.segment([x - arm, y - arm], [x + arm, y + arm], stroke, 0.0, ground);
+    pic.segment([x + arm, y - arm], [x - arm, y + arm], stroke, 0.0, ground);
     // PipeWire gave no reason: the cross alone
     if reason.is_empty() {
         return;
     }
-    let width = BLOCK_WIDTH - 24.0;
-    let boxed = pic.element(
-        owner,
-        Part::Plain,
-        Look::solid(Colour([0.059, 0.063, 0.075])),
-    );
-    pic.fan(
-        &rounded(mid[0] - width / 2.0, mid[1] + 15.0, width, 17.0, 4.0),
-        boxed,
-    );
-    pic.line(
-        &closed(rounded(
-            mid[0] - width / 2.0,
-            mid[1] + 15.0,
-            width,
-            17.0,
-            4.0,
-        )),
-        1.0,
-        red,
-    );
+    let widest = BLOCK_WIDTH - 24.0;
+    let (face, size, baseline) = if *on_link {
+        (Face::Mono, 8.5, y + 20.0)
+    } else {
+        (Face::Sans, 10.0, y + 27.0)
+    };
+    if !on_link {
+        // a node's reason in a box as wide as it, by Inter's mean advance (about 0.55 of its
+        // size), no wider than the block
+        let width = (reason.chars().count() as f32 * size * 0.55 + 16.0).min(widest);
+        let boxed = pic.element(owner, Part::Plain, Look::solid(TIP_GROUND));
+        let edge = rounded(x - width / 2.0, y + 15.0, width, 17.0, 4.0);
+        pic.fan(&edge, boxed);
+        pic.line(&closed(edge), 1.0, red);
+    }
     pic.over_labels.push(Label {
         text: reason.to_string(),
-        face: Face::Sans,
-        size: 10.0,
+        face,
+        size,
         colour: ERROR,
-        x: mid[0],
-        baseline: mid[1] + 27.0,
-        width: width - 16.0,
+        x,
+        baseline,
+        width: widest - 16.0,
         to_left: false,
         centred: true,
         owner: owner.clone(),
@@ -593,8 +597,14 @@ fn port_label(
     }
 }
 
-/// An error mark to be drawn over the graph: whose, where its middle is, PipeWire's reason.
-type Mark = (Owner, P, String);
+/// An error mark to be drawn over the graph: whose, where its middle is, PipeWire's reason,
+/// and whether it is a link's.
+struct Mark {
+    owner: Owner,
+    mid: P,
+    reason: String,
+    on_link: bool,
+}
 
 /// A node's block; its error mark, if it is in error, left in `marks` to be drawn over all.
 fn block(pic: &mut Picture, graph: &Graph, layout: &Layout, node: &Node, marks: &mut Vec<Mark>) {
@@ -715,7 +725,12 @@ fn block(pic: &mut Picture, graph: &Graph, layout: &Layout, node: &Node, marks: 
     // its mark over everything in it, even without PipeWire's reason (UI-ENGINE-AREA-04)
     if in_error {
         let reason = node.error.clone().unwrap_or_default();
-        marks.push((owner, [x + w / 2.0, y + h / 2.0 - 6.0], reason));
+        marks.push(Mark {
+            owner,
+            mid: [x + w / 2.0, y + h / 2.0 - 6.0],
+            reason,
+            on_link: false,
+        });
     }
 }
 
@@ -749,7 +764,10 @@ impl Picture {
             let FrameKind::Group(g) = &f.kind;
             let (look, title, ink) = (
                 Look::of(GROUP_LINE, 1.0, GROUP_DASH),
-                format!("GROUP · {} · SOUND PASSES INSIDE", group_kind(g)),
+                format!(
+                    "GROUP · {} · SOUND PASSES INSIDE",
+                    group_kind(g).to_uppercase()
+                ),
                 TEXT_DIM,
             );
             let e = pic.element(&owner, Part::Line, look);
@@ -809,16 +827,22 @@ impl Picture {
             pic.line(&points, LINK_WIDTH, e);
             if state == "error" {
                 let reason = l.error.clone().unwrap_or_default();
-                marks.push((owner, on_curve(&curve, 0.5), reason));
+                marks.push(Mark {
+                    owner,
+                    mid: on_curve(&curve, 0.5),
+                    reason,
+                    on_link: true,
+                });
             }
         }
+        pic.blocks_from = pic.vertices.len() as u32;
         for node in graph.nodes.values() {
             block(&mut pic, graph, layout, node, &mut marks);
         }
         // the error marks over everything, the graph's text included (UI-ENGINE-AREA-04)
         pic.over = pic.vertices.len() as u32;
-        for (owner, mid, reason) in &marks {
-            error_mark(&mut pic, owner, *mid, reason);
+        for mark in &marks {
+            error_mark(&mut pic, mark);
         }
         pic
     }
@@ -834,6 +858,11 @@ impl Picture {
                 let points = curve_points(&curve);
                 pic.line(&points, LINK_WIDTH_SELECTED, yellow);
             }
+        }
+        // a selected node's links under the blocks, as any link; a selected link over them
+        // (UI-ENGINE-SELECT-01, 03)
+        if focus.chosen_node.is_some() {
+            pic.under = pic.vertices.len() as u32;
         }
         if let Some(place) = focus.chosen_node.and_then(|n| layout.places.get(&n)) {
             pic.line(
@@ -968,7 +997,8 @@ impl Picture {
         let points = curve_points(&curve);
         pic.line(&points, LINK_WIDTH_SELECTED, yellow);
         if held_dot.is_some() {
-            pic.line(&closed(circle(to, PORT_DOT / 2.0 + 3.5)), 1.6, yellow);
+            // as the approved mockup has it (design/ui/engine/drag.png, «2»)
+            pic.line(&closed(circle(to, 9.0)), 2.0, yellow);
         }
         pic
     }
