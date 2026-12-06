@@ -86,7 +86,7 @@ impl App {
         }
         self.next_request += 1;
         let request = self.next_request;
-        if self.commands.send(command(request)).is_err() {
+        if !(self.to_pipewire)(command(request)) {
             // the thread that talks to PipeWire is gone: said once, with why if it told
             let why = self
                 .lost

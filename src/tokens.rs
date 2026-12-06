@@ -130,3 +130,5 @@ pub const TOAST_SPINE: f32 = 9.0;
 /// `link-snap`, `edge-zone`
 pub const LINK_SNAP: f32 = 14.0;
 pub const EDGE_ZONE: f32 = 40.0;
+/// `graph-update`: the longest a change in the graph may take to appear (UI-ENGINE-SHOWN-05)
+pub const GRAPH_UPDATE: std::time::Duration = std::time::Duration::from_millis(100);

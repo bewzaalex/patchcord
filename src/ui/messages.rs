@@ -109,6 +109,11 @@ impl Messages {
         }
     }
 
+    /// What is said now, oldest first.
+    pub fn texts(&self) -> Vec<&str> {
+        self.shown.iter().map(|t| t.text.as_str()).collect()
+    }
+
     pub fn error(&mut self, text: String) {
         self.say(text, true);
     }

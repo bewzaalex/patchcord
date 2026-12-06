@@ -1,7 +1,6 @@
 //! The find field (BEHAVIOR-ENGINE-FIND-01..03): what is typed, what it matches, which match is
 //! selected, and how the field looks over the graph's top left (design/ui/engine/find.png).
 
-use crate::render::Renderer;
 use crate::render::picture::{Face, Look, Picture, circle, closed, rounded_rect};
 use crate::tokens::Colour;
 use crate::tokens::{FIND_MAX, FIND_MIN, SELECTED, TEXT, TEXT_DIM};
@@ -76,23 +75,24 @@ impl Find {
     }
 
     /// The field drawn into the window's picture: a magnifier, what is typed (cut at its start
-    /// when it doesn't fit, so its end stays in sight), a caret, what is found.
-    pub fn draw(&self, pic: &mut Picture, renderer: &mut Renderer) {
+    /// when it doesn't fit, so its end stays in sight), a caret, what is found. `measure` says
+    /// how wide a text is in a face at a size.
+    pub fn draw(&self, pic: &mut Picture, measure: &mut dyn FnMut(&str, Face, f32) -> f32) {
         let said = self.said();
-        let said_w = renderer.measure(&said, Face::Mono, 9.5);
+        let said_w = measure(&said, Face::Mono, 9.5);
         let pad = (HEIGHT - ICON) / 2.0;
         let text_x = pad + ICON + 8.0;
         let room = FIND_MAX - text_x - said_w - 16.0 - pad;
         let typed = format!("{}{}", self.text, self.preedit);
         let mut shown = typed.clone();
-        while !shown.is_empty() && renderer.measure(&shown, Face::Sans, 12.0) > room {
+        while !shown.is_empty() && measure(&shown, Face::Sans, 12.0) > room {
             let rest: String = shown.trim_start_matches('…').chars().skip(1).collect();
             shown = format!("…{rest}");
             if rest.is_empty() {
                 break;
             }
         }
-        let text_w = renderer.measure(&shown, Face::Sans, 12.0);
+        let text_w = measure(&shown, Face::Sans, 12.0);
         let width = (text_x + text_w + 16.0 + said_w + pad).clamp(FIND_MIN, FIND_MAX);
         let [x, y] = AT;
 

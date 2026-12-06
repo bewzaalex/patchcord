@@ -107,3 +107,136 @@ pub fn bounds(points: &[[f32; 2]]) -> [f32; 4] {
 pub fn near(a: f32, b: f32) -> bool {
     (a - b).abs() < 0.01
 }
+
+/// Patchcord without its window: PipeWire's objects sent to it, what it asks of PipeWire kept,
+/// the user's mouse and keys given as the window would give them.
+#[allow(dead_code)]
+pub struct Running {
+    pub app: patchcord::ui::App,
+    updates: std::sync::mpsc::Sender<patchcord::pipewire::Update>,
+    asked: std::rc::Rc<std::cell::RefCell<Vec<patchcord::pipewire::Command>>>,
+}
+
+#[allow(dead_code)]
+impl Running {
+    /// Patchcord shown, its window 1280 × 800, with the graph of `dump`.
+    pub fn new(dump: Dump) -> Running {
+        use patchcord::config::{Settings, State};
+        let (updates, receiver) = std::sync::mpsc::channel();
+        let asked = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let kept = asked.clone();
+        let to_pipewire = Box::new(move |c| {
+            kept.borrow_mut().push(c);
+            true
+        });
+        let app = patchcord::ui::App::new(
+            receiver,
+            to_pipewire,
+            &Settings::default(),
+            State::default(),
+            None,
+            Vec::new(),
+        );
+        let mut running = Running {
+            app,
+            updates,
+            asked,
+        };
+        running.app.resized([1280.0, 800.0], 1.0);
+        for object in dump.0 {
+            running
+                .updates
+                .send(patchcord::pipewire::Update::Put(object))
+                .unwrap();
+        }
+        running.settle();
+        running.app.take_frame();
+        running.asked();
+        running
+    }
+
+    /// What PipeWire sent taken in, as the window does when woken, then settled.
+    pub fn send(&mut self, update: patchcord::pipewire::Update) {
+        self.updates.send(update).unwrap();
+        self.settle();
+    }
+
+    /// Sent by PipeWire, not yet taken in.
+    pub fn arrives(&mut self, update: patchcord::pipewire::Update) {
+        self.updates.send(update).unwrap();
+    }
+
+    pub fn settle(&mut self) {
+        self.app.take_updates();
+        self.app.settle(std::time::Instant::now());
+    }
+
+    /// What was asked of PipeWire since the last look.
+    pub fn asked(&mut self) -> Vec<patchcord::pipewire::Command> {
+        self.asked.borrow_mut().drain(..).collect()
+    }
+
+    /// A point of the scene, where it is in the window.
+    pub fn in_window(&self, scene: [f32; 2]) -> [f32; 2] {
+        let v = self.app.view();
+        [scene[0] * v.zoom + v.pan[0], scene[1] * v.zoom + v.pan[1]]
+    }
+
+    /// A port's dot, in the window.
+    pub fn dot(&self, port: u32) -> [f32; 2] {
+        let layout = self.app.layout().unwrap();
+        self.in_window(
+            patchcord::engine::geometry::port_dot(self.app.graph(), layout, port).unwrap(),
+        )
+    }
+
+    /// The middle of a link's line, in the window.
+    pub fn link_middle(&self, link: u32) -> [f32; 2] {
+        use patchcord::engine::geometry::{link_curve_of, on_curve};
+        let layout = self.app.layout().unwrap();
+        let curve = link_curve_of(self.app.graph(), layout, link).unwrap();
+        self.in_window(on_curve(&curve, 0.5))
+    }
+
+    pub fn click(&mut self, at: [f32; 2]) {
+        self.app.pointer_moved(at);
+        self.app.press();
+        self.app.release();
+    }
+
+    /// Pressed at `from`, moved to `to` in a few steps, still held.
+    pub fn press_and_move(&mut self, from: [f32; 2], to: [f32; 2]) {
+        self.app.pointer_moved(from);
+        self.app.press();
+        for k in 1..=4 {
+            let t = k as f32 / 4.0;
+            self.app.pointer_moved([
+                from[0] + (to[0] - from[0]) * t,
+                from[1] + (to[1] - from[1]) * t,
+            ]);
+        }
+    }
+
+    pub fn drag(&mut self, from: [f32; 2], to: [f32; 2]) {
+        self.press_and_move(from, to);
+        self.app.release();
+    }
+
+    /// A key that types `text`, with Ctrl and Shift as given.
+    pub fn key(&mut self, text: &str, ctrl: bool, shift: bool) -> bool {
+        use winit::keyboard::{Key, ModifiersState};
+        let mut m = ModifiersState::empty();
+        m.set(ModifiersState::CONTROL, ctrl);
+        m.set(ModifiersState::SHIFT, shift);
+        self.app.set_modifiers(m);
+        let typed = (!ctrl).then_some(text);
+        let quits = self.app.key(&Key::Character(text.into()), typed);
+        self.app.set_modifiers(ModifiersState::empty());
+        quits
+    }
+
+    /// A key with a name: Escape, Delete, Enter, Backspace.
+    pub fn named(&mut self, key: winit::keyboard::NamedKey) {
+        self.app.key(&winit::keyboard::Key::Named(key), None);
+    }
+}

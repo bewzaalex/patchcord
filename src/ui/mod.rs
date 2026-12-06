@@ -1,7 +1,7 @@
 //! The window: PipeWire's changes in, the user's mouse and keys, frames out.
 
 mod actions;
-mod find;
+pub mod find;
 pub mod inspector;
 pub mod messages;
 pub mod sheet;
@@ -61,7 +61,10 @@ struct Surface {
     renderer: Renderer,
 }
 
-struct App {
+/// Patchcord's window and what it shows, apart from the window itself: what PipeWire sent,
+/// the user's mouse and keys, what is asked of PipeWire. The window's events come in through
+/// its methods, so the tests drive it as the user would (spec/behavior/engine.md).
+pub struct App {
     updates: Receiver<Update>,
     objects: Objects,
     graph: Graph,
@@ -82,7 +85,13 @@ struct App {
     /// What the press was on, to tell a link carried from the graph moved.
     press_on: Option<Selection>,
     carrying: Option<Carrying>,
-    commands: ::pipewire::channel::Sender<Command>,
+    /// Sends a command to PipeWire's thread; false when it is gone.
+    to_pipewire: Box<dyn Fn(Command) -> bool>,
+    /// The window's size in logical pixels, and how many of the screen's a logical pixel is.
+    window: [f32; 2],
+    scale: f32,
+    /// Something changed what is seen: a frame is to be drawn (UI-ENGINE-SHOWN-07).
+    wants_frame: bool,
     next_request: u64,
     pending: HashMap<u64, Pending>,
     /// Links Patchcord made, watched until they settle, to say if PipeWire puts one in error.
@@ -117,13 +126,7 @@ struct App {
 
 impl App {
     fn window_size(&self) -> [f32; 2] {
-        self.surface.as_ref().map_or([1.0, 1.0], |s| {
-            let size = s
-                .window
-                .inner_size()
-                .to_logical::<f32>(s.window.scale_factor());
-            [size.width, size.height]
-        })
+        self.window
     }
 
     /// The part of the window the graph is seen in: all of it but the panels.
@@ -189,10 +192,9 @@ impl App {
         }
     }
 
-    fn redraw(&self) {
-        if let Some(s) = &self.surface {
-            s.window.request_redraw();
-        }
+    /// A frame asked for; however often it is asked before the next, one is drawn.
+    fn redraw(&mut self) {
+        self.wants_frame = true;
     }
 
     /// Patchcord's own client: the one in this process.
@@ -205,7 +207,7 @@ impl App {
     }
 
     /// What PipeWire sent since the last look, taken in all at once (UI-ENGINE-SHOWN-05, 07).
-    fn take_updates(&mut self) {
+    pub fn take_updates(&mut self) {
         while let Ok(update) = self.updates.try_recv() {
             match update {
                 // an event changes no object: only what Under the hood shows
@@ -272,7 +274,7 @@ impl App {
         if !wanted {
             self.profile.clear();
         }
-        let _ = self.commands.send(Command::Profiler(wanted));
+        (self.to_pipewire)(Command::Profiler(wanted));
     }
 
     /// The graph, its layout and its picture again, after a change.
@@ -516,7 +518,9 @@ impl App {
             id,
         );
         if let Some(f) = &self.find {
-            f.draw(&mut pic, renderer);
+            f.draw(&mut pic, &mut |text, face, size| {
+                renderer.measure(text, face, size)
+            });
         }
         // the messages above Under the hood (UI-MESSAGES-TOAST-01)
         let mut lines =
@@ -548,6 +552,323 @@ impl App {
     }
 }
 
+/// The wheel or a touchpad's swipe: a wheel's steps, or a distance in logical pixels.
+#[derive(Clone, Copy, Debug)]
+pub enum Wheel {
+    Lines(f32),
+    Pixels([f32; 2]),
+}
+
+/// A link being carried, as the tests see it: the port it is carried from, the port it holds
+/// to, and the link whose end is moved.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Carried {
+    pub from: u32,
+    pub held: Option<u32>,
+    pub moving: Option<u32>,
+}
+
+impl App {
+    /// Patchcord before its window opens: PipeWire's updates come on `updates`, commands go
+    /// through `to_pipewire`; `notices` are said once it shows.
+    pub fn new(
+        updates: Receiver<Update>,
+        to_pipewire: Box<dyn Fn(Command) -> bool>,
+        settings: &Settings,
+        state: State,
+        paths: Option<Paths>,
+        notices: Vec<String>,
+    ) -> App {
+        let mut messages = Messages::new(settings.message_time);
+        for n in notices {
+            messages.notice(n);
+        }
+        App {
+            updates,
+            objects: Objects::default(),
+            graph: Graph::default(),
+            layout: None,
+            view: View::default(),
+            fitted: false,
+            changed: false,
+            surface: None,
+            cursor: [0.0, 0.0],
+            press: None,
+            dragging: false,
+            modifiers: ModifiersState::empty(),
+            selection: None,
+            find: None,
+            tip: None,
+            press_on: None,
+            carrying: None,
+            to_pipewire,
+            window: [WINDOW_SIZE.0 as f32, WINDOW_SIZE.1 as f32],
+            scale: 1.0,
+            wants_frame: false,
+            next_request: 0,
+            pending: HashMap::new(),
+            made: HashMap::new(),
+            history: History::new(settings.undo_steps),
+            messages,
+            select_when_seen: None,
+            paths,
+            inspector: Inspector::new(state.inspector.clone()),
+            under_the_hood: UnderTheHood::new(state.under_the_hood.clone()),
+            events: VecDeque::new(),
+            profile: under_the_hood::Profile::new(),
+            profiler_on: false,
+            pointer: CursorIcon::Default,
+            lost: None,
+            fonts: None,
+            text_hinting: settings.text_hinting,
+            render_smoothing: settings.render_smoothing,
+            state,
+        }
+    }
+
+    /// What has changed taken in, before waiting for more: the graph made again, the profiler
+    /// listened to or not. Returns when to look again, while something moves by itself: a
+    /// carried link at the edge, a notice's ring.
+    pub fn settle(&mut self, now: Instant) -> Option<Instant> {
+        if std::mem::take(&mut self.changed) {
+            self.rebuild();
+        }
+        self.listen_to_profiler();
+        let mut next = None;
+        if self.edge_scroll() {
+            next = Some(now + Duration::from_millis(16));
+        }
+        if self.messages.tick(self.cursor, now) {
+            self.redraw();
+        }
+        if self.messages.running() {
+            self.redraw();
+            // a frame each 16 ms, so the ring's arc moves smoothly
+            next = next.or(Some(now + Duration::from_millis(16)));
+        }
+        next
+    }
+
+    /// Whether a frame is to be drawn; asking takes the wish (UI-ENGINE-SHOWN-07).
+    pub fn take_frame(&mut self) -> bool {
+        std::mem::take(&mut self.wants_frame)
+    }
+
+    /// The window's size in logical pixels and its scale.
+    pub fn resized(&mut self, window: [f32; 2], scale: f32) {
+        self.window = window;
+        self.scale = scale;
+        self.redraw();
+    }
+
+    pub fn set_modifiers(&mut self, modifiers: ModifiersState) {
+        self.modifiers = modifiers;
+    }
+
+    /// The pointer moved to a point of the window, in logical pixels.
+    pub fn pointer_moved(&mut self, at: [f32; 2]) {
+        let moved = [at[0] - self.cursor[0], at[1] - self.cursor[1]];
+        self.cursor = at;
+        self.set_pointer(at);
+        let window = self.window_size();
+        if self.inspector.drag_to(at, window) || self.under_the_hood.drag_to(at, window) {
+            self.redraw();
+            return;
+        }
+        if let Some(from) = self.press {
+            if !self.dragging && (at[0] - from[0]).abs() + (at[1] - from[1]).abs() > DRAG_FROM {
+                self.dragging = true;
+                // pressed on a port: a link carried; on an empty place: the graph moved
+                if let Some(Selection::Port(p)) = self.press_on {
+                    self.start_carry(p);
+                }
+            }
+            if self.carrying.is_some() {
+                self.carry_to();
+            } else if self.dragging && self.press_on.is_none() {
+                self.view.move_by(moved);
+                self.redraw();
+            }
+        }
+        // the pointer changes nothing but the tooltips (UI-ENGINE-SELECT-04)
+        let tip = if self.press.is_some() || !self.on_graph(at) {
+            None
+        } else {
+            self.surface
+                .as_ref()
+                .and_then(|s| s.renderer.tip_at(at, &self.view))
+        };
+        if tip.is_some() || self.tip.is_some() {
+            self.tip = tip;
+            self.redraw();
+        }
+    }
+
+    pub fn pointer_left(&mut self) {
+        if self.tip.take().is_some() {
+            self.redraw();
+        }
+    }
+
+    /// The left button pressed where the pointer is.
+    pub fn press(&mut self) {
+        if self.messages.click(self.cursor) || self.inspector.press(self.cursor) {
+            self.redraw();
+            return;
+        }
+        match self.under_the_hood.press(self.cursor) {
+            under_the_hood::Press::Missed => {}
+            under_the_hood::Press::Taken => {
+                self.redraw();
+                return;
+            }
+            under_the_hood::Press::Select(id) => {
+                self.select_object(id);
+                self.redraw();
+                return;
+            }
+        }
+        self.press = Some(self.cursor);
+        self.dragging = false;
+        self.press_on = self.layout.as_ref().and_then(|l| {
+            hit(
+                &self.graph,
+                l,
+                self.view.to_scene(self.cursor),
+                self.selection,
+            )
+        });
+    }
+
+    /// The left button let go.
+    pub fn release(&mut self) {
+        if self.inspector.release() | self.under_the_hood.release() {
+            self.set_pointer(self.cursor);
+            return;
+        }
+        if self.carrying.is_some() {
+            self.let_go();
+        } else if self.press.is_some() && !self.dragging {
+            self.click(self.cursor);
+        }
+        self.press = None;
+    }
+
+    /// Over a panel, it scrolls; over the graph, a wheel's steps zoom about the pointer and a
+    /// touchpad's swipe moves the graph (BEHAVIOR-ENGINE-NAV-01, 02).
+    pub fn wheel(&mut self, wheel: Wheel) {
+        let (on_inspector, on_under) = (
+            self.inspector.over(self.cursor),
+            self.under_the_hood.over(self.cursor),
+        );
+        if on_inspector || on_under {
+            let (lines, pixels) = match wheel {
+                Wheel::Lines(y) => (y, 0.0),
+                Wheel::Pixels([_, y]) => (0.0, -y),
+            };
+            if on_inspector {
+                self.inspector.wheel(lines, pixels);
+            } else {
+                self.under_the_hood.wheel(lines, pixels);
+            }
+            self.redraw();
+            return;
+        }
+        match wheel {
+            Wheel::Lines(y) => self.view.zoom_at(self.cursor, WHEEL.powf(y * 120.0)),
+            Wheel::Pixels(by) => self.view.move_by(by),
+        }
+        self.tip = None;
+        self.redraw();
+    }
+
+    /// A touchpad's pinch, over the graph (BEHAVIOR-ENGINE-NAV-01).
+    pub fn pinch(&mut self, delta: f32) {
+        if self.on_graph(self.cursor) {
+            self.view.zoom_at(self.cursor, 1.0 + delta);
+            self.redraw();
+        }
+    }
+
+    /// What an input method is composing, shown in the find field.
+    pub fn preedit(&mut self, text: String) {
+        if let Some(f) = &mut self.find {
+            f.preedit = text;
+            self.redraw();
+        }
+    }
+
+    /// What an input method sends, typed in the find field.
+    pub fn commit(&mut self, text: &str) {
+        if let Some(f) = &mut self.find {
+            f.preedit.clear();
+            f.type_text(text);
+            self.selection = None;
+            self.refocus();
+        }
+    }
+
+    /// A key pressed, with the text it types; true when Patchcord is to quit.
+    pub fn key(&mut self, key: &Key, text: Option<&str>) -> bool {
+        // anywhere, even with a link carried or the find field open: Ctrl+Q quits as closing the
+        // window does; nothing carried is made (spec/behavior/keys.md)
+        if quits(key, self.modifiers) {
+            return true;
+        }
+        // a link carried: Esc drops it (spec/behavior/keys.md, «Engine / a link carried»)
+        if self.carrying.is_some() {
+            if *key == Key::Named(NamedKey::Escape) {
+                self.drop_carry();
+            }
+        } else if !self.find_key(key, text) {
+            self.graph_key(key);
+        }
+        false
+    }
+
+    pub fn selection(&self) -> Option<Selection> {
+        self.selection
+    }
+
+    pub fn view(&self) -> View {
+        self.view
+    }
+
+    pub fn graph(&self) -> &Graph {
+        &self.graph
+    }
+
+    pub fn layout(&self) -> Option<&Layout> {
+        self.layout.as_ref()
+    }
+
+    /// What is typed in the find field, while it is open.
+    pub fn find_text(&self) -> Option<&str> {
+        self.find.as_ref().map(|f| f.text.as_str())
+    }
+
+    pub fn carried(&self) -> Option<Carried> {
+        self.carrying.as_ref().map(|c| Carried {
+            from: c.from(),
+            held: c.held,
+            moving: c.moving(),
+        })
+    }
+
+    /// What the messages say now.
+    pub fn said(&self) -> Vec<&str> {
+        self.messages.texts()
+    }
+
+    /// The part of the window the graph is seen in.
+    pub fn graph_window(&self) -> [f32; 2] {
+        self.graph_size()
+    }
+}
+
+/// The window's size when it opens, in logical pixels.
+const WINDOW_SIZE: (f64, f64) = (1280.0, 800.0);
+
 impl ApplicationHandler<PipeWireChanged> for App {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.surface.is_some() {
@@ -555,7 +876,7 @@ impl ApplicationHandler<PipeWireChanged> for App {
         }
         let attributes = Window::default_attributes()
             .with_title("Patchcord")
-            .with_inner_size(LogicalSize::new(1280.0, 800.0))
+            .with_inner_size(LogicalSize::new(WINDOW_SIZE.0, WINDOW_SIZE.1))
             .with_name(APP_ID, "");
         let window = Arc::new(event_loop.create_window(attributes).expect("a window"));
         let instance =
@@ -595,6 +916,9 @@ impl ApplicationHandler<PipeWireChanged> for App {
             self.text_hinting,
             self.render_smoothing,
         );
+        let scale = window.scale_factor();
+        let logical = size.to_logical::<f32>(scale);
+        self.resized([logical.width, logical.height], scale as f32);
         self.surface = Some(Surface {
             window,
             surface,
@@ -621,23 +945,11 @@ impl ApplicationHandler<PipeWireChanged> for App {
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
-        if std::mem::take(&mut self.changed) {
-            self.rebuild();
-        }
-        self.listen_to_profiler();
-        // frames only while something moves by itself: a carried link at the edge, a notice's ring
-        let now = Instant::now();
-        let mut next = None;
-        if self.edge_scroll() {
-            next = Some(now + Duration::from_millis(16));
-        }
-        if self.messages.tick(self.cursor, now) {
-            self.redraw();
-        }
-        if self.messages.running() {
-            self.redraw();
-            // a frame each 16 ms, so the ring's arc moves smoothly
-            next = next.or(Some(now + Duration::from_millis(16)));
+        let next = self.settle(Instant::now());
+        if self.take_frame()
+            && let Some(s) = &self.surface
+        {
+            s.window.request_redraw();
         }
         event_loop.set_control_flow(next.map_or(ControlFlow::Wait, ControlFlow::WaitUntil));
     }
@@ -646,181 +958,46 @@ impl ApplicationHandler<PipeWireChanged> for App {
         match event {
             WindowEvent::CloseRequested => event_loop.exit(),
             WindowEvent::Resized(size) => {
-                if let Some(s) = &mut self.surface {
-                    s.config.width = size.width.max(1);
-                    s.config.height = size.height.max(1);
-                    s.surface.configure(s.renderer.device(), &s.config);
-                }
-                self.redraw();
+                let Some(s) = &mut self.surface else { return };
+                s.config.width = size.width.max(1);
+                s.config.height = size.height.max(1);
+                s.surface.configure(s.renderer.device(), &s.config);
+                let scale = s.window.scale_factor();
+                let logical = size.to_logical::<f32>(scale);
+                self.resized([logical.width, logical.height], scale as f32);
             }
-            WindowEvent::ScaleFactorChanged { .. } => self.redraw(),
-            WindowEvent::ModifiersChanged(m) => self.modifiers = m.state(),
+            WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
+                let window = self.window;
+                self.resized(window, scale_factor as f32);
+            }
+            WindowEvent::ModifiersChanged(m) => self.set_modifiers(m.state()),
             WindowEvent::CursorMoved { position, .. } => {
-                let scale = self
-                    .surface
-                    .as_ref()
-                    .map_or(1.0, |s| s.window.scale_factor()) as f32;
-                let at = [position.x as f32 / scale, position.y as f32 / scale];
-                let moved = [at[0] - self.cursor[0], at[1] - self.cursor[1]];
-                self.cursor = at;
-                self.set_pointer(at);
-                let window = self.window_size();
-                if self.inspector.drag_to(at, window) || self.under_the_hood.drag_to(at, window) {
-                    self.redraw();
-                    return;
-                }
-                if let Some(from) = self.press {
-                    if !self.dragging
-                        && (at[0] - from[0]).abs() + (at[1] - from[1]).abs() > DRAG_FROM
-                    {
-                        self.dragging = true;
-                        // pressed on a port: a link carried; on an empty place: the graph moved
-                        if let Some(Selection::Port(p)) = self.press_on {
-                            self.start_carry(p);
-                        }
-                    }
-                    if self.carrying.is_some() {
-                        self.carry_to();
-                    } else if self.dragging && self.press_on.is_none() {
-                        self.view.move_by(moved);
-                        self.redraw();
-                    }
-                }
-                // the pointer changes nothing but the tooltips (UI-ENGINE-SELECT-04)
-                let tip = if self.press.is_some() || !self.on_graph(at) {
-                    None
-                } else {
-                    self.surface
-                        .as_ref()
-                        .and_then(|s| s.renderer.tip_at(at, &self.view))
-                };
-                if tip.is_some() || self.tip.is_some() {
-                    self.tip = tip;
-                    self.redraw();
-                }
+                self.pointer_moved([
+                    position.x as f32 / self.scale,
+                    position.y as f32 / self.scale,
+                ]);
             }
-            WindowEvent::CursorLeft { .. } => {
-                if self.tip.take().is_some() {
-                    self.redraw();
-                }
-            }
+            WindowEvent::CursorLeft { .. } => self.pointer_left(),
             WindowEvent::MouseInput {
                 state,
                 button: MouseButton::Left,
                 ..
             } => match state {
-                ElementState::Pressed => {
-                    if self.messages.click(self.cursor) || self.inspector.press(self.cursor) {
-                        self.redraw();
-                        return;
-                    }
-                    match self.under_the_hood.press(self.cursor) {
-                        under_the_hood::Press::Missed => {}
-                        under_the_hood::Press::Taken => {
-                            self.redraw();
-                            return;
-                        }
-                        under_the_hood::Press::Select(id) => {
-                            self.select_object(id);
-                            self.redraw();
-                            return;
-                        }
-                    }
-                    self.press = Some(self.cursor);
-                    self.dragging = false;
-                    self.press_on = self.layout.as_ref().and_then(|l| {
-                        hit(
-                            &self.graph,
-                            l,
-                            self.view.to_scene(self.cursor),
-                            self.selection,
-                        )
-                    });
-                }
-                ElementState::Released => {
-                    if self.inspector.release() | self.under_the_hood.release() {
-                        self.set_pointer(self.cursor);
-                        return;
-                    }
-                    if self.carrying.is_some() {
-                        self.let_go();
-                    } else if self.press.is_some() && !self.dragging {
-                        self.click(self.cursor);
-                    }
-                    self.press = None;
-                }
+                ElementState::Pressed => self.press(),
+                ElementState::Released => self.release(),
             },
-            WindowEvent::MouseWheel { delta, .. } => {
-                let (on_inspector, on_under) = (
-                    self.inspector.over(self.cursor),
-                    self.under_the_hood.over(self.cursor),
-                );
-                if on_inspector || on_under {
-                    let scale = self
-                        .surface
-                        .as_ref()
-                        .map_or(1.0, |s| s.window.scale_factor());
-                    let (lines, pixels) = match delta {
-                        MouseScrollDelta::LineDelta(_, y) => (y, 0.0),
-                        MouseScrollDelta::PixelDelta(p) => (0.0, -(p.y / scale) as f32),
-                    };
-                    if on_inspector {
-                        self.inspector.wheel(lines, pixels);
-                    } else {
-                        self.under_the_hood.wheel(lines, pixels);
-                    }
-                    self.redraw();
-                    return;
+            WindowEvent::MouseWheel { delta, .. } => self.wheel(match delta {
+                MouseScrollDelta::LineDelta(_, y) => Wheel::Lines(y),
+                MouseScrollDelta::PixelDelta(p) => {
+                    Wheel::Pixels([p.x as f32 / self.scale, p.y as f32 / self.scale])
                 }
-                match delta {
-                    // a wheel's steps zoom about the pointer; a touchpad's swipe moves the graph
-                    MouseScrollDelta::LineDelta(_, y) => {
-                        self.view.zoom_at(self.cursor, WHEEL.powf(y * 120.0))
-                    }
-                    MouseScrollDelta::PixelDelta(p) => {
-                        let scale = self
-                            .surface
-                            .as_ref()
-                            .map_or(1.0, |s| s.window.scale_factor());
-                        self.view
-                            .move_by([(p.x / scale) as f32, (p.y / scale) as f32]);
-                    }
-                }
-                self.tip = None;
-                self.redraw();
-            }
-            WindowEvent::PinchGesture { delta, .. } if self.on_graph(self.cursor) => {
-                self.view.zoom_at(self.cursor, 1.0 + delta as f32);
-                self.redraw();
-            }
-            WindowEvent::Ime(Ime::Preedit(text, _)) => {
-                if let Some(f) = &mut self.find {
-                    f.preedit = text;
-                    self.redraw();
-                }
-            }
-            WindowEvent::Ime(Ime::Commit(text)) => {
-                if let Some(f) = &mut self.find {
-                    f.preedit.clear();
-                    f.type_text(&text);
-                    self.selection = None;
-                    self.refocus();
-                }
-            }
+            }),
+            WindowEvent::PinchGesture { delta, .. } => self.pinch(delta as f32),
+            WindowEvent::Ime(Ime::Preedit(text, _)) => self.preedit(text),
+            WindowEvent::Ime(Ime::Commit(text)) => self.commit(&text),
             WindowEvent::KeyboardInput { event, .. } if event.state == ElementState::Pressed => {
-                // anywhere, even with a link carried or the find field open: Ctrl+Q quits as
-                // closing the window does; nothing carried is made (spec/behavior/keys.md)
-                if quits(&event.logical_key, self.modifiers) {
+                if self.key(&event.logical_key, event.text.as_deref()) {
                     event_loop.exit();
-                    return;
-                }
-                // a link carried: Esc drops it (spec/behavior/keys.md, «Engine / a link carried»)
-                if self.carrying.is_some() {
-                    if event.logical_key == Key::Named(NamedKey::Escape) {
-                        self.drop_carry();
-                    }
-                } else if !self.find_key(&event.logical_key, event.text.as_deref()) {
-                    self.graph_key(&event.logical_key);
                 }
             }
             WindowEvent::RedrawRequested => {
@@ -853,13 +1030,13 @@ impl ApplicationHandler<PipeWireChanged> for App {
     }
 }
 
-/// Runs Patchcord until its window is closed. Wayland only (INTEGRATION-DESKTOP-WINDOW-01).
 /// Whether a key quits Patchcord: Ctrl+Q, wherever the keyboard is
 /// (INTEGRATION-DESKTOP-WINDOW-02).
 pub fn quits(key: &Key, modifiers: ModifiersState) -> bool {
     matches!(key, Key::Character(c) if c.eq_ignore_ascii_case("q")) && modifiers.control_key()
 }
 
+/// Runs Patchcord until its window is closed. Wayland only (INTEGRATION-DESKTOP-WINDOW-01).
 pub fn run() {
     if std::env::var_os("WAYLAND_DISPLAY").is_none() {
         eprintln!("Patchcord needs Wayland: WAYLAND_DISPLAY is not set.");
@@ -886,47 +1063,8 @@ pub fn run() {
         notices.extend(r.notices);
         r.values
     });
-    let mut messages = Messages::new(settings.message_time);
-    for n in notices {
-        messages.notice(n);
-    }
-    let mut app = App {
-        updates: rx,
-        objects: Objects::default(),
-        graph: Graph::default(),
-        layout: None,
-        view: View::default(),
-        fitted: false,
-        changed: false,
-        surface: None,
-        cursor: [0.0, 0.0],
-        press: None,
-        dragging: false,
-        modifiers: ModifiersState::empty(),
-        selection: None,
-        find: None,
-        tip: None,
-        press_on: None,
-        carrying: None,
-        commands,
-        next_request: 0,
-        pending: HashMap::new(),
-        made: HashMap::new(),
-        history: History::new(settings.undo_steps),
-        messages,
-        select_when_seen: None,
-        paths,
-        inspector: Inspector::new(state.inspector.clone()),
-        under_the_hood: UnderTheHood::new(state.under_the_hood.clone()),
-        events: VecDeque::new(),
-        profile: under_the_hood::Profile::new(),
-        profiler_on: false,
-        pointer: CursorIcon::Default,
-        lost: None,
-        fonts: Some(fonts),
-        text_hinting: settings.text_hinting,
-        render_smoothing: settings.render_smoothing,
-        state,
-    };
+    let to_pipewire = Box::new(move |c: Command| commands.send(c).is_ok());
+    let mut app = App::new(rx, to_pipewire, &settings, state, paths, notices);
+    app.fonts = Some(fonts);
     event_loop.run_app(&mut app).expect("the event loop");
 }

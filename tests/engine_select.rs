@@ -184,3 +184,37 @@ fn behavior_engine_link_02_dimming() {
     assert!(!f.port_dimmed(30, 31), "a port that can take it stays");
     assert!(!f.port_dimmed(20, 21), "the carried port stays");
 }
+
+#[test]
+fn ui_engine_select_04() {
+    let mut r = common::Running::new(
+        Dump::new()
+            .node(10, json!({ "media.class": "Stream/Output/Audio" }))
+            .audio(11, 10, "output", "output_FL", "FL")
+            .node(20, json!({ "device.id": 1, "media.class": "Audio/Sink" }))
+            .audio(21, 20, "input", "playback_FL", "FL")
+            .link(50, (10, 11), (20, 21), "active"),
+    );
+    let block = {
+        let p = r.app.layout().unwrap().places[&20];
+        r.in_window([p.x + 100.0, p.y + 20.0])
+    };
+    for selected in [None, Some(Selection::Port(21))] {
+        if let Some(Selection::Port(p)) = selected {
+            r.click(r.dot(p));
+        }
+        r.app.take_frame();
+        let (view, layout) = (r.app.view(), r.app.layout().unwrap().places.clone());
+        // over a node, a port, a link, nothing pressed
+        for at in [block, r.dot(11), r.link_middle(50)] {
+            r.app.pointer_moved(at);
+            assert_eq!(r.app.selection(), selected, "the selection as it was");
+            assert_eq!(r.app.view(), view);
+            assert_eq!(r.app.layout().unwrap().places, layout);
+            assert!(
+                !r.app.take_frame(),
+                "nothing drawn again: no cut name under it"
+            );
+        }
+    }
+}

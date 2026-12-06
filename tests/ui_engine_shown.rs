@@ -149,3 +149,82 @@ fn ui_engine_shown_04() {
     assert_eq!(ports, g.ports.keys().copied().collect());
     assert_eq!(links, g.links.keys().copied().collect());
 }
+
+/// A program playing into a sink, Patchcord running with it.
+fn running() -> common::Running {
+    common::Running::new(
+        Dump::new()
+            .node(10, json!({ "media.class": "Stream/Output/Audio" }))
+            .audio(11, 10, "output", "output_FL", "FL")
+            .node(20, json!({ "device.id": 1, "media.class": "Audio/Sink", "node.description": "Speakers" }))
+            .audio(21, 20, "input", "playback_FL", "FL")
+            .link(50, (10, 11), (20, 21), "active"),
+    )
+}
+
+#[test]
+fn ui_engine_shown_05() {
+    use patchcord::pipewire::Update;
+    use patchcord::tokens::GRAPH_UPDATE;
+    let mut r = running();
+    let one = |d: Dump| d.0.into_iter().next().unwrap();
+    let started = std::time::Instant::now();
+    // a node, a port and a link added: on the graph once PipeWire's report is taken in
+    r.send(Update::Put(one(Dump::new().node(
+        30,
+        json!({ "device.id": 2, "media.class": "Audio/Sink" }),
+    ))));
+    r.send(Update::Put(one(Dump::new().audio(
+        31,
+        30,
+        "input",
+        "playback_FL",
+        "FL",
+    ))));
+    r.send(Update::Put(one(Dump::new().link(
+        51,
+        (10, 11),
+        (30, 31),
+        "active",
+    ))));
+    assert!(r.app.layout().unwrap().places.contains_key(&30));
+    assert!(r.app.graph().links.contains_key(&51));
+    assert!(r.app.take_frame(), "drawn");
+    // a property changed
+    r.send(Update::Put(one(Dump::new().node(
+        20,
+        json!({ "device.id": 1, "media.class": "Audio/Sink", "node.description": "Headphones" }),
+    ))));
+    assert_eq!(r.app.graph().nodes[&20].name.as_deref(), Some("Headphones"));
+    // removed
+    r.send(Update::Remove(51));
+    r.send(Update::Remove(31));
+    r.send(Update::Remove(30));
+    assert!(!r.app.layout().unwrap().places.contains_key(&30));
+    assert!(started.elapsed() < GRAPH_UPDATE, "within graph-update");
+}
+
+#[test]
+fn ui_engine_shown_07() {
+    use patchcord::pipewire::Update;
+    let mut r = running();
+    // nothing changes, the user does nothing: no frame
+    r.settle();
+    assert!(!r.app.take_frame());
+    // a program starts: its node, ports and links in a burst, drawn once
+    let burst = Dump::new()
+        .node(30, json!({ "media.class": "Stream/Output/Audio" }))
+        .audio(31, 30, "output", "output_FL", "FL")
+        .audio(32, 30, "output", "output_FR", "FR")
+        .audio(33, 20, "input", "playback_FR", "FR")
+        .link(51, (30, 31), (20, 21), "active")
+        .link(52, (30, 32), (20, 33), "active");
+    for object in burst.0 {
+        r.arrives(Update::Put(object));
+    }
+    r.settle();
+    assert!(r.app.take_frame(), "drawn");
+    assert!(!r.app.take_frame(), "once");
+    r.settle();
+    assert!(!r.app.take_frame(), "and still again");
+}

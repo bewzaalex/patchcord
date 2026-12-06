@@ -1,0 +1,564 @@
+//! What the user does in Engine, done as the window would pass it on: the mouse and the keys
+//! (spec/behavior/engine.md, spec/behavior/keys.md).
+
+mod common;
+
+use common::{Dump, Running, near};
+use patchcord::engine::layout::Layout;
+use patchcord::engine::select::Selection;
+use patchcord::engine::view::View;
+use patchcord::pipewire::{Command, Update};
+use patchcord::render::picture::{Face, Look, Picture};
+use patchcord::tokens::*;
+use patchcord::ui::Wheel;
+use patchcord::ui::find::Find;
+use serde_json::json;
+use winit::keyboard::NamedKey;
+
+const PATCHCORD: u32 = 9;
+
+/// Firefox playing into a sink, its left also into Patchcord's own meter; HDMI, linked to
+/// nothing.
+fn graph() -> Dump {
+    Dump::new()
+        .client(
+            PATCHCORD,
+            json!({ "application.name": "Patchcord", "application.process.id": std::process::id().to_string() }),
+        )
+        .client(8, json!({ "application.name": "Firefox" }))
+        .node(10, json!({ "media.class": "Stream/Output/Audio", "client.id": 8 }))
+        .audio(11, 10, "output", "output_FL", "FL")
+        .audio(12, 10, "output", "output_FR", "FR")
+        .node(20, json!({ "device.id": 1, "media.class": "Audio/Sink", "node.description": "Speakers" }))
+        .audio(21, 20, "input", "playback_FL", "FL")
+        .audio(22, 20, "input", "playback_FR", "FR")
+        .node(30, json!({ "device.id": 2, "media.class": "Audio/Sink", "node.description": "HDMI" }))
+        .audio(31, 30, "input", "playback_FL", "FL")
+        .audio(32, 30, "input", "playback_FR", "FR")
+        .node(40, json!({ "media.class": "Stream/Input/Audio", "client.id": PATCHCORD }))
+        .audio(41, 40, "input", "input_MONO", "MONO")
+        .link(50, (10, 11), (20, 21), "active")
+        .link(51, (10, 12), (20, 22), "active")
+        .link(52, (10, 11), (40, 41), "active")
+}
+
+fn running() -> Running {
+    Running::new(graph())
+}
+
+/// A link PipeWire now lists, as its registry tells it.
+fn link_object(id: u32, from: (u32, u32), to: (u32, u32)) -> serde_json::Value {
+    Dump::new().link(id, from, to, "active").0.remove(0)
+}
+
+/// The request a command was asked with.
+fn request(c: &Command) -> u64 {
+    match c {
+        Command::Link { request, .. } | Command::Unlink { request, .. } => *request,
+        Command::Profiler(_) => panic!("not a request"),
+    }
+}
+
+fn near_point(a: [f32; 2], b: [f32; 2]) -> bool {
+    (a[0] - b[0]).abs() < 0.01 && (a[1] - b[1]).abs() < 0.01
+}
+
+#[test]
+fn behavior_engine_link_01() {
+    let mut r = running();
+    let dot = r.dot(11);
+    r.press_and_move(dot, [dot[0] + 40.0, dot[1] + 30.0]);
+    let carried = r.app.carried().expect("a new link carried");
+    assert_eq!((carried.from, carried.moving), (11, None));
+    r.app.release();
+    // from an input too
+    let dot = r.dot(31);
+    r.press_and_move(dot, [dot[0] - 40.0, dot[1]]);
+    assert_eq!(r.app.carried().map(|c| c.from), Some(31), "from an input");
+    r.named(NamedKey::Escape);
+    // never from a port of Patchcord's own
+    let dot = r.dot(41);
+    r.press_and_move(dot, [dot[0] - 40.0, dot[1]]);
+    assert_eq!(r.app.carried(), None, "Patchcord's own port starts none");
+    r.app.release();
+
+    // the line: in `selected`, link-width-selected thick, out of the port's side
+    let g = r.app.graph();
+    let layout = r.app.layout().unwrap();
+    let from = patchcord::engine::geometry::port_dot(g, layout, 11).unwrap();
+    for (to, why) in [
+        ([from[0] + 30.0, from[1] + 5.0], "a short carry"),
+        ([from[0] - 200.0, from[1] + 60.0], "back past the port"),
+    ] {
+        let pic = Picture::carried(g, layout, 11, to, None, None);
+        let line = &pic.drawn()[0];
+        assert_eq!(line.look, Look::solid(SELECTED), "{why}");
+        let (up, down) = (line.points[0], line.points[5]);
+        assert!(near(
+            (up[0] - down[0]).hypot(up[1] - down[1]),
+            LINK_WIDTH_SELECTED
+        ));
+        // it leaves the port to the right, level with it
+        let next = line.points[1];
+        assert!(
+            next[0] > up[0] && (next[1] - up[1]).abs() < 0.5,
+            "{why}: out of its side"
+        );
+        // and reaches the pointer
+        let ends: Vec<_> = line.points.iter().rev().take(6).collect();
+        assert!(
+            ends.iter()
+                .any(|p| (p[0] - to[0]).hypot(p[1] - to[1]) < 2.0),
+            "{why}"
+        );
+        // pulled out no more than carry-pull past the port
+        let furthest = line.points.iter().map(|p| p[0]).fold(f32::MIN, f32::max);
+        assert!(furthest <= from[0] + 80.0, "{why}: the pull held");
+    }
+}
+
+#[test]
+fn behavior_engine_link_03() {
+    let mut r = running();
+    // within link-snap of a port that takes it: held to it, a ring round its dot
+    let (from, to) = (r.dot(11), r.dot(31));
+    r.press_and_move(from, [to[0] + 6.0, to[1] + 6.0]);
+    assert_eq!(r.app.carried().unwrap().held, Some(31));
+    let g = r.app.graph();
+    let layout = r.app.layout().unwrap();
+    let dot = patchcord::engine::geometry::port_dot(g, layout, 31).unwrap();
+    let pic = Picture::carried(g, layout, 11, [0.0, 0.0], Some(31), None);
+    let ring = &pic.drawn()[0];
+    assert!(
+        ring.points.iter().any(|p| {
+            let d = (p[0] - dot[0]).hypot(p[1] - dot[1]);
+            (d - (PORT_DOT / 2.0 + 3.5)).abs() < 1.0
+        }),
+        "a ring round the dot it holds to"
+    );
+    // let go there: the link asked for
+    r.app.release();
+    let asked = r.asked();
+    assert!(
+        matches!(
+            asked[..],
+            [Command::Link {
+                output_port: 11,
+                input_port: 31,
+                ..
+            }]
+        ),
+        "{asked:?}"
+    );
+    // PipeWire refuses it: Patchcord says so
+    r.send(Update::Done {
+        request: request(&asked[0]),
+        result: Err("no common format".into()),
+    });
+    assert!(r.app.said().iter().any(|t| t.contains("no common format")));
+
+    // let go anywhere else: nothing made
+    r.drag(from, [from[0] + 60.0, from[1] + 200.0]);
+    assert!(r.asked().is_empty());
+    // Esc: nothing made
+    r.press_and_move(from, [to[0] + 6.0, to[1]]);
+    r.named(NamedKey::Escape);
+    assert_eq!(r.app.carried(), None);
+    r.app.release();
+    assert!(r.asked().is_empty());
+}
+
+#[test]
+fn behavior_engine_link_04() {
+    let mut r = running();
+    r.click(r.link_middle(50));
+    assert_eq!(r.app.selection(), Some(Selection::Link(50)));
+    // its Speakers end carried to HDMI: the new link asked for first
+    let (end, to) = (r.dot(21), r.dot(31));
+    r.press_and_move(end, to);
+    let carried = r.app.carried().unwrap();
+    assert_eq!(
+        (carried.from, carried.held, carried.moving),
+        (11, Some(31), Some(50)),
+        "the end carried, the other fixed"
+    );
+    r.app.release();
+    let asked = r.asked();
+    assert!(
+        matches!(
+            asked[..],
+            [Command::Link {
+                output_port: 11,
+                input_port: 31,
+                ..
+            }]
+        ),
+        "the new one first: {asked:?}"
+    );
+    // made: the old one taken away, the new one selected once it is in the graph
+    r.send(Update::Done {
+        request: request(&asked[0]),
+        result: Ok(Some(60)),
+    });
+    let asked = r.asked();
+    assert!(
+        matches!(asked[..], [Command::Unlink { link: 50, .. }]),
+        "{asked:?}"
+    );
+    r.send(Update::Put(link_object(60, (10, 11), (30, 31))));
+    r.send(Update::Remove(50));
+    assert_eq!(
+        r.app.selection(),
+        Some(Selection::Link(60)),
+        "what was changed, in sight"
+    );
+
+    // not made: the old one stays, and Patchcord says so
+    let mut r = running();
+    r.click(r.link_middle(50));
+    let (end, to) = (r.dot(21), r.dot(31));
+    r.drag(end, to);
+    let asked = r.asked();
+    r.send(Update::Done {
+        request: request(&asked[0]),
+        result: Err("busy".into()),
+    });
+    assert!(r.asked().is_empty(), "the old link stays");
+    assert!(
+        r.app
+            .said()
+            .iter()
+            .any(|t| t.contains("didn't move the link"))
+    );
+
+    // let go anywhere else: nothing changes
+    r.click(r.link_middle(50));
+    r.drag(end, [end[0] - 40.0, end[1] + 300.0]);
+    assert!(r.asked().is_empty());
+}
+
+#[test]
+fn behavior_engine_unlink_01() {
+    let mut r = running();
+    r.click(r.link_middle(51));
+    assert_eq!(r.app.selection(), Some(Selection::Link(51)));
+    // Backspace does nothing
+    r.named(NamedKey::Backspace);
+    assert!(r.asked().is_empty());
+    // Delete: taken away, nothing to confirm, the selection cleared
+    r.named(NamedKey::Delete);
+    let asked = r.asked();
+    assert!(
+        matches!(asked[..], [Command::Unlink { link: 51, .. }]),
+        "{asked:?}"
+    );
+    assert_eq!(r.app.selection(), None);
+    // PipeWire refuses: Patchcord says why
+    r.send(Update::Done {
+        request: request(&asked[0]),
+        result: Err("not allowed".into()),
+    });
+    assert!(r.app.said().iter().any(|t| t.contains("not allowed")));
+
+    // a link of Patchcord's own: nothing taken away
+    let mut r = running();
+    r.click(r.link_middle(52));
+    assert_eq!(r.app.selection(), Some(Selection::Link(52)));
+    r.named(NamedKey::Delete);
+    assert!(r.asked().is_empty(), "Patchcord's own link stays");
+    // a port or a node selected: nothing
+    r.click(r.dot(21));
+    assert_eq!(r.app.selection(), Some(Selection::Port(21)));
+    r.named(NamedKey::Delete);
+    let speakers = r.in_window({
+        let p = r.app.layout().unwrap().places[&20];
+        [p.x + 100.0, p.y + 20.0]
+    });
+    r.click(speakers);
+    assert_eq!(r.app.selection(), Some(Selection::Node(20)));
+    r.named(NamedKey::Delete);
+    assert!(r.asked().is_empty());
+}
+
+#[test]
+fn behavior_engine_relayout_01() {
+    let mut r = running();
+    // a node comes: placed without moving the others
+    r.send(Update::Put(
+        Dump::new()
+            .node(70, json!({ "device.id": 3, "media.class": "Audio/Sink" }))
+            .0
+            .remove(0),
+    ));
+    r.app.take_frame();
+    r.key("a", false, false);
+    let afresh = Layout::afresh(r.app.graph());
+    let places = &r.app.layout().unwrap().places;
+    assert_eq!(places.len(), afresh.places.len());
+    for (id, p) in places {
+        let q = afresh.places[id];
+        assert!(
+            near_point([p.x, p.y], [q.x, q.y]),
+            "node {id} where a fresh layout puts it"
+        );
+    }
+    assert!(r.app.take_frame(), "drawn again");
+}
+
+#[test]
+fn behavior_engine_edge_01() {
+    let mut r = running();
+    let dot = r.dot(11);
+    let window = r.app.graph_window();
+    r.press_and_move(dot, [window[0] - 30.0, 400.0]);
+    let before = r.app.view().pan;
+    let next = r.app.settle(std::time::Instant::now());
+    let moved = r.app.view().pan[0] - before[0];
+    assert!(moved < 0.0, "near the right edge: the graph moves left");
+    assert!(next.is_some(), "and goes on moving");
+    r.app.pointer_moved([window[0] - 5.0, 400.0]);
+    let before = r.app.view().pan;
+    r.app.settle(std::time::Instant::now());
+    assert!(r.app.view().pan[0] - before[0] < moved, "faster the nearer");
+    r.app.pointer_moved([20.0, 400.0]);
+    let before = r.app.view().pan;
+    r.app.settle(std::time::Instant::now());
+    assert!(r.app.view().pan[0] > before[0], "near the left edge: right");
+    // out of edge-zone: still
+    r.app.pointer_moved([window[0] / 2.0, window[1] / 2.0]);
+    let before = r.app.view();
+    assert_eq!(r.app.settle(std::time::Instant::now()), None);
+    assert_eq!(r.app.view(), before);
+    // nothing carried: the graph doesn't move by the edge
+    r.app.release();
+    r.app.pointer_moved([window[0] - 5.0, 400.0]);
+    let before = r.app.view();
+    r.app.settle(std::time::Instant::now());
+    assert_eq!(r.app.view(), before);
+}
+
+/// Where a point of the window is in the scene.
+fn scene(v: View, at: [f32; 2]) -> [f32; 2] {
+    v.to_scene(at)
+}
+
+#[test]
+fn behavior_engine_nav_01() {
+    let mut r = running();
+    // the wheel: about the point under the pointer
+    let at = [300.0, 200.0];
+    r.app.pointer_moved(at);
+    let (before, under) = (r.app.view(), scene(r.app.view(), at));
+    r.app.wheel(Wheel::Lines(1.0));
+    assert!(r.app.view().zoom > before.zoom);
+    let after = scene(r.app.view(), at);
+    assert!((after[0] - under[0]).abs() < 0.01 && (after[1] - under[1]).abs() < 0.01);
+    // a touchpad's pinch, too
+    let zoom = r.app.view().zoom;
+    r.app.pinch(0.1);
+    assert!(r.app.view().zoom > zoom);
+    // between zoom-min and zoom-max
+    for _ in 0..100 {
+        r.app.wheel(Wheel::Lines(5.0));
+    }
+    assert_eq!(r.app.view().zoom, ZOOM_MAX);
+    for _ in 0..100 {
+        r.app.wheel(Wheel::Lines(-5.0));
+    }
+    assert_eq!(r.app.view().zoom, ZOOM_MIN);
+    // Ctrl+= and Ctrl+-: about the window's middle
+    let window = r.app.graph_window();
+    let middle = [window[0] / 2.0, window[1] / 2.0];
+    let under = scene(r.app.view(), middle);
+    r.key("=", true, false);
+    assert!(r.app.view().zoom > ZOOM_MIN);
+    let after = scene(r.app.view(), middle);
+    assert!((after[0] - under[0]).abs() < 0.01 && (after[1] - under[1]).abs() < 0.01);
+    let zoom = r.app.view().zoom;
+    r.key("-", true, false);
+    assert!(r.app.view().zoom < zoom);
+    // a touchpad's swipe, in pixels: moves, doesn't zoom
+    let before = r.app.view();
+    r.app.wheel(Wheel::Pixels([0.0, 30.0]));
+    assert_eq!(r.app.view().zoom, before.zoom);
+    assert_ne!(r.app.view().pan, before.pan);
+}
+
+#[test]
+fn behavior_engine_nav_02() {
+    let mut r = running();
+    // dragging an empty place: the window's corner, the graph fit inside its margin
+    let before = r.app.view().pan;
+    r.drag([3.0, 3.0], [43.0, 33.0]);
+    let pan = r.app.view().pan;
+    assert!(near(pan[0] - before[0], 40.0) && near(pan[1] - before[1], 30.0));
+    assert_eq!(r.app.selection(), None, "nothing selected");
+    // a two-finger swipe, any way
+    r.app.pointer_moved([600.0, 400.0]);
+    r.app.wheel(Wheel::Pixels([-25.0, 15.0]));
+    let after = r.app.view().pan;
+    assert!(near(after[0] - pan[0], -25.0) && near(after[1] - pan[1], 15.0));
+}
+
+#[test]
+fn behavior_engine_nav_03() {
+    let mut r = running();
+    r.app.pointer_moved([300.0, 300.0]);
+    r.app.wheel(Wheel::Lines(3.0));
+    r.app.wheel(Wheel::Pixels([500.0, 300.0]));
+    // F: the whole graph in the window
+    r.key("f", false, false);
+    let size = r.app.layout().unwrap().size();
+    let window = r.app.graph_window();
+    let (top_left, bottom_right) = (r.in_window([0.0, 0.0]), r.in_window(size));
+    assert!(top_left[0] >= 0.0 && top_left[1] >= 0.0);
+    assert!(bottom_right[0] <= window[0] && bottom_right[1] <= window[1]);
+    // Ctrl+0: zoom 100 %
+    r.key("0", true, false);
+    assert_eq!(r.app.view().zoom, 1.0);
+}
+
+#[test]
+fn behavior_engine_nav_04() {
+    let mut r = running();
+    // the first time: laid out afresh and fit, as A then F
+    let mut fit = View::default();
+    fit.fit(r.app.layout().unwrap().size(), r.app.graph_window());
+    assert_eq!(r.app.view(), fit);
+    // then the zoom and the place stay as the user left them, as the graph changes
+    r.app.pointer_moved([300.0, 300.0]);
+    r.app.wheel(Wheel::Lines(2.0));
+    let left = r.app.view();
+    let places = r.app.layout().unwrap().places.clone();
+    r.send(Update::Put(
+        Dump::new()
+            .node(70, json!({ "device.id": 3, "media.class": "Audio/Sink" }))
+            .0
+            .remove(0),
+    ));
+    r.send(Update::Put(
+        Dump::new()
+            .audio(71, 70, "input", "playback_FL", "FL")
+            .0
+            .remove(0),
+    ));
+    assert_eq!(r.app.view(), left);
+    for (id, p) in &places {
+        let q = r.app.layout().unwrap().places[id];
+        assert!(
+            near_point([p.x, p.y], [q.x, q.y]),
+            "node {id} kept its place"
+        );
+    }
+}
+
+#[test]
+fn behavior_engine_find_01() {
+    let mut r = running();
+    assert_eq!(r.app.find_text(), None);
+    r.key("f", true, false);
+    assert_eq!(r.app.find_text(), Some(""), "open, ready to type");
+    r.key("h", false, false);
+    assert_eq!(r.app.find_text(), Some("h"));
+    r.named(NamedKey::Escape);
+    assert_eq!(r.app.find_text(), None);
+
+    // over the graph's top left: a magnifier, what is typed, what is found; as wide as it needs,
+    // between find-min and find-max; what doesn't fit cut at its start
+    let mono_wide = |text: &str, _: Face, size: f32| text.chars().count() as f32 * size * 0.6;
+    let width_of = |find: &Find| {
+        let mut pic = Picture::default();
+        find.draw(&mut pic, &mut |t, f, s| mono_wide(t, f, s));
+        let ground = &pic.drawn()[0];
+        let [l, t, r, _] = common::bounds(&ground.points);
+        (l, t, r - l, pic)
+    };
+    let short = Find::default();
+    let (left, top, width, _) = width_of(&short);
+    assert!(left < 40.0 && top < 40.0, "over the top left");
+    assert!(near(width, FIND_MIN), "an empty field: find-min");
+    let mut long = Find::default();
+    long.type_text("a very long name of something that is looked for here, and more");
+    let (_, _, width, pic) = width_of(&long);
+    // cut by whole letters, so up to one short of find-max
+    assert!(
+        width <= FIND_MAX && width > FIND_MAX - 9.5 * 0.6 * 2.0,
+        "a long one: find-max"
+    );
+    let shown = &pic
+        .labels
+        .iter()
+        .find(|l| l.face == Face::Sans)
+        .unwrap()
+        .text;
+    assert!(
+        shown.starts_with('…') && shown.ends_with("and more"),
+        "cut at its start: {shown}"
+    );
+}
+
+#[test]
+fn behavior_keys_rules_01() {
+    // no key twice in one key context of spec/behavior/keys.md
+    let keys = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/spec/behavior/keys.md"
+    ))
+    .unwrap();
+    let mut context = String::new();
+    let mut seen = std::collections::BTreeSet::new();
+    let mut contexts = 0;
+    for line in keys.lines() {
+        if let Some(title) = line.strip_prefix("## ") {
+            context = title.to_string();
+            contexts += 1;
+            continue;
+        }
+        let Some(row) = line.strip_prefix('|') else {
+            continue;
+        };
+        let first = row.split('|').next().unwrap().trim();
+        if first == "Key" || first.starts_with("---") {
+            continue;
+        }
+        for key in first.split(" / ") {
+            assert!(
+                seen.insert((context.clone(), key.to_string())),
+                "{key} twice in «{context}»"
+            );
+        }
+    }
+    assert!(
+        contexts >= 4 && seen.len() >= 15,
+        "the tables read: {seen:?}"
+    );
+}
+
+#[test]
+fn behavior_keys_rules_02() {
+    let mut r = running();
+    // a change to links, so Ctrl+Z has one to undo
+    r.click(r.link_middle(51));
+    r.named(NamedKey::Delete);
+    let asked = r.asked();
+    r.send(Update::Done {
+        request: request(&asked[0]),
+        result: Ok(None),
+    });
+    // the find field open: A and I are typed, not answered by the graph
+    let window = r.app.graph_window();
+    r.key("f", true, false);
+    r.key("a", false, false);
+    r.key("i", false, false);
+    assert_eq!(r.app.find_text(), Some("ai"));
+    assert_eq!(r.app.graph_window(), window, "the inspector not turned on");
+    // Ctrl+Z: undoes typing in the field, not a link
+    r.key("z", true, false);
+    assert_eq!(r.app.find_text(), Some("a"));
+    assert!(r.asked().is_empty(), "no link put back");
+    // a key the field doesn't name goes to the graph: Ctrl+0
+    r.app.pointer_moved([300.0, 300.0]);
+    r.app.wheel(Wheel::Lines(2.0));
+    r.key("0", true, false);
+    assert_eq!(r.app.view().zoom, 1.0);
+}
