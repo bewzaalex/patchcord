@@ -799,23 +799,76 @@ impl Layout {
     /// whole search, stopped only past `layout-stop`.
     pub fn afresh(graph: &Graph) -> Layout {
         let stop = Instant::now() + LAYOUT_STOP;
-        let in_time = move || Instant::now() < stop;
+        Layout::laid(graph, &move || Instant::now() < stop)
+    }
+
+    /// The whole graph laid out afresh with its whole search, however long it takes: what the
+    /// search finds, the same under any build and any load, for the tests that judge it.
+    pub fn afresh_whole(graph: &Graph) -> Layout {
+        Layout::laid(graph, &|| true)
+    }
+
+    fn laid(graph: &Graph, in_time: &dyn Fn() -> bool) -> Layout {
         let mut layout = Layout::default();
         let (chains, alone) = chains(graph);
-        let mut y = 0.0;
-        for members in &chains {
-            // room above for a group's frame and its title
-            let room = if groups_of(graph, members).is_empty() {
-                0.0
-            } else {
-                GROUP_TOP
-            };
-            let bottom = lay_chain(graph, members, y + room, &in_time, &mut layout);
-            y = ((bottom + BLOCK_GAP) / SLOT).ceil() * SLOT;
+        // each chain laid out on its own, then set in rows: beside the one before, a column
+        // left empty between, while the row stays as wide as the widest chain
+        let parts: Vec<(Layout, f32, usize)> = chains
+            .iter()
+            .map(|members| {
+                // room above for a group's frame and its title
+                let room = if groups_of(graph, members).is_empty() {
+                    0.0
+                } else {
+                    GROUP_TOP
+                };
+                let mut part = Layout::default();
+                let bottom = lay_chain(graph, members, room, in_time, &mut part);
+                let width = part.columns.values().copied().max().unwrap_or(0) + 1;
+                (part, bottom, width)
+            })
+            .collect();
+        let widest = parts.iter().map(|(_, _, w)| *w).max().unwrap_or(0);
+        let next_row = |y: f32, tall: f32| y + ((tall + BLOCK_GAP) / SLOT).ceil() * SLOT;
+        let (mut y, mut used, mut tall) = (0.0, 0, 0.0_f32);
+        for (part, bottom, width) in parts {
+            if used > 0 && used + 1 + width > widest {
+                (y, used, tall) = (next_row(y, tall), 0, 0.0);
+            }
+            let left = if used > 0 { used + 1 } else { 0 };
+            layout.take_in(part, left, y);
+            (used, tall) = (left + width, tall.max(bottom));
+        }
+        if used > 0 {
+            y = next_row(y, tall);
         }
         layout.lay_not_linked(graph, &alone, y);
         layout.place_loops(graph);
         layout
+    }
+
+    /// A chain laid out on its own, taken in `left` columns right and `top` down.
+    fn take_in(&mut self, part: Layout, left: usize, top: f32) {
+        let dx = left as f32 * COLUMN_PITCH;
+        for (id, p) in part.places {
+            let place = Place {
+                x: p.x + dx,
+                y: p.y + top,
+                ..p
+            };
+            self.places.insert(id, place);
+        }
+        for f in part.frames {
+            self.frames.push(Frame {
+                x: f.x + dx,
+                y: f.y + top,
+                ..f
+            });
+        }
+        self.columns
+            .extend(part.columns.into_iter().map(|(id, c)| (id, c + left)));
+        self.chains.extend(part.chains);
+        self.arrows.extend(part.arrows);
     }
 
     /// The nodes with no link, under a line, in rows as wide as the chains above, by id
