@@ -607,3 +607,43 @@ fn quality_performance_idle_01_running() {
     );
     assert!(share <= IDLE_CPU, "within idle-cpu");
 }
+
+/// A change to the stress graph, from PipeWire's objects to the picture ready to draw: the
+/// graph made again, the layout kept with a new node put in, the picture and its text, within
+/// `graph-update` (UI-ENGINE-SHOWN-05).
+#[test]
+#[ignore = "needs a GPU; run in release"]
+fn a_change_on_stress_within_graph_update() {
+    use patchcord::tokens::GRAPH_UPDATE;
+    use serde_json::json;
+    let (mut renderer, gpu) = renderer(false);
+    eprintln!("machine: {}", machine(&gpu));
+    let g = Graph::from_objects(&common::test_objects("stress"), None);
+    let before = Layout::afresh(&g);
+    renderer.set_picture(Picture::of(&g, &before));
+    let sink = g
+        .nodes
+        .values()
+        .find(|n| n.class.as_deref() == Some("Audio/Sink") && before.chains.contains_key(&n.id))
+        .unwrap();
+    let more = common::test_dump("stress")
+        .node(90_000, json!({ "media.class": "Stream/Output/Audio" }))
+        .audio(90_001, 90_000, "output", "output_FL", "FL")
+        .link(
+            90_002,
+            (90_000, 90_001),
+            (sink.id, sink.inputs[0]),
+            "active",
+        )
+        .objects();
+    let mut slowest = Duration::ZERO;
+    for _ in 0..5 {
+        let started = Instant::now();
+        let g = Graph::from_objects(&more, None);
+        let layout = before.update(&g);
+        renderer.set_picture(Picture::of(&g, &layout));
+        slowest = slowest.max(started.elapsed());
+    }
+    eprintln!("a program come to stress, the slowest of five: {slowest:?}");
+    assert!(slowest <= GRAPH_UPDATE, "within graph-update");
+}

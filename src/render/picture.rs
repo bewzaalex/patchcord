@@ -205,33 +205,36 @@ impl Picture {
     /// bends, its edges meet: each point is pushed out along the bend's middle, so a curve or a
     /// rounded corner zoomed in has no notches between its pieces.
     pub fn line(&mut self, points: &[P], width: f32, e: u32) {
-        let points: Vec<P> = points.iter().copied().fold(Vec::new(), |mut v: Vec<P>, p| {
-            if v.last()
-                .is_none_or(|q| (p[0] - q[0]).hypot(p[1] - q[1]) > 1e-4)
-            {
-                v.push(p);
+        // the points, one on top of the one before left out; each piece's length and the unit
+        // normal to it, worked out once: a line's points were most of the time of `Picture::of`
+        // on `stress`, measured
+        let mut kept: Vec<P> = Vec::with_capacity(points.len());
+        let mut normals: Vec<P> = Vec::with_capacity(points.len());
+        let mut lengths: Vec<f32> = Vec::with_capacity(points.len());
+        for &p in points {
+            if let Some(q) = kept.last() {
+                let (dx, dy) = (p[0] - q[0], p[1] - q[1]);
+                let len = dx.hypot(dy);
+                if len <= 1e-4 {
+                    continue;
+                }
+                normals.push([-dy / len, dx / len]);
+                lengths.push(len);
             }
-            v
-        });
-        if points.len() < 2 {
+            kept.push(p);
+        }
+        if kept.len() < 2 {
             return;
         }
-        let closed = points.len() > 2 && points[0] == points[points.len() - 1];
-        let unit = |a: P, b: P| {
-            let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-            let len = dx.hypot(dy);
-            [-dy / len, dx / len]
-        };
-        let last = points.len() - 1;
-        let sides: Vec<P> = (0..points.len())
+        let closed = kept.len() > 2 && kept[0] == kept[kept.len() - 1];
+        let last = kept.len() - 1;
+        let sides: Vec<P> = (0..kept.len())
             .map(|k| {
-                let before = (k > 0).then(|| unit(points[k - 1], points[k]));
-                let after = (k < last).then(|| unit(points[k], points[k + 1]));
+                let before = (k > 0).then(|| normals[k - 1]);
+                let after = (k < last).then(|| normals[k]);
                 let (before, after) = match (before, after) {
-                    (None, Some(a)) if closed => {
-                        (Some(unit(points[last - 1], points[last])), Some(a))
-                    }
-                    (Some(b), None) if closed => (Some(b), Some(unit(points[0], points[1]))),
+                    (None, Some(a)) if closed => (Some(normals[last - 1]), Some(a)),
+                    (Some(b), None) if closed => (Some(b), Some(normals[0])),
                     other => other,
                 };
                 let n = match (before, after) {
@@ -250,9 +253,9 @@ impl Picture {
             })
             .collect();
         let mut along = 0.0;
-        for k in 1..points.len() {
-            let (a, b) = (points[k - 1], points[k]);
-            let len = (b[0] - a[0]).hypot(b[1] - a[1]);
+        for k in 1..kept.len() {
+            let (a, b) = (kept[k - 1], kept[k]);
+            let len = lengths[k - 1];
             let (na, nb) = (sides[k - 1], sides[k]);
             let up = |p: P, n: P| [p[0] + n[0], p[1] + n[1]];
             let down = |p: P, n: P| [p[0] - n[0], p[1] - n[1]];

@@ -859,8 +859,124 @@ fn row_after(bottom: f32) -> f32 {
     ((bottom + BLOCK_GAP) / SLOT).ceil() * SLOT
 }
 
+/// What is looked at again and again as places are tried for a new node, worked out once: the
+/// dots of the ports already placed, and the curves of the links the new node isn't on. Worked
+/// out for each place tried, they took most of a change's 30 ms on `stress`, measured.
+struct Seat {
+    node: u32,
+    row: f32,
+    dots: HashMap<u32, [f32; 2]>,
+    /// Links between blocks already placed, going right (a loop may pass across blocks,
+    /// UI-ENGINE-LINK-06): their curves, and whether an end stands in a row under `row`.
+    others: Vec<([[f32; 2]; 4], bool)>,
+}
+
+impl Seat {
+    fn new(layout: &Layout, graph: &Graph, node: u32, row: f32) -> Seat {
+        let dots = dots(graph, &layout.places);
+        let under = |id: &u32| layout.rows.get(id).is_none_or(|r| *r > row);
+        let others = graph
+            .links
+            .values()
+            .filter(|l| l.output_node != node && l.input_node != node)
+            .filter_map(|l| {
+                let (a, b) = (dots.get(&l.output_port)?, dots.get(&l.input_port)?);
+                (b[0] > a[0] + 40.0).then(|| {
+                    let below = under(&l.output_node) || under(&l.input_node);
+                    (link_curve(*a, *b, 0.0), below)
+                })
+            })
+            .collect();
+        Seat {
+            node,
+            row,
+            dots,
+            others,
+        }
+    }
+
+    /// The node's own ports' dots, it standing at `place`.
+    fn mine(&self, graph: &Graph, place: Place) -> HashMap<u32, [f32; 2]> {
+        let mut places = BTreeMap::new();
+        places.insert(self.node, place);
+        dots(graph, &places)
+    }
+
+    /// Whether the node may stand at `place`: on no block, no link under it but its own, its
+    /// links under none but their ends'. With `in_row` false, the place is past the row's end,
+    /// and the rows under, which will move down, are left out.
+    fn fits(&self, layout: &Layout, graph: &Graph, place: Place, in_row: bool) -> bool {
+        let counts = |id: &u32| in_row || layout.rows.get(id).is_some_and(|r| *r <= self.row);
+        let blocks: Vec<(u32, Place)> = layout
+            .places
+            .iter()
+            .filter(|(id, _)| **id != self.node && counts(id))
+            .map(|(id, p)| (*id, *p))
+            .collect();
+        let apart = |p: &Place| {
+            p.x != place.x
+                || place.y + place.height + BLOCK_GAP <= p.y
+                || p.y + p.height + BLOCK_GAP <= place.y
+        };
+        if !blocks.iter().all(|(_, p)| apart(p)) {
+            return false;
+        }
+        let others_clear = self
+            .others
+            .iter()
+            .filter(|(_, below)| in_row || !below)
+            .all(|(curve, _)| !passes_under(curve, &place));
+        if !others_clear {
+            return false;
+        }
+        let mine = self.mine(graph, place);
+        graph.links.values().all(|l| {
+            if l.output_node != self.node && l.input_node != self.node {
+                return true;
+            }
+            let dot = |p: &u32| mine.get(p).or_else(|| self.dots.get(p));
+            let (Some(a), Some(b)) = (dot(&l.output_port), dot(&l.input_port)) else {
+                return true;
+            };
+            if b[0] <= a[0] + 40.0 {
+                return true;
+            }
+            let curve = link_curve(*a, *b, 0.0);
+            blocks.iter().all(|(id, p)| {
+                *id == l.output_node || *id == l.input_node || !passes_under(&curve, p)
+            })
+        })
+    }
+
+    /// How long the node's links are at `place`, and how far down its chain it stands, a
+    /// position worth `slot-up` of link (UI-ENGINE-LAYOUT-03).
+    fn pull(&self, graph: &Graph, place: Place) -> f32 {
+        let mine = self.mine(graph, place);
+        let links: f32 = graph
+            .links
+            .values()
+            .filter_map(|l| {
+                let (here, there) = if l.output_node == self.node {
+                    (l.output_port, l.input_port)
+                } else if l.input_node == self.node {
+                    (l.input_port, l.output_port)
+                } else {
+                    return None;
+                };
+                Some((mine.get(&here)?[1] - self.dots.get(&there)?[1]).abs())
+            })
+            .sum();
+        links + SLOT_UP * (place.y - self.row)
+    }
+}
+
 /// Whether a link's curve passes under a block, over its body (UI-ENGINE-LAYOUT-03).
 fn passes_under(curve: &[[f32; 2]; 4], p: &Place) -> bool {
+    // a curve stays between its ends' left and right: none further than the block's sides
+    let (left, right) = (curve[0][0].min(curve[3][0]), curve[0][0].max(curve[3][0]));
+    if right < p.x || left > p.x + BLOCK_WIDTH {
+        return false;
+    }
     (1..80).any(|k| {
         let [x, y] = on_curve(curve, k as f32 / 80.0);
         x > p.x + 2.0 && x < p.x + BLOCK_WIDTH - 2.0 && y > p.y - 4.0 && y < p.y + p.height + 4.0
@@ -1208,22 +1324,17 @@ impl Layout {
             height,
         };
         let inside = |p: &Place| p.y + height + BLOCK_GAP <= end;
+        let seat = Seat::new(self, graph, node, row);
         let in_row = (0..)
             .map(at)
             .take_while(inside)
-            .filter(|p| self.fits(graph, node, *p, row, true))
-            .min_by(|a, b| {
-                let (ca, cb) = (
-                    self.pull(graph, node, *a, row),
-                    self.pull(graph, node, *b, row),
-                );
-                ca.total_cmp(&cb)
-            });
+            .filter(|p| seat.fits(self, graph, *p, true))
+            .min_by(|a, b| seat.pull(graph, *a).total_cmp(&seat.pull(graph, *b)));
         let place = match in_row {
             Some(place) => place,
             None => {
                 let under = (0..).map(at).find(|p| !inside(p))?;
-                if !self.fits(graph, node, under, row, false) {
+                if !seat.fits(self, graph, under, false) {
                     return None;
                 }
                 // the rows under, if any, moved down as far as it reaches past where they begin
@@ -1238,71 +1349,6 @@ impl Layout {
         self.places.insert(node, place);
         self.rows.insert(node, row);
         Some(())
-    }
-
-    /// Whether `node` may stand at `place`, in the row `row`: on no block, no link under it but
-    /// its own, its links under none but their ends'. With `in_row` false, the place is past the
-    /// row's end, and the rows under, which will move down, are left out.
-    fn fits(&self, graph: &Graph, node: u32, place: Place, row: f32, in_row: bool) -> bool {
-        let counts = |id: &u32| in_row || self.rows.get(id).is_some_and(|r| *r <= row);
-        let blocks: Vec<(u32, Place)> = self
-            .places
-            .iter()
-            .filter(|(id, _)| **id != node && counts(id))
-            .map(|(id, p)| (*id, *p))
-            .collect();
-        let apart = |p: &Place| {
-            p.x != place.x
-                || place.y + place.height + BLOCK_GAP <= p.y
-                || p.y + p.height + BLOCK_GAP <= place.y
-        };
-        if !blocks.iter().all(|(_, p)| apart(p)) {
-            return false;
-        }
-        let mut places: BTreeMap<u32, Place> = blocks.iter().copied().collect();
-        places.insert(node, place);
-        let dots = dots(graph, &places);
-        graph.links.values().all(|l| {
-            let (Some(a), Some(b)) = (dots.get(&l.output_port), dots.get(&l.input_port)) else {
-                return true;
-            };
-            // a loop may pass across blocks (UI-ENGINE-LINK-06)
-            if b[0] <= a[0] + 40.0 {
-                return true;
-            }
-            let curve = link_curve(*a, *b, 0.0);
-            if l.output_node == node || l.input_node == node {
-                blocks.iter().all(|(id, p)| {
-                    *id == l.output_node || *id == l.input_node || !passes_under(&curve, p)
-                })
-            } else {
-                !passes_under(&curve, &place)
-            }
-        })
-    }
-
-    /// How long `node`'s links are at `place`, and how far down its chain it stands, a
-    /// position worth `slot-up` of link (UI-ENGINE-LAYOUT-03).
-    fn pull(&self, graph: &Graph, node: u32, place: Place, row: f32) -> f32 {
-        let mut places = BTreeMap::new();
-        places.insert(node, place);
-        let mine = dots(graph, &places);
-        let theirs = dots(graph, &self.places);
-        let links: f32 = graph
-            .links
-            .values()
-            .filter_map(|l| {
-                let (here, there) = if l.output_node == node {
-                    (l.output_port, l.input_port)
-                } else if l.input_node == node {
-                    (l.input_port, l.output_port)
-                } else {
-                    return None;
-                };
-                Some((mine.get(&here)?[1] - theirs.get(&there)?[1]).abs())
-            })
-            .sum();
-        links + SLOT_UP * (place.y - row)
     }
 
     /// How many blocks stand in a group's frame not their own, or nearer than `frame-clear` to

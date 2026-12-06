@@ -15,6 +15,7 @@ use glyphon::{
 };
 use picture::{Face, Label, Look, Picture, Rect, Vertex};
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 use text::Shaped;
 
 /// The GPU Patchcord draws with, of those that can draw into its window: Vulkan on a GPU; where
@@ -55,7 +56,7 @@ struct Triangles(wgpu::Buffer, u32);
 
 /// Lines of text, shaped.
 struct Text {
-    lines: Vec<(Label, Shaped)>,
+    lines: Vec<(Label, Rc<Shaped>)>,
 }
 
 /// What a line of the window's text is shaped from: the same key, the same shape.
@@ -96,6 +97,11 @@ pub struct Renderer {
     graph_text: Text,
     /// The graph's error marks' text, drawn with what is over the graph's text.
     marks_text: Text,
+    /// What was shaped of the graph's text, its marks' and the selection's, kept to be taken
+    /// again when the same line comes back.
+    graph_shaped: HashMap<ShapeKey, Rc<Shaped>>,
+    marks_shaped: HashMap<ShapeKey, Rc<Shaped>>,
+    chosen_shaped: HashMap<ShapeKey, Rc<Shaped>>,
     focus: Focus,
     /// What is `selected`, over the graph.
     chosen: Option<Triangles>,
@@ -121,16 +127,31 @@ pub struct Renderer {
     samples: u32,
 }
 
-fn shape_all(fonts: &mut FontSystem, labels: Vec<Label>, hinting: bool) -> Text {
-    Text {
-        lines: labels
-            .into_iter()
-            .map(|label| {
-                let shaped = text::shape(fonts, &label, hinting);
-                (label, shaped)
-            })
-            .collect(),
-    }
+/// Lines of text shaped, each taken from `kept` where the same was shaped before: a graph's
+/// change leaves most of its text as it was, and shaping it all again took 96 ms on `stress`,
+/// measured. `kept` keeps only what these lines use.
+fn shape_kept(
+    fonts: &mut FontSystem,
+    labels: Vec<Label>,
+    hinting: bool,
+    kept: &mut HashMap<ShapeKey, Rc<Shaped>>,
+) -> Text {
+    let mut now = HashMap::new();
+    let lines = labels
+        .into_iter()
+        .map(|label| {
+            let key = ShapeKey::of(&label);
+            let shaped = now
+                .get(&key)
+                .or_else(|| kept.get(&key))
+                .cloned()
+                .unwrap_or_else(|| Rc::new(text::shape(fonts, &label, hinting)));
+            now.insert(key, shaped.clone());
+            (label, shaped)
+        })
+        .collect();
+    *kept = now;
+    Text { lines }
 }
 
 /// Where a line of the graph's text is drawn in the window, at the view's zoom; None when it is
@@ -294,6 +315,9 @@ impl Renderer {
             graph: None,
             graph_text: Text { lines: Vec::new() },
             marks_text: Text { lines: Vec::new() },
+            graph_shaped: HashMap::new(),
+            marks_shaped: HashMap::new(),
+            chosen_shaped: HashMap::new(),
             focus: Focus::default(),
             chosen: None,
             chosen_looks: Vec::new(),
@@ -393,9 +417,14 @@ impl Renderer {
         self.graph = self.triangles(&picture.vertices);
         picture.vertices = Vec::new(); // on the GPU now: no copy kept
         let labels = std::mem::take(&mut picture.labels);
-        self.graph_text = shape_all(&mut self.fonts, labels, self.hinting);
+        self.graph_text = shape_kept(
+            &mut self.fonts,
+            labels,
+            self.hinting,
+            &mut self.graph_shaped,
+        );
         let marks = std::mem::take(&mut picture.over_labels);
-        self.marks_text = shape_all(&mut self.fonts, marks, self.hinting);
+        self.marks_text = shape_kept(&mut self.fonts, marks, self.hinting, &mut self.marks_shaped);
         self.picture = picture;
         self.write_looks(&[]);
     }
@@ -407,7 +436,12 @@ impl Renderer {
         let (vertices, looks, labels) = chosen.renumbered(first);
         self.chosen = self.triangles(&vertices);
         self.chosen_looks = looks;
-        self.chosen_text = shape_all(&mut self.fonts, labels, self.hinting);
+        self.chosen_text = shape_kept(
+            &mut self.fonts,
+            labels,
+            self.hinting,
+            &mut self.chosen_shaped,
+        );
         self.write_looks(&[]);
     }
 
