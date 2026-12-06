@@ -14,6 +14,14 @@ Cases:
 
 Acceptance: test `integration_desktop_window_01`.
 
+### INTEGRATION-DESKTOP-WINDOW-02 — Quit by a key
+
+Ctrl+Q MUST quit Patchcord as closing its window does: its state written
+(BEHAVIOR-CONFIG-STATE-01), its own nodes and their links gone, the links it made between
+others' nodes left (P-4). A link being carried is dropped, nothing made.
+
+Acceptance: test `integration_desktop_window_02`.
+
 ## SCALE
 
 ### INTEGRATION-DESKTOP-SCALE-01 — Sharp at any scale

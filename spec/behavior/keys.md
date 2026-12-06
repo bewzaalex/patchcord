@@ -21,6 +21,12 @@ Cases:
 
 Acceptance: test `behavior_keys_rules_02`.
 
+## Patchcord / anywhere
+
+| Key | What it does | Requirement |
+|---|---|---|
+| Ctrl+Q | quits, as closing the window does | INTEGRATION-DESKTOP-WINDOW-02 |
+
 ## Engine / the graph
 
 | Key | What it does | Requirement |
