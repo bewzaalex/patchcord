@@ -262,11 +262,12 @@ its two blocks' bottoms; reference `design/ui/engine/layout.png`, «the graph».
 
 ### UI-ENGINE-AREA-01 — Chains, then not linked
 
-The graph MUST be laid out as chains, one under another: a chain is the nodes joined by
-links, either way. Chains with a running node come first, then the bigger, then by the lowest
-id. Under them, under a line titled «not linked», MUST stand the nodes with no link, in rows
-as wide as the chains above, by id. Whether a node runs is not shown by where it stands: its
-links show it (UI-ENGINE-LINK-03).
+The graph MUST be laid out as chains, in rows: a chain is the nodes joined by links, either
+way. Chains with a running node come first, then the bigger, then by the lowest id; each
+stands beside the one before it, a column left empty between, while the row stays as wide as
+the widest chain, else it begins the next row. Under them, under a line titled «not linked»,
+MUST stand the nodes with no link, in rows as wide as the widest chain, by id. Whether a node
+runs is not shown by where it stands: its links show it (UI-ENGINE-LINK-03).
 
 Sound passing inside a group (MODEL-GRAPH-REL-02) counts as a link, so a group is never split.
 A node whose links all go to Patchcord's own nodes counts as not linked, and the own nodes
@@ -275,6 +276,7 @@ that listen only to it stand beside it there.
 Cases:
 - Firefox playing into an EQ that plays to the Scarlett, and Spotify paused into HDMI: two
   chains, Firefox's first;
+- five pairs of OBS's audio streams under a chain seven columns wide: two pairs a row;
 - a microphone nothing records from: not linked;
 - Easy Effects' test filter, which only Patchcord's meter listens to: not linked, the meter
   beside it;
