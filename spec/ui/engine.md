@@ -23,7 +23,7 @@ with none included. A node with no ports MUST NOT be on the graph; it is in Unde
 Cases:
 - a filter's node with no media class and with ports: on the graph;
 - `Dummy-Driver`, `Freewheel-Driver` (no ports): in Under the hood, not on the graph;
-- Patchcord's own nodes, its level meters and cue included: on the graph, as any other;
+- Patchcord's own nodes: on the graph, as any other;
 - a node that is suspended or not running: shown.
 
 Acceptance: test `ui_engine_shown_01` on the test graph.
@@ -282,8 +282,6 @@ MUST stand the nodes with no link, in rows as wide as the widest chain, by id. W
 runs is not shown by where it stands: its links show it (UI-ENGINE-LINK-03).
 
 Sound passing inside a group (MODEL-GRAPH-REL-02) counts as a link, so a group is never split.
-A node whose links all go to Patchcord's own nodes counts as not linked, and the own nodes
-that listen only to it stand beside it there.
 
 Cases:
 - Firefox playing into an EQ that plays to the Scarlett, and Spotify paused into HDMI: two
@@ -291,8 +289,6 @@ Cases:
 - Spotify starts playing: nothing moves;
 - five pairs of OBS's audio streams under a chain seven columns wide: two pairs a row;
 - a microphone nothing records from: not linked;
-- Easy Effects' test filter, which only Patchcord's meter listens to: not linked, the meter
-  beside it;
 - a filter-chain whose sink a program plays into and whose output goes nowhere yet: one chain,
   in one frame.
 
@@ -367,13 +363,13 @@ Acceptance: test `ui_engine_layout_02` on the test graphs.
 In each column, a block MUST stand at a whole position, `slot` below the last; a taller block
 takes as many as it needs. Each MUST stand where its links are shortest and its chain highest,
 a position up worth `slot-up` of link; no block where a link it doesn't end at passes under
-it. The links of Patchcord's own nodes don't move what they listen to. Found within
-its whole search, the same on any machine, so one graph is laid out alike everywhere; only
-past `layout-stop` does the search stop where it is (QUALITY-PERFORMANCE-LAYOUT-01).
+it. Found within its whole search, the same on any machine, so one graph is laid out alike
+everywhere; only past `layout-stop` does the search stop where it is
+(QUALITY-PERFORMANCE-LAYOUT-01).
 
 Cases:
 - the Scarlett, Bitwig recording it, Bitwig playing to the speakers: one row, straight links;
-- sixteen meters on one chain: each in the free place nearest what it listens to, none where
+- sixteen recorders on one chain: each in the free place nearest what it records, none where
   another's link passes under it.
 
 Acceptance: test `ui_engine_layout_03` on the test graphs: every block at a whole position,
