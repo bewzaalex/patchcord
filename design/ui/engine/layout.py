@@ -131,11 +131,14 @@ def block(n, x, y, out, joined_top=False, joined_bottom=False, sel=(), chosen=Fa
     if dim:  # under a dimmed block, an opaque ground: links under it and its dots stay hidden, as when bright
         # the ground: the block's fill faded onto the panel, as a faded block looked, but solid, so
         # nothing under it shows through
-        out.append(f'<rect x="{x}" y="{y}" width="{W}" height="{h}" rx="6" fill="{mix(PANEL, BLOCK, DIM_ALPHA)}" filter="url(#desat)"/>')
+        out.append(f'<rect x="{x}" y="{y}" width="{W}" height="{h}" rx="6" fill="{mix(BG, BLOCK, DIM_ALPHA)}"/>')
         for side, ports in (('in', n['ins']), ('out', n['outs'])):
             for p in ports:
-                out.append(f'<circle cx="{x if side == "in" else x + W}" cy="{port_y(n, y, side, p)}" r="5.5" fill="{PANEL}"/>')
-        out.append(f'<g opacity="{DIM_ALPHA}" filter="url(#desat)">')
+                out.append(f'<circle cx="{x if side == "in" else x + W}" cy="{port_y(n, y, side, p)}" r="5.5" fill="{BG}"/>')
+        # faded to dim, its colours kept; its frame's line and its dots grey, as Patchcord draws
+        # them (UI-ENGINE-SELECT)
+        out.append(f'<g opacity="{DIM_ALPHA}">')
+        o = DIM
     sw = LINK_SEL_W if chosen else 1.6  # the frame's line; a pill stops against its inside
     dash = f' stroke-dasharray="{DIM_DASH}"' if dim else ''
     out.append(f'<rect x="{x}" y="{y}" width="{W}" height="{h}" rx="6" fill="{"none" if dim else BLOCK}" stroke="{o}" stroke-width="{sw}"{dash}/>')
@@ -154,6 +157,7 @@ def block(n, x, y, out, joined_top=False, joined_bottom=False, sel=(), chosen=Fa
             c = SELECTED if chosen else pcol(p, m)
             fade = p in faded and p not in sel
             if fade: c = grey(c)
+            if dim: c = DIM
             on = p in sel
             # the place to click a port: a pill from the frame's edge past its name, one neutral
             # colour; a selected port's pill is the selection's colour
@@ -275,8 +279,8 @@ def link_path(x1, y1, x2, y2, sag=0):
 
 
 def links_panel(x0, y0, out):
-    """A link's state and whether it is passive. init, negotiating and allocating pass in a moment:
-    drawn as paused."""
+    """A link's state and whether it is passive, between blocks as Engine draws them. init,
+    negotiating and allocating pass in a moment: drawn as paused."""
     rows = [
         ('active · sound goes', 'output_FL', 'playback_FL', 1, False, False, ''),
         ('paused · linked, the nodes asleep (also init, negotiating, allocating)', 'output_FL', 'playback_FL', .38, False, False, ''),
@@ -287,37 +291,32 @@ def links_panel(x0, y0, out):
     ]
     y = y0
     for label, op, ip, alpha, passive, error, note in rows:
-        ax, bx = x0, x0 + 330
-        pair = ((ax, 'Scarlett 2i2', 'hardware'), (bx, 'OBS Studio', 'program')) if passive else ((ax, 'Firefox', 'program'), (bx, 'Scarlett 2i2', 'hardware'))
-        for nx, title, origin in pair:
-            out.append(f'<rect x="{nx}" y="{y}" width="150" height="38" rx="5" fill="{BLOCK}" stroke="{ORIGIN[origin]}" stroke-width="1.4"/>')
-            out.append(f'<text x="{nx + 10}" y="{y + 14}" font-family="{SANS}" font-size="10.5" font-weight="600" fill="{TEXT}">{title}</text>')
+        ax, bx = x0, x0 + W + 130
+        if passive:
+            a = node('a', 'Scarlett 2i2', '', 47, 'Audio/Sink', 'hardware', outs=[op])
+            b = node('b', 'OBS Studio', '', 120, 'Stream/Input/Audio', 'program', ins=[ip])
+        else:
+            a = node('a', 'Firefox', '', 71, 'Stream/Output/Audio', 'program', outs=[op])
+            b = node('b', 'Scarlett 2i2', '', 47, 'Audio/Sink', 'hardware', ins=[ip])
         sel = note == 'sel'
+        x1, y1 = ax + W, port_y(a, y, 'out', op)
+        x2, y2 = bx, port_y(b, y, 'in', ip)
         c = ERROR if error else (SELECTED if sel else pcol(op))
-        x1, y1, x2, y2 = ax + 150, y + 25, bx, y + 25
-        # every port's click area, as on a block; a selected link lights the ports at both its
-        # ends, their pills over the frames' lines
-        r, t, b = 7, y1 - 7, y1 + 7
-        w1, w2 = mono_w(op, 8.5) + 20, mono_w(ip, 8.5) + 20
-        e, fill = (.8, SELECTED) if sel else (-.8, PILL)
-        out.append(f'<path d="M{x1 + e},{t} H{x1 - w1 + r} A{r},{r} 0 0 0 {x1 - w1 + r},{b} H{x1 + e} Z" fill="{fill}"/>')
-        out.append(f'<path d="M{x2 - e},{t} H{x2 + w2 - r} A{r},{r} 0 0 1 {x2 + w2 - r},{b} H{x2 - e} Z" fill="{fill}"/>')
-        ink, wt = (SEL_INK, 600) if sel else (TEXT, 400)
-        out.append(f'<text x="{ax + 140}" y="{y + 28}" font-family="{MONO}" font-size="8.5" font-weight="{wt}" fill="{ink}" text-anchor="end">{op}</text>')
-        out.append(f'<text x="{bx + 10}" y="{y + 28}" font-family="{MONO}" font-size="8.5" font-weight="{wt}" fill="{ink}">{ip}</text>')
         dash = ' stroke-dasharray="6 4"' if passive else ''
-        out.append(f'<path d="{link_path(x1, y1, x2, y2)}" stroke="{c}" stroke-width="{LINK_SEL_W if sel else LINK_W}" fill="none" opacity="{alpha}"{dash}/>')
-        for cx in (x1, x2):
-            out.append(f'<circle cx="{cx}" cy="{y1}" r="3.8" fill="{c}" stroke="{BG}" stroke-width="1.2"/>')
+        if not sel:
+            out.append(f'<path d="{link_path(x1, y1, x2, y2)}" stroke="{c}" stroke-width="{LINK_W}" fill="none" opacity="{alpha}"{dash}/>')
+        block(a, ax, y, out, sel={op} if sel else ())
+        block(b, bx, y, out, sel={ip} if sel else ())
+        if sel:  # a selected link over the blocks
+            out.append(f'<path d="{link_path(x1, y1, x2, y2)}" stroke="{c}" stroke-width="{LINK_SEL_W}" fill="none"/>')
         if error:
             mx = (x1 + x2) / 2
             out.append(f'<circle cx="{mx}" cy="{y1}" r="7" fill="{ERROR}"/>')
             out.append(f'<path d="M{mx - 3},{y1 - 3} L{mx + 3},{y1 + 3} M{mx + 3},{y1 - 3} L{mx - 3},{y1 + 3}" stroke="{BG}" stroke-width="1.8"/>')
             out.append(f'<text x="{mx}" y="{y1 + 20}" font-family="{MONO}" font-size="8.5" fill="{ERROR}" text-anchor="middle">{note}</text>')
-        out.append(f'<text x="{bx + 175}" y="{y + 22}" font-family="{MONO}" font-size="9.5" fill="{DIM}">{esc(label)}</text>')
-        y += 64 if error else 54
+        out.append(f'<text x="{bx + W + 25}" y="{y + 30}" font-family="{MONO}" font-size="9.5" fill="{DIM}">{esc(label)}</text>')
+        y += height(a) + (34 if error else 20)
     return y
-
 
 EXTRA = {n['key']: n for n in [
     node('spot', 'Spotify', '', 140, 'Stream/Output/Audio', 'program', outs=['output_FL', 'output_FR']),
@@ -335,12 +334,11 @@ LOOP = [('bw', 'out_3', 'eq', 'playback_FL', 'audio'), ('bw', 'out_4', 'eq', 'pl
 BACK = [('eqout', 'output_FL', 'bw', 'in_3', 'audio'), ('eqout', 'output_FR', 'bw', 'in_4', 'audio')]
 
 
-def frame_box(x1, y1, x2, y2, title, out, dashed=False, dim=False):
-    if dim: out.append(f'<g opacity="{DIM_ALPHA}" filter="url(#desat)">')
-    dash = ' stroke-dasharray="5 4"' if dashed else ''
-    col = DIM if dashed else '#5a5f68'
-    out.append(f'<rect x="{x1}" y="{y1}" width="{x2 - x1}" height="{y2 - y1}" rx="8" fill="none" stroke="{col}"{dash}/>')
-    out.append(f'<text x="{x1 + 10}" y="{y1 + 15}" font-family="{MONO}" font-size="9" fill="{DIM if dashed else TEXT}">{esc(title)}</text>')
+def frame_box(x1, y1, x2, y2, title, out, dim=False):
+    """A group's frame, dashed, its title in its top left (UI-ENGINE-AREA-03)."""
+    if dim: out.append(f'<g opacity="{DIM_ALPHA}">')
+    out.append(f'<rect x="{x1}" y="{y1}" width="{x2 - x1}" height="{y2 - y1}" rx="8" fill="none" stroke="{DIM}" stroke-dasharray="5 4"/>')
+    out.append(f'<text x="{x1 + 10}" y="{y1 + 15}" font-family="{MONO}" font-size="9" fill="{DIM}">{esc(title)}</text>')
     if dim: out.append('</g>')
 
 
@@ -419,7 +417,7 @@ def combined_graph():
 def panel(out, y, title, draw, width=1480):
     body = []
     bottom = draw(body, y + 44)
-    out.append(f'<rect x="20" y="{y}" width="{width}" height="{bottom - y + 24}" rx="8" fill="{PANEL}" stroke="{LINE}"/>')
+    out.append(f'<rect x="20" y="{y}" width="{width}" height="{bottom - y + 24}" rx="8" fill="{BG}" stroke="{LINE}"/>')
     out.append(f'<text x="36" y="{y + 22}" font-family="{MONO}" font-size="11" fill="#d99a3c" letter-spacing="1">{esc(title)}</text>')
     out.extend(body)
     return bottom + 44
@@ -429,7 +427,7 @@ def main():
     out = []
     width = 1520
     out.append('HEAD')
-    out.append('<defs><filter id="desat"><feColorMatrix type="saturate" values="0"/></filter><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">'
+    out.append('<defs><filter id="desat" filterUnits="userSpaceOnUse" x="-50" y="-50" width="4000" height="20000"><feColorMatrix type="saturate" values="0"/></filter><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">'
                f'<path d="M0,0 L8,4 L0,8 z" fill="{DIM}"/></marker></defs>')
     out.append('GROUND')
     out.append(f'<text x="30" y="38" font-family="{MONO}" font-size="13" fill="#d99a3c" letter-spacing="1">ENGINE · LAYOUT · MOCKUP</text>')
@@ -440,14 +438,12 @@ def main():
               lambda o, t: scene(40, t, o, hover=('error', 'usb'), **GRAPH))
     y = panel(out, y, 'A GROUP OF SIX · A COMBINED SINK, FROM A REAL GRAPH · THE POINTER OVER A CUT NAME',
               lambda o, t: scene(40, t + 24, o, hover=('name', 'h3'), **combined_graph()))
-    out.append(f'<rect x="20" y="{y}" width="1135" height="1010" rx="8" fill="{PANEL}" stroke="{LINE}"/>')
+    out.append(f'<rect x="20" y="{y}" width="1135" height="1010" rx="8" fill="{BG}" stroke="{LINE}"/>')
     out.append(f'<text x="36" y="{y + 22}" font-family="{MONO}" font-size="11" fill="#d99a3c" letter-spacing="1">CASES · REAL ONES FROM THE GRAPH BASE, EXCEPT WHERE «NONE SEEN YET»</text>')
     cases(40, y + 56, out)
     y += 1030
-    out.append(f'<rect x="20" y="{y}" width="1135" height="380" rx="8" fill="{PANEL}" stroke="{LINE}"/>')
-    out.append(f'<text x="36" y="{y + 22}" font-family="{MONO}" font-size="11" fill="#d99a3c" letter-spacing="1">LINKS · THEIR STATE, AND WHETHER THEY ARE PASSIVE</text>')
-    links_panel(40, y + 44, out)
-    y += 400
+    y = panel(out, y, 'LINKS · THEIR STATE, AND WHETHER THEY ARE PASSIVE',
+              lambda o, t: links_panel(40, t, o))
     y = panel(out, y, 'A NODE SELECTED · BITWIG STUDIO: ITS FRAME, PORTS AND ALL ITS LINKS YELLOW; WHAT ISN\'T TIED TO IT, DIMMED',
               lambda o, t: scene(40, t, o, sel=('node', 'bw'), **GRAPH))
     y = panel(out, y, 'A PORT SELECTED · SCARLETT\'S CAPTURE_FL: ONLY IT YELLOW; ITS NODE, ITS LINKS AND THE NODES THEY REACH STAY',
@@ -797,7 +793,6 @@ def scene(x0, y0, out, nodes, links, groups, asleep=(), unlinked=(), back=(), se
         right = max(x + W for x, _ in pos.values())
         out.append(f'<text x="{x0}" y="{ly + 12}" font-family="{MONO}" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>')
         out.append(f'<line x1="{x0}" y1="{ly + 20}" x2="{right}" y2="{ly + 20}" stroke="{LINE}"/>')
-    frames = []
 
     # what stays as it is, what is lit, what turns yellow; everything else dimmed
     kind = sel[0] if sel else None
@@ -837,16 +832,15 @@ def scene(x0, y0, out, nodes, links, groups, asleep=(), unlinked=(), back=(), se
             keep |= {l[2]}; lit.setdefault(l[2], set()).add(l[3])
             normal = normal - {l}
     dimmed = (lambda k: sel is not None and k not in keep)
-    dim_attr = f' opacity="{DIM_ALPHA}" stroke-dasharray="{DIM_DASH}" filter="url(#desat)"'
+    # a dimmed link: grey, faded, dotted, as Patchcord draws it (UI-ENGINE-SELECT)
+    dim_attr = f' opacity="{DIM_ALPHA}" stroke-dasharray="{DIM_DASH}"'
 
-    # frames: groups
-    for x1, y1, x2, y2, title, keys, _ in frames:
-        frame_box(x1, y1, x2, y2, title, out, dim=sel is not None and not (set(keys) & keep))
+    # groups' frames
     for gk, keys, arrows in groups:
         xs = [pos[k][0] for k in keys]; ys = [pos[k][1] for k in keys]
         gd = sel is not None and not (set(keys) & keep)
         frame_box(min(xs) - 12, min(ys) - 24, max(xs) + W + 12, max(pos[k][1] + height(nodes[k]) for k in keys) + 10,
-                  f'GROUP · {gk.upper()} · SOUND PASSES INSIDE', out, dashed=True, dim=gd)
+                  f'GROUP · {gk.upper()} · SOUND PASSES INSIDE', out, dim=gd)
         for s, ds in arrows:
             sx, sy = pos[s][0] + W, pos[s][1] + 24
             for d in ds:
@@ -875,22 +869,20 @@ def scene(x0, y0, out, nodes, links, groups, asleep=(), unlinked=(), back=(), se
             path = f'<path d="{d}" stroke="{SELECTED}" stroke-width="{LINK_SEL_W}" fill="none"/>'
             (on_top if kind == 'link' else out).append(path)
             continue
-        extra = ''
+        extra, colour = '', pcol(ap, m)
         if sel is not None and l not in normal:
-            extra = dim_attr
+            extra, colour = dim_attr, DIM
         elif a in asleep or b in asleep:
             extra = f' opacity="{LINK_PAUSED}"'
-        out.append(f'<path d="{d}" stroke="{pcol(ap, m)}" stroke-width="{LINK_W}" fill="none"{extra}/>')
+        out.append(f'<path d="{d}" stroke="{colour}" stroke-width="{LINK_W}" fill="none"{extra}/>')
 
     # blocks
     for k, (x, yy) in pos.items():
         n = nodes[k]
-        if dimmed(k): out.append('<g filter="url(#desat)">')
         faded = set()
         if can is not None and k in keep:  # in a bright block, the ports that can't take the link
             faded = {p for p in n['ins'] + n['outs'] if (k, p) not in can and p not in lit.get(k, ())}
         block(n, x, yy, out, sel=lit.get(k, ()), chosen=(k == chosen), dim=dimmed(k), hover_err=(hover == ('error', k)), faded=faded)
-        if dimmed(k): out.append('</g>')
     out.extend(on_top)
 
     # what is carried, over everything
@@ -908,7 +900,12 @@ def scene(x0, y0, out, nodes, links, groups, asleep=(), unlinked=(), back=(), se
             px, py = tx - 6, ty + 8
         else:
             px, py = pointer
-            out.append(f'<path d="{link_path(sx, sy, px, py)}" stroke="{SELECTED}" stroke-width="{LINK_SEL_W}" fill="none"/>')
+            # held to no port: out of the port's side, pulled half the way there and no more
+            # than carry-pull, then on to the pointer (BEHAVIOR-ENGINE-LINK-01)
+            pull = min(((px - sx) ** 2 + (py - sy) ** 2) ** 0.5 / 2, 80)
+            hx, hy = sx + pull, sy
+            carried = f'M{sx},{sy} C{hx},{hy} {(hx + px) / 2},{(hy + py) / 2} {px},{py}'
+            out.append(f'<path d="{carried}" stroke="{SELECTED}" stroke-width="{LINK_SEL_W}" fill="none"/>')
         cursor(px, py, out)
 
     # a hovered name: the whole of it

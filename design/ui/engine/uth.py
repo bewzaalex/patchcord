@@ -188,7 +188,7 @@ def viewport(out, x, y, w, h, sel):
     out.append('</g></g>')
 
 
-out = ['HEAD', '<defs><filter id="desat"><feColorMatrix type="saturate" values="0"/></filter><marker id="arr" markerWidth="8" '
+out = ['HEAD', '<defs><filter id="desat" filterUnits="userSpaceOnUse" x="-50" y="-50" width="4000" height="20000"><feColorMatrix type="saturate" values="0"/></filter><marker id="arr" markerWidth="8" '
        f'markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="{L.DIM}"/></marker></defs>', 'GROUND']
 out.append(f'<text x="30" y="38" font-family="{L.MONO}" font-size="13" fill="#d99a3c" letter-spacing="1">ENGINE · UNDER THE HOOD · MOCKUP</text>')
 y = 60
@@ -200,7 +200,7 @@ for title, tab, sel in (
         ('4 · EVENTS: WHAT PIPEWIRE REPORTED, AS IT CAME', 'EVENTS', None),
         ('5 · PROBLEMS: ONLY WHAT PIPEWIRE ITSELF CALLS ONE: ERRORS, XRUNS', 'PROBLEMS', None),
         ('6 · PW-TOP WITH NO PROFILER: SAID SO', 'PW-TOP-NONE', None)):
-    out.append(f'<rect x="20" y="{y}" width="1480" height="{GH + UH + 60}" rx="8" fill="{L.PANEL}" stroke="{L.LINE}"/>')
+    out.append(f'<rect x="20" y="{y}" width="1480" height="{GH + UH + 60}" rx="8" fill="{L.BG}" stroke="{L.LINE}"/>')
     out.append(f'<text x="36" y="{y + 22}" font-family="{L.MONO}" font-size="10.5" fill="#d99a3c" letter-spacing="1">{L.esc(title)}</text>')
     viewport(out, 36, y + 36, 1448, GH, sel)
     under_the_hood(out, 36, y + 36 + GH, 1448, UH, tab)

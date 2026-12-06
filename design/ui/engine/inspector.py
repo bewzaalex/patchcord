@@ -157,7 +157,7 @@ def viewport(out, x, y, w, h, sel, shift):
     out.append('</g></g>')
 
 
-out = ['HEAD', '<defs><filter id="desat"><feColorMatrix type="saturate" values="0"/></filter><marker id="arr" markerWidth="8" '
+out = ['HEAD', '<defs><filter id="desat" filterUnits="userSpaceOnUse" x="-50" y="-50" width="4000" height="20000"><feColorMatrix type="saturate" values="0"/></filter><marker id="arr" markerWidth="8" '
        f'markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="{L.DIM}"/></marker></defs>', 'GROUND']
 out.append(f'<text x="30" y="38" font-family="{L.MONO}" font-size="13" fill="#d99a3c" letter-spacing="1">ENGINE · THE INSPECTOR · MOCKUP</text>')
 y = 60
@@ -168,7 +168,7 @@ for title, sel, obj, iw, tab, scroll in (
         ('3 · A LINK SELECTED, PROPS; THE INSPECTOR DRAGGED WIDER', ('link', ('ff', 'output_FL', 'eq', 'playback_FL', 'audio')), LINK, 600, 'Props', 0),
         ('4 · A LINK OF PATCHCORD\'S OWN: SHOWN, AND WHY IT CAN\'T BE CHANGED', None, OWN, 460, 'Info', 0),
         ('5 · NOTHING SELECTED', None, None, 460, 'Info', 0)):
-    out.append(f'<rect x="20" y="{y}" width="1480" height="{H + 50}" rx="8" fill="{L.PANEL}" stroke="{L.LINE}"/>')
+    out.append(f'<rect x="20" y="{y}" width="1480" height="{H + 50}" rx="8" fill="{L.BG}" stroke="{L.LINE}"/>')
     out.append(f'<text x="36" y="{y + 22}" font-family="{L.MONO}" font-size="11" fill="#d99a3c" letter-spacing="1">{L.esc(title)}</text>')
     gx, gw = 36, 1448 - iw
     viewport(out, gx, y + 36, gw, H, sel, -560 if obj is NODE else -200)

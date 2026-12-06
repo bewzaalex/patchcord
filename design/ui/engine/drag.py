@@ -23,13 +23,13 @@ PANELS = [
 
 
 def main():
-    out = ['HEAD', '<defs><filter id="desat"><feColorMatrix type="saturate" values="0"/></filter><marker id="arr" markerWidth="8" '
+    out = ['HEAD', '<defs><filter id="desat" filterUnits="userSpaceOnUse" x="-50" y="-50" width="4000" height="20000"><feColorMatrix type="saturate" values="0"/></filter><marker id="arr" markerWidth="8" '
            f'markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="{L.DIM}"/></marker></defs>', 'GROUND']
     out.append(f'<text x="30" y="38" font-family="{L.MONO}" font-size="13" fill="#d99a3c" letter-spacing="1">ENGINE · CARRYING AND MOVING A LINK · MOCKUP</text>')
     y = 60
     for title, sel in PANELS:
         first = []
-        # the pointer for a link carried to nowhere yet: in the empty middle of the first driver
+        # the pointer for a link carried to nowhere yet: in an empty place of the graph
         def draw(o, t, sel=sel):
             s = sel(t)
             if s[0] == 'carry' and s[3] is None and s[4] is None:

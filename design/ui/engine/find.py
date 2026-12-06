@@ -37,7 +37,7 @@ def field(out, x, y, typed, said):
     out.append(f'<line x1="{x + tx + tw + 2}" y1="{y + 8}" x2="{x + tx + tw + 2}" y2="{y + 22}" stroke="{L.TEXT}" stroke-width="1.2"/>')
     out.append(f'<text x="{x + w - pad}" y="{y + 19}" font-family="{L.MONO}" font-size="9.5" fill="{L.TEXT}" text-anchor="end">{said}</text>')
 
-out = ['HEAD', '<defs><filter id="desat"><feColorMatrix type="saturate" values="0"/></filter><marker id="arr" markerWidth="8" '
+out = ['HEAD', '<defs><filter id="desat" filterUnits="userSpaceOnUse" x="-50" y="-50" width="4000" height="20000"><feColorMatrix type="saturate" values="0"/></filter><marker id="arr" markerWidth="8" '
        f'markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="{L.DIM}"/></marker></defs>', 'GROUND']
 out.append(f'<text x="30" y="38" font-family="{L.MONO}" font-size="13" fill="#d99a3c" letter-spacing="1">ENGINE · FINDING A NODE · MOCKUP</text>')
 y = 60

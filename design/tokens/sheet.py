@@ -116,23 +116,39 @@ y += 12
 # Engine blocks with 5.1 and 7.1 ports
 out.append(f'<text x="30" y="{y}" font-family="{MONO}" font-size="10" fill="{DIM}">IN ENGINE · THE SAME PORT COLOURS, ON THE DARK BLOCK</text>')
 y += 14
-def eblock(x, y, name, origin, ins=(), outs=(), media='audio'):
-    rows = max(len(ins), len(outs)); h = 46 + rows * 17 + 8; w = 260
-    out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="6" fill="#2b2e34" stroke="{O[origin]}" stroke-width="1.6"/>')
-    out.append(f'<text x="{x + 12}" y="{y + 18}" font-family="{SANS}" font-size="12.5" font-weight="600" fill="{TEXT}">{esc(name)}</text>')
+def eblock(x, y, name, origin, ins=(), outs=(), media='audio', nid=0, cls=''):
+    """A block as Engine draws it, at the tokens' sizes (spec/tokens.md): block-width, its head,
+    a port-row a port, frame-radius under the last; pills to click, dots ringed."""
+    W, HEAD, ROW, FOOT = 230, 46, 17, 6
+    rows = max(len(ins), len(outs)); h = HEAD + rows * ROW + FOOT
+    out.append(f'<rect x="{x}" y="{y}" width="{W}" height="{h}" rx="6" fill="#2b2e34" stroke="{O[origin]}" stroke-width="1.6"/>')
+    out.append(f'<text x="{x + 12}" y="{y + 17}" font-family="{SANS}" font-size="12.5" font-weight="600" fill="{TEXT}">{esc(name)}</text>')
+    out.append(f'<text x="{x + 12}" y="{y + 31}" font-family="{MONO}" font-size="9" fill="{DIM}">{nid} · {esc(cls)}</text>')
+    both = bool(ins) and bool(outs)
     for side, ps in (('in', ins), ('out', outs)):
         for i, p in enumerate(ps):
-            py = y + 46 + i * 17 + 8; c = pcol(p, media)
-            cx = x if side == 'in' else x + w
-            out.append(f'<circle cx="{cx}" cy="{py}" r="4" fill="{c}" stroke="{BG}" stroke-width="1.2"/>')
-            tx, anc = (x + 10, 'start') if side == 'in' else (x + w - 10, 'end')
+            py = y + HEAD + i * ROW + ROW / 2 + 1; c = pcol(p, media)
+            pw = min(len(p) * 9.5 * 0.6 + 22, (W - 16) / 2 if both else W - 48)
+            r = 8
+            if side == 'in':
+                d = f'M{x + 0.8},{py - r} H{x + pw - r} A{r},{r} 0 0 1 {x + pw - r},{py + r} H{x + 0.8} Z'
+            else:
+                d = f'M{x + W - 0.8},{py - r} H{x + W - pw + r} A{r},{r} 0 0 0 {x + W - pw + r},{py + r} H{x + W - 0.8} Z'
+            out.append(f'<path d="{d}" fill="#363a41"/>')
+            cx = x if side == 'in' else x + W
+            out.append(f'<circle cx="{cx}" cy="{py}" r="4.6" fill="{c}" stroke="#111215" stroke-width="1.8"/>')
+            tx, anc = (x + 10, 'start') if side == 'in' else (x + W - 10, 'end')
             out.append(f'<text x="{tx}" y="{py + 3.5}" font-family="{MONO}" font-size="9.5" fill="{TEXT}" text-anchor="{anc}">{esc(p)}</text>')
     return h
-eblock(30, y, 'Ryzen HD Audio · Surround 5.1', 'hardware', ins=['playback_FL', 'playback_FR', 'playback_FC', 'playback_LFE', 'playback_RL', 'playback_RR'], outs=['monitor_FL', 'monitor_FR', 'monitor_FC', 'monitor_LFE', 'monitor_RL', 'monitor_RR'])
-eblock(330, y, 'Radeon HDMI · Surround 7.1', 'hardware', ins=['playback_FL', 'playback_FR', 'playback_FC', 'playback_LFE', 'playback_RL', 'playback_RR', 'playback_SL', 'playback_SR'])
-eblock(630, y, 'UMC404HD · pro audio', 'hardware', outs=['capture_AUX0', 'capture_AUX1', 'capture_AUX2', 'capture_AUX3'])
-eblock(930, y, 'mpv', 'program', outs=['output_FL', 'output_FR'])
-eblock(1230, y, 'Discord', 'program', ins=['input_MONO'])
+heights = [eblock(30, y, 'Ryzen HD Audio · Surround 5.1', 'hardware', nid=58, cls='Audio/Sink', ins=['playback_FL', 'playback_FR', 'playback_FC', 'playback_LFE', 'playback_RL', 'playback_RR'], outs=['monitor_FL', 'monitor_FR', 'monitor_FC', 'monitor_LFE', 'monitor_RL', 'monitor_RR']),
+eblock(300, y, 'Radeon HDMI · Surround 7.1', 'hardware', nid=61, cls='Audio/Sink', ins=['playback_FL', 'playback_FR', 'playback_FC', 'playback_LFE', 'playback_RL', 'playback_RR', 'playback_SL', 'playback_SR']),
+eblock(570, y, 'UMC404HD · pro audio', 'hardware', nid=66, cls='Audio/Source', outs=['capture_AUX0', 'capture_AUX1', 'capture_AUX2', 'capture_AUX3']),
+eblock(840, y, 'mpv', 'program', nid=104, cls='Stream/Output/Audio', outs=['output_FL', 'output_FR']),
+eblock(1110, y, 'Discord', 'program', nid=150, cls='Stream/Input/Audio', ins=['input_MONO'])]
+# as tall as what is drawn: the tallest block and a margin under it
+bottom = y + max(heights) + 30
+out[0] = out[0].replace(f'height="{H}" viewBox="0 0 {W} {H}"', f'height="{bottom}" viewBox="0 0 {W} {bottom}"')
+out[1] = out[1].replace(f'height="{H}"', f'height="{bottom}"')
 out.append('</svg>')
 open('palette.svg', 'w').write('\n'.join(out))
 subprocess.run(['rsvg-convert', '-z', '1.3', '-o', 'palette.png', 'palette.svg'], check=True)

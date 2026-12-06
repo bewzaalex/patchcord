@@ -27,7 +27,7 @@ def lines_of(text, width):
 def toast(out, cx, bottom, w, text, error=False, hover=False, left=None):
     """A toast, its middle at cx, its bottom at bottom: a coloured spine down its left edge for its
     severity, the text left-aligned and wrapped, so it grows in height; a close cross at its right on
-    every one. One that goes by itself has a bar along its bottom showing the time left (left:
+    every one. One that goes by itself has a ring round its cross showing the time left (left:
     0..1). Returns its top."""
     room = w - SPINE - 2 * PAD - CLOSE
     ls = lines_of(text, room)
@@ -62,13 +62,15 @@ def viewport(out, x, y, w, h):
     out.append('</g>')
 
 
-out = ['HEAD', '<defs><filter id="desat"><feColorMatrix type="saturate" values="0"/></filter><marker id="arr" markerWidth="8" '
+out = ['HEAD', '<defs><filter id="desat" filterUnits="userSpaceOnUse" x="-50" y="-50" width="4000" height="20000"><feColorMatrix type="saturate" values="0"/></filter><marker id="arr" markerWidth="8" '
        f'markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="{L.DIM}"/></marker></defs>', 'GROUND']
 out.append(f'<text x="30" y="38" font-family="{L.MONO}" font-size="13" fill="#d99a3c" letter-spacing="1">PATCHCORD · MESSAGES · MOCKUP</text>')
 y = 60
 VH = 420
-NOTE = "The configuration's undo.steps = -5 was set aside: 100 steps are kept."
-GONE = "Can't put the link back: WH-1000XM4 is gone."
+NOTE = ("In ~/.config/patchcord/config.toml, undo.steps = -5 can't be used: it must be a whole "
+        "number from 1. Patchcord uses 100 until you change it.")
+GONE = ("Can't undo the last change: WH-1000XM4 playback_FL is no longer in PipeWire. The change "
+        "is taken off the undo list.")
 LONG = "PipeWire didn't make the link from Firefox output_FL to USB Audio Device Analog Stereo playback_FL: no common format."
 for title, ww, toasts in (
         ('1 · A MESSAGE: GOES BY ITSELF, A RING ROUND ITS CROSS SHOWING THE TIME LEFT; THE CROSS CLOSES IT SOONER', 1448,
