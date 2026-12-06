@@ -385,18 +385,277 @@ fn ui_engine_layout_05() {
     no_overlap(&layout);
 }
 
+/// A program `id` (its port `id + 1`) playing into the input `to` of node `node`.
+fn plays(d: Dump, id: u32, node: u32, to: u32) -> Dump {
+    d.node(
+        id,
+        json!({ "media.class": "Stream/Output/Audio", "node.name": format!("program {id}") }),
+    )
+    .audio(id + 1, id, "output", "output_FL", "FL")
+    .link(id + 2, (id, id + 1), (node, to), "active")
+}
+
+/// A sink `id`, its input `id + 1`, its output `id + 2`.
+fn sink(d: Dump, id: u32) -> Dump {
+    d.node(id, json!({ "device.id": id, "media.class": "Audio/Sink" }))
+        .audio(id + 1, id, "input", "playback_FL", "FL")
+        .audio(id + 2, id, "output", "monitor_FL", "FL")
+}
+
+/// Rows of chains: a chain of six steps; under it, four programs into a mixer (300) and two
+/// into the Scarlett (400), side by side; under them a program into HDMI (500); a microphone
+/// and a camera with no link.
+fn rows() -> Dump {
+    let mut d = Dump::new();
+    for k in 0..6u32 {
+        let id = 100 + 10 * k;
+        d = d
+            .node(id, json!({ "node.name": format!("step {k}") }))
+            .audio(id + 1, id, "input", "in", "FL")
+            .audio(id + 2, id, "output", "out", "FL");
+        if k > 0 {
+            d = d.link(id + 3, (id - 10, id - 8), (id, id + 1), "active");
+        }
+    }
+    d = sink(d, 300);
+    for p in [310, 320, 330, 340] {
+        d = plays(d, p, 300, 301);
+    }
+    d = sink(d, 400);
+    for p in [410, 420] {
+        d = plays(d, p, 400, 401);
+    }
+    d = sink(d, 500);
+    d = plays(d, 510, 500, 501);
+    d.node(
+        600,
+        json!({ "device.id": 600, "media.class": "Audio/Source" }),
+    )
+    .audio(601, 600, "output", "capture_FL", "FL")
+    .node(
+        700,
+        json!({ "device.id": 700, "media.class": "Audio/Source" }),
+    )
+    .audio(701, 700, "output", "capture_FL", "FL")
+}
+
+/// How many times a link passes under a block it doesn't end at (UI-ENGINE-LAYOUT-03).
+fn links_under(g: &Graph, layout: &Layout) -> usize {
+    let mut under = 0;
+    for l in g.links.values() {
+        let Some(c) = link_curve_of(g, layout, l.id) else {
+            continue;
+        };
+        if c[3][0] <= c[0][0] + 40.0 {
+            continue; // a loop swings round below
+        }
+        for (id, p) in &layout.places {
+            if *id == l.output_node || *id == l.input_node {
+                continue;
+            }
+            let hits = (1..80).any(|k| {
+                let [x, y] = on_curve(&c, k as f32 / 80.0);
+                p.x + 2.0 < x
+                    && x < p.x + BLOCK_WIDTH - 2.0
+                    && p.y - 4.0 < y
+                    && y < p.y + p.height + 4.0
+            });
+            under += usize::from(hits);
+        }
+    }
+    under
+}
+
+/// The nodes whose places differ between two layouts.
+fn moved(a: &Layout, b: &Layout) -> Vec<u32> {
+    a.places
+        .iter()
+        .filter(|(id, p)| b.places.get(id).is_some_and(|q| q != *p))
+        .map(|(id, _)| *id)
+        .collect()
+}
+
 #[test]
 fn ui_engine_layout_06() {
-    let g = small();
-    let before = Layout::afresh(&g);
-    // a node goes away: the others stay
-    let mut fewer = g.clone();
-    fewer.nodes.remove(&80);
-    let after = before.update(&fewer);
-    for (id, p) in &after.places {
-        assert_eq!(Some(p), before.places.get(id), "node {id} kept its place");
+    let before = Layout::afresh_whole(&rows().graph());
+    let row = |id: u32| before.rows[&id];
+    assert!(row(100) < row(300) && row(300) == row(400) && row(400) < row(500));
+
+    // a program starts and plays to the Scarlett: its block appears, nothing else moves
+    let g = plays(rows(), 430, 400, 401).graph();
+    let after = before.update(&g);
+    assert_eq!(moved(&before, &after), Vec::<u32>::new());
+    assert_eq!(
+        links_under(&g, &after),
+        0,
+        "its place keeps UI-ENGINE-LAYOUT-03"
+    );
+    assert!(after.places.contains_key(&430));
+    assert_eq!(after.rows[&430], row(400), "in the Scarlett's row");
+
+    // the same, no free place in the mixer's row: the rows under it move down, as they are
+    let g = plays(rows(), 350, 300, 301).graph();
+    let after = before.update(&g);
+    assert_eq!(links_under(&g, &after), 0);
+    let down = after.places[&500].y - before.places[&500].y;
+    assert!(
+        down > 0.0 && down % SLOT == 0.0,
+        "down by whole positions: {down}"
+    );
+    for (id, p) in &before.places {
+        let q = after.places[id];
+        let under = before.rows.get(id).is_none_or(|r| *r > row(300));
+        let by = if under { down } else { 0.0 };
+        assert_eq!((q.x, q.y), (p.x, p.y + by), "node {id}");
     }
-    assert!(!after.places.contains_key(&80));
+
+    // a chain grows bigger than the one before it: both stay where they are (the Scarlett's,
+    // three, to six: two programs more, and a recorder of its monitor)
+    let mut d = rows();
+    for p in [430, 440] {
+        d = plays(d, p, 400, 401);
+    }
+    let d = d
+        .node(
+            460,
+            json!({ "media.class": "Stream/Input/Audio", "node.name": "recorder" }),
+        )
+        .audio(461, 460, "input", "input_FL", "FL")
+        .link(462, (400, 402), (460, 461), "active");
+    let after = before.update(&d.graph());
+    assert_eq!(moved(&before, &after), Vec::<u32>::new());
+
+    // a node goes away: the others stay, its place left empty
+    let mut g = rows().graph();
+    for id in [320, 600] {
+        g.nodes.remove(&id);
+    }
+    let after = before.update(&g);
+    assert_eq!(moved(&before, &after), Vec::<u32>::new());
+    assert!(!after.places.contains_key(&320) && !after.places.contains_key(&600));
+
+    // the program between HDMI and nothing goes away: HDMI, left with no link, moves under
+    // «not linked»; the others stay
+    let mut g = rows().graph();
+    g.nodes.remove(&510);
+    let after = before.update(&g);
+    assert_eq!(moved(&before, &after), vec![500]);
+    assert!(after.places[&500].y > after.not_linked.unwrap());
+
+    // a program whose link to the headphones would pass under Easy Effects wherever it stood
+    // in the row: right under the row, never further (seen live)
+    let ee = || {
+        let mut d = Dump::new();
+        d = sink(d, 20);
+        d = d
+            .node(
+                30,
+                json!({ "node.name": "ee one", "node.link-group": "ee_sink_group" }),
+            )
+            .audio(31, 30, "input", "input_FL", "FL")
+            .audio(32, 30, "output", "output_FL", "FL")
+            .node(
+                40,
+                json!({ "node.name": "ee two", "node.link-group": "ee_sink_group" }),
+            )
+            .audio(41, 40, "input", "input_FL", "FL")
+            .audio(42, 40, "output", "output_FL", "FL");
+        d = sink(d, 50);
+        d = plays(d, 10, 20, 21);
+        d = plays(d, 13, 20, 21);
+        d.link(60, (20, 22), (30, 31), "active")
+            .link(61, (30, 32), (40, 41), "active")
+            .link(62, (40, 42), (50, 51), "active")
+    };
+    let before = Layout::afresh_whole(&ee().graph());
+    let g = plays(ee(), 70, 50, 51).graph();
+    let after = before.update(&g);
+    let reach = before
+        .places
+        .values()
+        .map(|p| p.y + p.height)
+        .fold(0.0, f32::max);
+    assert!(
+        after.places[&70].y <= ((reach + 26.0) / SLOT).ceil() * SLOT,
+        "fooyin at {} under a row reaching {reach}",
+        after.places[&70].y
+    );
+    assert_eq!(links_under(&g, &after), 0);
+    let before = Layout::afresh_whole(&rows().graph());
+
+    // a node joins two chains into one: laid out afresh
+    let g = rows().link(900, (410, 411), (300, 301), "active").graph();
+    let after = before.update(&g);
+    assert_eq!(after.places, Layout::afresh(&g).places);
+
+    // on the test graphs: a node at the end of a chain goes, a program comes to a sink
+    for name in ["typical", "stress"] {
+        let g = test_graph(name);
+        let before = Layout::afresh_whole(&g);
+        let end = g
+            .nodes
+            .values()
+            .filter(|n| {
+                before.chains.contains_key(&n.id)
+                    && !g.links.values().any(|l| l.output_node == n.id)
+            })
+            .find(|n| {
+                // what plays into it keeps a link of its own
+                g.links.values().filter(|l| l.input_node == n.id).all(|l| {
+                    g.links.values().any(|o| {
+                        o.input_node != n.id
+                            && (o.output_node == l.output_node || o.input_node == l.output_node)
+                    })
+                })
+            })
+            .map(|n| n.id)
+            .expect("a node at the end of a chain");
+        let mut fewer = g.clone();
+        fewer.nodes.remove(&end);
+        let after = before.update(&fewer);
+        assert_eq!(
+            moved(&before, &after),
+            Vec::<u32>::new(),
+            "{name}: {end} gone"
+        );
+
+        // a program comes, playing to a sink in a chain: nothing moves, but the rows under it
+        // down, each as it is
+        let sink = g
+            .nodes
+            .values()
+            .find(|n| n.class.as_deref() == Some("Audio/Sink") && before.chains.contains_key(&n.id))
+            .expect("a sink in a chain");
+        let mut more = common::test_dump(name);
+        more = plays(more, 90_000, sink.id, sink.inputs[0]);
+        let g = more.graph();
+        let after = before.update(&g);
+        assert!(after.places.contains_key(&90_000));
+        assert_eq!(
+            links_under(&g, &after),
+            0,
+            "{name}: its place keeps UI-ENGINE-LAYOUT-03"
+        );
+        let row = before.rows[&sink.id];
+        let downs: std::collections::BTreeSet<i64> = before
+            .places
+            .iter()
+            .map(|(id, p)| {
+                let q = after.places[id];
+                assert_eq!(q.x, p.x, "{name}: node {id} in its column");
+                let under = before.rows.get(id).is_none_or(|r| *r > row);
+                assert!(
+                    under || q.y == p.y,
+                    "{name}: node {id} above or beside stays"
+                );
+                (q.y - p.y) as i64
+            })
+            .collect();
+        assert!(
+            downs.len() <= 2,
+            "{name}: the rows under, each moved as it is: {downs:?}"
+        );
+    }
 }
 
 /// The line over «not linked» stays under every chain and every group's frame
@@ -442,28 +701,7 @@ fn ui_engine_layout_03() {
                 "{name}: node {id} between positions"
             );
         }
-        let mut under = 0;
-        for l in g.links.values() {
-            let Some(c) = link_curve_of(&g, &layout, l.id) else {
-                continue;
-            };
-            if c[3][0] <= c[0][0] + 40.0 {
-                continue; // a loop swings round below
-            }
-            for (id, p) in &layout.places {
-                if *id == l.output_node || *id == l.input_node {
-                    continue;
-                }
-                let hits = (1..80).any(|k| {
-                    let [x, y] = on_curve(&c, k as f32 / 80.0);
-                    p.x + 2.0 < x
-                        && x < p.x + BLOCK_WIDTH - 2.0
-                        && p.y - 4.0 < y
-                        && y < p.y + p.height + 4.0
-                });
-                under += usize::from(hits);
-            }
-        }
+        let under = links_under(&g, &layout);
         eprintln!("{name}: {under} times a link passes under a block it doesn't end at");
         assert_eq!(under, 0, "{name}: links under blocks they don't end at");
     }

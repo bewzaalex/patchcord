@@ -64,6 +64,9 @@ pub struct Layout {
     pub arrows: Vec<(u32, u32)>,
     /// How far below a loop's way back swings, by link (UI-ENGINE-LINK-06).
     pub sags: BTreeMap<u32, f32>,
+    /// Each linked node's row's top: the rows chains stand in (UI-ENGINE-AREA-01), kept as
+    /// they are while the graph changes (UI-ENGINE-LAYOUT-06).
+    pub rows: BTreeMap<u32, f32>,
 }
 
 /// The nodes on the graph: those with a port (UI-ENGINE-SHOWN-01).
@@ -180,9 +183,8 @@ impl Sets {
 }
 
 /// The chains, in the order they stand: nodes joined by links, either way, a group whole;
-/// Patchcord's own nodes with the chain they listen to; those with a running node first, then
-/// the bigger, then by the lowest id. And the nodes left, which have no link
-/// (UI-ENGINE-AREA-01).
+/// Patchcord's own nodes with the chain they listen to; the bigger first, then by the lowest
+/// id. And the nodes left, which have no link (UI-ENGINE-AREA-01).
 fn chains(graph: &Graph) -> (Vec<BTreeSet<u32>>, Vec<u32>) {
     let nodes: Vec<u32> = shown(graph).map(|n| n.id).collect();
     let mut sets = Sets(nodes.iter().map(|id| (*id, *id)).collect());
@@ -222,11 +224,7 @@ fn chains(graph: &Graph) -> (Vec<BTreeSet<u32>>, Vec<u32>) {
         }
     }
     let mut chains: Vec<BTreeSet<u32>> = chains.into_values().collect();
-    let running = |s: &BTreeSet<u32>| {
-        s.iter()
-            .any(|id| graph.nodes[id].state.as_deref() == Some("running"))
-    };
-    chains.sort_by_key(|s| (!running(s), std::cmp::Reverse(s.len()), s.first().copied()));
+    chains.sort_by_key(|s| (std::cmp::Reverse(s.len()), s.first().copied()));
     let alone = nodes
         .into_iter()
         .filter(|id| !joined.contains(id))
@@ -584,16 +582,12 @@ fn port_y(graph: &Graph, port: u32) -> f32 {
     port_row_y(row)
 }
 
-/// One chain laid out from `top`: its places, its columns, its groups' frames and arrows; its
-/// bottom returned (UI-ENGINE-LAYOUT-01..03).
-fn lay_chain(
+/// A chain's columns, its first 0, and the arrows inside its groups (UI-ENGINE-LAYOUT-01,
+/// UI-ENGINE-AREA-03).
+fn chain_columns(
     graph: &Graph,
     members: &BTreeSet<u32>,
-    top: f32,
-    in_time: &dyn Fn() -> bool,
-    layout: &mut Layout,
-) -> f32 {
-    let groups = groups_of(graph, members);
+) -> (BTreeMap<u32, usize>, Vec<(u32, u32)>) {
     let mut edges: Vec<(u32, u32)> = graph
         .links
         .values()
@@ -604,12 +598,25 @@ fn lay_chain(
         })
         .map(|l| (l.output_node, l.input_node))
         .collect();
-    let arrows: Vec<(u32, u32)> = groups
+    let arrows: Vec<(u32, u32)> = groups_of(graph, members)
         .values()
         .flat_map(|ms| group_arrows(graph, ms))
         .collect();
     edges.extend(&arrows);
-    let column = columns(members, &edges);
+    (columns(members, &edges), arrows)
+}
+
+/// One chain laid out from `top`: its places, its columns, its groups' frames and arrows; its
+/// bottom returned (UI-ENGINE-LAYOUT-01..03).
+fn lay_chain(
+    graph: &Graph,
+    members: &BTreeSet<u32>,
+    top: f32,
+    in_time: &dyn Fn() -> bool,
+    layout: &mut Layout,
+) -> f32 {
+    let groups = groups_of(graph, members);
+    let (column, arrows) = chain_columns(graph, members);
 
     let ids: Vec<u32> = members.iter().copied().collect();
     let index: HashMap<u32, usize> = ids.iter().enumerate().map(|(i, id)| (*id, i)).collect();
@@ -779,6 +786,20 @@ pub fn loop_sag(a: [f32; 2], b: [f32; 2], bottom: f32) -> f32 {
     high
 }
 
+/// Where a row begins under something that reaches down to `bottom`: a whole position past it
+/// and `block-gap`.
+fn row_after(bottom: f32) -> f32 {
+    ((bottom + BLOCK_GAP) / SLOT).ceil() * SLOT
+}
+
+/// Whether a link's curve passes under a block, over its body (UI-ENGINE-LAYOUT-03).
+fn passes_under(curve: &[[f32; 2]; 4], p: &Place) -> bool {
+    (1..48).any(|k| {
+        let [x, y] = on_curve(curve, k as f32 / 48.0);
+        x > p.x + 2.0 && x < p.x + BLOCK_WIDTH - 2.0 && y > p.y - 4.0 && y < p.y + p.height + 4.0
+    })
+}
+
 /// Every port's dot, by port, for the blocks placed.
 fn dots(graph: &Graph, places: &BTreeMap<u32, Place>) -> HashMap<u32, [f32; 2]> {
     let mut at = HashMap::new();
@@ -850,6 +871,7 @@ impl Layout {
     /// A chain laid out on its own, taken in `left` columns right and `top` down.
     fn take_in(&mut self, part: Layout, left: usize, top: f32) {
         let dx = left as f32 * COLUMN_PITCH;
+        self.rows.extend(part.places.keys().map(|id| (*id, top)));
         for (id, p) in part.places {
             let place = Place {
                 x: p.x + dx,
@@ -908,103 +930,336 @@ impl Layout {
         }
     }
 
-    /// The layout after the graph changed: blocks already placed keep their places; a new block
-    /// goes to a free whole position in its chain and column; where the rules can't be kept so,
-    /// the graph is laid out afresh (UI-ENGINE-LAYOUT-06).
+    /// The layout after the graph changed (UI-ENGINE-LAYOUT-06): what was placed keeps its place,
+    /// and chains their order and rows; laid out afresh only where the rules can't be kept so.
     pub fn update(&self, graph: &Graph) -> Layout {
-        let fresh = Layout::afresh(graph);
-        let alone = |l: &Layout| -> BTreeSet<u32> {
-            l.places
-                .keys()
-                .filter(|id| !l.chains.contains_key(id))
-                .copied()
-                .collect()
-        };
-        // a node newly with no link: «not linked» laid out afresh, and so the rest
-        let was_alone = alone(self);
-        if alone(&fresh).iter().any(|id| !was_alone.contains(id)) {
-            return fresh;
-        }
-        let mut next = self.clone();
-        next.places.retain(|id, _| fresh.places.contains_key(id));
-        for (id, chain) in &fresh.chains {
-            let stays = self.chains.get(id) == Some(chain)
-                && self.columns.get(id) == fresh.columns.get(id)
-                && next.places.contains_key(id);
-            if stays {
-                continue;
-            }
-            match next.room_for(graph, *id, &fresh) {
-                Some(place) => {
-                    next.places.insert(*id, place);
-                }
-                None => return fresh,
-            }
-        }
-        next.chains = fresh.chains.clone();
-        next.columns = fresh.columns.clone();
-        next.arrows = fresh.arrows.clone();
-        next.frames = fresh
-            .frames
-            .iter()
-            .filter_map(|f| {
-                let FrameKind::Group(g) = &f.kind;
-                group_frame(g, &f.members, &next.places)
-            })
-            .collect();
-        if !next.frames_fit() {
-            return fresh;
-        }
-        next.place_loops(graph);
-        next
+        self.kept(graph).unwrap_or_else(|| Layout::afresh(graph))
     }
 
-    /// A free whole position in a node's chain and column, inside the room the chain already
-    /// has.
-    fn room_for(&self, graph: &Graph, id: u32, fresh: &Layout) -> Option<Place> {
-        let chain = fresh.chains[&id];
-        let height = block_height(&graph.nodes[&id]);
-        let x = LEFT + fresh.columns[&id] as f32 * COLUMN_PITCH;
-        let mates: Vec<&Place> = self
-            .places
-            .iter()
-            .filter(|(m, _)| self.chains.get(m) == Some(&chain))
-            .map(|(_, p)| p)
-            .collect();
-        if mates.is_empty() {
+    /// The places kept, the new nodes put in: None where the rules can't be kept so, when a
+    /// node joins two chains into one or a chain's columns change.
+    fn kept(&self, graph: &Graph) -> Option<Layout> {
+        if self.places.is_empty() {
             return None;
         }
-        let top = mates.iter().map(|p| p.y).fold(f32::MAX, f32::min);
-        let bottom = mates
-            .iter()
-            .map(|p| p.y + p.height)
-            .fold(f32::MIN, f32::max);
-        let taken: Vec<&Place> = self.places.values().filter(|p| p.x == x).collect();
-        let mut y = top;
-        while y + height <= bottom {
-            let clear = taken
-                .iter()
-                .all(|p| y + height + BLOCK_GAP <= p.y || p.y + p.height + BLOCK_GAP <= y);
-            if clear {
-                return Some(Place { x, y, height });
+        let (chains, alone) = chains(graph);
+        let mut next = Layout {
+            not_linked: self.not_linked,
+            ..Layout::default()
+        };
+        // the nodes still in a chain, where they stood
+        let linked: BTreeSet<u32> = chains.iter().flatten().copied().collect();
+        for (id, row) in &self.rows {
+            if linked.contains(id) {
+                next.places.insert(*id, self.places[id]);
+                next.rows.insert(*id, *row);
+                next.columns.insert(*id, self.columns[id]);
             }
-            y += SLOT;
         }
-        None
+        for members in &chains {
+            let (column, arrows) = chain_columns(graph, members);
+            next.arrows.extend(arrows);
+            let kept: Vec<u32> = members
+                .iter()
+                .filter(|m| next.places.contains_key(m))
+                .copied()
+                .collect();
+            let Some(&anchor) = kept.first() else {
+                next.new_row(graph, members);
+                continue;
+            };
+            // from one chain before, its columns as they were
+            let before: BTreeSet<u32> = kept.iter().map(|m| self.chains[m]).collect();
+            let shift: BTreeSet<i64> = kept
+                .iter()
+                .map(|m| self.columns[m] as i64 - column[m] as i64)
+                .collect();
+            if before.len() > 1 || shift.len() > 1 {
+                return None;
+            }
+            let left = *shift.first()?;
+            let mut new: Vec<u32> = members
+                .iter()
+                .filter(|m| !next.places.contains_key(m))
+                .copied()
+                .collect();
+            new.sort_by_key(|m| (column[m], *m));
+            for n in new {
+                let c = usize::try_from(left + column[&n] as i64).ok()?;
+                if next.column_taken(members, next.rows[&anchor], c) {
+                    return None;
+                }
+                next.columns.insert(n, c);
+                next.place_in_chain(graph, n, anchor)?;
+            }
+        }
+        for members in &chains {
+            let key = *members.first()?;
+            next.chains.extend(members.iter().map(|m| (*m, key)));
+            for (g, ms) in groups_of(graph, members) {
+                next.frames.extend(group_frame(&g, &ms, &next.places));
+            }
+        }
+        // a change no nearer to a group's frame than the graph stood before
+        if next.near_frames() > self.near_frames() {
+            return None;
+        }
+        // «not linked» where it was, but under every chain
+        let below = next.rows_bottom().map_or(0.0, row_after);
+        let y = next.not_linked.map_or(below, |y| y.max(below));
+        next.keep_not_linked(graph, &alone, self, y);
+        next.place_loops(graph);
+        Some(next)
     }
 
-    /// No block outside a group's frame inside it or nearer than `frame-clear`
-    /// (UI-ENGINE-LAYOUT-02).
-    fn frames_fit(&self) -> bool {
-        self.frames.iter().all(|f| {
-            self.places.iter().all(|(id, p)| {
-                f.members.contains(id)
-                    || p.x >= f.x + f.width + FRAME_CLEAR
-                    || p.x + BLOCK_WIDTH <= f.x - FRAME_CLEAR
-                    || p.y >= f.y + f.height + FRAME_CLEAR
-                    || p.y + p.height <= f.y - FRAME_CLEAR
-            })
+    /// The nodes with no link, under the line at `y`: those under it before where they stood,
+    /// moved with it; a new one in the first free place of its rows, left to right and down
+    /// (UI-ENGINE-AREA-01, LAYOUT-06).
+    fn keep_not_linked(&mut self, graph: &Graph, alone: &[u32], before: &Layout, y: f32) {
+        self.not_linked = (!alone.is_empty()).then_some(y);
+        let moved = y - before.not_linked.unwrap_or(y);
+        let mut new = Vec::new();
+        for id in alone {
+            match before.places.get(id) {
+                Some(p) if !before.rows.contains_key(id) && before.not_linked.is_some() => {
+                    self.places.insert(
+                        *id,
+                        Place {
+                            y: p.y + moved,
+                            ..*p
+                        },
+                    );
+                }
+                _ => new.push(*id),
+            }
+        }
+        let widest = self.columns.values().copied().max().map_or(4, |c| c + 1);
+        let mut top = y + NOT_LINKED_TOP;
+        let mut column = 0;
+        for id in new {
+            let height = block_height(&graph.nodes[&id]);
+            loop {
+                let place = Place {
+                    x: LEFT + column as f32 * COLUMN_PITCH,
+                    y: top,
+                    height,
+                };
+                let free = alone.iter().filter_map(|a| self.places.get(a)).all(|p| {
+                    p.x != place.x
+                        || place.y + height + BLOCK_GAP <= p.y
+                        || p.y + p.height + BLOCK_GAP <= place.y
+                });
+                if free {
+                    self.places.insert(id, place);
+                    break;
+                }
+                column += 1;
+                if column == widest {
+                    column = 0;
+                    top += SLOT;
+                }
+            }
+        }
+    }
+
+    /// The lowest a chain's block or frame reaches, if there is a chain.
+    fn rows_bottom(&self) -> Option<f32> {
+        self.rows
+            .keys()
+            .map(|id| self.places[id].y + self.places[id].height)
+            .chain(self.frames.iter().map(|f| f.y + f.height))
+            .reduce(f32::max)
+    }
+
+    /// A chain all new: laid out on its own, as a row of its own under the others.
+    fn new_row(&mut self, graph: &Graph, members: &BTreeSet<u32>) {
+        let room = if groups_of(graph, members).is_empty() {
+            0.0
+        } else {
+            GROUP_TOP
+        };
+        let mut part = Layout::default();
+        lay_chain(graph, members, room, &|| true, &mut part);
+        part.frames.clear();
+        let top = self.rows_bottom().map_or(0.0, row_after);
+        self.take_in(part, 0, top);
+    }
+
+    /// Whether a column in a row stands in another chain's room: on it, or on the empty column
+    /// beside it (UI-ENGINE-AREA-01).
+    fn column_taken(&self, members: &BTreeSet<u32>, row: f32, column: usize) -> bool {
+        self.rows.iter().any(|(id, r)| {
+            *r == row && !members.contains(id) && self.columns[id].abs_diff(column) <= 1
         })
+    }
+
+    /// Where the rows under `row` begin, or «not linked»; none under it, none.
+    fn row_end(&self, row: f32) -> f32 {
+        self.rows
+            .values()
+            .copied()
+            .filter(|r| *r > row)
+            .chain(self.not_linked)
+            .fold(f32::INFINITY, f32::min)
+    }
+
+    /// The rows under `row`, and «not linked», moved down by `by`, each as it is.
+    fn move_rows_under(&mut self, row: f32, by: f32) {
+        for (id, r) in self.rows.iter_mut() {
+            if *r > row {
+                *r += by;
+                if let Some(p) = self.places.get_mut(id) {
+                    p.y += by;
+                }
+            }
+        }
+        if let Some(y) = &mut self.not_linked {
+            *y += by;
+        }
+    }
+
+    /// A new node of the chain `anchor` stands in, in its column: at the whole position in its
+    /// row where its links are shortest and the chain highest, with no link under a block it
+    /// doesn't end at (UI-ENGINE-LAYOUT-03); where its row has none, at the first under it, the
+    /// rows under moved down to make room. None where that one won't do either.
+    fn place_in_chain(&mut self, graph: &Graph, node: u32, anchor: u32) -> Option<()> {
+        let row = self.rows[&anchor];
+        let grid = (self.places[&anchor].y - row).rem_euclid(SLOT);
+        let height = block_height(&graph.nodes[&node]);
+        let x = LEFT + self.columns[&node] as f32 * COLUMN_PITCH;
+        // the row ends where the next begins, or, the last, where what stands in it ends
+        let reach = self
+            .rows
+            .iter()
+            .filter(|(_, r)| **r == row)
+            .map(|(id, _)| self.places[id].y + self.places[id].height)
+            .fold(row, f32::max);
+        let end = self.row_end(row).min(row_after(reach));
+        let at = |k: usize| Place {
+            x,
+            y: row + grid + k as f32 * SLOT,
+            height,
+        };
+        let inside = |p: &Place| p.y + height + BLOCK_GAP <= end;
+        let in_row = (0..)
+            .map(at)
+            .take_while(inside)
+            .filter(|p| self.fits(graph, node, *p, row, true))
+            .min_by(|a, b| {
+                let (ca, cb) = (
+                    self.pull(graph, node, *a, row),
+                    self.pull(graph, node, *b, row),
+                );
+                ca.total_cmp(&cb)
+            });
+        let place = match in_row {
+            Some(place) => place,
+            None => {
+                let under = (0..).map(at).find(|p| !inside(p))?;
+                if !self.fits(graph, node, under, row, false) {
+                    return None;
+                }
+                // the rows under, if any, moved down as far as it reaches past where they begin
+                let next = self.row_end(row);
+                let by = ((under.y + height + BLOCK_GAP - next) / SLOT).ceil() * SLOT;
+                if by > 0.0 && by.is_finite() {
+                    self.move_rows_under(row, by);
+                }
+                under
+            }
+        };
+        self.places.insert(node, place);
+        self.rows.insert(node, row);
+        Some(())
+    }
+
+    /// Whether `node` may stand at `place`, in the row `row`: on no block, no link under it but
+    /// its own, its links under none but their ends'. With `in_row` false, the place is past the
+    /// row's end, and the rows under, which will move down, are left out.
+    fn fits(&self, graph: &Graph, node: u32, place: Place, row: f32, in_row: bool) -> bool {
+        let counts = |id: &u32| in_row || self.rows.get(id).is_some_and(|r| *r <= row);
+        let blocks: Vec<(u32, Place)> = self
+            .places
+            .iter()
+            .filter(|(id, _)| **id != node && counts(id))
+            .map(|(id, p)| (*id, *p))
+            .collect();
+        let apart = |p: &Place| {
+            p.x != place.x
+                || place.y + place.height + BLOCK_GAP <= p.y
+                || p.y + p.height + BLOCK_GAP <= place.y
+        };
+        if !blocks.iter().all(|(_, p)| apart(p)) {
+            return false;
+        }
+        let mut places: BTreeMap<u32, Place> = blocks.iter().copied().collect();
+        places.insert(node, place);
+        let dots = dots(graph, &places);
+        graph.links.values().all(|l| {
+            let (Some(a), Some(b)) = (dots.get(&l.output_port), dots.get(&l.input_port)) else {
+                return true;
+            };
+            // a loop may pass across blocks (UI-ENGINE-LINK-06)
+            if b[0] <= a[0] + 40.0 {
+                return true;
+            }
+            let curve = link_curve(*a, *b, 0.0);
+            if l.output_node == node || l.input_node == node {
+                blocks.iter().all(|(id, p)| {
+                    *id == l.output_node || *id == l.input_node || !passes_under(&curve, p)
+                })
+            } else {
+                !passes_under(&curve, &place)
+            }
+        })
+    }
+
+    /// How long `node`'s links are at `place`, and how far down its chain it stands, a
+    /// position worth `slot-up` of link (UI-ENGINE-LAYOUT-03); the links of Patchcord's own
+    /// nodes don't pull what they listen to.
+    fn pull(&self, graph: &Graph, node: u32, place: Place, row: f32) -> f32 {
+        let mut places = BTreeMap::new();
+        places.insert(node, place);
+        let mine = dots(graph, &places);
+        let theirs = dots(graph, &self.places);
+        let links: f32 = graph
+            .links
+            .values()
+            .filter_map(|l| {
+                let (here, there, other) = if l.output_node == node {
+                    (l.output_port, l.input_port, l.input_node)
+                } else if l.input_node == node {
+                    (l.input_port, l.output_port, l.output_node)
+                } else {
+                    return None;
+                };
+                if !own(graph, node) && own(graph, other) {
+                    return None;
+                }
+                Some((mine.get(&here)?[1] - theirs.get(&there)?[1]).abs())
+            })
+            .sum();
+        links + SLOT_UP * (place.y - row)
+    }
+
+    /// How many blocks stand in a group's frame not their own, or nearer than `frame-clear` to
+    /// it (UI-ENGINE-LAYOUT-02).
+    fn near_frames(&self) -> usize {
+        self.frames
+            .iter()
+            .map(|f| {
+                self.places
+                    .iter()
+                    .filter(|(id, p)| {
+                        !f.members.contains(id)
+                            && p.x < f.x + f.width + FRAME_CLEAR
+                            && p.x + BLOCK_WIDTH > f.x - FRAME_CLEAR
+                            && p.y < f.y + f.height + FRAME_CLEAR
+                            && p.y + p.height > f.y - FRAME_CLEAR
+                    })
+                    .count()
+            })
+            .sum()
     }
 
     /// The whole graph's size.
