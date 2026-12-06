@@ -87,6 +87,20 @@ pub fn test_objects(name: &str) -> Objects {
     Objects::from_dump(&text).unwrap()
 }
 
+/// One of the test graphs in tests/graphs, object by object.
+#[allow(dead_code)]
+pub fn test_dump(name: &str) -> Dump {
+    let text = std::fs::read_to_string(format!(
+        "{}/tests/graphs/{name}.json",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .unwrap();
+    match serde_json::from_str(&text).unwrap() {
+        Value::Array(objects) => Dump(objects),
+        _ => panic!("{name}: not a list of objects"),
+    }
+}
+
 /// One of the test graphs in tests/graphs.
 #[allow(dead_code)]
 pub fn test_graph(name: &str) -> Graph {

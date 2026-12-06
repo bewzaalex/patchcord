@@ -14,10 +14,30 @@ const FONTS: [&[u8]; 5] = [
     include_bytes!("../../assets/fonts/JetBrainsMono-SemiBold.ttf"),
 ];
 
-/// Patchcord's fonts, chosen by name; the desktop's behind them for what they lack.
+/// The families of the fonts Patchcord carries.
+const OUR_FAMILIES: [&str; 2] = ["Inter", "JetBrains Mono"];
+
+/// Patchcord's fonts, chosen by name; the desktop's behind them for what they lack. A copy of
+/// one of its families installed in the system is left out, so the text is drawn the same with
+/// it or without it, whatever its version (INTEGRATION-DESKTOP-FONTS-01).
 pub fn font_system() -> FontSystem {
     let ours = FONTS.map(|f| fontdb::Source::Binary(std::sync::Arc::new(f.to_vec())));
-    FontSystem::new_with_fonts(ours)
+    let mut fs = FontSystem::new_with_fonts(ours);
+    let installed: Vec<fontdb::ID> = fs
+        .db()
+        .faces()
+        .filter(|f| !matches!(f.source, fontdb::Source::Binary(_)))
+        .filter(|f| {
+            f.families
+                .iter()
+                .any(|(name, _)| OUR_FAMILIES.contains(&name.as_str()))
+        })
+        .map(|f| f.id)
+        .collect();
+    for id in installed {
+        fs.db_mut().remove_face(id);
+    }
+    fs
 }
 
 /// The fonts made ready on a thread of their own, from the program's start: finding the

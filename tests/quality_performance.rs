@@ -1,8 +1,8 @@
 //! Patchcord's budgets (spec/quality/performance.md), measured without a window: the program's
 //! own parts (the graph, its layout, the renderer, the panels) put together here and drawn into
 //! a texture, the GPU waited for after each frame. What a window adds (the compositor, the
-//! connection to PipeWire, the event loop) is not in these figures; QUALITY-PERFORMANCE-IDLE-01
-//! is measured on the running program instead. Each test prints the machine it ran on
+//! connection to PipeWire, the event loop) is not in these figures; the load at rest,
+//! QUALITY-PERFORMANCE-IDLE-01, is measured on the running program instead. Each test prints the machine it ran on
 //! (QUALITY-PERFORMANCE-GRAPH-02). Ignored by default: they need a GPU and are run in release:
 //! `cargo test --release --test quality_performance -- --ignored --nocapture --test-threads 1`.
 
@@ -505,4 +505,85 @@ fn quality_performance_memory_02() {
         grew <= MEMORY_DRIFT,
         "grew {grew:.1} MB over {MEMORY_DRIFT} MB"
     );
+}
+
+/// `idle-cpu`, `idle-span` (spec/tokens.md).
+const IDLE_CPU: f64 = 0.005;
+const IDLE_SPAN: Duration = Duration::from_secs(10);
+
+#[test]
+fn quality_performance_idle_01() {
+    use patchcord::pipewire::Update;
+    for name in ["typical", "stress"] {
+        let mut r = common::Running::new(common::test_dump(name));
+        // nothing changes, the user does nothing: no frame, nothing to wake for
+        let still = |r: &mut common::Running, what: &str| {
+            for _ in 0..3 {
+                assert_eq!(
+                    r.app.settle(Instant::now()),
+                    None,
+                    "{name}, {what}: nothing to wake for"
+                );
+                assert!(!r.app.take_frame(), "{name}, {what}: no frame");
+            }
+        };
+        still(&mut r, "as it starts");
+        // a selection, the inspector open: the same
+        let node = *r.app.layout().unwrap().places.keys().next().unwrap();
+        let place = r.app.layout().unwrap().places[&node];
+        r.click(r.in_window([place.x + 100.0, place.y + 20.0]));
+        r.key("i", false, false);
+        r.app.take_frame();
+        still(&mut r, "a selection, the inspector open");
+        // Under the hood on a tab that updates by itself: drawn when it updates, only then
+        r.key("u", false, false);
+        r.app.take_frame();
+        still(&mut r, "Under the hood open");
+        let event = patchcord::pipewire::events::added(
+            &serde_json::json!({ "id": 900, "type": "PipeWire:Interface:Client", "info": { "props": {} } }),
+        );
+        r.send(Update::Event(event));
+        assert!(r.app.take_frame(), "{name}: drawn when EVENTS gets one");
+        still(&mut r, "after it");
+    }
+}
+
+/// CPU time a process has used, user and system: fields 14 and 15 of /proc/<pid>/stat, in
+/// clock ticks.
+fn cpu_time(pid: u32) -> Duration {
+    let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap();
+    // the fields after the program's name, which is in brackets and may hold spaces
+    let rest = &stat[stat.rfind(')').unwrap() + 2..];
+    let fields: Vec<&str> = rest.split(' ').collect();
+    let ticks: u64 = fields[11].parse::<u64>().unwrap() + fields[12].parse::<u64>().unwrap();
+    let per_second = unsafe { libc::sysconf(libc::_SC_CLK_TCK) } as u64;
+    Duration::from_millis(ticks * 1000 / per_second)
+}
+
+#[test]
+#[ignore = "opens Patchcord's window on the desktop, on the live graph, for some 15 s"]
+fn quality_performance_idle_01_running() {
+    let mut patchcord = std::process::Command::new(env!("CARGO_BIN_EXE_patchcord"))
+        .spawn()
+        .unwrap();
+    // started, the graph read and drawn; then let alone
+    std::thread::sleep(Duration::from_secs(4));
+    let before = cpu_time(patchcord.id());
+    std::thread::sleep(IDLE_SPAN);
+    let used = cpu_time(patchcord.id()) - before;
+    assert!(
+        patchcord.try_wait().unwrap().is_none(),
+        "Patchcord still running when measured"
+    );
+    patchcord.kill().unwrap();
+    let _ = patchcord.wait();
+    let share = used.as_secs_f64() / IDLE_SPAN.as_secs_f64();
+    println!(
+        "at rest: {:.3} % of one core over {} s ({} ms); budget {:.1} %",
+        share * 100.0,
+        IDLE_SPAN.as_secs(),
+        used.as_millis(),
+        IDLE_CPU * 100.0
+    );
+    assert!(share <= IDLE_CPU, "within idle-cpu");
 }

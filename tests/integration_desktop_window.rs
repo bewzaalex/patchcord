@@ -17,3 +17,16 @@ fn integration_desktop_window_02() {
     );
     assert!(!quits(&key("w"), ModifiersState::CONTROL));
 }
+
+#[test]
+fn integration_desktop_window_01() {
+    // an X11 session: no Wayland display, an X one
+    let run = std::process::Command::new(env!("CARGO_BIN_EXE_patchcord"))
+        .env_remove("WAYLAND_DISPLAY")
+        .env("DISPLAY", ":0")
+        .output()
+        .unwrap();
+    assert!(!run.status.success(), "it doesn't start");
+    let said = String::from_utf8_lossy(&run.stderr);
+    assert!(said.contains("needs Wayland"), "and says why: {said}");
+}

@@ -17,6 +17,20 @@ use picture::{Face, Label, Look, Picture, Rect, Vertex};
 use std::collections::{HashMap, HashSet};
 use text::Shaped;
 
+/// The GPU Patchcord draws with, of those that can draw into its window: Vulkan on a GPU; where
+/// there is none, OpenGL on a GPU; where there is no GPU, the software renderer, Vulkan first
+/// (INTEGRATION-DESKTOP-RENDER-01). wgpu's own choice takes the first it finds, which may be the
+/// software renderer before OpenGL on a GPU.
+pub fn chosen(adapters: Vec<wgpu::Adapter>) -> Option<wgpu::Adapter> {
+    adapters.into_iter().min_by_key(|a| {
+        let info = a.get_info();
+        let software = info.device_type == wgpu::DeviceType::Cpu;
+        let vulkan = info.backend == wgpu::Backend::Vulkan;
+        let gl = info.backend == wgpu::Backend::Gl;
+        (software, !vulkan, !gl)
+    })
+}
+
 /// How the GPU's memory is handed out: in blocks of 4 to 32 MB. wgpu's own choice for little
 /// memory took larger blocks, whose unused ends held a third of what Patchcord had: on `stress`,
 /// the panels open, 136.5 MB, and 91.4 MB in these blocks, measured

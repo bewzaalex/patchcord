@@ -886,11 +886,11 @@ impl ApplicationHandler<PipeWireChanged> for App {
         let surface = instance
             .create_surface(window.clone())
             .expect("a surface to draw on");
-        let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
-            compatible_surface: Some(&surface),
-            ..Default::default()
-        }))
-        .expect("a GPU, or lavapipe");
+        let adapters = pollster::block_on(instance.enumerate_adapters(wgpu::Backends::all()))
+            .into_iter()
+            .filter(|a| a.is_surface_supported(&surface))
+            .collect();
+        let adapter = crate::render::chosen(adapters).expect("a GPU, or lavapipe");
         let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
             memory_hints: crate::render::MEMORY_HINTS,
             ..Default::default()

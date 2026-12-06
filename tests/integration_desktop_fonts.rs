@@ -1,8 +1,73 @@
 //! How Patchcord's text is drawn on the desktop (spec/integration/desktop.md «FONTS»).
 
 use glyphon::cosmic_text::CacheKeyFlags;
+use glyphon::{Buffer, FontSystem, Metrics, Shaping, fontdb};
 use patchcord::render::picture::Face;
-use patchcord::render::text::attrs;
+use patchcord::render::text::{attrs, font_system};
+
+/// The faces a text is drawn from, each glyph's: whether the face is one Patchcord carries, and
+/// whether it had the glyph (not its «missing» box).
+fn drawn_from(fs: &mut FontSystem, text: &str, face: Face) -> Vec<(bool, bool)> {
+    let mut buffer = Buffer::new(fs, Metrics::new(12.0, 15.0));
+    buffer.set_text(text, &attrs(face, false), Shaping::Advanced, None);
+    buffer.shape_until_scroll(fs, false);
+    let glyphs: Vec<_> = buffer
+        .layout_runs()
+        .flat_map(|r| r.glyphs.iter().map(|g| (g.font_id, g.glyph_id)))
+        .collect();
+    glyphs
+        .into_iter()
+        .map(|(font, glyph)| {
+            let ours = fs
+                .db()
+                .face(font)
+                .is_some_and(|f| matches!(f.source, fontdb::Source::Binary(_)));
+            (ours, glyph != 0)
+        })
+        .collect()
+}
+
+/// Whether a font of the desktop's has a character.
+fn desktop_has(fs: &mut FontSystem, c: char) -> bool {
+    let faces: Vec<_> = fs
+        .db()
+        .faces()
+        .filter(|f| !matches!(f.source, fontdb::Source::Binary(_)))
+        .map(|f| (f.id, f.weight))
+        .collect();
+    faces.into_iter().any(|(id, weight)| {
+        fs.get_font(id, weight)
+            .is_some_and(|font| font.as_swash().charmap().map(c) != 0)
+    })
+}
+
+#[test]
+fn integration_desktop_fonts_01() {
+    let mut fs = font_system();
+    // the fonts it carries draw its own text, installed in the system or not
+    for face in [
+        Face::Sans,
+        Face::SansBold,
+        Face::SansItalic,
+        Face::Mono,
+        Face::MonoBold,
+    ] {
+        for (ours, had) in drawn_from(&mut fs, "Speakers мікрофон 47 · →", face) {
+            assert!(ours && had, "{face:?}: from Patchcord's own font");
+        }
+    }
+    // what they lack, from a font of the desktop's that has it
+    for (text, what) in [("中文", "Chinese"), ("😀", "an emoji")] {
+        let c = text.chars().next().unwrap();
+        if !desktop_has(&mut fs, c) {
+            eprintln!("no font of this desktop has {what}: that case not checked here");
+            continue;
+        }
+        for (ours, had) in drawn_from(&mut fs, text, Face::Sans) {
+            assert!(!ours && had, "{what}: from a font of the desktop's");
+        }
+    }
+}
 
 #[test]
 fn integration_desktop_fonts_02() {
