@@ -133,8 +133,14 @@ pub struct Running {
 
 #[allow(dead_code)]
 impl Running {
-    /// Patchcord shown, its window 1280 × 800, with the graph of `dump`.
+    /// Patchcord shown, its window 1280 × 800, with the graph of `dump` read whole.
     pub fn new(dump: Dump) -> Running {
+        Running::reading(dump, true)
+    }
+
+    /// Patchcord shown with the objects of `dump`; with `whole` false, more yet to come, as
+    /// while PipeWire's graph is first read.
+    pub fn reading(dump: Dump, whole: bool) -> Running {
         use patchcord::config::{Settings, State};
         let (updates, receiver) = std::sync::mpsc::channel();
         let asked = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
@@ -161,6 +167,13 @@ impl Running {
             running
                 .updates
                 .send(patchcord::pipewire::Update::Put(object))
+                .unwrap();
+        }
+        // read whole, as PipeWire's thread tells once it is
+        if whole {
+            running
+                .updates
+                .send(patchcord::pipewire::Update::Connected)
                 .unwrap();
         }
         running.settle();

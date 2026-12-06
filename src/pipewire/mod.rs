@@ -35,8 +35,9 @@ pub enum Update {
     Remove(u32),
     /// PipeWire can't be reached, or went away; said once, until it is connected again.
     Gone(String),
-    /// Connected again after `Gone`, and everything PipeWire lists read afresh: objects it no
-    /// longer lists have been removed (INTEGRATION-PIPEWIRE-LOST-01).
+    /// Everything PipeWire lists read whole, each object's info with it: at the first
+    /// connection (BEHAVIOR-ENGINE-NAV-04), and again after `Gone`, objects it no longer lists
+    /// removed (INTEGRATION-PIPEWIRE-LOST-01).
     Connected,
     /// Something PipeWire reported, for Under the hood's EVENTS.
     Event(events::Event),
@@ -313,8 +314,11 @@ fn run(
         Err(e) => return (commands, e.to_string()),
     };
     // everything listed once this sync is done: then what the window had and PipeWire no
-    // longer lists goes, and the window is told it is connected
+    // longer lists goes; and once a second is done, what was bound on the way has told its
+    // info, and the window is told the graph is read whole
     let all_listed = core.sync(0).map(|s| s.raw()).ok();
+    let read_whole: Rc<Cell<Option<i32>>> = Rc::default();
+    let read_whole_d = read_whole.clone();
 
     let shared = Rc::new(Shared {
         store: RefCell::default(),
@@ -366,9 +370,10 @@ fn run(
                 for id in known.iter().filter(|id| !store.objects.contains_key(id)) {
                     on_done.tell.send(Update::Remove(*id));
                 }
-                if gone_d.replace(false) {
-                    on_done.tell.send(Update::Connected);
-                }
+                gone_d.set(false);
+                read_whole_d.set(on_done.core.sync(0).map(|s| s.raw()).ok());
+            } else if Some(seq.raw()) == read_whole_d.get() {
+                on_done.tell.send(Update::Connected);
             }
             on_done
                 .store

@@ -11,7 +11,7 @@ use crate::config::{self, Paths, Settings, State};
 use crate::engine::geometry::BLOCK_WIDTH;
 use crate::engine::hit::hit;
 use crate::engine::layout::Layout;
-use crate::engine::link::{Ends, History};
+use crate::engine::link::History;
 use crate::engine::select::{self, Focus, Selection};
 use crate::engine::view::View;
 use crate::model::{Graph, Kind, Objects};
@@ -70,8 +70,10 @@ pub struct App {
     graph: Graph,
     layout: Option<Layout>,
     view: View,
-    /// Laid out afresh and fit, the first time there is a graph to show (BEHAVIOR-ENGINE-NAV-04).
+    /// Laid out afresh and fit, the first time the graph is read whole (BEHAVIOR-ENGINE-NAV-04).
     fitted: bool,
+    /// PipeWire's graph read whole once, not only its first objects.
+    read_whole: bool,
     changed: bool,
     surface: Option<Surface>,
     cursor: [f32; 2],
@@ -95,7 +97,7 @@ pub struct App {
     next_request: u64,
     pending: HashMap<u64, Pending>,
     /// Links Patchcord made, watched until they settle, to say if PipeWire puts one in error.
-    made: HashMap<u32, Ends>,
+    made: HashMap<u32, actions::Made>,
     history: History,
     messages: Messages,
     /// A link to select as soon as it is in the graph: the new one of a move.
@@ -241,9 +243,11 @@ impl App {
         }
     }
 
-    /// Connected to PipeWire again, the graph read afresh: changes can be made again; the loss's
-    /// message goes, and the user is told (INTEGRATION-PIPEWIRE-LOST-01, UI-MESSAGES-TEXT-11).
+    /// PipeWire's graph read whole: the first time, it can be fit (BEHAVIOR-ENGINE-NAV-04);
+    /// connected again after a loss, changes can be made again, the loss's message goes, and the
+    /// user is told (INTEGRATION-PIPEWIRE-LOST-01, UI-MESSAGES-TEXT-11).
     fn connected(&mut self) {
+        self.read_whole = true;
         if let Some(reason) = self.lost.take() {
             self.messages.withdraw(&messages::lost_text(&reason));
             self.messages.notice(messages::connected_text());
@@ -284,7 +288,7 @@ impl App {
             Some(old) if self.fitted => old.update(&self.graph),
             _ => Layout::afresh(&self.graph),
         };
-        if !self.fitted && !layout.places.is_empty() {
+        if !self.fitted && self.read_whole && !layout.places.is_empty() {
             self.view.fit(layout.size(), self.graph_size());
             self.fitted = true;
         }
@@ -437,6 +441,8 @@ impl App {
                 self.refocus();
             }
             Key::Character(c) if ctrl && c.eq_ignore_ascii_case("f") => {}
+            // the letter after the caret, which stands at the end: nothing; never a link
+            Key::Named(NamedKey::Delete) => {}
             _ => match text.filter(|t| !ctrl && !t.chars().any(char::is_control)) {
                 Some(t) => {
                     f.type_text(t);
@@ -590,6 +596,7 @@ impl App {
             layout: None,
             view: View::default(),
             fitted: false,
+            read_whole: false,
             changed: false,
             surface: None,
             cursor: [0.0, 0.0],

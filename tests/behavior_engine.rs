@@ -195,22 +195,56 @@ fn behavior_engine_link_04() {
         ),
         "the new one first: {asked:?}"
     );
-    // made: the old one taken away, the new one selected once it is in the graph
+    // made: the old one stays until the new one works, then goes; the new one selected
     r.send(Update::Done {
         request: request(&asked[0]),
         result: Ok(Some(60)),
     });
+    assert!(
+        r.asked().is_empty(),
+        "the old one kept while the new one settles"
+    );
+    let mut settling = link_object(60, (10, 11), (30, 31));
+    settling["info"]["state"] = json!("negotiating");
+    r.send(Update::Put(settling));
+    assert!(r.asked().is_empty());
+    r.send(Update::Put(link_object(60, (10, 11), (30, 31))));
     let asked = r.asked();
     assert!(
         matches!(asked[..], [Command::Unlink { link: 50, .. }]),
         "{asked:?}"
     );
-    r.send(Update::Put(link_object(60, (10, 11), (30, 31))));
     r.send(Update::Remove(50));
     assert_eq!(
         r.app.selection(),
         Some(Selection::Link(60)),
         "what was changed, in sight"
+    );
+
+    // made, then put in error: the new one taken away, the old one kept, and said
+    let mut r = running();
+    r.click(r.link_middle(50));
+    let (end, to) = (r.dot(21), r.dot(31));
+    r.drag(end, to);
+    let asked = r.asked();
+    r.send(Update::Done {
+        request: request(&asked[0]),
+        result: Ok(Some(60)),
+    });
+    let mut failed = link_object(60, (10, 11), (30, 31));
+    failed["info"]["state"] = json!("error");
+    failed["info"]["error"] = json!("no common format");
+    r.send(Update::Put(failed));
+    let asked = r.asked();
+    assert!(
+        matches!(asked[..], [Command::Unlink { link: 60, .. }]),
+        "the new one: {asked:?}"
+    );
+    assert!(r.app.graph().links.contains_key(&50), "the old one stays");
+    assert!(
+        r.app
+            .said()
+            .contains(&"PipeWire didn't move the link: no common format. The old link stays.")
     );
 
     // not made: the old one stays, and Patchcord says so
@@ -420,6 +454,21 @@ fn behavior_engine_nav_03() {
 
 #[test]
 fn behavior_engine_nav_04() {
+    // not fit on the first objects to come: only once the graph is read whole
+    let first = Dump(graph().0.into_iter().take(6).collect());
+    let mut half = Running::reading(first, false);
+    assert!(half.app.layout().is_some_and(|l| !l.places.is_empty()));
+    assert_eq!(
+        half.app.view(),
+        View::default(),
+        "not fit on a graph half read"
+    );
+    half.send(Update::Connected);
+    assert_ne!(
+        half.app.view(),
+        View::default(),
+        "fit once it is read whole"
+    );
     let mut r = running();
     // the first time: laid out afresh and fit, as A then F
     let mut fit = View::default();
@@ -556,6 +605,13 @@ fn behavior_keys_rules_02() {
     r.key("z", true, false);
     assert_eq!(r.app.find_text(), Some("a"));
     assert!(r.asked().is_empty(), "no link put back");
+    // Delete in the field: never a link
+    r.named(NamedKey::Escape);
+    r.click(r.link_middle(50));
+    r.key("f", true, false);
+    r.named(NamedKey::Delete);
+    assert!(r.asked().is_empty(), "the link stays");
+    assert_eq!(r.app.selection(), Some(Selection::Link(50)));
     // a key the field doesn't name goes to the graph: Ctrl+0
     r.app.pointer_moved([300.0, 300.0]);
     r.app.wheel(Wheel::Lines(2.0));

@@ -243,7 +243,8 @@ fn integration_pipewire_lost_01() {
                 eprintln!("lost: {why}");
                 gone += 1;
             }
-            Update::Connected => connected = true,
+            // the first, as the graph is first read whole, is not the one after the loss
+            Update::Connected => connected = gone > 0,
             _ => {}
         }
     }

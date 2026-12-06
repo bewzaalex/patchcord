@@ -49,6 +49,14 @@ impl Carrying {
     }
 }
 
+/// How PipeWire settled a link Patchcord made.
+#[derive(Clone, Copy, PartialEq)]
+enum Settled {
+    Works,
+    Failed,
+    Gone,
+}
+
 /// What a request to PipeWire was for.
 #[derive(Debug)]
 pub(super) enum Action {
@@ -76,6 +84,17 @@ pub(super) enum Then {
 pub(super) struct Pending {
     action: Action,
     then: Then,
+}
+
+/// A link Patchcord made, watched until PipeWire settles it: `active` or `paused`, or `error`.
+pub(super) struct Made {
+    ends: Ends,
+    /// For a move, the old link, taken away once this one works (BEHAVIOR-ENGINE-LINK-04).
+    replaces: Option<u32>,
+    /// For a move, what follows once it works: the step recorded, or the undo done.
+    then: Then,
+    /// Whether the graph has listed it yet: until it has, it is waited for, not gone.
+    seen: bool,
 }
 
 impl App {
@@ -143,19 +162,31 @@ impl App {
         match (action, result) {
             (Action::Make(ends), Ok(link)) => {
                 if let Some(id) = link {
-                    self.made.insert(id, ends);
+                    let made = Made {
+                        ends,
+                        replaces: None,
+                        then: Then::Nothing,
+                        seen: false,
+                    };
+                    self.made.insert(id, made);
                 }
                 self.succeeded(then);
             }
-            (Action::MoveMake { old, to }, Ok(link)) => {
-                if let Some(id) = link {
-                    self.made.insert(id, to);
-                    // the moved link stays selected: the new one, once it is in the graph
-                    // (BEHAVIOR-ENGINE-LINK-04)
-                    if self.selection == Some(Selection::Link(old)) {
-                        self.select_when_seen = Some(id);
-                    }
+            // the new link made: the old one goes once it works (BEHAVIOR-ENGINE-LINK-04)
+            (Action::MoveMake { old, to }, Ok(Some(id))) => {
+                // the moved link stays selected: the new one, once it is in the graph
+                if self.selection == Some(Selection::Link(old)) {
+                    self.select_when_seen = Some(id);
                 }
+                let made = Made {
+                    ends: to,
+                    replaces: Some(old),
+                    then,
+                    seen: false,
+                };
+                self.made.insert(id, made);
+            }
+            (Action::MoveMake { old, .. }, Ok(None)) => {
                 self.unlink(old, Then::Nothing);
                 self.succeeded(then);
             }
@@ -226,24 +257,60 @@ impl App {
         )
     }
 
-    /// A link Patchcord made that PipeWire then put in error says so, once (BEHAVIOR-ENGINE-LINK-03).
+    /// Links Patchcord made, as PipeWire settles them (BEHAVIOR-ENGINE-LINK-03, 04): one that
+    /// works ends a move, the old link taken away; one PipeWire puts in error says so, once, and
+    /// for a move is taken away, the old one kept.
     pub(super) fn watch_made_links(&mut self) {
         let mut settled = Vec::new();
-        for (id, ends) in &self.made {
-            match self.graph.links.get(id).and_then(|l| l.state.clone()) {
-                Some(state) if state == "error" => {
-                    let reason = self.graph.links[id].error.clone().unwrap_or_default();
-                    let text = self.make_failed(ends, &reason);
-                    self.messages.error(text);
-                    settled.push(*id);
-                }
-                Some(state) if state == "active" || state == "paused" => settled.push(*id),
-                None => settled.push(*id),
+        for (id, made) in &mut self.made {
+            let link = self.graph.links.get(id);
+            made.seen |= link.is_some();
+            let state = link.and_then(|l| l.state.as_deref());
+            match state {
+                Some("error") => settled.push((*id, Settled::Failed)),
+                Some("active" | "paused") => settled.push((*id, Settled::Works)),
+                _ if made.seen && link.is_none() => settled.push((*id, Settled::Gone)),
                 _ => {}
             }
         }
-        for id in settled {
-            self.made.remove(&id);
+        for (id, how) in settled {
+            let Some(made) = self.made.remove(&id) else {
+                continue;
+            };
+            match (how, made.replaces) {
+                (Settled::Works, Some(old)) => {
+                    self.unlink(old, Then::Nothing);
+                    self.succeeded(made.then);
+                }
+                (Settled::Works, None) => {}
+                (Settled::Failed, None) => {
+                    let reason = self.graph.links[&id].error.clone().unwrap_or_default();
+                    let text = self.make_failed(&made.ends, &reason);
+                    self.messages.error(text);
+                }
+                // a move whose new link fails or goes: it is taken away, the old one stays
+                (failed, Some(_)) => {
+                    let reason = match failed {
+                        Settled::Failed => self.graph.links[&id].error.clone().unwrap_or_default(),
+                        _ => "the new link went away".into(),
+                    };
+                    if failed == Settled::Failed {
+                        self.unlink(id, Then::Nothing);
+                    }
+                    self.messages.error(format!(
+                        "PipeWire didn't move the link: {reason}. The old link stays."
+                    ));
+                    if self.select_when_seen == Some(id) {
+                        self.select_when_seen = None;
+                    }
+                    match made.then {
+                        Then::Undoing(step) => self.history.drop_undone(&step),
+                        Then::Redoing(step) => self.history.drop_redone(&step),
+                        _ => {}
+                    }
+                }
+                (Settled::Gone, None) => {}
+            }
         }
     }
 
