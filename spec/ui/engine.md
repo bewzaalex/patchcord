@@ -133,11 +133,14 @@ Acceptance: test `ui_engine_block_05`; reference `design/ui/engine/layout.png`, 
 
 A block MUST show its input ports on its left edge and its output ports on its right edge
 (P-3), one row a port, in the order of their channel positions: `FL`, `FR`, `FC`, `LFE`,
-`RL`, `RR`, `SL`, `SR`, `MONO`, then `AUX0`, `AUX1`, …, then the rest by name.
+`RL`, `RR`, `SL`, `SR`, `MONO`, then `AUX0`, `AUX1`, …, then the rest by name, with no
+difference between capital and small letters, and a number in a name taken as a number.
 
 Cases:
 - a 7.1 sink: eight inputs in that order, its eight monitors in the same order on the right;
-- a JACK client with `in_1`, `in_2`, `midi_in`: by name.
+- a JACK client with `in_1`, `in_2`, `midi_in`: by name;
+- REAPER with `in1`, `in2`, `in10`, `MIDI Input 2`: in that order, not `MIDI Input 2` first
+  nor `in10` before `in2`.
 
 Acceptance: test `ui_engine_block_06` on the test graphs.
 
