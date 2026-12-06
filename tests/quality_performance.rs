@@ -314,8 +314,14 @@ fn quality_performance_start_01() {
     let scene = Scene::of("typical");
     let (device, queue, gpu) = device(false);
     let fonts = fonts.join().expect("the fonts");
-    let mut renderer =
-        Renderer::with_fonts(device, queue, wgpu::TextureFormat::Rgba8Unorm, fonts, false);
+    let mut renderer = Renderer::with_fonts(
+        device,
+        queue,
+        wgpu::TextureFormat::Rgba8Unorm,
+        fonts,
+        false,
+        true,
+    );
     renderer.set_picture(Picture::of(&scene.graph, &scene.layout));
     let mut view = View::default();
     view.fit(

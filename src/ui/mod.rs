@@ -109,6 +109,8 @@ struct App {
     lost: Option<String>,
     /// `text.hinting` (INTEGRATION-DESKTOP-FONTS-02).
     text_hinting: bool,
+    /// `render.smoothing` (INTEGRATION-DESKTOP-RENDER-02).
+    render_smoothing: bool,
     /// The fonts being made ready, until the renderer takes them.
     fonts: Option<std::thread::JoinHandle<glyphon::FontSystem>>,
 }
@@ -585,7 +587,14 @@ impl ApplicationHandler<PipeWireChanged> for App {
             Some(Ok(fonts)) => fonts,
             _ => crate::render::text::font_system(),
         };
-        let renderer = Renderer::with_fonts(device, queue, config.format, fonts, self.text_hinting);
+        let renderer = Renderer::with_fonts(
+            device,
+            queue,
+            config.format,
+            fonts,
+            self.text_hinting,
+            self.render_smoothing,
+        );
         self.surface = Some(Surface {
             window,
             surface,
@@ -903,6 +912,7 @@ pub fn run() {
         lost: None,
         fonts: Some(fonts),
         text_hinting: settings.text_hinting,
+        render_smoothing: settings.render_smoothing,
         state,
     };
     event_loop.run_app(&mut app).expect("the event loop");

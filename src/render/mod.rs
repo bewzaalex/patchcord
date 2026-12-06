@@ -26,7 +26,8 @@ pub const MEMORY_HINTS: wgpu::MemoryHints = wgpu::MemoryHints::Manual {
 };
 
 /// Samples a pixel: the graph's triangles are smoothed by multisampling.
-const SAMPLES: u32 = 4;
+/// Samples a pixel when edges are smoothed (INTEGRATION-DESKTOP-RENDER-02).
+const SMOOTH_SAMPLES: u32 = 4;
 
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
@@ -97,6 +98,9 @@ pub struct Renderer {
     viewport: Viewport,
     /// `text.hinting`
     hinting: bool,
+    /// Samples a pixel: `smooth-samples` when `render.smoothing`, else 1, and then no
+    /// multisampled texture at all.
+    samples: u32,
 }
 
 fn shape_all(fonts: &mut FontSystem, labels: Vec<Label>, hinting: bool) -> Text {
@@ -151,25 +155,33 @@ fn scissor(rect: Option<Rect>, scale: f32, size: [u32; 2]) -> Option<[u32; 4]> {
 }
 
 impl Renderer {
+    /// Samples a pixel the frame is drawn with (INTEGRATION-DESKTOP-RENDER-02).
+    pub fn samples(&self) -> u32 {
+        self.samples
+    }
+
     pub fn new(device: wgpu::Device, queue: wgpu::Queue, format: wgpu::TextureFormat) -> Renderer {
-        Renderer::with_fonts(device, queue, format, text::font_system(), false)
+        Renderer::with_fonts(device, queue, format, text::font_system(), false, true)
     }
 
     /// A renderer with fonts made ready before (`text::fonts_ready`), its text hinted as
-    /// `text.hinting` says (INTEGRATION-DESKTOP-FONTS-02).
+    /// `text.hinting` says (INTEGRATION-DESKTOP-FONTS-02), its edges smoothed as
+    /// `render.smoothing` says (INTEGRATION-DESKTOP-RENDER-02).
     pub fn with_fonts(
         device: wgpu::Device,
         queue: wgpu::Queue,
         format: wgpu::TextureFormat,
         fonts: FontSystem,
         hinting: bool,
+        smoothing: bool,
     ) -> Renderer {
+        let samples = if smoothing { SMOOTH_SAMPLES } else { 1 };
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("graph"),
             source: wgpu::ShaderSource::Wgsl(include_str!("graph.wgsl").into()),
         });
         let multisample = wgpu::MultisampleState {
-            count: SAMPLES,
+            count: samples,
             ..Default::default()
         };
         let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
@@ -238,6 +250,7 @@ impl Renderer {
             msaa: None,
             fonts,
             hinting,
+            samples,
             swash: SwashCache::new(),
             atlas,
             text,
@@ -488,7 +501,7 @@ impl Renderer {
             eprintln!("text: {e}");
         }
 
-        if self.msaa.as_ref().is_none_or(|m| m.1 != size) {
+        if self.samples > 1 && self.msaa.as_ref().is_none_or(|m| m.1 != size) {
             let texture = self.device.create_texture(&wgpu::TextureDescriptor {
                 label: Some("multisampled"),
                 size: wgpu::Extent3d {
@@ -497,7 +510,7 @@ impl Renderer {
                     depth_or_array_layers: 1,
                 },
                 mip_level_count: 1,
-                sample_count: SAMPLES,
+                sample_count: self.samples,
                 dimension: wgpu::TextureDimension::D2,
                 format: self.format,
                 usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
@@ -505,20 +518,22 @@ impl Renderer {
             });
             self.msaa = Some((texture, size));
         }
-        let msaa = self
-            .msaa
-            .as_ref()
-            .expect("made above")
-            .0
-            .create_view(&Default::default());
+        let msaa = (self.samples > 1).then(|| {
+            self.msaa
+                .as_ref()
+                .expect("made above")
+                .0
+                .create_view(&Default::default())
+        });
         let mut encoder = self.device.create_command_encoder(&Default::default());
         {
             let [r, g, b] = BACKGROUND.0;
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("frame"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: &msaa,
-                    resolve_target: Some(target),
+                    // smoothed: drawn into the samples, then resolved into the frame
+                    view: msaa.as_ref().unwrap_or(target),
+                    resolve_target: msaa.as_ref().map(|_| target),
                     depth_slice: None,
                     ops: wgpu::Operations {
                         load: wgpu::LoadOp::Clear(wgpu::Color {

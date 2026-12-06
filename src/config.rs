@@ -46,6 +46,8 @@ pub struct Settings {
     pub message_time: Duration,
     /// `text.hinting`
     pub text_hinting: bool,
+    /// `render.smoothing`
+    pub render_smoothing: bool,
 }
 
 impl Default for Settings {
@@ -54,6 +56,7 @@ impl Default for Settings {
             undo_steps: UNDO_STEPS,
             message_time: MESSAGE_TIME,
             text_hinting: false,
+            render_smoothing: true,
         }
     }
 }
@@ -77,7 +80,12 @@ pub fn settings_template() -> String {
          [text]\n\
          # whether text is fitted to the screen's pixels: true may look sharper at scale 1, but\n\
          # every zoom step then takes some four times longer, and on a big graph zooming stutters\n\
-         # hinting = false\n",
+         # hinting = false\n\
+         \n\
+         [render]\n\
+         # whether edges of lines and frames are smoothed: false shows them stepped, but takes\n\
+         # about half the GPU memory and draws somewhat faster\n\
+         # smoothing = true\n",
         UNDO_STEPS,
         MESSAGE_TIME.as_secs()
     )
@@ -252,6 +260,18 @@ pub fn read_settings(path: &Path) -> Read<Settings> {
                 v,
                 "true or false",
                 "false",
+            )),
+        }
+    }
+    if let Some(v) = at(&table, "render.smoothing") {
+        match v.as_bool() {
+            Some(b) => settings.render_smoothing = b,
+            None => notices.push(setting_set_aside(
+                path,
+                "render.smoothing",
+                v,
+                "true or false",
+                "true",
             )),
         }
     }
