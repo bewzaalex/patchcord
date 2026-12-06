@@ -70,7 +70,7 @@ pub enum Owner {
 
 /// What part of what it is, for its look.
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum Part {
+pub enum Part {
     Plain,
     Line,
     Ground,
@@ -82,6 +82,15 @@ struct Element {
     owner: Owner,
     part: Part,
     look: Look,
+}
+
+/// One element of a picture as drawn (`Picture::drawn`).
+#[derive(Debug)]
+pub struct Drawn<'a> {
+    pub owner: &'a Owner,
+    pub part: Part,
+    pub look: Look,
+    pub points: Vec<P>,
 }
 
 /// Which face a line of text is in.
@@ -294,6 +303,25 @@ impl Picture {
                 clip: None,
             });
         }
+    }
+
+    /// What is drawn, element by element: whose it is, what part, its look and its triangles'
+    /// points. For the tests, which check the picture against the specification.
+    pub fn drawn(&self) -> Vec<Drawn<'_>> {
+        let mut points = vec![Vec::new(); self.elements.len()];
+        for v in &self.vertices {
+            points[v.element as usize].push([v.x, v.y]);
+        }
+        self.elements
+            .iter()
+            .zip(points)
+            .map(|(e, points)| Drawn {
+                owner: &e.owner,
+                part: e.part,
+                look: e.look,
+                points,
+            })
+            .collect()
     }
 
     /// Every element's look for a selection or a search.

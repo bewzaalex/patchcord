@@ -7,7 +7,8 @@ use common::{Dump, test_graph};
 use patchcord::engine::geometry::{BLOCK_WIDTH, link_curve_of, on_curve};
 use patchcord::engine::layout::{FrameKind, Layout};
 use patchcord::model::Graph;
-use patchcord::tokens::{LOOP_GAP, SLOT};
+use patchcord::render::picture::{Look, Owner, Part, Picture};
+use patchcord::tokens::{ERROR, LOOP_GAP, SLOT};
 use serde_json::json;
 
 /// No two blocks overlap.
@@ -466,4 +467,54 @@ fn ui_engine_layout_03() {
         eprintln!("{name}: {under} times a link passes under a block it doesn't end at");
         assert_eq!(under, 0, "{name}: links under blocks they don't end at");
     }
+}
+
+#[test]
+fn ui_engine_area_04() {
+    let reason = "error changing node state: Device or resource busy";
+    let g = Dump::new()
+        .object(
+            10,
+            "Node",
+            json!({ "device.id": 1, "media.class": "Audio/Sink" }),
+            json!({ "state": "error", "error": reason }),
+        )
+        .audio(11, 10, "input", "playback_FL", "FL")
+        .graph();
+    let layout = Layout::afresh_whole(&g);
+    let pic = Picture::of(&g, &layout);
+    let drawn = pic.drawn();
+    let frame = drawn
+        .iter()
+        .find(|d| *d.owner == Owner::Node(10) && d.part == Part::Line)
+        .unwrap();
+    assert_eq!(frame.look, Look::solid(ERROR), "its frame in error");
+    // a cross at its middle, over everything in its block: drawn after its ports
+    let place = layout.places[&10];
+    let mid = [place.x + BLOCK_WIDTH / 2.0, place.y + place.height / 2.0];
+    let cross = drawn
+        .iter()
+        .rposition(|d| {
+            *d.owner == Owner::Node(10) && d.look == Look::solid(ERROR) && d.part == Part::Plain
+        })
+        .expect("a cross");
+    let last_port = drawn
+        .iter()
+        .rposition(|d| matches!(d.owner, Owner::Port(10, _)))
+        .unwrap();
+    assert!(cross > last_port, "over everything in its block");
+    let ring = &drawn[cross].points;
+    let centre = ring[0]; // a filled shape starts at its middle
+    assert!(
+        (centre[0] - mid[0]).abs() < 0.01 && (centre[1] - mid[1]).abs() < 8.0,
+        "at its middle"
+    );
+    // PipeWire's reason under it, on one line, whole in a tooltip
+    let label = pic
+        .labels
+        .iter()
+        .find(|l| l.owner == Owner::Node(10) && l.text == reason)
+        .expect("the reason");
+    assert!(label.centred && label.baseline > centre[1] && !label.wrap && label.tip);
+    assert_eq!(label.colour, ERROR);
 }

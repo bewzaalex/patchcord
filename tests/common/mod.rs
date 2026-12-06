@@ -40,6 +40,15 @@ impl Dump {
             json!({ "direction": direction, "params": { "EnumFormat": [media] } }),
         )
     }
+    /// A port with properties of its own beside its node and name.
+    pub fn port_with(self, id: u32, direction: &str, props: Value, media: Value) -> Dump {
+        self.object(
+            id,
+            "Port",
+            props,
+            json!({ "direction": direction, "params": { "EnumFormat": [media] } }),
+        )
+    }
     /// An audio port with its channel position.
     pub fn audio(self, id: u32, node: u32, direction: &str, name: &str, channel: &str) -> Dump {
         self.object(
@@ -82,4 +91,19 @@ pub fn test_objects(name: &str) -> Objects {
 #[allow(dead_code)]
 pub fn test_graph(name: &str) -> Graph {
     Graph::from_objects(&test_objects(name), None)
+}
+
+/// The smallest rectangle round some points: left, top, right, bottom.
+#[allow(dead_code)]
+pub fn bounds(points: &[[f32; 2]]) -> [f32; 4] {
+    points.iter().fold(
+        [f32::MAX, f32::MAX, f32::MIN, f32::MIN],
+        |[l, t, r, b], p| [l.min(p[0]), t.min(p[1]), r.max(p[0]), b.max(p[1])],
+    )
+}
+
+/// Two lengths the same, to a hundredth of a pixel.
+#[allow(dead_code)]
+pub fn near(a: f32, b: f32) -> bool {
+    (a - b).abs() < 0.01
 }

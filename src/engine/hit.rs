@@ -3,7 +3,7 @@
 //! of its line where the line is seen, not where it passes under a block.
 
 use super::geometry::{
-    BLOCK_WIDTH, link_curve_of, on_curve, ordered_ports, pill_width, port_row_y,
+    BLOCK_FOOT, BLOCK_WIDTH, link_curve_of, on_curve, ordered_ports, pill_width, port_row_y,
 };
 use super::layout::Layout;
 use super::select::Selection;
@@ -69,7 +69,9 @@ fn port_at(graph: &Graph, layout: &Layout, p: [f32; 2]) -> Option<u32> {
                 } else {
                     (edge - width, edge + PORT_DOT / 2.0)
                 };
-                if p[0] >= left && p[0] <= right && (p[1] - y).abs() <= 8.0 {
+                // never into the frame's rounded corner, under the last row (UI-ENGINE-BLOCK-07)
+                let above_corner = p[1] <= place.y + place.height - BLOCK_FOOT;
+                if p[0] >= left && p[0] <= right && (p[1] - y).abs() <= 8.0 && above_corner {
                     return Some(*port);
                 }
             }
