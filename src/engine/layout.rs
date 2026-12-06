@@ -3,7 +3,7 @@
 //! where their links are shortest; nodes with no link under a line, in rows.
 
 use super::geometry::{BLOCK_WIDTH, block_height, link_curve, on_curve, ordered_ports, port_row_y};
-use crate::model::{Graph, Node, Origin};
+use crate::model::{Graph, Node};
 use crate::tokens::{
     BLOCK_GAP, COLUMN_PITCH, FRAME_CLEAR, GROUP_BOTTOM, GROUP_MARGIN, GROUP_TOP, LOOP_GAP, SLOT,
     SLOT_UP,
@@ -75,10 +75,6 @@ fn shown(graph: &Graph) -> impl Iterator<Item = &Node> {
         .nodes
         .values()
         .filter(|n| !n.inputs.is_empty() || !n.outputs.is_empty())
-}
-
-fn own(graph: &Graph, id: u32) -> bool {
-    graph.nodes[&id].origin == Origin::Patchcord
 }
 
 /// Inside a group, the node that takes the sound in (inputs only) to each that sends it on
@@ -182,9 +178,9 @@ impl Sets {
     }
 }
 
-/// The chains, in the order they stand: nodes joined by links, either way, a group whole;
-/// Patchcord's own nodes with the chain they listen to; the bigger first, then by the lowest
-/// id. And the nodes left, which have no link (UI-ENGINE-AREA-01).
+/// The chains, in the order they stand: nodes joined by links, either way, a group whole; the
+/// bigger first, then by the lowest id. And the nodes left, which have no link
+/// (UI-ENGINE-AREA-01).
 fn chains(graph: &Graph) -> (Vec<BTreeSet<u32>>, Vec<u32>) {
     let nodes: Vec<u32> = shown(graph).map(|n| n.id).collect();
     let mut sets = Sets(nodes.iter().map(|id| (*id, *id)).collect());
@@ -192,18 +188,14 @@ fn chains(graph: &Graph) -> (Vec<BTreeSet<u32>>, Vec<u32>) {
     for l in graph.links.values() {
         let (a, b) = (l.output_node, l.input_node);
         let on_graph = sets.0.contains_key(&a) && sets.0.contains_key(&b);
-        if a != b && on_graph && !own(graph, a) && !own(graph, b) {
+        if a != b && on_graph {
             sets.join(a, b);
             joined.extend([a, b]);
         }
     }
     // a group whole, whether or not its nodes tell how the sound passes inside
-    let others: BTreeSet<u32> = nodes
-        .iter()
-        .copied()
-        .filter(|id| !own(graph, *id))
-        .collect();
-    for members in groups_of(graph, &others).values() {
+    let all: BTreeSet<u32> = nodes.iter().copied().collect();
+    for members in groups_of(graph, &all).values() {
         for pair in members.windows(2) {
             sets.join(pair[0], pair[1]);
             joined.extend([pair[0], pair[1]]);
@@ -213,15 +205,6 @@ fn chains(graph: &Graph) -> (Vec<BTreeSet<u32>>, Vec<u32>) {
     for id in &joined {
         let head = sets.head(*id);
         chains.entry(head).or_default().insert(*id);
-    }
-    // Patchcord's own, with the chain of what they listen to
-    for l in graph.links.values() {
-        let (a, b) = (l.output_node, l.input_node);
-        if joined.contains(&a) && sets.0.contains_key(&b) && own(graph, b) && !joined.contains(&b) {
-            let head = sets.head(a);
-            chains.entry(head).or_default().insert(b);
-            joined.insert(b);
-        }
     }
     let mut chains: Vec<BTreeSet<u32>> = chains.into_values().collect();
     chains.sort_by_key(|s| (std::cmp::Reverse(s.len()), s.first().copied()));
@@ -325,7 +308,6 @@ struct Chain {
     height: Vec<f32>,
     /// How many whole positions each takes.
     span: Vec<i32>,
-    own: Vec<bool>,
     slot: Vec<i32>,
     ties: Vec<Tie>,
     /// For each tie, the columns it passes over when drawn, and its shares there.
@@ -433,8 +415,7 @@ impl Chain {
         n
     }
 
-    /// The ties of block `i`, each as the other block, `i`'s end's height and the other's;
-    /// leaving out those by which Patchcord's own nodes would pull what they listen to.
+    /// The ties of block `i`, each as the other block, `i`'s end's height and the other's.
     fn pulls(&self, i: usize) -> impl Iterator<Item = (usize, f32, f32, f32)> + '_ {
         self.incident[i].iter().filter_map(move |ti| {
             let t = &self.ties[*ti];
@@ -445,7 +426,7 @@ impl Chain {
             } else {
                 return None;
             };
-            (self.own[i] || !self.own[other]).then_some((other, mine, theirs, t.weight))
+            Some((other, mine, theirs, t.weight))
         })
     }
 
@@ -529,7 +510,7 @@ impl Chain {
     fn compact(&mut self, in_time: &dyn Fn() -> bool) {
         self.lift();
         let mut order: Vec<usize> = (0..self.ids.len()).collect();
-        order.sort_by_key(|i| (self.own[*i], self.column[*i], self.ids[*i]));
+        order.sort_by_key(|i| (self.column[*i], self.ids[*i]));
         for _ in 0..MOVE_PASSES {
             if !in_time() {
                 break;
@@ -766,7 +747,6 @@ fn lay_chain(
             .iter()
             .map(|id| block_height(&graph.nodes[id]))
             .collect(),
-        own: ids.iter().map(|id| own(graph, *id)).collect(),
         slot: vec![0; ids.len()],
         column: columns_of,
         ties,
@@ -1290,8 +1270,7 @@ impl Layout {
     }
 
     /// How long `node`'s links are at `place`, and how far down its chain it stands, a
-    /// position worth `slot-up` of link (UI-ENGINE-LAYOUT-03); the links of Patchcord's own
-    /// nodes don't pull what they listen to.
+    /// position worth `slot-up` of link (UI-ENGINE-LAYOUT-03).
     fn pull(&self, graph: &Graph, node: u32, place: Place, row: f32) -> f32 {
         let mut places = BTreeMap::new();
         places.insert(node, place);
@@ -1301,16 +1280,13 @@ impl Layout {
             .links
             .values()
             .filter_map(|l| {
-                let (here, there, other) = if l.output_node == node {
-                    (l.output_port, l.input_port, l.input_node)
+                let (here, there) = if l.output_node == node {
+                    (l.output_port, l.input_port)
                 } else if l.input_node == node {
-                    (l.input_port, l.output_port, l.output_node)
+                    (l.input_port, l.output_port)
                 } else {
                     return None;
                 };
-                if !own(graph, node) && own(graph, other) {
-                    return None;
-                }
                 Some((mine.get(&here)?[1] - theirs.get(&there)?[1]).abs())
             })
             .sum();

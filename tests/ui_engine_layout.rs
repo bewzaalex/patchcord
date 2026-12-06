@@ -98,11 +98,11 @@ fn ui_engine_area_01() {
         "a microphone nothing records from: not linked"
     );
     let top = |id: u32| layout.places[&id].y;
-    assert!(top(30) < top(70), "the chain that runs first");
+    assert!(top(30) < top(70), "the bigger chain first");
     let line = layout.not_linked.expect("a line over «not linked»");
     assert!(top(70) < line && line < top(80));
 
-    // a node only Patchcord's own listen to has no link, and its listener stands beside it
+    // a node only Patchcord's own listens to: a chain with it, as with any other
     let g = Dump::new()
         .client(5, json!({ "application.name": "Patchcord" }))
         .running(90, None, json!({ "media.class": "Stream/Output/Audio" }))
@@ -117,9 +117,9 @@ fn ui_engine_area_01() {
         .link(94, (90, 91), (92, 93), "active")
         .graph_with_own(5);
     let layout = Layout::afresh(&g);
-    assert!(layout.chains.is_empty(), "no chain: {:?}", layout.chains);
-    let (a, b) = (layout.places[&90], layout.places[&92]);
-    assert_eq!((a.y, b.x - a.x), (b.y, 290.0), "side by side, by id");
+    assert_eq!(layout.chains.get(&90), Some(&90));
+    assert_eq!(layout.chains.get(&92), Some(&90), "one chain");
+    assert!(layout.not_linked.is_none());
 }
 
 /// Chains in rows: five pairs under a chain seven columns wide, two pairs a row, a column
