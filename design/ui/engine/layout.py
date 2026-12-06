@@ -732,7 +732,7 @@ def lay_chain(nodes, keys, links, arrows, groups=()):
 
 
 def lay_out(nodes, links, groups, running, x0, y0, width):
-    """AREA-01, LAYOUT-01..03: chains one under another, those running first, then the bigger;
+    """AREA-01, LAYOUT-01..03: chains one under another, the bigger first, then by the lowest id;
     nodes linked only to Patchcord's own, and those of its own listening only to them, with the
     nodes with no link under a line, in rows as wide as the chains, by id."""
     keys = list(nodes)
@@ -744,7 +744,7 @@ def lay_out(nodes, links, groups, running, x0, y0, width):
     sets = chains([k for k in others if k in linked], joined)
     for s_ in sets:  # Patchcord's own stand with what they listen to
         s_ += [b for a, _, b, _, *_ in links if a in s_ and b in own and b not in s_]
-    sets.sort(key=lambda s: (-any(k in running for k in s), -len(s), min(nodes[k]['id'] for k in s)))
+    sets.sort(key=lambda s: (-len(s), min(nodes[k]['id'] for k in s)))
     pos, back, y = {}, set(), y0
     laid = []
     for s in sets:
