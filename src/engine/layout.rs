@@ -1,50 +1,38 @@
-//! Where each block stands (spec/ui/engine.md, «Areas, drivers and groups» and «Layout»).
+//! Where each block stands (spec/ui/engine.md, «Chains and groups» and «Layout»): the graph as
+//! chains, one under another; in each, columns as the sound goes and blocks at whole positions
+//! where their links are shortest; nodes with no link under a line, in rows.
 
 use super::geometry::{BLOCK_WIDTH, block_height, link_curve, on_curve, ordered_ports, port_row_y};
-use crate::model::{Graph, Node};
+use crate::model::{Graph, Node, Origin};
 use crate::tokens::{
-    AREA_TITLE_HEIGHT, BLOCK_GAP, COLUMN_PITCH, DRIVER_BOTTOM, DRIVER_GAP, DRIVER_TOP,
-    GROUP_BOTTOM, GROUP_MARGIN, GROUP_TOP, LOOP_GAP,
+    BLOCK_GAP, COLUMN_PITCH, FRAME_CLEAR, GROUP_BOTTOM, GROUP_MARGIN, GROUP_TOP, LOOP_GAP, SLOT,
+    SLOT_UP,
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::time::{Duration, Instant};
 
 /// From the graph's left edge to the first column, as the approved mockup has it.
 const LEFT: f32 = 30.0;
+/// From the top of «not linked» to its first row: its title and line.
+const NOT_LINKED_TOP: f32 = SLOT / 2.0;
 /// `layout-time`
 const LAYOUT_TIME: Duration = Duration::from_millis(50);
-/// How many passes the order is looked for: the same on any machine, so a graph is laid out the
-/// same everywhere. `layout-time` past by SAFETY stops them even so, so a graph too big for them
-/// never holds the window up.
-const ORDER_PASSES: usize = 8;
+/// Past `layout-time` by this, the search stops even so: a graph too big for it never holds the
+/// window up.
 const SAFETY: Duration = Duration::from_secs(2);
-
-/// The three areas, top to bottom (UI-ENGINE-AREA-01).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Area {
-    Active,
-    Asleep,
-    NotLinked,
-}
-
-/// Where a node belongs: a driver's frame (None: a driver PipeWire doesn't name), or one of
-/// the other two areas.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Band {
-    Driver(Option<u32>),
-    Asleep,
-    NotLinked,
-}
-
-impl Band {
-    pub fn area(self) -> Area {
-        match self {
-            Band::Driver(_) => Area::Active,
-            Band::Asleep => Area::Asleep,
-            Band::NotLinked => Area::NotLinked,
-        }
-    }
-}
+/// How many times each column is settled, left to right and back, and how many rounds blocks
+/// are then moved one by one: the same on any machine, so a graph is laid out the same
+/// everywhere.
+const SETTLE_PASSES: usize = 12;
+const MOVE_PASSES: usize = 50;
+/// What a block standing where it is wrong costs: far more than any link, so it is never chosen
+/// where a right place is found (UI-ENGINE-LAYOUT-02, 03).
+const WRONG: f32 = 1.0e6;
+/// How many of the cheapest places a block tries in a round: checking a place for wrongs costs
+/// most of a layout's time. Measured on the stress graph, release: 12 tried, 34 ms and 310
+/// links under a block; 24, 50 ms and 35; 48, 70 ms and 10; all, 165 ms and 8. 24 keeps
+/// `layout-time`.
+const TRIED: usize = 24;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Place {
@@ -55,8 +43,6 @@ pub struct Place {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum FrameKind {
-    /// A driver's frame (UI-ENGINE-AREA-02); None: «DRIVER · unknown».
-    Driver(Option<u32>),
     /// A group's dashed frame, by its `node.link-group` (UI-ENGINE-AREA-03).
     Group(String),
 }
@@ -74,11 +60,13 @@ pub struct Frame {
 #[derive(Clone, Debug, Default)]
 pub struct Layout {
     pub places: BTreeMap<u32, Place>,
-    pub bands: BTreeMap<u32, Band>,
     pub columns: BTreeMap<u32, usize>,
+    /// Each linked node's chain, by the lowest id in it; a node with no link has none
+    /// (UI-ENGINE-AREA-01).
+    pub chains: BTreeMap<u32, u32>,
     pub frames: Vec<Frame>,
-    /// Each area's title, at its top.
-    pub titles: Vec<(Area, f32)>,
+    /// Where «not linked» begins, when a node has no link.
+    pub not_linked: Option<f32>,
     /// Inside a group, from the node that takes the sound in to each that sends it on.
     pub arrows: Vec<(u32, u32)>,
     /// How far below a loop's way back swings, by link (UI-ENGINE-LINK-06).
@@ -93,39 +81,8 @@ fn shown(graph: &Graph) -> impl Iterator<Item = &Node> {
         .filter(|n| !n.inputs.is_empty() || !n.outputs.is_empty())
 }
 
-/// A node's band (UI-ENGINE-AREA-01, 02). Sound passing inside a group counts as a link
-/// (as in UI-ENGINE-LAYOUT-01), so a group's nodes stay in one area.
-pub fn band_of(graph: &Graph, node: &Node) -> Band {
-    let linked = |id: u32| {
-        graph
-            .links
-            .values()
-            .any(|l| l.output_node == id || l.input_node == id)
-    };
-    let mates = graph
-        .nodes
-        .values()
-        .filter(|m| m.group.is_some() && m.group == node.group);
-    if node.state.as_deref() == Some("running") {
-        // PipeWire names a driver in its followers' node.driver-id, not always in its own
-        let drives_others = graph.nodes.values().any(|n| n.driver == Some(node.id));
-        // a driver id that names no node is as none: a driver gone, its id now another's
-        let named = node.driver.filter(|d| graph.nodes.contains_key(d));
-        Band::Driver(named.or(drives_others.then_some(node.id)))
-    } else if linked(node.id) || mates.into_iter().any(|m| m.id != node.id) {
-        Band::Asleep
-    } else {
-        Band::NotLinked
-    }
-}
-
-/// Bands top to bottom: the active area's drivers by id, the one not named last; then asleep;
-/// then not linked.
-fn band_order(b: &Band) -> (Area, bool, u32) {
-    match b {
-        Band::Driver(id) => (Area::Active, id.is_none(), id.unwrap_or(0)),
-        other => (other.area(), false, 0),
-    }
+fn own(graph: &Graph, id: u32) -> bool {
+    graph.nodes[&id].origin == Origin::Patchcord
 }
 
 /// Inside a group, the node that takes the sound in (inputs only) to each that sends it on
@@ -146,6 +103,18 @@ fn group_arrows(graph: &Graph, members: &[u32]) -> Vec<(u32, u32)> {
         .iter()
         .flat_map(|t| senders.iter().map(move |s| (*t, *s)))
         .collect()
+}
+
+/// The groups among these nodes, by `node.link-group`, those of two nodes or more.
+fn groups_of(graph: &Graph, members: &BTreeSet<u32>) -> BTreeMap<String, Vec<u32>> {
+    let mut groups: BTreeMap<String, Vec<u32>> = BTreeMap::new();
+    for m in members {
+        if let Some(g) = &graph.nodes[m].group {
+            groups.entry(g.clone()).or_default().push(*m);
+        }
+    }
+    groups.retain(|_, ms| ms.len() > 1);
+    groups
 }
 
 /// Columns by how far the sound has come; links that close a loop left out (UI-ENGINE-LAYOUT-01).
@@ -198,146 +167,428 @@ fn columns(members: &BTreeSet<u32>, edges: &[(u32, u32)]) -> BTreeMap<u32, usize
     column
 }
 
-/// Blocks that stand together as one: a group's nodes, or a node alone (UI-ENGINE-LAYOUT-02).
-#[derive(Clone, Debug)]
-struct Unit {
-    members: Vec<u32>,
-    first: usize,
-    last: usize,
-}
+/// Sets of nodes joined, found by following each to the one that stands for its set.
+struct Sets(HashMap<u32, u32>);
 
-/// The ports' dots of placed blocks, and every link's two ends.
-struct Dots {
-    at: HashMap<u32, [f32; 2]>,
-}
-
-impl Dots {
-    fn of(graph: &Graph, places: &BTreeMap<u32, Place>) -> Dots {
-        let mut at = HashMap::new();
-        for (id, p) in places {
-            let (ins, outs) = ordered_ports(graph, &graph.nodes[id]);
-            for (row, port) in ins.iter().enumerate() {
-                at.insert(*port, [p.x, p.y + port_row_y(row)]);
-            }
-            for (row, port) in outs.iter().enumerate() {
-                at.insert(*port, [p.x + BLOCK_WIDTH, p.y + port_row_y(row)]);
-            }
+impl Sets {
+    fn head(&mut self, mut k: u32) -> u32 {
+        while self.0[&k] != k {
+            let next = self.0[&self.0[&k]];
+            self.0.insert(k, next);
+            k = next;
         }
-        Dots { at }
+        k
+    }
+
+    fn join(&mut self, a: u32, b: u32) {
+        let (ha, hb) = (self.head(a), self.head(b));
+        self.0.insert(ha, hb);
     }
 }
 
-/// How many pairs of links cross, their ends joined straight: what ordering in a column lowers
-/// (UI-ENGINE-LAYOUT-03).
-fn crossings(graph: &Graph, places: &BTreeMap<u32, Place>, members: &BTreeSet<u32>) -> usize {
-    let dots = Dots::of(graph, places);
-    let segments: Vec<([f32; 2], [f32; 2])> = graph
-        .links
-        .values()
-        .filter(|l| members.contains(&l.output_node) && members.contains(&l.input_node))
-        .filter_map(|l| Some((*dots.at.get(&l.output_port)?, *dots.at.get(&l.input_port)?)))
+/// The chains, in the order they stand: nodes joined by links, either way, a group whole;
+/// Patchcord's own nodes with the chain they listen to; those with a running node first, then
+/// the bigger, then by the lowest id. And the nodes left, which have no link
+/// (UI-ENGINE-AREA-01).
+fn chains(graph: &Graph) -> (Vec<BTreeSet<u32>>, Vec<u32>) {
+    let nodes: Vec<u32> = shown(graph).map(|n| n.id).collect();
+    let mut sets = Sets(nodes.iter().map(|id| (*id, *id)).collect());
+    let mut joined: BTreeSet<u32> = BTreeSet::new();
+    for l in graph.links.values() {
+        let (a, b) = (l.output_node, l.input_node);
+        let on_graph = sets.0.contains_key(&a) && sets.0.contains_key(&b);
+        if a != b && on_graph && !own(graph, a) && !own(graph, b) {
+            sets.join(a, b);
+            joined.extend([a, b]);
+        }
+    }
+    // a group whole, whether or not its nodes tell how the sound passes inside
+    let others: BTreeSet<u32> = nodes
+        .iter()
+        .copied()
+        .filter(|id| !own(graph, *id))
         .collect();
-    let cross = |(a, b): ([f32; 2], [f32; 2]), (c, d): ([f32; 2], [f32; 2])| {
-        let side = |p: [f32; 2], q: [f32; 2], r: [f32; 2]| {
-            (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
-        };
-        side(a, b, c) * side(a, b, d) < 0.0 && side(c, d, a) * side(c, d, b) < 0.0
+    for members in groups_of(graph, &others).values() {
+        for pair in members.windows(2) {
+            sets.join(pair[0], pair[1]);
+            joined.extend([pair[0], pair[1]]);
+        }
+    }
+    let mut chains: BTreeMap<u32, BTreeSet<u32>> = BTreeMap::new();
+    for id in &joined {
+        let head = sets.head(*id);
+        chains.entry(head).or_default().insert(*id);
+    }
+    // Patchcord's own, with the chain of what they listen to
+    for l in graph.links.values() {
+        let (a, b) = (l.output_node, l.input_node);
+        if joined.contains(&a) && sets.0.contains_key(&b) && own(graph, b) && !joined.contains(&b) {
+            let head = sets.head(a);
+            chains.entry(head).or_default().insert(b);
+            joined.insert(b);
+        }
+    }
+    let mut chains: Vec<BTreeSet<u32>> = chains.into_values().collect();
+    let running = |s: &BTreeSet<u32>| {
+        s.iter()
+            .any(|id| graph.nodes[id].state.as_deref() == Some("running"))
     };
-    let mut n = 0;
-    for i in 0..segments.len() {
-        for j in i + 1..segments.len() {
-            if cross(segments[i], segments[j]) {
+    chains.sort_by_key(|s| (!running(s), std::cmp::Reverse(s.len()), s.first().copied()));
+    let alone = nodes
+        .into_iter()
+        .filter(|id| !joined.contains(id))
+        .collect();
+    (chains, alone)
+}
+
+/// Tops for blocks one under another in this order, each as near its wanted top as can be:
+/// the least squares under «no two overlap» (pool-adjacent-violators).
+fn nearest_tops(wanted: &[f32], heights: &[f32]) -> Vec<f32> {
+    let mut shift = Vec::with_capacity(heights.len());
+    let mut s = 0.0;
+    for h in heights {
+        shift.push(s);
+        s += h + BLOCK_GAP;
+    }
+    let mut pools: Vec<(f32, usize)> = Vec::new();
+    for (w, sh) in wanted.iter().zip(&shift) {
+        pools.push((w - sh, 1));
+        while pools.len() > 1 {
+            let (s2, c2) = pools[pools.len() - 1];
+            let (s1, c1) = pools[pools.len() - 2];
+            if s1 / c1 as f32 <= s2 / c2 as f32 {
+                break;
+            }
+            pools.pop();
+            let last = pools.len() - 1;
+            pools[last] = (s1 + s2, c1 + c2);
+        }
+    }
+    let mut tops = Vec::with_capacity(wanted.len());
+    for (s, c) in pools {
+        tops.extend(std::iter::repeat_n(s / c as f32, c));
+    }
+    tops.iter().zip(&shift).map(|(t, sh)| t + sh).collect()
+}
+
+/// How many whole positions a block of this height takes (UI-ENGINE-LAYOUT-03).
+fn slots_of(height: f32) -> i32 {
+    ((height + BLOCK_GAP) / SLOT).ceil() as i32
+}
+
+/// A whole position's top.
+fn top_of(slot: i32) -> f32 {
+    slot as f32 * SLOT
+}
+
+/// Whole positions for tops, in this order, each the free one nearest its top.
+fn to_slots(tops: &[f32], heights: &[f32]) -> Vec<i32> {
+    let mut free = i32::MIN;
+    tops.iter()
+        .zip(heights)
+        .map(|(t, h)| {
+            let s = ((t / SLOT).round() as i32).max(free);
+            free = s + slots_of(*h);
+            s
+        })
+        .collect()
+}
+
+/// A link between two blocks of one chain, by their indexes there and its ports' rows'
+/// middles from the blocks' tops.
+#[derive(Clone, Copy)]
+struct Tie {
+    from: usize,
+    from_y: f32,
+    to: usize,
+    to_y: f32,
+    /// How hard it pulls: a group's inside holds its halves side by side, against the links
+    /// that would pull them apart and open its frame to others.
+    weight: f32,
+    /// Drawn: a link, not a group's inside; going right, not a loop.
+    drawn: bool,
+}
+
+/// Where, across a column, a link going right passes: for the points of its curve over a
+/// block of that column, the least and the most share of their height that comes from its
+/// input's end. Its curve's control points stand level with its ends, so a point's height is
+/// its ends' heights mixed in that share, whatever the ends' heights are.
+fn shares_over(from_x: f32, to_x: f32, column_x: f32) -> Option<(f32, f32)> {
+    let curve = link_curve([from_x, 0.0], [to_x, 1.0], 0.0);
+    let (mut lo, mut hi, mut any) = (f32::MAX, f32::MIN, false);
+    for k in 1..80 {
+        let [x, share] = on_curve(&curve, k as f32 / 80.0);
+        if x > column_x + 2.0 && x < column_x + BLOCK_WIDTH - 2.0 {
+            lo = lo.min(share);
+            hi = hi.max(share);
+            any = true;
+        }
+    }
+    any.then_some((lo, hi))
+}
+
+/// One chain's blocks, being placed.
+struct Chain {
+    ids: Vec<u32>,
+    column: Vec<usize>,
+    height: Vec<f32>,
+    /// How many whole positions each takes.
+    span: Vec<i32>,
+    own: Vec<bool>,
+    slot: Vec<i32>,
+    ties: Vec<Tie>,
+    /// For each tie, the columns it passes over when drawn, and its shares there.
+    over: Vec<Vec<(usize, f32, f32)>>,
+    /// Each group's blocks, by index.
+    groups: Vec<Vec<usize>>,
+    /// Each block's ties, by index: what it costs and where it wants to be come only from them.
+    incident: Vec<Vec<usize>>,
+    /// Each column's blocks, and the ties drawn over it with their shares there.
+    in_column: Vec<Vec<usize>>,
+    passing: Vec<Vec<(usize, f32, f32)>>,
+}
+
+impl Chain {
+    /// Where block `i` stands when `k` stands at `at`.
+    fn slot_with(&self, i: usize, k: usize, at: i32) -> i32 {
+        if i == k { at } else { self.slot[i] }
+    }
+
+    /// The heights a drawn tie takes over a column, with block `k` at `at`.
+    fn span_over(&self, t: &Tie, lo: f32, hi: f32, k: usize, at: i32) -> (f32, f32) {
+        let y1 = top_of(self.slot_with(t.from, k, at)) + t.from_y;
+        let y2 = top_of(self.slot_with(t.to, k, at)) + t.to_y;
+        let (a, b) = (y1 + (y2 - y1) * lo, y1 + (y2 - y1) * hi);
+        (a.min(b), a.max(b))
+    }
+
+    /// A group's frame, its members where they stand but `k` at `at`: left, top, right, bottom.
+    fn frame(&self, members: &[usize], k: usize, at: i32) -> [f32; 4] {
+        let x = |i: &usize| self.column[*i] as f32 * COLUMN_PITCH;
+        let top = |i: &usize| top_of(self.slot_with(*i, k, at));
+        [
+            members.iter().map(x).fold(f32::MAX, f32::min) - GROUP_MARGIN,
+            members.iter().map(top).fold(f32::MAX, f32::min) - GROUP_TOP,
+            members.iter().map(x).fold(f32::MIN, f32::max) + BLOCK_WIDTH + GROUP_MARGIN,
+            members
+                .iter()
+                .map(|i| top(i) + self.height[*i])
+                .fold(f32::MIN, f32::max)
+                + GROUP_BOTTOM,
+        ]
+    }
+
+    /// How many wrongs block `k` at `at` makes: a link passing under a block it doesn't end at,
+    /// a block in or near a group's frame not its own (UI-ENGINE-LAYOUT-02, 03).
+    fn wrongs(&self, k: usize, at: i32) -> usize {
+        let mut n = 0;
+        let under = |i: usize, s: i32, (a, b): (f32, f32)| {
+            let y = top_of(s);
+            a < y + self.height[i] + 4.0 && y - 4.0 < b
+        };
+        // others' links under it
+        for &(ti, lo, hi) in &self.passing[self.column[k]] {
+            let t = &self.ties[ti];
+            if t.from != k && t.to != k && under(k, at, self.span_over(t, lo, hi, k, at)) {
                 n += 1;
             }
         }
-    }
-    n
-}
-
-/// One band's blocks: its units, in an order, each where the columns it spans are free
-/// (UI-ENGINE-LAYOUT-02).
-fn pack(
-    graph: &Graph,
-    units: &[Unit],
-    order: &[usize],
-    column: &BTreeMap<u32, usize>,
-    top: f32,
-) -> BTreeMap<u32, Place> {
-    let mut bottom: BTreeMap<usize, f32> = BTreeMap::new();
-    let mut places = BTreeMap::new();
-    for &u in order {
-        let unit = &units[u];
-        let start = (unit.first..=unit.last)
-            .map(|c| bottom.get(&c).copied().unwrap_or(top))
-            .fold(top, f32::max);
-        // a group's nodes in one column stand one under another
-        let mut ends: BTreeMap<usize, f32> = BTreeMap::new();
-        for m in &unit.members {
-            let c = column[m];
-            let y = *ends.get(&c).unwrap_or(&start);
-            let height = block_height(&graph.nodes[m]);
-            places.insert(
-                *m,
-                Place {
-                    x: LEFT + c as f32 * COLUMN_PITCH,
-                    y,
-                    height,
-                },
-            );
-            ends.insert(c, y + height + BLOCK_GAP);
-        }
-        let end = ends.values().copied().fold(start, f32::max);
-        for c in unit.first..=unit.last {
-            bottom.insert(c, end);
-        }
-    }
-    places
-}
-
-/// The order of units by where the blocks they link with stand: a pass that lowers crossings.
-fn reorder(
-    graph: &Graph,
-    units: &[Unit],
-    order: &[usize],
-    places: &BTreeMap<u32, Place>,
-) -> Vec<usize> {
-    let unit_of: HashMap<u32, usize> = units
-        .iter()
-        .enumerate()
-        .flat_map(|(u, unit)| unit.members.iter().map(move |m| (*m, u)))
-        .collect();
-    let mut sum: HashMap<usize, (f32, f32)> = HashMap::new();
-    for l in graph.links.values() {
-        for (me, other) in [(l.output_node, l.input_node), (l.input_node, l.output_node)] {
-            let (Some(u), Some(p)) = (unit_of.get(&me), places.get(&other)) else {
-                continue;
-            };
-            if unit_of.get(&other) == Some(u) {
-                continue;
+        // its links under others
+        for &ti in &self.incident[k] {
+            let t = &self.ties[ti];
+            for &(c, lo, hi) in &self.over[ti] {
+                let span = self.span_over(t, lo, hi, k, at);
+                n += self.in_column[c]
+                    .iter()
+                    .filter(|o| **o != t.from && **o != t.to && under(**o, self.slot[**o], span))
+                    .count();
             }
-            let e = sum.entry(*u).or_default();
-            e.0 += p.y;
-            e.1 += 1.0;
+        }
+        for g in &self.groups {
+            let f = self.frame(g, k, at);
+            let near = |i: usize, s: i32| {
+                let x = self.column[i] as f32 * COLUMN_PITCH;
+                let y = top_of(s);
+                x < f[2] + FRAME_CLEAR
+                    && f[0] - FRAME_CLEAR < x + BLOCK_WIDTH
+                    && y < f[3] + FRAME_CLEAR
+                    && f[1] - FRAME_CLEAR < y + self.height[i]
+            };
+            if g.contains(&k) {
+                // only the columns its frame spans can hold a block near it
+                let first = g.iter().map(|i| self.column[*i]).min().unwrap_or(0);
+                let last = g.iter().map(|i| self.column[*i]).max().unwrap_or(0);
+                n += self.in_column[first..=last]
+                    .iter()
+                    .flatten()
+                    .filter(|o| !g.contains(o) && near(**o, self.slot[**o]))
+                    .count();
+            } else if near(k, at) {
+                n += 1;
+            }
+        }
+        n
+    }
+
+    /// The ties of block `i`, each as the other block, `i`'s end's height and the other's;
+    /// leaving out those by which Patchcord's own nodes would pull what they listen to.
+    fn pulls(&self, i: usize) -> impl Iterator<Item = (usize, f32, f32, f32)> + '_ {
+        self.incident[i].iter().filter_map(move |ti| {
+            let t = &self.ties[*ti];
+            let (other, mine, theirs) = if t.from == i {
+                (t.to, t.from_y, t.to_y)
+            } else if t.to == i {
+                (t.from, t.to_y, t.from_y)
+            } else {
+                return None;
+            };
+            (self.own[i] || !self.own[other]).then_some((other, mine, theirs, t.weight))
+        })
+    }
+
+    /// The length of block `k`'s links with it at `at`, and the room it takes up.
+    fn cost(&self, k: usize, at: i32) -> f32 {
+        let links: f32 = self
+            .pulls(k)
+            .map(|(other, mine, theirs, w)| {
+                w * (top_of(at) + mine - top_of(self.slot[other]) - theirs).abs()
+            })
+            .sum();
+        links + SLOT_UP * top_of(at)
+    }
+
+    /// The whole positions block `k` could stand at, up to `last`: none taken in its column.
+    fn free_places(&self, k: usize, last: i32) -> Vec<i32> {
+        let mut taken: Vec<(i32, i32)> = self.in_column[self.column[k]]
+            .iter()
+            .filter(|o| **o != k)
+            .map(|&o| (self.slot[o], self.slot[o] + self.span[o]))
+            .collect();
+        taken.sort();
+        let mut places = Vec::new();
+        let mut at = 0;
+        for (start, end) in taken
+            .into_iter()
+            .chain([(last + self.span[k] + 1, i32::MAX)])
+        {
+            while at + self.span[k] <= start && at <= last {
+                places.push(at);
+                at += 1;
+            }
+            at = at.max(end);
+        }
+        places
+    }
+
+    /// Each column settled in turn: its blocks in the order of where their links want them,
+    /// each at the free whole position nearest that.
+    fn settle(&mut self, columns: impl Iterator<Item = usize>) {
+        for c in columns {
+            let mut wanted: Vec<(f32, usize)> = self.in_column[c]
+                .iter()
+                .map(|&i| {
+                    let (sum, n) =
+                        self.pulls(i)
+                            .fold((0.0, 0.0), |(s, n), (o, mine, theirs, w)| {
+                                (s + w * (top_of(self.slot[o]) + theirs - mine), n + w)
+                            });
+                    (
+                        if n > 0.0 {
+                            sum / n
+                        } else {
+                            top_of(self.slot[i])
+                        },
+                        i,
+                    )
+                })
+                .collect();
+            wanted.sort_by(|a, b| a.0.total_cmp(&b.0).then(self.ids[a.1].cmp(&self.ids[b.1])));
+            let heights: Vec<f32> = wanted.iter().map(|(_, i)| self.height[*i]).collect();
+            let tops = nearest_tops(
+                &wanted.iter().map(|(w, _)| *w).collect::<Vec<_>>(),
+                &heights,
+            );
+            for ((_, i), s) in wanted.iter().zip(to_slots(&tops, &heights)) {
+                self.slot[*i] = s;
+            }
         }
     }
-    let at = |u: usize| {
-        let own = places[&units[u].members[0]].y;
-        sum.get(&u).map_or(own, |(s, n)| s / n)
-    };
-    let mut next = order.to_vec();
-    next.sort_by(|a, b| at(*a).total_cmp(&at(*b)).then(a.cmp(b)));
-    next
+
+    fn lift(&mut self) {
+        let least = self.slot.iter().copied().min().unwrap_or(0);
+        for s in &mut self.slot {
+            *s -= least;
+        }
+    }
+
+    /// Blocks moved one at a time to the free whole position where they cost least, until no
+    /// move helps or the time is up.
+    fn compact(&mut self, in_time: &dyn Fn() -> bool) {
+        self.lift();
+        let mut order: Vec<usize> = (0..self.ids.len()).collect();
+        order.sort_by_key(|i| (self.own[*i], self.column[*i], self.ids[*i]));
+        for _ in 0..MOVE_PASSES {
+            if !in_time() {
+                break;
+            }
+            let mut moved = false;
+            let last = (0..self.ids.len())
+                .map(|i| self.slot[i] + self.span[i])
+                .max()
+                .unwrap_or(0)
+                + 1;
+            for &k in &order {
+                let here = self.slot[k];
+                let now = self.cost(k, here) + WRONG * self.wrongs(k, here) as f32;
+                // the cheapest places first: a wrong only adds, so the first that stays cheaper
+                // than where it stands is the best
+                let mut places: Vec<(f32, i32)> = self
+                    .free_places(k, last)
+                    .into_iter()
+                    .filter(|s| *s != here)
+                    .map(|s| (self.cost(k, s), s))
+                    .filter(|(c, _)| *c < now - 1e-3)
+                    .collect();
+                places.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+                if let Some((_, s)) = places
+                    .into_iter()
+                    .take(TRIED)
+                    .find(|(c, s)| c + WRONG * (self.wrongs(k, *s) as f32) < now - 1e-3)
+                {
+                    self.slot[k] = s;
+                    moved = true;
+                }
+            }
+            if !moved {
+                break;
+            }
+        }
+        self.lift();
+    }
 }
 
-/// One band laid out from `top`: its places and its bottom.
-fn lay_band(
+/// A port's row's middle from its block's top.
+fn port_y(graph: &Graph, port: u32) -> f32 {
+    let node = &graph.nodes[&graph.ports[&port].node];
+    let (ins, outs) = ordered_ports(graph, node);
+    let row = ins
+        .iter()
+        .position(|p| *p == port)
+        .or_else(|| outs.iter().position(|p| *p == port))
+        .unwrap_or(0);
+    port_row_y(row)
+}
+
+/// One chain laid out from `top`: its places, its columns, its groups' frames and arrows; its
+/// bottom returned (UI-ENGINE-LAYOUT-01..03).
+fn lay_chain(
     graph: &Graph,
     members: &BTreeSet<u32>,
     top: f32,
-    stop: Option<Instant>,
+    in_time: &dyn Fn() -> bool,
     layout: &mut Layout,
 ) -> f32 {
-    // the band's links, and each group's inside, as edges
+    let groups = groups_of(graph, members);
     let mut edges: Vec<(u32, u32)> = graph
         .links
         .values()
@@ -348,86 +599,155 @@ fn lay_band(
         })
         .map(|l| (l.output_node, l.input_node))
         .collect();
-    let mut groups: BTreeMap<String, Vec<u32>> = BTreeMap::new();
-    for m in members {
-        if let Some(g) = &graph.nodes[m].group {
-            groups.entry(g.clone()).or_default().push(*m);
-        }
-    }
-    groups.retain(|_, ms| ms.len() > 1);
-    for ms in groups.values() {
-        let arrows = group_arrows(graph, ms);
-        edges.extend(&arrows);
-        layout.arrows.extend(arrows);
-    }
+    let arrows: Vec<(u32, u32)> = groups
+        .values()
+        .flat_map(|ms| group_arrows(graph, ms))
+        .collect();
+    edges.extend(&arrows);
     let column = columns(members, &edges);
-    // units: each group whole, every other node alone, in an order to start from
-    let mut units: Vec<Unit> = Vec::new();
-    let mut grouped = BTreeSet::new();
-    for ms in groups.values() {
-        let cs: Vec<usize> = ms.iter().map(|m| column[m]).collect();
-        let mut ms = ms.clone();
-        ms.sort_by_key(|m| (column[m], *m));
-        units.push(Unit {
-            members: ms.clone(),
-            first: *cs.iter().min().unwrap(),
-            last: *cs.iter().max().unwrap(),
-        });
-        grouped.extend(ms);
-    }
-    for m in members.iter().filter(|m| !grouped.contains(m)) {
-        units.push(Unit {
-            members: vec![*m],
-            first: column[m],
-            last: column[m],
-        });
-    }
-    let mut order: Vec<usize> = (0..units.len()).collect();
-    order.sort_by_key(|u| (units[*u].first, units[*u].members[0]));
 
-    // the order with the fewest crossings, found in time (UI-ENGINE-LAYOUT-03)
-    let mut places = pack(graph, &units, &order, &column, top);
-    let mut best = (crossings(graph, &places, members), places.clone());
-    let mut passes = 0;
-    let in_time = || stop.is_none_or(|s| Instant::now() < s);
-    while passes < ORDER_PASSES && in_time() {
-        passes += 1;
-        let next = reorder(graph, &units, &order, &places);
-        if next == order {
-            break;
-        }
-        order = next;
-        places = pack(graph, &units, &order, &column, top);
-        let c = crossings(graph, &places, members);
-        if c < best.0 {
-            best = (c, places.clone());
+    let ids: Vec<u32> = members.iter().copied().collect();
+    let index: HashMap<u32, usize> = ids.iter().enumerate().map(|(i, id)| (*id, i)).collect();
+    let columns_of: Vec<usize> = ids.iter().map(|id| column[id]).collect();
+    let mut ties = Vec::new();
+    for l in graph.links.values() {
+        let (Some(&a), Some(&b)) = (index.get(&l.output_node), index.get(&l.input_node)) else {
+            continue;
+        };
+        if a != b {
+            ties.push(Tie {
+                from: a,
+                from_y: port_y(graph, l.output_port),
+                to: b,
+                to_y: port_y(graph, l.input_port),
+                weight: 1.0,
+                drawn: columns_of[b] > columns_of[a],
+            });
         }
     }
-    let (_, places) = best;
-
-    let bottom = places.values().map(|p| p.y + p.height).fold(top, f32::max);
-    for (g, ms) in &groups {
-        let ps: Vec<&Place> = ms.iter().map(|m| &places[m]).collect();
-        let x = ps.iter().map(|p| p.x).fold(f32::MAX, f32::min) - GROUP_MARGIN;
-        let y = ps.iter().map(|p| p.y).fold(f32::MAX, f32::min) - GROUP_TOP;
-        let right = ps
+    for (a, b) in &arrows {
+        ties.push(Tie {
+            from: index[a],
+            from_y: 24.0,
+            to: index[b],
+            to_y: 24.0,
+            weight: 200.0,
+            drawn: false,
+        });
+    }
+    let over: Vec<Vec<(usize, f32, f32)>> = ties
+        .iter()
+        .map(|t| {
+            if !t.drawn {
+                return Vec::new();
+            }
+            let from_x = columns_of[t.from] as f32 * COLUMN_PITCH + BLOCK_WIDTH;
+            let to_x = columns_of[t.to] as f32 * COLUMN_PITCH;
+            (columns_of[t.from] + 1..columns_of[t.to])
+                .filter_map(|c| {
+                    let (lo, hi) = shares_over(from_x, to_x, c as f32 * COLUMN_PITCH)?;
+                    Some((c, lo, hi))
+                })
+                .collect()
+        })
+        .collect();
+    let widest = columns_of.iter().copied().max().unwrap_or(0);
+    let mut incident = vec![Vec::new(); ids.len()];
+    for (ti, t) in ties.iter().enumerate() {
+        incident[t.from].push(ti);
+        incident[t.to].push(ti);
+    }
+    let mut in_column = vec![Vec::new(); widest + 1];
+    for (i, c) in columns_of.iter().enumerate() {
+        in_column[*c].push(i);
+    }
+    let mut passing = vec![Vec::new(); widest + 1];
+    for (ti, cs) in over.iter().enumerate() {
+        for &(c, lo, hi) in cs {
+            passing[c].push((ti, lo, hi));
+        }
+    }
+    let mut chain = Chain {
+        incident,
+        in_column,
+        passing,
+        span: ids
             .iter()
-            .map(|p| p.x + BLOCK_WIDTH)
-            .fold(f32::MIN, f32::max)
-            + GROUP_MARGIN;
-        let low = ps.iter().map(|p| p.y + p.height).fold(f32::MIN, f32::max) + GROUP_BOTTOM;
-        layout.frames.push(Frame {
-            kind: FrameKind::Group(g.clone()),
-            x,
-            y,
-            width: right - x,
-            height: low - y,
-            members: ms.clone(),
-        });
+            .map(|id| slots_of(block_height(&graph.nodes[id])))
+            .collect(),
+        height: ids
+            .iter()
+            .map(|id| block_height(&graph.nodes[id]))
+            .collect(),
+        own: ids.iter().map(|id| own(graph, *id)).collect(),
+        slot: vec![0; ids.len()],
+        column: columns_of,
+        ties,
+        over,
+        groups: groups
+            .values()
+            .map(|ms| ms.iter().map(|m| index[m]).collect())
+            .collect(),
+        ids,
+    };
+    // a start: each column stacked by id
+    for c in 0..=widest {
+        let mut at = 0;
+        for i in 0..chain.ids.len() {
+            if chain.column[i] == c {
+                chain.slot[i] = at;
+                at += chain.span[i];
+            }
+        }
     }
+    for _ in 0..SETTLE_PASSES {
+        chain.settle(0..=widest);
+        chain.settle((0..=widest).rev());
+    }
+    chain.compact(in_time);
+
+    let mut bottom = top;
+    for (i, id) in chain.ids.iter().enumerate() {
+        let place = Place {
+            x: LEFT + chain.column[i] as f32 * COLUMN_PITCH,
+            y: top + top_of(chain.slot[i]),
+            height: chain.height[i],
+        };
+        bottom = bottom.max(place.y + place.height);
+        layout.places.insert(*id, place);
+    }
+    for (g, ms) in &groups {
+        layout.frames.extend(group_frame(g, ms, &layout.places));
+    }
+    let key = members.first().copied().unwrap_or(0);
+    layout.chains.extend(members.iter().map(|id| (*id, key)));
     layout.columns.extend(column);
-    layout.places.extend(places);
+    layout.arrows.extend(arrows);
     bottom
+}
+
+/// A group's frame round its blocks as they stand (UI-ENGINE-AREA-03).
+fn group_frame(group: &str, members: &[u32], places: &BTreeMap<u32, Place>) -> Option<Frame> {
+    let ps: Vec<&Place> = members.iter().filter_map(|m| places.get(m)).collect();
+    if ps.is_empty() {
+        return None;
+    }
+    let x = ps.iter().map(|p| p.x).fold(f32::MAX, f32::min) - GROUP_MARGIN;
+    let y = ps.iter().map(|p| p.y).fold(f32::MAX, f32::min) - GROUP_TOP;
+    let right = ps
+        .iter()
+        .map(|p| p.x + BLOCK_WIDTH)
+        .fold(f32::MIN, f32::max)
+        + GROUP_MARGIN;
+    let low = ps.iter().map(|p| p.y + p.height).fold(f32::MIN, f32::max) + GROUP_BOTTOM;
+    Some(Frame {
+        kind: FrameKind::Group(group.to_string()),
+        x,
+        y,
+        width: right - x,
+        height: low - y,
+        members: members.to_vec(),
+    })
 }
 
 /// How far a loop from `a` back to `b` is pulled down so that its lowest point is `loop-gap`
@@ -454,72 +774,71 @@ fn loop_sag(a: [f32; 2], b: [f32; 2], bottom: f32) -> f32 {
     high
 }
 
-impl Layout {
-    /// The whole graph laid out afresh (UI-ENGINE-AREA-*, UI-ENGINE-LAYOUT-01..03, 05), its search
-    /// stopped if it runs past `layout-time` by SAFETY.
-    pub fn afresh(graph: &Graph) -> Layout {
-        Layout::laid(graph, Some(Instant::now() + LAYOUT_TIME + SAFETY))
+/// Every port's dot, by port, for the blocks placed.
+fn dots(graph: &Graph, places: &BTreeMap<u32, Place>) -> HashMap<u32, [f32; 2]> {
+    let mut at = HashMap::new();
+    for (id, p) in places {
+        let (ins, outs) = ordered_ports(graph, &graph.nodes[id]);
+        for (row, port) in ins.iter().enumerate() {
+            at.insert(*port, [p.x, p.y + port_row_y(row)]);
+        }
+        for (row, port) in outs.iter().enumerate() {
+            at.insert(*port, [p.x + BLOCK_WIDTH, p.y + port_row_y(row)]);
+        }
     }
+    at
+}
 
-    fn laid(graph: &Graph, stop: Option<Instant>) -> Layout {
+impl Layout {
+    /// The whole graph laid out afresh (UI-ENGINE-AREA-01..03, UI-ENGINE-LAYOUT-01..03, 05), its
+    /// search stopped if it runs past `layout-time` by SAFETY.
+    pub fn afresh(graph: &Graph) -> Layout {
+        let stop = Instant::now() + LAYOUT_TIME + SAFETY;
+        let in_time = move || Instant::now() < stop;
         let mut layout = Layout::default();
-        let mut bands: BTreeMap<Band, BTreeSet<u32>> = BTreeMap::new();
-        for n in shown(graph) {
-            let band = band_of(graph, n);
-            bands.entry(band).or_default().insert(n.id);
-            layout.bands.insert(n.id, band);
-        }
+        let (chains, alone) = chains(graph);
         let mut y = 0.0;
-        let mut area = None;
-        let mut bands: Vec<(Band, BTreeSet<u32>)> = bands.into_iter().collect();
-        bands.sort_by_key(|(b, _)| band_order(b));
-        for (band, members) in &bands {
-            if area != Some(band.area()) {
-                if area == Some(Area::Active) {
-                    y += 12.0;
-                }
-                area = Some(band.area());
-                layout.titles.push((band.area(), y));
-                y += AREA_TITLE_HEIGHT;
-            }
-            match band {
-                Band::Driver(id) => {
-                    let has_group = members.iter().any(|m| graph.nodes[m].group.is_some());
-                    let top = y + DRIVER_TOP + if has_group { GROUP_TOP } else { 0.0 };
-                    let bottom = lay_band(graph, members, top, stop, &mut layout) + DRIVER_BOTTOM;
-                    let columns = members.iter().map(|m| layout.columns[m]).max().unwrap_or(0) + 1;
-                    let width = LEFT + columns as f32 * COLUMN_PITCH - (COLUMN_PITCH - BLOCK_WIDTH)
-                        + LEFT
-                        - 20.0;
-                    layout.frames.push(Frame {
-                        kind: FrameKind::Driver(*id),
-                        x: 10.0,
-                        y,
-                        width,
-                        height: bottom - y,
-                        members: members.iter().copied().collect(),
-                    });
-                    y = bottom + DRIVER_GAP;
-                }
-                Band::Asleep | Band::NotLinked => {
-                    // room for a group's frame and its title above the first blocks
-                    let has_group = members.iter().any(|m| graph.nodes[m].group.is_some());
-                    let top = y + 4.0 + if has_group { GROUP_TOP } else { 0.0 };
-                    y = lay_band(graph, members, top, stop, &mut layout) + 30.0;
-                }
-            }
+        for members in &chains {
+            // room above for a group's frame and its title
+            let room = if groups_of(graph, members).is_empty() {
+                0.0
+            } else {
+                GROUP_TOP
+            };
+            let bottom = lay_chain(graph, members, y + room, &in_time, &mut layout);
+            y = ((bottom + BLOCK_GAP) / SLOT).ceil() * SLOT;
         }
+        layout.lay_not_linked(graph, &alone, y);
         layout.place_loops(graph);
         layout
+    }
+
+    /// The nodes with no link, under a line, in rows as wide as the chains above, by id
+    /// (UI-ENGINE-AREA-01).
+    fn lay_not_linked(&mut self, graph: &Graph, alone: &[u32], y: f32) {
+        self.not_linked = (!alone.is_empty()).then_some(y);
+        let widest = self.columns.values().copied().max().map_or(4, |c| c + 1);
+        let mut ids = alone.to_vec();
+        ids.sort();
+        let (mut top, mut row) = (y + NOT_LINKED_TOP, 0.0_f32);
+        for (i, id) in ids.iter().enumerate() {
+            if i > 0 && i % widest == 0 {
+                top += ((row + BLOCK_GAP) / SLOT).ceil() * SLOT;
+                row = 0.0;
+            }
+            let height = block_height(&graph.nodes[id]);
+            let x = LEFT + (i % widest) as f32 * COLUMN_PITCH;
+            self.places.insert(*id, Place { x, y: top, height });
+            row = row.max(height);
+        }
     }
 
     /// A loop's way back swings round just under the lower of its two blocks (UI-ENGINE-LINK-06).
     fn place_loops(&mut self, graph: &Graph) {
         self.sags.clear();
-        let dots = Dots::of(graph, &self.places);
+        let dots = dots(graph, &self.places);
         for l in graph.links.values() {
-            let (Some(a), Some(b)) = (dots.at.get(&l.output_port), dots.at.get(&l.input_port))
-            else {
+            let (Some(a), Some(b)) = (dots.get(&l.output_port), dots.get(&l.input_port)) else {
                 continue;
             };
             if b[0] > a[0] + 40.0 {
@@ -531,33 +850,50 @@ impl Layout {
         }
     }
 
-    /// The layout after the graph changed: blocks already placed keep their places; a new
-    /// block goes where its band and column have room; where the rules can't be kept so, the
-    /// graph is laid out afresh (UI-ENGINE-LAYOUT-06).
+    /// The layout after the graph changed: blocks already placed keep their places; a new block
+    /// goes to a free whole position in its chain and column; where the rules can't be kept so,
+    /// the graph is laid out afresh (UI-ENGINE-LAYOUT-06).
     pub fn update(&self, graph: &Graph) -> Layout {
         let fresh = Layout::afresh(graph);
+        let alone = |l: &Layout| -> BTreeSet<u32> {
+            l.places
+                .keys()
+                .filter(|id| !l.chains.contains_key(id))
+                .copied()
+                .collect()
+        };
+        // a node newly with no link: «not linked» laid out afresh, and so the rest
+        let was_alone = alone(self);
+        if alone(&fresh).iter().any(|id| !was_alone.contains(id)) {
+            return fresh;
+        }
         let mut next = self.clone();
         next.places.retain(|id, _| fresh.places.contains_key(id));
-        for (id, band) in &fresh.bands {
-            match (self.bands.get(id), self.places.get(id)) {
-                // the same band and column: it stays
-                (Some(b), Some(_))
-                    if b == band && self.columns.get(id) == fresh.columns.get(id) => {}
-                // new, or its band or column changed: a place with room, or all afresh
-                _ => match next.room_for(graph, *id, &fresh) {
-                    Some(place) => {
-                        next.places.insert(*id, place);
-                    }
-                    None => return fresh,
-                },
+        for (id, chain) in &fresh.chains {
+            let stays = self.chains.get(id) == Some(chain)
+                && self.columns.get(id) == fresh.columns.get(id)
+                && next.places.contains_key(id);
+            if stays {
+                continue;
+            }
+            match next.room_for(graph, *id, &fresh) {
+                Some(place) => {
+                    next.places.insert(*id, place);
+                }
+                None => return fresh,
             }
         }
-        next.bands = fresh.bands.clone();
+        next.chains = fresh.chains.clone();
         next.columns = fresh.columns.clone();
-        // frames and titles as the blocks now stand; frames that would cross others: afresh
-        next.frames = next.frames_for(&fresh);
-        next.titles = self.titles.clone();
         next.arrows = fresh.arrows.clone();
+        next.frames = fresh
+            .frames
+            .iter()
+            .filter_map(|f| {
+                let FrameKind::Group(g) = &f.kind;
+                group_frame(g, &f.members, &next.places)
+            })
+            .collect();
         if !next.frames_fit() {
             return fresh;
         }
@@ -565,16 +901,16 @@ impl Layout {
         next
     }
 
-    /// A free place in a node's band and column, inside the room its band already has.
+    /// A free whole position in a node's chain and column, inside the room the chain already
+    /// has.
     fn room_for(&self, graph: &Graph, id: u32, fresh: &Layout) -> Option<Place> {
-        let band = fresh.bands[&id];
-        let column = fresh.columns[&id];
+        let chain = fresh.chains[&id];
         let height = block_height(&graph.nodes[&id]);
-        let x = LEFT + column as f32 * COLUMN_PITCH;
+        let x = LEFT + fresh.columns[&id] as f32 * COLUMN_PITCH;
         let mates: Vec<&Place> = self
             .places
             .iter()
-            .filter(|(m, _)| self.bands.get(m) == Some(&band))
+            .filter(|(m, _)| self.chains.get(m) == Some(&chain))
             .map(|(_, p)| p)
             .collect();
         if mates.is_empty() {
@@ -585,103 +921,32 @@ impl Layout {
             .iter()
             .map(|p| p.y + p.height)
             .fold(f32::MIN, f32::max);
-        let mut in_column: Vec<&Place> = mates.iter().copied().filter(|p| p.x == x).collect();
-        in_column.sort_by(|a, b| a.y.total_cmp(&b.y));
+        let taken: Vec<&Place> = self.places.values().filter(|p| p.x == x).collect();
         let mut y = top;
-        for p in in_column {
-            if p.y - BLOCK_GAP >= y + height {
-                break;
-            }
-            y = y.max(p.y + p.height + BLOCK_GAP);
-        }
-        (y + height <= bottom).then_some(Place { x, y, height })
-    }
-
-    /// Driver and group frames round the blocks as they now stand.
-    fn frames_for(&self, fresh: &Layout) -> Vec<Frame> {
-        let mut frames = Vec::new();
-        for f in &fresh.frames {
-            let ps: Vec<&Place> = f
-                .members
+        while y + height <= bottom {
+            let clear = taken
                 .iter()
-                .filter_map(|m| self.places.get(m))
-                .collect();
-            if ps.is_empty() {
-                continue;
+                .all(|p| y + height + BLOCK_GAP <= p.y || p.y + p.height + BLOCK_GAP <= y);
+            if clear {
+                return Some(Place { x, y, height });
             }
-            let frame = match &f.kind {
-                FrameKind::Group(_) => {
-                    let x = ps.iter().map(|p| p.x).fold(f32::MAX, f32::min) - GROUP_MARGIN;
-                    let y = ps.iter().map(|p| p.y).fold(f32::MAX, f32::min) - GROUP_TOP;
-                    let right = ps
-                        .iter()
-                        .map(|p| p.x + BLOCK_WIDTH)
-                        .fold(f32::MIN, f32::max)
-                        + GROUP_MARGIN;
-                    let low =
-                        ps.iter().map(|p| p.y + p.height).fold(f32::MIN, f32::max) + GROUP_BOTTOM;
-                    Frame {
-                        x,
-                        y,
-                        width: right - x,
-                        height: low - y,
-                        ..f.clone()
-                    }
-                }
-                FrameKind::Driver(_) => {
-                    let old = self.frames.iter().find(|o| o.kind == f.kind);
-                    let low =
-                        ps.iter().map(|p| p.y + p.height).fold(f32::MIN, f32::max) + DRIVER_BOTTOM;
-                    let right = ps
-                        .iter()
-                        .map(|p| p.x + BLOCK_WIDTH)
-                        .fold(f32::MIN, f32::max)
-                        + LEFT
-                        - 20.0;
-                    match old {
-                        Some(o) => Frame {
-                            height: (low - o.y).max(o.height),
-                            width: (right - o.x).max(o.width),
-                            ..o.clone()
-                        },
-                        None => return fresh.frames.clone(),
-                    }
-                }
-            };
-            frames.push(frame);
+            y += SLOT;
         }
-        frames
+        None
     }
 
-    /// Driver frames that don't overlap one another or blocks outside them.
+    /// No block outside a group's frame inside it or nearer than `frame-clear`
+    /// (UI-ENGINE-LAYOUT-02).
     fn frames_fit(&self) -> bool {
-        let drivers: Vec<&Frame> = self
-            .frames
-            .iter()
-            .filter(|f| matches!(f.kind, FrameKind::Driver(_)))
-            .collect();
-        let overlap = |a: &Frame, b: &Frame| {
-            a.x < b.x + b.width
-                && b.x < a.x + a.width
-                && a.y < b.y + b.height
-                && b.y < a.y + a.height
-        };
-        for (i, a) in drivers.iter().enumerate() {
-            if drivers[i + 1..].iter().any(|b| overlap(a, b)) {
-                return false;
-            }
-            for (id, p) in &self.places {
-                let inside = a.members.contains(id);
-                let hits = p.x < a.x + a.width
-                    && a.x < p.x + BLOCK_WIDTH
-                    && p.y < a.y + a.height
-                    && a.y < p.y + p.height;
-                if hits && !inside {
-                    return false;
-                }
-            }
-        }
-        true
+        self.frames.iter().all(|f| {
+            self.places.iter().all(|(id, p)| {
+                f.members.contains(id)
+                    || p.x >= f.x + f.width + FRAME_CLEAR
+                    || p.x + BLOCK_WIDTH <= f.x - FRAME_CLEAR
+                    || p.y >= f.y + f.height + FRAME_CLEAR
+                    || p.y + p.height <= f.y - FRAME_CLEAR
+            })
+        })
     }
 
     /// The whole graph's size.

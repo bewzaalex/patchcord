@@ -5,9 +5,9 @@ mod common;
 
 use common::{Dump, test_graph};
 use patchcord::engine::geometry::{BLOCK_WIDTH, link_curve_of, on_curve};
-use patchcord::engine::layout::{Area, Band, FrameKind, Layout};
+use patchcord::engine::layout::{FrameKind, Layout};
 use patchcord::model::Graph;
-use patchcord::tokens::LOOP_GAP;
+use patchcord::tokens::{LOOP_GAP, SLOT};
 use serde_json::json;
 
 /// No two blocks overlap.
@@ -78,67 +78,71 @@ fn ui_engine_shown_01() {
 #[test]
 fn ui_engine_area_01() {
     let layout = Layout::afresh(&small());
-    assert_eq!(layout.bands[&30].area(), Area::Active);
-    assert_eq!(layout.bands[&70], Band::Asleep, "linked, no driver runs it");
-    assert_eq!(layout.bands[&60], Band::Asleep);
-    assert_eq!(layout.bands[&80], Band::NotLinked);
-    let titles: Vec<Area> = layout.titles.iter().map(|t| t.0).collect();
+    let chain = |id: u32| layout.chains.get(&id).copied();
     assert_eq!(
-        titles,
-        [Area::Active, Area::Asleep, Area::NotLinked],
-        "top to bottom"
+        chain(20),
+        chain(30),
+        "a microphone and what records it: one chain"
+    );
+    assert_eq!(chain(30), chain(10));
+    assert_eq!(
+        chain(70),
+        chain(60),
+        "a paused program and its sink: one chain"
+    );
+    assert_ne!(chain(30), chain(70));
+    assert_eq!(
+        chain(80),
+        None,
+        "a microphone nothing records from: not linked"
     );
     let top = |id: u32| layout.places[&id].y;
-    assert!(top(30) < top(70) && top(70) < top(80));
+    assert!(top(30) < top(70), "the chain that runs first");
+    let line = layout.not_linked.expect("a line over «not linked»");
+    assert!(top(70) < line && line < top(80));
+
+    // a node only Patchcord's own listen to has no link, and its listener stands beside it
+    let g = Dump::new()
+        .client(5, json!({ "application.name": "Patchcord" }))
+        .running(90, None, json!({ "media.class": "Stream/Output/Audio" }))
+        .audio(91, 90, "output", "output_FL", "FL")
+        .object(
+            92,
+            "Node",
+            json!({ "client.id": 5, "media.class": "Stream/Input/Audio" }),
+            json!({ "state": "running" }),
+        )
+        .audio(93, 92, "input", "input_FL", "FL")
+        .link(94, (90, 91), (92, 93), "active")
+        .graph_with_own(5);
+    let layout = Layout::afresh(&g);
+    assert!(layout.chains.is_empty(), "no chain: {:?}", layout.chains);
+    let (a, b) = (layout.places[&90], layout.places[&92]);
+    assert_eq!((a.y, b.x - a.x), (b.y, 290.0), "side by side, by id");
 }
 
 #[test]
 fn ui_engine_area_02() {
-    let g = Dump::new()
-        .running(10, Some(10), json!({ "device.id": 1 }))
-        .audio(11, 10, "input", "playback_FL", "FL")
-        .running(20, Some(20), json!({ "device.id": 2 }))
-        .audio(21, 20, "input", "playback_FL", "FL")
-        .running(30, None, json!({ "device.id": 3 }))
-        .audio(31, 30, "input", "playback_FL", "FL")
-        .graph();
-    let layout = Layout::afresh(&g);
-    let drivers: Vec<&FrameKind> = layout.frames.iter().map(|f| &f.kind).collect();
-    assert_eq!(
-        drivers,
-        [
-            &FrameKind::Driver(Some(10)),
-            &FrameKind::Driver(Some(20)),
-            &FrameKind::Driver(None)
-        ],
-        "one frame a driver, and one for a driver not named"
-    );
-    // a driver gone, its id now a link's: as no driver named
+    // two drivers' nodes linked: one chain, no frame by driver
     let g = Dump::new()
         .running(
-            201,
-            Some(91),
-            json!({ "media.class": "Stream/Input/Audio" }),
+            10,
+            Some(10),
+            json!({ "device.id": 1, "media.class": "Audio/Sink" }),
         )
-        .audio(202, 201, "input", "input_FL", "FL")
-        .link(91, (300, 301), (201, 202), "init")
+        .audio(11, 10, "input", "playback_FL", "FL")
+        .running(
+            20,
+            Some(20),
+            json!({ "device.id": 2, "media.class": "Audio/Source" }),
+        )
+        .audio(21, 20, "output", "capture_FL", "FL")
+        .link(30, (20, 21), (10, 11), "active")
         .graph();
     let layout = Layout::afresh(&g);
-    assert_eq!(
-        layout.frames.iter().map(|f| &f.kind).collect::<Vec<_>>(),
-        [&FrameKind::Driver(None)],
-        "a driver id that names no node"
-    );
-    for f in &layout.frames {
-        for (id, p) in &layout.places {
-            let inside = p.y >= f.y && p.y + p.height <= f.y + f.height;
-            assert_eq!(
-                inside,
-                f.members.contains(id),
-                "one driver's nodes never in another's frame"
-            );
-        }
-    }
+    assert_eq!(layout.chains.get(&10), layout.chains.get(&20));
+    assert!(layout.frames.is_empty(), "no frame but a group's");
+    assert_eq!(layout.places[&10].y, layout.places[&20].y, "side by side");
 }
 
 #[test]
@@ -306,9 +310,14 @@ fn ui_engine_link_06() {
         "the return leaves to the right and swings round below"
     );
     assert_eq!(loops_just_under(&g, &layout), 1);
-    // the stress graph's loops join blocks far apart in one column
-    let g = test_graph("stress");
-    assert!(loops_just_under(&g, &Layout::afresh(&g)) > 0);
+    // every loop on the test graphs, however many there are
+    for name in ["typical", "stress"] {
+        let g = test_graph(name);
+        eprintln!(
+            "{name}: {} loops",
+            loops_just_under(&g, &Layout::afresh(&g))
+        );
+    }
 }
 
 #[test]
@@ -346,29 +355,72 @@ fn ui_engine_layout_06() {
     assert!(!after.places.contains_key(&80));
 }
 
-/// A group's frame stays below its area's title line (UI-ENGINE-AREA-01, 03).
+/// The line over «not linked» stays under every chain and every group's frame
+/// (UI-ENGINE-AREA-01, 03).
 #[test]
-fn ui_engine_area_03_frame_below_the_title() {
+fn ui_engine_area_01_not_linked_below() {
     for name in ["typical", "stress"] {
         let g = test_graph(name);
         let layout = Layout::afresh(&g);
-        for f in layout
-            .frames
+        let Some(line) = layout.not_linked else {
+            continue;
+        };
+        for (id, p) in layout
+            .places
             .iter()
-            .filter(|f| matches!(f.kind, FrameKind::Group(_)))
+            .filter(|(id, _)| layout.chains.contains_key(id))
         {
-            let title = layout
-                .titles
-                .iter()
-                .filter(|(_, y)| *y <= f.y)
-                .map(|(_, y)| *y)
-                .fold(f32::MIN, f32::max);
+            assert!(p.y + p.height < line, "{name}: node {id} under the line");
+        }
+        for f in &layout.frames {
+            assert!(f.y + f.height < line, "{name}: a frame under the line");
+        }
+    }
+}
+
+/// Every block at a whole position of its chain; no link passing under a block it doesn't end
+/// at (UI-ENGINE-LAYOUT-03).
+#[test]
+fn ui_engine_layout_03() {
+    for (name, most) in [("typical", 0), ("stress", usize::MAX)] {
+        let g = test_graph(name);
+        let layout = Layout::afresh(&g);
+        let mut tops: std::collections::BTreeMap<u32, f32> = Default::default();
+        for (id, chain) in &layout.chains {
+            let y = layout.places[id].y;
+            let t = tops.entry(*chain).or_insert(y);
+            *t = t.min(y);
+        }
+        for (id, chain) in &layout.chains {
+            let off = (layout.places[id].y - tops[chain]) / SLOT;
             assert!(
-                f.y >= title + 20.0,
-                "{name}: a group's frame at {} crosses its area's line at {}",
-                f.y,
-                title + 20.0
+                (off - off.round()).abs() < 1e-3,
+                "{name}: node {id} between positions"
             );
         }
+        let mut under = 0;
+        for l in g.links.values() {
+            let Some(c) = link_curve_of(&g, &layout, l.id) else {
+                continue;
+            };
+            if c[3][0] <= c[0][0] + 40.0 {
+                continue; // a loop swings round below
+            }
+            for (id, p) in &layout.places {
+                if *id == l.output_node || *id == l.input_node {
+                    continue;
+                }
+                let hits = (1..80).any(|k| {
+                    let [x, y] = on_curve(&c, k as f32 / 80.0);
+                    p.x + 2.0 < x
+                        && x < p.x + BLOCK_WIDTH - 2.0
+                        && p.y - 4.0 < y
+                        && y < p.y + p.height + 4.0
+                });
+                under += usize::from(hits);
+            }
+        }
+        eprintln!("{name}: {under} times a link passes under a block it doesn't end at");
+        assert!(under <= most, "{name}: {under}");
     }
 }

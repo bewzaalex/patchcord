@@ -32,7 +32,6 @@ pub const SELECTED: Colour = hex(0xf5bf5b);
 pub const ERROR: Colour = hex(0xff3b3b);
 pub const PILL: Colour = hex(0x363a41);
 pub const PORT_DOT_RING: Colour = hex(0x111215);
-pub const DRIVER_LINE: Colour = hex(0x5a5f68);
 pub const GROUP_LINE: Colour = hex(0x8b9098);
 /// `area-title`, `area-line`
 pub const AREA_TITLE: Colour = hex(0xd99a3c);
@@ -97,18 +96,18 @@ pub const DIM_DASH: [f32; 2] = [2.0, 3.0];
 pub const ZOOM_MIN: f32 = 0.25;
 pub const ZOOM_MAX: f32 = 3.0;
 
-/// `column-pitch`, `block-gap`, `area-title-height`, `driver-top`, `group-top`, `driver-bottom`,
-/// `driver-gap`, `group-margin`, `group-bottom`, `loop-gap`
+/// `column-pitch`, `block-gap`, `area-title-height`, `group-top`, `group-margin`,
+/// `group-bottom`, `loop-gap`, `slot`, `slot-up`, `frame-clear`
 pub const COLUMN_PITCH: f32 = 290.0;
 pub const BLOCK_GAP: f32 = 26.0;
 pub const AREA_TITLE_HEIGHT: f32 = 36.0;
-pub const DRIVER_TOP: f32 = 34.0;
 pub const GROUP_TOP: f32 = 24.0;
-pub const DRIVER_BOTTOM: f32 = 22.0;
-pub const DRIVER_GAP: f32 = 18.0;
 pub const GROUP_MARGIN: f32 = 12.0;
 pub const GROUP_BOTTOM: f32 = 10.0;
 pub const LOOP_GAP: f32 = 13.0;
+pub const SLOT: f32 = 114.0;
+pub const SLOT_UP: f32 = 0.35;
+pub const FRAME_CLEAR: f32 = 12.0;
 
 /// `find-min`, `find-max`
 pub const FIND_MIN: f32 = 200.0;

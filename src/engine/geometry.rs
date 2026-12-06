@@ -17,15 +17,41 @@ const POSITIONS: [&str; 9] = ["FL", "FR", "FC", "LFE", "RL", "RR", "SL", "SR", "
 
 /// Where a port stands on its side: channel positions first, then AUX0, AUX1, …, then the rest
 /// by name (UI-ENGINE-BLOCK-06).
-fn port_order(p: &Port) -> (u32, u32, String) {
+fn port_order(p: &Port) -> (u32, u32, Vec<NamePart>) {
     let channel = p.channel.as_deref().unwrap_or("");
     if let Some(i) = POSITIONS.iter().position(|c| *c == channel) {
-        return (0, i as u32, String::new());
+        return (0, i as u32, Vec::new());
     }
     if let Some(n) = channel.strip_prefix("AUX").and_then(|n| n.parse().ok()) {
-        return (1, n, String::new());
+        return (1, n, Vec::new());
     }
-    (2, 0, p.name.clone())
+    (2, 0, name_parts(&p.name))
+}
+
+/// A part of a name as ports are ordered by it: a number as a number, before words; words
+/// with no difference between capital and small letters (UI-ENGINE-BLOCK-06).
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum NamePart {
+    Number(u64),
+    Word(String),
+}
+
+fn name_parts(name: &str) -> Vec<NamePart> {
+    let mut parts = Vec::new();
+    let mut rest = name;
+    while let Some(c) = rest.chars().next() {
+        let digit = c.is_ascii_digit();
+        let end = rest
+            .find(|ch: char| ch.is_ascii_digit() != digit)
+            .unwrap_or(rest.len());
+        let (part, more) = rest.split_at(end);
+        parts.push(match part.parse() {
+            Ok(n) if digit => NamePart::Number(n),
+            _ => NamePart::Word(part.to_lowercase()),
+        });
+        rest = more;
+    }
+    parts
 }
 
 /// A node's inputs and outputs in the order they stand.

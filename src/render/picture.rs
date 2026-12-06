@@ -8,7 +8,7 @@ use crate::engine::geometry::{
     BLOCK_WIDTH, PILL_TEXT, link_curve_of, on_curve, ordered_ports, pill_width, port_dot,
     port_row_y, widest_pill,
 };
-use crate::engine::layout::{Area, FrameKind, Layout};
+use crate::engine::layout::{FrameKind, Layout};
 use crate::engine::select::Focus;
 use crate::model::{Graph, Media, Node, Origin, Port};
 use crate::tokens::*;
@@ -583,15 +583,10 @@ impl Picture {
         };
         let width = pic.size[0];
 
-        // areas' titles and their lines (UI-ENGINE-AREA-01)
-        for (area, y) in &layout.titles {
-            let title = match area {
-                Area::Active => "ACTIVE",
-                Area::Asleep => "ASLEEP",
-                Area::NotLinked => "NOT LINKED",
-            };
+        // «not linked», its title and its line (UI-ENGINE-AREA-01)
+        if let Some(y) = layout.not_linked {
             pic.label(
-                title,
+                "NOT LINKED",
                 Face::Mono,
                 SIZE_AREA,
                 AREA_TITLE,
@@ -603,30 +598,15 @@ impl Picture {
             let line = pic.plain(Look::solid(AREA_LINE));
             pic.segment([0.0, y + 20.0], [width, y + 20.0], 1.0, 0.0, line);
         }
-        // drivers' and groups' frames (UI-ENGINE-AREA-02, 03)
+        // groups' frames (UI-ENGINE-AREA-03)
         for f in &layout.frames {
             let owner = Owner::Frame(f.members.clone());
-            let (look, title, ink) = match &f.kind {
-                FrameKind::Driver(Some(id)) => {
-                    let name = graph
-                        .nodes
-                        .get(id)
-                        .and_then(|n| n.name.clone())
-                        .unwrap_or_default();
-                    let title = format!("DRIVER · {id} · {name}");
-                    (Look::solid(DRIVER_LINE), title, TEXT)
-                }
-                FrameKind::Driver(None) => (
-                    Look::solid(DRIVER_LINE),
-                    "DRIVER · unknown".to_string(),
-                    TEXT,
-                ),
-                FrameKind::Group(g) => (
-                    Look::of(GROUP_LINE, 1.0, GROUP_DASH),
-                    format!("GROUP · {} · SOUND PASSES INSIDE", group_kind(g)),
-                    TEXT_DIM,
-                ),
-            };
+            let FrameKind::Group(g) = &f.kind;
+            let (look, title, ink) = (
+                Look::of(GROUP_LINE, 1.0, GROUP_DASH),
+                format!("GROUP · {} · SOUND PASSES INSIDE", group_kind(g)),
+                TEXT_DIM,
+            );
             let e = pic.element(&owner, Part::Line, look);
             pic.line(&closed(rounded(f.x, f.y, f.width, f.height, 8.0)), 1.0, e);
             pic.label(
