@@ -13,6 +13,9 @@ repository is right.
 A private instruction file kept out of the repository (CLAUDE.local.md) is not a rule of the
 project: it holds one maintainer's personal instructions, under PROC-3.
 
+`ROADMAP.md` is not a rule either: it keeps ideas and work put off, so none is lost. An item
+in it becomes work only by going into the specification (PROC-6).
+
 ## PROC-1 — Rules are the maintainer's
 
 AI may propose a rule or a change to one, as a draft in conversation; it enters the repository
