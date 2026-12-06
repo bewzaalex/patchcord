@@ -54,9 +54,10 @@ Acceptance: test `quality_performance_frame_01`.
 ### QUALITY-PERFORMANCE-FRAME-02 — In time on the software renderer
 
 With no GPU, on the software renderer, every frame of FRAME-01 MUST be drawn within
-`frame-time-soft`, in a window of `soft-window`.
+`frame-time-soft`, in a window of `soft-window`, with `render.smoothing` off: the user who
+has no GPU sets it so, and smoothed it may be slower (INTEGRATION-DESKTOP-RENDER-02).
 
-Acceptance: test `quality_performance_frame_02`, on the software renderer.
+Acceptance: test `quality_performance_frame_02`, on the software renderer, not smoothed.
 
 ## START
 
