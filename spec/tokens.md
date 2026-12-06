@@ -47,7 +47,6 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `error` | #ff3b3b | a link or a node in error |
 | `pill` | #363a41 | a port's click area |
 | `port-dot-ring` | #111215 | the ring round a port's dot |
-| `driver-line` | #5a5f68 | a driver's frame |
 | `group-line` | #8b9098 | a group's dashed frame |
 | `area-title` | #d99a3c | an area's title |
 | `area-line` | #3a3e46 | the line under an area's title |
@@ -112,12 +111,12 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `block-gap` | 26 px | between two blocks in a column |
 | `loop-gap` | 13 px | from the lower of a loop's two blocks to its lowest point |
 | `area-title-height` | 36 px | an area's title and its line |
-| `driver-top` | 34 px | from a driver's frame's top to its first blocks |
 | `group-top` | 24 px | above a group's blocks, for its frame's title |
-| `driver-bottom` | 22 px | under a driver's frame's last block |
-| `driver-gap` | 18 px | between two drivers' frames |
 | `group-margin` | 12 px | a group's frame beside its blocks |
 | `group-bottom` | 10 px | a group's frame under its blocks |
+| `slot` | 114 px | from one whole position in a column to the next: a two-row block and `block-gap` |
+| `slot-up` | 0.35 px | how much link one position up is worth: room used, not kept |
+| `frame-clear` | 12 px | the least room between a group's frame and a block outside it |
 | `find-min` | 200 px | the find field, empty or short |
 | `find-max` | 360 px | the find field at its widest |
 | `inspector-width` | 460 px | the inspector, the first time it opens |

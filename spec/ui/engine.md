@@ -258,51 +258,39 @@ Cases:
 Acceptance: test `ui_engine_link_06`: the loop's lowest point, sampled, against the lower of
 its two blocks' bottoms; reference `design/ui/engine/layout.png`, «the graph».
 
-## Areas, drivers and groups
+## Chains and groups
 
-### UI-ENGINE-AREA-01 — Three areas
+### UI-ENGINE-AREA-01 — Chains, then not linked
 
-The graph MUST be laid out in three areas, top to bottom, each under its title:
-- active: nodes a driver runs now (`running`);
-- asleep: nodes with at least one link that no driver runs now (`idle`, `suspended`,
-  `creating`, `error`);
-- not linked: nodes with no link, whatever their state.
+The graph MUST be laid out as chains, one under another: a chain is the nodes joined by
+links, either way. Chains with a running node come first, then the bigger, then by the lowest
+id. Under them, under a line titled «not linked», MUST stand the nodes with no link, in rows
+as wide as the chains above, by id. Whether a node runs is not shown by where it stands: its
+links show it (UI-ENGINE-LINK-03).
 
-Sound passing inside a group (MODEL-GRAPH-REL-02) counts as a link, so a group's nodes are
-never apart in «not linked» and «asleep».
+Sound passing inside a group (MODEL-GRAPH-REL-02) counts as a link, so a group is never split.
+A node whose links all go to Patchcord's own nodes counts as not linked, and the own nodes
+that listen only to it stand beside it there.
 
 Cases:
-- Spotify paused, linked to an HDMI output: asleep;
+- Firefox playing into an EQ that plays to the Scarlett, and Spotify paused into HDMI: two
+  chains, Firefox's first;
 - a microphone nothing records from: not linked;
-- a USB card in error, a program linked to it: asleep;
-- a filter-chain whose sink a program plays into and whose output goes nowhere yet: both
-  asleep, in one frame.
+- Easy Effects' test filter, which only Patchcord's meter listens to: not linked, the meter
+  beside it;
+- a filter-chain whose sink a program plays into and whose output goes nowhere yet: one chain,
+  in one frame.
 
 Acceptance: test `ui_engine_area_01` on the test graphs; reference `design/ui/engine/layout.png`,
 «the graph».
 
-### UI-ENGINE-AREA-02 — A driver's nodes together
+### UI-ENGINE-AREA-02 — Drivers are not drawn
 
-In the active area, the nodes one driver runs (`node.driver-id`) MUST be in a frame of their
-own, `driver-line`, titled «DRIVER · id · name»; one driver's nodes never mixed with another's.
-Its rate and quantum are not in the title: only the profiler tells them, and Patchcord listens
-to it only while they are shown in PW-TOP (UI-ENGINE-UTH-04). Running
-nodes whose driver PipeWire doesn't name (no `node.driver-id`) MUST be in a frame of their own,
-titled «DRIVER · unknown»: their driver is not guessed (P-1); a `node.driver-id` that names no
-node is as none. A running node that other nodes name as their driver is that driver's,
-whether or not it names itself.
+The graph MUST NOT group nodes by their driver: who clocks a node is for finding a fault, not
+for following the sound, and grouping by it pulled one chain apart across the graph. A node's
+driver is in the inspector and in PW-TOP (UI-ENGINE-INSPECT-*, UI-ENGINE-UTH-04).
 
-Cases:
-- a Bluetooth headset and a USB interface, each with its own clock: two frames;
-- «DRIVER · 47 · Scarlett 2i2 USB Analog Stereo»;
-- an older PipeWire that gives no `node.driver-id`: its running nodes in «DRIVER · unknown»;
-- PipeWire 1.6, which gives `node.driver-id` to the followers only: the driver in its own
-  frame;
-- a driver that has gone, its id now a link's: its nodes in «DRIVER · unknown» until PipeWire
-  is read again (INTEGRATION-PIPEWIRE-READ-02).
-
-Acceptance: test `ui_engine_area_02` on the test graphs; reference `design/ui/engine/layout.png`,
-«the graph».
+Acceptance: test `ui_engine_area_02`: two drivers' nodes linked in one chain stand in it.
 
 ### UI-ENGINE-AREA-03 — A group in a frame
 
@@ -310,7 +298,7 @@ The nodes of one group (MODEL-GRAPH-REL-02) MUST be put together in a dashed fra
 «GROUP · kind · SOUND PASSES INSIDE», the kind being `node.link-group` without its numbers. Where
 the group's nodes tell which takes the sound in and which send it on, a dashed arrow MUST go
 from the one to each of the others; where they don't, the frame alone. A group's frame is
-inside its driver's.
+inside its chain.
 
 Cases:
 - a filter-chain: its sink, an arrow, its output stream;
@@ -337,7 +325,7 @@ Acceptance: test `ui_engine_area_04` on the test graphs; reference `design/ui/en
 
 ### UI-ENGINE-LAYOUT-01 — Columns by the sound
 
-In each driver's frame and in each of the other two areas, a node MUST stand in a column by how
+In each chain, a node MUST stand in a column by how
 far the sound has come: a node no link comes into is in the first column; any other is one
 column right of the furthest node linking into it. A link that closes a loop
 (UI-ENGINE-LINK-06) doesn't count. Sound passing inside a group counts as a link from the node
@@ -354,17 +342,26 @@ Acceptance: test `ui_engine_layout_01` on the test graphs.
 
 ### UI-ENGINE-LAYOUT-02 — A group stays together
 
-A group's nodes MUST stand next to each other, with nothing else inside its frame.
+A group's nodes MUST stand next to each other, with nothing else inside its frame, and no
+block outside it nearer than `frame-clear` to its line.
 
 Acceptance: test `ui_engine_layout_02` on the test graphs.
 
-### UI-ENGINE-LAYOUT-03 — Order in a column
+### UI-ENGINE-LAYOUT-03 — Places
 
-In each column, nodes MUST be ordered so that links cross as little as can be found within
-`layout-time` (tokens.md).
+In each column, a block MUST stand at a whole position, `slot` below the last; a taller block
+takes as many as it needs. Each MUST stand where its links are shortest and its chain highest,
+a position up worth `slot-up` of link; no block where a link it doesn't end at passes under
+it. The links of Patchcord's own nodes don't move what they listen to. Found within
+`layout-time`.
 
-Acceptance: test `ui_engine_layout_03` on the test graphs: crossings counted against a
-reference order.
+Cases:
+- the Scarlett, Bitwig recording it, Bitwig playing to the speakers: one row, straight links;
+- sixteen meters on one chain: each in the free place nearest what it listens to, none where
+  another's link passes under it.
+
+Acceptance: test `ui_engine_layout_03` on the test graphs: every block at a whole position,
+no link under a block it doesn't end at.
 
 ### UI-ENGINE-LAYOUT-05 — A big graph
 

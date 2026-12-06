@@ -67,8 +67,9 @@ Patchcord's own terms are added here as the vision and the specification name th
 - **Group**: nodes with the same `node.link-group`: sound passes between them inside
   PipeWire, with no link (MODEL-GRAPH-REL-02).
 - **Block**: a node as Engine draws it.
-- **Area**: one of Engine's three parts of the graph, top to bottom: active, asleep, not
-  linked.
+- **Chain**: nodes joined by links, either way; Engine lays each out as one, left to right as
+  the sound goes.
+- **Area**: one of Engine's two parts of the graph, top to bottom: the chains, and not linked.
 - **Key context**: what a key is pressed in: a view (Engine, Rack, Mixer) and, within it, what
   is going on (the graph, a link carried, a field being typed in). A key means one thing in a
   key context; the same key may mean another in another.
