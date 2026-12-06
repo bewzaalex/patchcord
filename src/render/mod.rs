@@ -152,6 +152,22 @@ fn shape_kept(
     Text { lines }
 }
 
+/// What the window shows over the graph, taken in for a frame: its triangles, the rectangles
+/// its pieces are held to, its text.
+struct WindowPart {
+    triangles: Option<Triangles>,
+    clips: Vec<(u32, Option<Rect>)>,
+    labels: Vec<Label>,
+}
+
+/// The vertices `from` to `to` of some triangles, as far as there are.
+fn draw_part(pass: &mut wgpu::RenderPass, triangles: &Option<Triangles>, from: u32, to: u32) {
+    if let Some(Triangles(buffer, count)) = triangles {
+        pass.set_vertex_buffer(0, buffer.slice(..));
+        pass.draw(from.min(*count)..to.min(*count), 0..1);
+    }
+}
+
 /// Where a line of the graph's text is drawn in the window, at the view's zoom; None when it is
 /// out of the window.
 fn graph_text_area<'a>(
@@ -475,7 +491,42 @@ impl Renderer {
         view: &View,
         window: Picture,
     ) {
-        let [w, h] = size;
+        self.write_transforms(size, scale, view);
+        let window = self.take_window(window);
+        self.prepare_text(size, scale, view, &window.labels);
+        let msaa = self.samples_view(size);
+        let mut encoder = self.device.create_command_encoder(&Default::default());
+        {
+            let [r, g, b] = BACKGROUND.0;
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("frame"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    // smoothed: drawn into the samples, then resolved into the frame
+                    view: msaa.as_ref().unwrap_or(target),
+                    resolve_target: msaa.as_ref().map(|_| target),
+                    depth_slice: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(wgpu::Color {
+                            r: r as f64,
+                            g: g as f64,
+                            b: b as f64,
+                            a: 1.0,
+                        }),
+                        store: wgpu::StoreOp::Store,
+                    },
+                })],
+                ..Default::default()
+            });
+            self.draw_graph(&mut pass);
+            self.draw_window(&mut pass, &window.triangles, &window.clips, scale, size);
+        }
+        self.queue.submit([encoder.finish()]);
+        self.atlas.trim();
+    }
+
+    /// Where the scene and the window are drawn on the screen: the view's zoom and place, the
+    /// window's scale.
+    fn write_transforms(&mut self, [w, h]: [u32; 2], scale: f32, view: &View) {
         let k = [2.0 * scale / w as f32, -2.0 * scale / h as f32];
         self.queue.write_buffer(
             &self.scene_transform,
@@ -493,6 +544,11 @@ impl Renderer {
                 offset: [-1.0, 1.0],
             }),
         );
+    }
+
+    /// What the window shows over the graph, taken in: its triangles to the GPU, its looks
+    /// after the graph's, its text shaped where it wasn't already.
+    fn take_window(&mut self, window: Picture) -> WindowPart {
         let mut window = window;
         let clips = std::mem::take(&mut window.clips);
         let (window_vertices, window_looks, window_labels) = window.renumbered(self.graph_looks());
@@ -509,7 +565,16 @@ impl Renderer {
         }
         self.window_shaped.retain(|k, _| shown.contains(k));
 
-        // text: the graph's, only what is in the window; then the window's own
+        WindowPart {
+            triangles: window_triangles,
+            clips,
+            labels: window_labels,
+        }
+    }
+
+    /// The text of a frame laid out: the graph's, only what is in the window; then what is
+    /// over it; then the window's own.
+    fn prepare_text(&mut self, [w, h]: [u32; 2], scale: f32, view: &View, window_labels: &[Label]) {
         self.viewport.update(
             &self.queue,
             Resolution {
@@ -543,7 +608,7 @@ impl Renderer {
             .filter_map(|(l, s, alpha)| graph_text_area(l, s, alpha, view, scale, [w, h], bounds))
             .collect();
         let mut window_areas = Vec::new();
-        for label in &window_labels {
+        for label in window_labels {
             let shaped = &self.window_shaped[&ShapeKey::of(label)];
             let left = left_of(label, shaped) * scale;
             let top = (label.baseline - shaped.above_baseline) * scale;
@@ -596,7 +661,12 @@ impl Renderer {
         ) {
             eprintln!("text: {e}");
         }
+    }
 
+    /// The multisampled texture to draw into when edges are smoothed, made again when the
+    /// frame's size changes; none when not smoothed (INTEGRATION-DESKTOP-RENDER-02).
+    fn samples_view(&mut self, size: [u32; 2]) -> Option<wgpu::TextureView> {
+        let [w, h] = size;
         if self.samples > 1 && self.msaa.as_ref().is_none_or(|m| m.1 != size) {
             let texture = self.device.create_texture(&wgpu::TextureDescriptor {
                 label: Some("multisampled"),
@@ -614,97 +684,67 @@ impl Renderer {
             });
             self.msaa = Some((texture, size));
         }
-        let msaa = (self.samples > 1).then(|| {
+        (self.samples > 1).then(|| {
             self.msaa
                 .as_ref()
                 .expect("made above")
                 .0
                 .create_view(&Default::default())
-        });
-        let mut encoder = self.device.create_command_encoder(&Default::default());
-        {
-            let [r, g, b] = BACKGROUND.0;
-            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("frame"),
-                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    // smoothed: drawn into the samples, then resolved into the frame
-                    view: msaa.as_ref().unwrap_or(target),
-                    resolve_target: msaa.as_ref().map(|_| target),
-                    depth_slice: None,
-                    ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(wgpu::Color {
-                            r: r as f64,
-                            g: g as f64,
-                            b: b as f64,
-                            a: 1.0,
-                        }),
-                        store: wgpu::StoreOp::Store,
-                    },
-                })],
-                ..Default::default()
-            });
-            pass.set_pipeline(&self.pipeline);
-            pass.set_bind_group(0, &self.scene_bind, &[]);
-            // the graph; its text; over them its error marks and the selection, and their
-            // text (UI-ENGINE-AREA-04, UI-ENGINE-SELECT-03); what the window shows over all
-            let (blocks, over) = (self.picture.blocks_from, self.picture.over);
-            let under = self.chosen_under;
-            if let Some(Triangles(buffer, count)) = &self.graph {
-                pass.set_vertex_buffer(0, buffer.slice(..));
-                pass.draw(0..blocks.min(*count), 0..1);
-            }
-            // a selected node's links, under the blocks
-            if let Some(Triangles(buffer, count)) = &self.chosen {
-                pass.set_vertex_buffer(0, buffer.slice(..));
-                pass.draw(0..under.min(*count), 0..1);
-            }
-            if let Some(Triangles(buffer, count)) = &self.graph {
-                pass.set_vertex_buffer(0, buffer.slice(..));
-                pass.draw(blocks.min(*count)..over.min(*count), 0..1);
-            }
-            if let Err(e) = self.text.render(&self.atlas, &self.viewport, &mut pass) {
-                eprintln!("text: {e}");
-            }
-            // the text drawn with its own pipeline: ours again for what goes over it
-            pass.set_pipeline(&self.pipeline);
-            pass.set_bind_group(0, &self.scene_bind, &[]);
-            if let Some(Triangles(buffer, count)) = &self.graph {
-                pass.set_vertex_buffer(0, buffer.slice(..));
-                pass.draw(over.min(*count)..*count, 0..1);
-            }
-            if let Some(Triangles(buffer, count)) = &self.chosen {
-                pass.set_vertex_buffer(0, buffer.slice(..));
-                pass.draw(under.min(*count)..*count, 0..1);
-            }
-            if let Err(e) = self
-                .over_text
-                .render(&self.atlas, &self.viewport, &mut pass)
-            {
-                eprintln!("text: {e}");
-            }
-            if let Some(Triangles(buffer, count)) = &window_triangles {
-                pass.set_pipeline(&self.pipeline);
-                pass.set_bind_group(0, &self.window_bind, &[]);
-                pass.set_vertex_buffer(0, buffer.slice(..));
-                // a piece at a time, each held to its rectangle
-                for (range, rect) in pieces(&clips, *count) {
-                    match scissor(rect, scale, size) {
-                        Some([x, y, sw, sh]) => pass.set_scissor_rect(x, y, sw, sh),
-                        None => continue,
-                    }
-                    pass.draw(range, 0..1);
-                }
-                pass.set_scissor_rect(0, 0, w, h);
-            }
-            if let Err(e) = self
-                .window_text
-                .render(&self.atlas, &self.viewport, &mut pass)
-            {
-                eprintln!("text: {e}");
-            }
+        })
+    }
+
+    /// The graph's part of a frame, in its layers: its links and frames; a selected node's links;
+    /// its blocks; its text; its error marks and what turns `selected`; their text
+    /// (UI-ENGINE-AREA-04, UI-ENGINE-SELECT-01, 03).
+    fn draw_graph(&self, pass: &mut wgpu::RenderPass) {
+        pass.set_pipeline(&self.pipeline);
+        pass.set_bind_group(0, &self.scene_bind, &[]);
+        let (blocks, over, under) = (
+            self.picture.blocks_from,
+            self.picture.over,
+            self.chosen_under,
+        );
+        draw_part(pass, &self.graph, 0, blocks);
+        draw_part(pass, &self.chosen, 0, under);
+        draw_part(pass, &self.graph, blocks, over);
+        if let Err(e) = self.text.render(&self.atlas, &self.viewport, pass) {
+            eprintln!("text: {e}");
         }
-        self.queue.submit([encoder.finish()]);
-        self.atlas.trim();
+        // the text drawn with its own pipeline: ours again for what goes over it
+        pass.set_pipeline(&self.pipeline);
+        pass.set_bind_group(0, &self.scene_bind, &[]);
+        draw_part(pass, &self.graph, over, u32::MAX);
+        draw_part(pass, &self.chosen, under, u32::MAX);
+        if let Err(e) = self.over_text.render(&self.atlas, &self.viewport, pass) {
+            eprintln!("text: {e}");
+        }
+    }
+
+    /// What the window shows over the graph: its pieces, each held to its rectangle; its text.
+    fn draw_window(
+        &self,
+        pass: &mut wgpu::RenderPass,
+        triangles: &Option<Triangles>,
+        clips: &[(u32, Option<Rect>)],
+        scale: f32,
+        size: [u32; 2],
+    ) {
+        if let Some(Triangles(buffer, count)) = triangles {
+            pass.set_pipeline(&self.pipeline);
+            pass.set_bind_group(0, &self.window_bind, &[]);
+            pass.set_vertex_buffer(0, buffer.slice(..));
+            for (range, rect) in pieces(clips, *count) {
+                match scissor(rect, scale, size) {
+                    Some([x, y, sw, sh]) => pass.set_scissor_rect(x, y, sw, sh),
+                    None => continue,
+                }
+                pass.draw(range, 0..1);
+            }
+            pass.set_scissor_rect(0, 0, size[0], size[1]);
+        }
+        if let Err(e) = self.window_text.render(&self.atlas, &self.viewport, pass) {
+            eprintln!("text: {e}");
+        }
     }
 
     /// How many lines a text takes, wrapped at `width`.

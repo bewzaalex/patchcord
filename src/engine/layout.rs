@@ -676,6 +676,126 @@ fn chain_columns(
     (columns(members, &edges, &grouped), arrows)
 }
 
+/// Where the arrow inside a group meets its blocks, from their tops; and how hard it holds them
+/// side by side, against the links that would pull them apart and open the frame to others
+/// (UI-ENGINE-AREA-03, LAYOUT-02).
+pub const ARROW_Y: f32 = 24.0;
+const GROUP_PULL: f32 = 200.0;
+
+impl Chain {
+    /// A chain's blocks before they are placed: each one's column, height and whole positions;
+    /// the ties between them, links and groups' insides; which tie passes over which column.
+    fn new(
+        graph: &Graph,
+        members: &BTreeSet<u32>,
+        column: &BTreeMap<u32, usize>,
+        arrows: &[(u32, u32)],
+        groups: &BTreeMap<String, Vec<u32>>,
+    ) -> Chain {
+        let ids: Vec<u32> = members.iter().copied().collect();
+        let index: HashMap<u32, usize> = ids.iter().enumerate().map(|(i, id)| (*id, i)).collect();
+        let columns_of: Vec<usize> = ids.iter().map(|id| column[id]).collect();
+        let mut ties = Vec::new();
+        for l in graph.links.values() {
+            let (Some(&a), Some(&b)) = (index.get(&l.output_node), index.get(&l.input_node)) else {
+                continue;
+            };
+            if a != b {
+                ties.push(Tie {
+                    from: a,
+                    from_y: port_y(graph, l.output_port),
+                    to: b,
+                    to_y: port_y(graph, l.input_port),
+                    weight: 1.0,
+                    drawn: columns_of[b] > columns_of[a],
+                });
+            }
+        }
+        for (a, b) in arrows {
+            ties.push(Tie {
+                from: index[a],
+                from_y: ARROW_Y,
+                to: index[b],
+                to_y: ARROW_Y,
+                weight: GROUP_PULL,
+                drawn: false,
+            });
+        }
+        let over: Vec<Vec<(usize, f32, f32)>> = ties
+            .iter()
+            .map(|t| {
+                if !t.drawn {
+                    return Vec::new();
+                }
+                let from_x = columns_of[t.from] as f32 * COLUMN_PITCH + BLOCK_WIDTH;
+                let to_x = columns_of[t.to] as f32 * COLUMN_PITCH;
+                (columns_of[t.from] + 1..columns_of[t.to])
+                    .filter_map(|c| {
+                        let (lo, hi) = shares_over(from_x, to_x, c as f32 * COLUMN_PITCH)?;
+                        Some((c, lo, hi))
+                    })
+                    .collect()
+            })
+            .collect();
+        let widest = columns_of.iter().copied().max().unwrap_or(0);
+        let mut incident = vec![Vec::new(); ids.len()];
+        for (ti, t) in ties.iter().enumerate() {
+            incident[t.from].push(ti);
+            incident[t.to].push(ti);
+        }
+        let mut in_column = vec![Vec::new(); widest + 1];
+        for (i, c) in columns_of.iter().enumerate() {
+            in_column[*c].push(i);
+        }
+        let mut passing = vec![Vec::new(); widest + 1];
+        for (ti, cs) in over.iter().enumerate() {
+            for &(c, lo, hi) in cs {
+                passing[c].push((ti, lo, hi));
+            }
+        }
+        let height: Vec<f32> = ids
+            .iter()
+            .map(|id| block_height(&graph.nodes[id]))
+            .collect();
+        Chain {
+            incident,
+            in_column,
+            passing,
+            span: height.iter().map(|h| slots_of(*h)).collect(),
+            height,
+            slot: vec![0; ids.len()],
+            column: columns_of,
+            ties,
+            over,
+            groups: groups
+                .values()
+                .map(|ms| ms.iter().map(|m| index[m]).collect())
+                .collect(),
+            ids,
+        }
+    }
+
+    /// Places found: from each column stacked by id, the columns settled left to right and back,
+    /// then blocks and groups moved one at a time while it helps (UI-ENGINE-LAYOUT-03).
+    fn search(&mut self, in_time: &dyn Fn() -> bool) {
+        let widest = self.in_column.len() - 1;
+        for c in 0..=widest {
+            let mut at = 0;
+            for i in 0..self.ids.len() {
+                if self.column[i] == c {
+                    self.slot[i] = at;
+                    at += self.span[i];
+                }
+            }
+        }
+        for _ in 0..SETTLE_PASSES {
+            self.settle(0..=widest);
+            self.settle((0..=widest).rev());
+        }
+        self.compact(in_time);
+    }
+}
+
 /// One chain laid out from `top`: its places, its columns, its groups' frames and arrows; its
 /// bottom returned (UI-ENGINE-LAYOUT-01..03).
 fn lay_chain(
@@ -687,105 +807,8 @@ fn lay_chain(
 ) -> f32 {
     let groups = groups_of(graph, members);
     let (column, arrows) = chain_columns(graph, members);
-
-    let ids: Vec<u32> = members.iter().copied().collect();
-    let index: HashMap<u32, usize> = ids.iter().enumerate().map(|(i, id)| (*id, i)).collect();
-    let columns_of: Vec<usize> = ids.iter().map(|id| column[id]).collect();
-    let mut ties = Vec::new();
-    for l in graph.links.values() {
-        let (Some(&a), Some(&b)) = (index.get(&l.output_node), index.get(&l.input_node)) else {
-            continue;
-        };
-        if a != b {
-            ties.push(Tie {
-                from: a,
-                from_y: port_y(graph, l.output_port),
-                to: b,
-                to_y: port_y(graph, l.input_port),
-                weight: 1.0,
-                drawn: columns_of[b] > columns_of[a],
-            });
-        }
-    }
-    for (a, b) in &arrows {
-        ties.push(Tie {
-            from: index[a],
-            from_y: 24.0,
-            to: index[b],
-            to_y: 24.0,
-            weight: 200.0,
-            drawn: false,
-        });
-    }
-    let over: Vec<Vec<(usize, f32, f32)>> = ties
-        .iter()
-        .map(|t| {
-            if !t.drawn {
-                return Vec::new();
-            }
-            let from_x = columns_of[t.from] as f32 * COLUMN_PITCH + BLOCK_WIDTH;
-            let to_x = columns_of[t.to] as f32 * COLUMN_PITCH;
-            (columns_of[t.from] + 1..columns_of[t.to])
-                .filter_map(|c| {
-                    let (lo, hi) = shares_over(from_x, to_x, c as f32 * COLUMN_PITCH)?;
-                    Some((c, lo, hi))
-                })
-                .collect()
-        })
-        .collect();
-    let widest = columns_of.iter().copied().max().unwrap_or(0);
-    let mut incident = vec![Vec::new(); ids.len()];
-    for (ti, t) in ties.iter().enumerate() {
-        incident[t.from].push(ti);
-        incident[t.to].push(ti);
-    }
-    let mut in_column = vec![Vec::new(); widest + 1];
-    for (i, c) in columns_of.iter().enumerate() {
-        in_column[*c].push(i);
-    }
-    let mut passing = vec![Vec::new(); widest + 1];
-    for (ti, cs) in over.iter().enumerate() {
-        for &(c, lo, hi) in cs {
-            passing[c].push((ti, lo, hi));
-        }
-    }
-    let mut chain = Chain {
-        incident,
-        in_column,
-        passing,
-        span: ids
-            .iter()
-            .map(|id| slots_of(block_height(&graph.nodes[id])))
-            .collect(),
-        height: ids
-            .iter()
-            .map(|id| block_height(&graph.nodes[id]))
-            .collect(),
-        slot: vec![0; ids.len()],
-        column: columns_of,
-        ties,
-        over,
-        groups: groups
-            .values()
-            .map(|ms| ms.iter().map(|m| index[m]).collect())
-            .collect(),
-        ids,
-    };
-    // a start: each column stacked by id
-    for c in 0..=widest {
-        let mut at = 0;
-        for i in 0..chain.ids.len() {
-            if chain.column[i] == c {
-                chain.slot[i] = at;
-                at += chain.span[i];
-            }
-        }
-    }
-    for _ in 0..SETTLE_PASSES {
-        chain.settle(0..=widest);
-        chain.settle((0..=widest).rev());
-    }
-    chain.compact(in_time);
+    let mut chain = Chain::new(graph, members, &column, &arrows, &groups);
+    chain.search(in_time);
 
     let mut bottom = top;
     for (i, id) in chain.ids.iter().enumerate() {
@@ -1142,41 +1165,7 @@ impl Layout {
             }
         }
         for members in &chains {
-            let (column, arrows) = chain_columns(graph, members);
-            next.arrows.extend(arrows);
-            let kept: Vec<u32> = members
-                .iter()
-                .filter(|m| next.places.contains_key(m))
-                .copied()
-                .collect();
-            let Some(&anchor) = kept.first() else {
-                next.new_row(graph, members);
-                continue;
-            };
-            // from one chain before, its columns as they were
-            let before: BTreeSet<u32> = kept.iter().map(|m| self.chains[m]).collect();
-            let shift: BTreeSet<i64> = kept
-                .iter()
-                .map(|m| self.columns[m] as i64 - column[m] as i64)
-                .collect();
-            if before.len() > 1 || shift.len() > 1 {
-                return None;
-            }
-            let left = *shift.first()?;
-            let mut new: Vec<u32> = members
-                .iter()
-                .filter(|m| !next.places.contains_key(m))
-                .copied()
-                .collect();
-            new.sort_by_key(|m| (column[m], *m));
-            for n in new {
-                let c = usize::try_from(left + column[&n] as i64).ok()?;
-                if next.column_taken(members, next.rows[&anchor], c) {
-                    return None;
-                }
-                next.columns.insert(n, c);
-                next.place_in_chain(graph, n, anchor)?;
-            }
+            next.grow_chain(self, graph, members)?;
         }
         for members in &chains {
             let key = *members.first()?;
@@ -1195,6 +1184,53 @@ impl Layout {
         next.keep_not_linked(graph, &alone, self, y);
         next.place_loops(graph);
         Some(next)
+    }
+
+    /// A chain as it is now, its nodes kept where they stood in `before` and its new ones put in;
+    /// a chain all new, a row of its own. None where the rules can't be kept so: it joins two
+    /// chains before, or its columns changed.
+    fn grow_chain(
+        &mut self,
+        before: &Layout,
+        graph: &Graph,
+        members: &BTreeSet<u32>,
+    ) -> Option<()> {
+        let (column, arrows) = chain_columns(graph, members);
+        self.arrows.extend(arrows);
+        let kept: Vec<u32> = members
+            .iter()
+            .filter(|m| self.places.contains_key(m))
+            .copied()
+            .collect();
+        let Some(&anchor) = kept.first() else {
+            self.new_row(graph, members);
+            return Some(());
+        };
+        // from one chain before, its columns as they were
+        let chains_before: BTreeSet<u32> = kept.iter().map(|m| before.chains[m]).collect();
+        let shift: BTreeSet<i64> = kept
+            .iter()
+            .map(|m| before.columns[m] as i64 - column[m] as i64)
+            .collect();
+        if chains_before.len() > 1 || shift.len() > 1 {
+            return None;
+        }
+        let left = *shift.first()?;
+        let mut new: Vec<u32> = members
+            .iter()
+            .filter(|m| !self.places.contains_key(m))
+            .copied()
+            .collect();
+        new.sort_by_key(|m| (column[m], *m));
+        for n in new {
+            let c = usize::try_from(left + column[&n] as i64).ok()?;
+            if self.column_taken(members, self.rows[&anchor], c) {
+                return None;
+            }
+            self.columns.insert(n, c);
+            self.place_in_chain(graph, n, anchor)?;
+        }
+        Some(())
     }
 
     /// The nodes with no link, under the line at `y`: those under it before where they stood,

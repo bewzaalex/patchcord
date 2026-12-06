@@ -8,7 +8,7 @@ use crate::engine::geometry::{
     BLOCK_WIDTH, PILL_TEXT, link_curve_of, on_curve, ordered_ports, pill_width, port_dot,
     port_row_y, widest_pill,
 };
-use crate::engine::layout::{FrameKind, Layout};
+use crate::engine::layout::{ARROW_Y, FrameKind, Layout};
 use crate::engine::select::Focus;
 use crate::model::{Graph, Media, Node, Origin, Port};
 use crate::tokens::*;
@@ -790,8 +790,8 @@ impl Picture {
             };
             let owner = Owner::Arrow(*from, *to);
             let (s, t) = (
-                [a.x + BLOCK_WIDTH + 4.0, a.y + 24.0],
-                [b.x - 6.0, b.y + 24.0],
+                [a.x + BLOCK_WIDTH + 4.0, a.y + ARROW_Y],
+                [b.x - 6.0, b.y + ARROW_Y],
             );
             let curve = [s, [s[0] + 26.0, s[1]], [t[0] - 24.0, t[1]], t];
             let e = pic.element(&owner, Part::Line, Look::of(TEXT_DIM, 1.0, ARROW_DASH));
