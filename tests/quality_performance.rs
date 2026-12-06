@@ -426,9 +426,29 @@ fn memory_on_stress() -> (f64, f64, String) {
     (memory_anon(), gpu_memory(), machine(&gpu))
 }
 
+/// Whether this test runs in a process of its own. If not, it is run again so, and true is
+/// returned once that run passed: what tests before it in this process took stays in its heap,
+/// and would be counted as Patchcord's (measured: 76.9 MB after the others, 40.3 MB alone).
+fn ran_alone(test: &str) -> bool {
+    const ALONE: &str = "PATCHCORD_TEST_ALONE";
+    if std::env::var_os(ALONE).is_some() {
+        return false;
+    }
+    let run = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([test, "--exact", "--ignored", "--nocapture"])
+        .env(ALONE, "1")
+        .status()
+        .unwrap();
+    assert!(run.success(), "{test}, in a process of its own");
+    true
+}
+
 #[test]
 #[ignore = "needs a GPU; run in release"]
 fn quality_performance_memory_01() {
+    if ran_alone("quality_performance_memory_01") {
+        return;
+    }
     let (anon, _, machine) = memory_on_stress();
     eprintln!("machine: {machine}");
     eprintln!("stress, the panels open: own memory {anon:.1} MB");
