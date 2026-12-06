@@ -562,11 +562,86 @@ impl Chain {
                     moved = true;
                 }
             }
+            moved |= self.move_groups(last);
             if !moved {
                 break;
             }
         }
         self.lift();
+    }
+
+    /// Whether block `i` could stand at `at`, its column's other blocks but `with` where they
+    /// stand.
+    fn free_for(&self, i: usize, at: i32, with: &[usize]) -> bool {
+        at >= 0
+            && self.in_column[self.column[i]].iter().all(|&o| {
+                o == i
+                    || with.contains(&o)
+                    || at + self.span[i] <= self.slot[o]
+                    || self.slot[o] + self.span[o] <= at
+            })
+    }
+
+    /// How long a group's blocks' links are where they stand.
+    fn group_links(&self, members: &[usize]) -> f32 {
+        members.iter().map(|&i| self.cost(i, self.slot[i])).sum()
+    }
+
+    /// How many wrongs a group's blocks make where they stand, counted up to `enough`.
+    fn group_wrongs(&self, members: &[usize], enough: usize) -> usize {
+        let mut n = 0;
+        for &i in members {
+            n += self.wrongs(i, self.slot[i], enough - n.min(enough));
+            if n >= enough {
+                break;
+            }
+        }
+        n
+    }
+
+    /// Each group moved whole, up or down, to the free whole positions where its blocks cost
+    /// least. One block of a group moved alone would pull it apart, so a group standing too
+    /// near another's frame would stay there (UI-ENGINE-LAYOUT-02): measured on the stress graph,
+    /// seven blocks were left nearer than `frame-clear` so.
+    fn move_groups(&mut self, last: i32) -> bool {
+        let mut moved = false;
+        for g in 0..self.groups.len() {
+            let members = self.groups[g].clone();
+            // only a group standing wrong: one standing right is where its blocks' moves left it
+            let wrongs = self.group_wrongs(&members, usize::MAX);
+            if wrongs == 0 {
+                continue;
+            }
+            let here: Vec<i32> = members.iter().map(|&i| self.slot[i]).collect();
+            let top = here.iter().copied().min().unwrap_or(0);
+            let mut best = (self.group_links(&members) + WRONG * wrongs as f32, 0);
+            for by in -top..=last - top {
+                let free = members
+                    .iter()
+                    .zip(&here)
+                    .all(|(&i, s)| self.free_for(i, s + by, &members));
+                if by == 0 || !free {
+                    continue;
+                }
+                for (&i, s) in members.iter().zip(&here) {
+                    self.slot[i] = s + by;
+                }
+                // its wrongs counted only as far as they could keep it dearer than the best
+                let links = self.group_links(&members);
+                if links < best.0 - 1e-3 {
+                    let enough = ((best.0 - 1e-3 - links) / WRONG).ceil().max(1.0) as usize;
+                    let cost = links + WRONG * self.group_wrongs(&members, enough) as f32;
+                    if cost < best.0 - 1e-3 {
+                        best = (cost, by);
+                    }
+                }
+            }
+            for (&i, s) in members.iter().zip(&here) {
+                self.slot[i] = s + best.1;
+            }
+            moved |= best.1 != 0;
+        }
+        moved
     }
 }
 
@@ -794,8 +869,8 @@ fn row_after(bottom: f32) -> f32 {
 
 /// Whether a link's curve passes under a block, over its body (UI-ENGINE-LAYOUT-03).
 fn passes_under(curve: &[[f32; 2]; 4], p: &Place) -> bool {
-    (1..48).any(|k| {
-        let [x, y] = on_curve(curve, k as f32 / 48.0);
+    (1..80).any(|k| {
+        let [x, y] = on_curve(curve, k as f32 / 80.0);
         x > p.x + 2.0 && x < p.x + BLOCK_WIDTH - 2.0 && y > p.y - 4.0 && y < p.y + p.height + 4.0
     })
 }

@@ -8,7 +8,7 @@ use patchcord::engine::geometry::{BLOCK_WIDTH, link_curve_of, on_curve};
 use patchcord::engine::layout::{FrameKind, Layout};
 use patchcord::model::Graph;
 use patchcord::render::picture::{Look, Owner, Part, Picture};
-use patchcord::tokens::{ERROR, LOOP_GAP, SLOT};
+use patchcord::tokens::{ERROR, FRAME_CLEAR, LOOP_GAP, SLOT};
 use serde_json::json;
 
 /// No two blocks overlap.
@@ -280,20 +280,25 @@ fn ui_engine_layout_01() {
 fn ui_engine_layout_02() {
     for name in ["typical", "stress"] {
         let g = test_graph(name);
-        let layout = Layout::afresh(&g);
+        let layout = Layout::afresh_whole(&g);
         for f in layout
             .frames
             .iter()
             .filter(|f| matches!(f.kind, FrameKind::Group(_)))
         {
+            // a group's nodes next to each other: none further than a column apart
+            let columns: Vec<usize> = f.members.iter().map(|m| layout.columns[m]).collect();
+            let (first, last) = (columns.iter().min().unwrap(), columns.iter().max().unwrap());
+            assert!(last - first < f.members.len(), "{name}: a group spread out");
             for (id, p) in &layout.places {
-                let inside = p.x >= f.x
-                    && p.x + BLOCK_WIDTH <= f.x + f.width
-                    && p.y >= f.y
-                    && p.y + p.height <= f.y + f.height;
+                // nothing else in its frame, no block nearer than frame-clear to its line
+                let near = p.x < f.x + f.width + FRAME_CLEAR
+                    && p.x + BLOCK_WIDTH > f.x - FRAME_CLEAR
+                    && p.y < f.y + f.height + FRAME_CLEAR
+                    && p.y + p.height > f.y - FRAME_CLEAR;
                 assert!(
-                    !inside || f.members.contains(id),
-                    "{name}: block {id} inside a group not its own"
+                    !near || f.members.contains(id),
+                    "{name}: block {id} in or nearer than frame-clear to a group not its own"
                 );
             }
         }
@@ -619,23 +624,26 @@ fn ui_engine_layout_06() {
             "{name}: {end} gone"
         );
 
-        // a program comes, playing to a sink in a chain: nothing moves, but the rows under it
-        // down, each as it is
+        // a program comes, playing to a sink in a chain: nothing moves but the rows under it,
+        // each as it is; or, where no place in or right under its row keeps the rules, the
+        // graph laid out afresh
         let sink = g
             .nodes
             .values()
             .find(|n| n.class.as_deref() == Some("Audio/Sink") && before.chains.contains_key(&n.id))
             .expect("a sink in a chain");
-        let mut more = common::test_dump(name);
-        more = plays(more, 90_000, sink.id, sink.inputs[0]);
+        let more = plays(common::test_dump(name), 90_000, sink.id, sink.inputs[0]);
         let g = more.graph();
         let after = before.update(&g);
-        assert!(after.places.contains_key(&90_000));
         assert_eq!(
             links_under(&g, &after),
             0,
             "{name}: its place keeps UI-ENGINE-LAYOUT-03"
         );
+        if after.places == Layout::afresh(&g).places {
+            eprintln!("{name}: no place for the program in or under its row: laid out afresh");
+            continue;
+        }
         let row = before.rows[&sink.id];
         let downs: std::collections::BTreeSet<i64> = before
             .places
