@@ -52,7 +52,9 @@ it was.
 
 Cases:
 - `undo.steps = -5`: 100 steps, the user told;
-- a state width wider than the window allows: its bound (`inspector-max`).
+- a state width wider than the window allows is no value that doesn't do: it is used, held
+  within `inspector-min` and `inspector-max` as the window allows (BEHAVIOR-ENGINE-INSPECT-02),
+  nothing said.
 
 Acceptance: test `behavior_config_bad_01`.
 

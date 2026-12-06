@@ -46,7 +46,7 @@ Each message Patchcord says, in one place; a requirement that needs one names it
 | UI-MESSAGES-TEXT-07 | notice | {file} can't be read: {reason}. Patchcord uses its default settings until you fix the file. | BEHAVIOR-CONFIG-BAD-01 |
 | UI-MESSAGES-TEXT-08 | notice | Patchcord's saved state in {file} has {key} = {value}, which it can't use: {default} is used, and the state is written anew when Patchcord quits. | BEHAVIOR-CONFIG-BAD-01 |
 | UI-MESSAGES-TEXT-09 | notice | Patchcord's saved state in {file} can't be read: {reason}. It starts as on its first run, and writes the state anew when it quits. | BEHAVIOR-CONFIG-BAD-01 |
-| UI-MESSAGES-TEXT-10 | error | Patchcord lost its connection to PipeWire: {reason}. What is shown is as it was then, and changes can't be made until it connects again; it tries every 3 s. | INTEGRATION-PIPEWIRE-LOST-01 |
+| UI-MESSAGES-TEXT-10 | error | Patchcord lost its connection to PipeWire: {reason}. What is shown is as it was then, and changes can't be made until it connects again; it tries every {reconnect-time}. | INTEGRATION-PIPEWIRE-LOST-01 |
 | UI-MESSAGES-TEXT-11 | notice | Patchcord is connected to PipeWire again. The graph is read afresh, and changes can be made. | INTEGRATION-PIPEWIRE-LOST-01 |
 | UI-MESSAGES-TEXT-12 | error | Can't undo the last change: the link from {node} {port} to {node} {port} is already gone. The change is taken off the undo list. | BEHAVIOR-ENGINE-UNDO-02 |
 | UI-MESSAGES-TEXT-13 | error | Can't redo the change: the link from {node} {port} to {node} {port} is already gone. The change is taken off the redo list. | BEHAVIOR-ENGINE-UNDO-02 |

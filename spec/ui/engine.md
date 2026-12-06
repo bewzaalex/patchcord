@@ -17,8 +17,8 @@ panel beside the graph, Under the hood, shown or hidden; with it, Engine leaves 
 
 ### UI-ENGINE-SHOWN-01 — Every node with a port
 
-The graph MUST show every node that has at least one port, whatever its media class, and
-nodes with none. A node with no ports MUST NOT be on the graph; it is in Under the hood.
+The graph MUST show every node that has at least one port, whatever its media class, a node
+with none included. A node with no ports MUST NOT be on the graph; it is in Under the hood.
 
 Cases:
 - a filter's node with no media class and with ports: on the graph;
@@ -251,6 +251,11 @@ Cases:
 Acceptance: test `ui_engine_link_04` on the test graphs; reference `design/ui/engine/layout.png`,
 «links».
 
+### UI-ENGINE-LINK-05 — Under blocks, clear of other ports
+
+*Removed* (2026-12-05): a link may pass by other ports' dots. A selected link shows where it
+goes, and keeping links clear of other dots took most of a layout's search.
+
 ### UI-ENGINE-LINK-06 — A loop
 
 A link whose input is left of its output (it closes a loop) MUST be drawn as the same kind of
@@ -374,6 +379,10 @@ Cases:
 Acceptance: test `ui_engine_layout_03` on the test graphs: every block at a whole position,
 no link under a block it doesn't end at.
 
+### UI-ENGINE-LAYOUT-04 — Clear of other ports
+
+*Removed* (2026-12-05), with UI-ENGINE-LINK-05.
+
 ### UI-ENGINE-LAYOUT-05 — A big graph
 
 A graph bigger than the window MUST be laid out the same; it is zoomed and moved
@@ -406,7 +415,9 @@ removed, the others' places compared.
 
 ## Selection
 
-One thing is selected at a time: a node, a port or a link. What isn't tied to it is dimmed,
+One thing is selected at a time: a node, a port or a link; or, from Under the hood, an object
+the graph doesn't show (BEHAVIOR-ENGINE-UTH-03), seen in the inspector only, the graph left
+as with nothing selected. What isn't tied to a node, a port or a link selected is dimmed,
 blocks, links and frames alike: faded to `dim`, its colours turned grey, its lines dotted
 (`dim-dash`); a dimmed block's body and its ports' dots stay solid, so nothing under them shows
 through. A group's frame that holds a node left as it is stays as it is. The selection's colour
@@ -472,7 +483,8 @@ it apart; values as PipeWire spells them:
 | the core | `core.name`: «pipewire-0» | «core 0» |
 | anything else | its type: «Profiler» | «profiler 5» |
 
-An object without the name its row asks for MUST be named by its type, as the last row.
+An object without the name its row asks for MUST be named by its type, as the last row; a
+node, as its block names it, by its id (UI-ENGINE-BLOCK-05).
 
 Acceptance: test `ui_engine_inspect_01`; reference `design/ui/engine/inspector.png`, «1», «3».
 
@@ -507,6 +519,7 @@ Acceptance: test `ui_engine_inspect_04`; reference `design/ui/engine/inspector.p
 ### UI-ENGINE-INSPECT-05 — Nothing selected
 
 With nothing selected, the inspector MUST be empty but for «Select a node, a port or a link».
+An object selected in Under the hood is shown as any other (UI-ENGINE-INSPECT-01).
 
 Acceptance: test `ui_engine_inspect_05`; reference `design/ui/engine/inspector.png`, «5».
 
