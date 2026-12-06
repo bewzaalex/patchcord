@@ -387,9 +387,9 @@ others' places compared.
 
 One thing is selected at a time: a node, a port or a link. What isn't tied to it is dimmed,
 blocks, links and frames alike: faded to `dim`, its colours turned grey, its lines dotted
-(`dim-dash`); a dimmed block's body stays solid, so nothing under it shows through. A group's
-or a driver's frame that holds a node left as it is stays as it is. The selection's colour is
-`selected`.
+(`dim-dash`); a dimmed block's body and its ports' dots stay solid, so nothing under them shows
+through. A group's frame that holds a node left as it is stays as it is. The selection's colour
+is `selected`.
 
 ### UI-ENGINE-SELECT-01 — A node selected
 

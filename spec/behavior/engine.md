@@ -34,8 +34,10 @@ selected link from one of its ports.
 
 Pressing on a port that isn't an end of the selected link, and moving, MUST carry a new link
 from it: a line in `selected`, `link-width-selected` thick, from the port's dot to the pointer,
-the port lit as selected (UI-ENGINE-SELECT-02). It MAY start from an output or from an input.
-A port of Patchcord's own MUST NOT start one.
+the port lit as selected (UI-ENGINE-SELECT-02). Held to no port, the line leaves the port's
+side and goes on to the pointer, pulled out half the way there and no more than `carry-pull`:
+a short carry is near straight, one back past the port turns in one bend. It MAY start from an
+output or from an input. A port of Patchcord's own MUST NOT start one.
 
 Acceptance: test `behavior_engine_link_01`; reference `design/ui/engine/drag.png`, «1».
 

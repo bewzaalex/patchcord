@@ -41,6 +41,16 @@ Cases:
 
 Acceptance: test `integration_desktop_render_01`, the reference images drawn by each.
 
+### INTEGRATION-DESKTOP-RENDER-02 — Smoothed or not, as the user sets
+
+The edges of what is drawn MUST be smoothed, four samples a pixel, unless the setting
+`render.smoothing` (`spec/behavior/config.md`) says not. Measured on `stress` on the reference
+machine, at 1920 × 1080 with the panels open: GPU memory 100 MB smoothed, 54 MB not; a zoom
+step's frame 7.2 ms and 6.2 ms. Text is smoothed by its own drawing either way.
+
+Acceptance: test `integration_desktop_render_02`: the frame drawn with as many samples as the
+setting says.
+
 ## FILES
 
 ### INTEGRATION-DESKTOP-FILES-01 — The desktop's own file dialog
