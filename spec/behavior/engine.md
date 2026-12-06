@@ -128,13 +128,16 @@ Acceptance: test `behavior_engine_unlink_01`.
 Ctrl+Z MUST undo the last change the user made to links in Patchcord, and Ctrl+Shift+Z MUST
 do it again: making a link, moving an end of one (one step, though it is two to PipeWire),
 taking one away. Selection, layout and what others change (WirePlumber, programs) are not
-steps. The steps last while Patchcord runs; it starts with none (P-4). How many steps are
-kept is the setting `undo.steps` (`spec/behavior/config.md`).
+steps. The steps last while Patchcord runs and stays connected to the same PipeWire; it starts
+with none (P-4), and a connection lost and made again leaves none, as PipeWire's objects are
+then new ones (INTEGRATION-PIPEWIRE-LOST-01). How many steps are kept is the setting
+`undo.steps` (`spec/behavior/config.md`).
 
 Cases:
 - a link made, then Ctrl+Z: it is taken away; Ctrl+Shift+Z: made again;
 - a link moved from HDMI to the Scarlett, then Ctrl+Z: it plays to HDMI again;
 - WirePlumber links a new stream: Ctrl+Z doesn't touch it.
+- PipeWire restarted while Patchcord runs: once connected again, Ctrl+Z has nothing to undo.
 
 Acceptance: test `behavior_engine_undo_01`.
 
