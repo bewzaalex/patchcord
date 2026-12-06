@@ -168,18 +168,18 @@ impl App {
             return;
         };
         match (action, result) {
-            (Action::Make(ends), Ok(link)) => {
-                if let Some(id) = link {
-                    let made = Made {
-                        ends,
-                        replaces: None,
-                        then: Then::Nothing,
-                        seen: false,
-                    };
-                    self.made.insert(id, made);
-                }
-                self.succeeded(then);
+            // made: a step once it works, as PipeWire may yet put it in error
+            // (BEHAVIOR-ENGINE-LINK-03, UNDO-01)
+            (Action::Make(ends), Ok(Some(id))) => {
+                let made = Made {
+                    ends,
+                    replaces: None,
+                    then,
+                    seen: false,
+                };
+                self.made.insert(id, made);
             }
+            (Action::Make(_), Ok(None)) => self.succeeded(then),
             // the new link made: the old one goes once it works (BEHAVIOR-ENGINE-LINK-04)
             (Action::MoveMake { old, to }, Ok(Some(id))) => {
                 // the moved link stays selected: the new one, once it is in the graph
@@ -208,14 +208,20 @@ impl App {
                     Action::Unlink => format!("PipeWire didn't take the link away: {reason}."),
                 };
                 self.messages.error(text);
-                match then {
-                    Then::Undoing(step) => self.history.drop_undone(&step),
-                    Then::Redoing(step) => self.history.drop_redone(&step),
-                    _ => {}
-                }
+                self.drop_failed_step(then);
             }
         }
         self.redraw();
+    }
+
+    /// A step undone or done again that couldn't be: it is dropped (BEHAVIOR-ENGINE-UNDO-02);
+    /// the user's own change that didn't come about is no step at all.
+    fn drop_failed_step(&mut self, then: Then) {
+        match then {
+            Then::Undoing(step) => self.history.drop_undone(&step),
+            Then::Redoing(step) => self.history.drop_redone(&step),
+            _ => {}
+        }
     }
 
     fn succeeded(&mut self, then: Then) {
@@ -267,11 +273,12 @@ impl App {
                     self.unlink(old, Then::Nothing);
                     self.succeeded(made.then);
                 }
-                (Settled::Works, None) => {}
+                (Settled::Works, None) => self.succeeded(made.then),
                 (Settled::Failed, None) => {
                     let reason = self.graph.links[&id].error.clone().unwrap_or_default();
                     let text = self.make_failed(&made.ends, &reason);
                     self.messages.error(text);
+                    self.drop_failed_step(made.then);
                 }
                 // a move whose new link fails or goes: it is taken away, the old one stays
                 (failed, Some(_)) => {
@@ -288,13 +295,9 @@ impl App {
                     if self.select_when_seen == Some(id) {
                         self.select_when_seen = None;
                     }
-                    match made.then {
-                        Then::Undoing(step) => self.history.drop_undone(&step),
-                        Then::Redoing(step) => self.history.drop_redone(&step),
-                        _ => {}
-                    }
+                    self.drop_failed_step(made.then);
                 }
-                (Settled::Gone, None) => {}
+                (Settled::Gone, None) => self.drop_failed_step(made.then),
             }
         }
     }
@@ -302,6 +305,11 @@ impl App {
     /// Delete: the selected link taken away; nothing for a node, a port, or a link of
     /// Patchcord's own (BEHAVIOR-ENGINE-UNLINK-01, BEHAVIOR-ENGINE-LINK-05).
     pub(super) fn delete(&mut self) {
+        // while the connection is lost nothing can be asked: the selection stays as it was
+        // (UI-MESSAGES-TEXT-10)
+        if self.lost.is_some() {
+            return;
+        }
         let Some(Selection::Link(link)) = self.selection else {
             return;
         };
@@ -380,11 +388,7 @@ impl App {
     /// A step that can't be done any more: said, and dropped (BEHAVIOR-ENGINE-UNDO-02).
     fn cannot(&mut self, text: String, then: Then) {
         self.messages.error(text);
-        match then {
-            Then::Undoing(step) => self.history.drop_undone(&step),
-            Then::Redoing(step) => self.history.drop_redone(&step),
-            _ => {}
-        }
+        self.drop_failed_step(then);
         self.redraw();
     }
 
@@ -467,6 +471,25 @@ impl App {
             }
         }
         self.refocus();
+    }
+
+    /// The graph changed while a link is carried: the ports that can take it found again, and
+    /// the one it holds to; dropped when its port, or the link whose end it is, is gone
+    /// (BEHAVIOR-ENGINE-LINK-02, 04).
+    pub(super) fn carry_through_change(&mut self) {
+        let Some(c) = &self.carrying else { return };
+        let gone = !self.graph.ports.contains_key(&c.from())
+            || c.moving()
+                .is_some_and(|l| !self.graph.links.contains_key(&l));
+        if gone {
+            self.carrying = None;
+            return;
+        }
+        let from = c.from();
+        if let Some(c) = &mut self.carrying {
+            c.takers = takers(&self.graph, from);
+        }
+        self.carry_to();
     }
 
     /// Esc while carrying: nothing made or moved.

@@ -188,6 +188,46 @@ fn behavior_engine_undo_01() {
     assert!(r.asked().is_empty(), "no step left");
     assert_eq!(r.app.selection(), None);
 
+    // a link made is a step once it works: before PipeWire settles it, nothing to undo; put in
+    // error, never one
+    let mut r = Running::new(dump());
+    let (from, to) = (r.dot(11), r.dot(22));
+    r.drag(from, to);
+    let asked = r.asked();
+    r.send(Update::Done {
+        request: request(&asked[0]),
+        result: Ok(Some(60)),
+    });
+    ctrl_z(&mut r, false);
+    assert!(r.asked().is_empty(), "not a step yet");
+    r.send(Update::Put(
+        Dump::new()
+            .link(60, (10, 11), (20, 22), "active")
+            .0
+            .remove(0),
+    ));
+    ctrl_z(&mut r, false);
+    assert!(
+        matches!(r.asked()[..], [Command::Unlink { link: 60, .. }]),
+        "a step once it works"
+    );
+    let mut r = Running::new(dump());
+    let (from, to) = (r.dot(11), r.dot(22));
+    r.drag(from, to);
+    let asked = r.asked();
+    r.send(Update::Done {
+        request: request(&asked[0]),
+        result: Ok(Some(60)),
+    });
+    let mut failed = Dump::new()
+        .link(60, (10, 11), (20, 22), "error")
+        .0
+        .remove(0);
+    failed["info"]["error"] = json!("no common format");
+    r.send(Update::Put(failed));
+    ctrl_z(&mut r, false);
+    assert!(r.asked().is_empty(), "in error: no step");
+
     // WirePlumber links a new stream: Ctrl+Z doesn't touch it, and has nothing more to undo
     let mut r = Running::new(dump());
     r.send(Update::Put(
@@ -198,6 +238,67 @@ fn behavior_engine_undo_01() {
     ));
     ctrl_z(&mut r, false);
     assert!(r.asked().is_empty(), "others' changes are not steps");
+
+    // a link moved from the sink's left to its right, then Ctrl+Z: it plays to the left again,
+    // the new link asked for first, as a move is
+    let mut r = Running::new(dump());
+    r.click(r.link_middle(50));
+    let (end, to) = (r.dot(21), r.dot(22));
+    r.drag(end, to);
+    let asked = r.asked();
+    r.send(Update::Done {
+        request: request(&asked[0]),
+        result: Ok(Some(60)),
+    });
+    r.send(Update::Put(
+        Dump::new()
+            .link(60, (10, 11), (20, 22), "active")
+            .0
+            .remove(0),
+    ));
+    let asked = r.asked();
+    r.send(Update::Done {
+        request: request(&asked[0]),
+        result: Ok(None),
+    });
+    r.send(Update::Remove(50));
+    ctrl_z(&mut r, false);
+    assert!(
+        matches!(
+            r.asked()[..],
+            [Command::Link {
+                output_port: 11,
+                input_port: 21,
+                ..
+            }]
+        ),
+        "moved back: the old one made again first"
+    );
+
+    // no more steps than undo.steps
+    let settings = patchcord::config::Settings {
+        undo_steps: 1,
+        ..Default::default()
+    };
+    let mut r = Running::with(
+        dump().link(52, (10, 11), (20, 22), "active"),
+        true,
+        &settings,
+    );
+    for link in [50, 52] {
+        r.click(r.link_middle(link));
+        r.named(NamedKey::Delete);
+        let asked = r.asked();
+        r.send(Update::Done {
+            request: request(&asked[0]),
+            result: Ok(None),
+        });
+        r.send(Update::Remove(link));
+    }
+    ctrl_z(&mut r, false);
+    assert_eq!(r.asked().len(), 1, "the last undone");
+    ctrl_z(&mut r, false);
+    assert!(r.asked().is_empty(), "one step kept: the first gone");
 }
 
 #[test]
@@ -213,6 +314,36 @@ fn behavior_engine_undo_03() {
         None,
         "a new change after an undo drops the way forward"
     );
+
+    // as the user does it: a link taken away and put back by Ctrl+Z, then another taken away:
+    // Ctrl+Shift+Z has nothing to do again
+    let mut r = Running::new(dump().link(52, (10, 11), (20, 22), "active"));
+    for link in [50, 52] {
+        r.click(r.link_middle(link));
+        r.named(NamedKey::Delete);
+        let asked = r.asked();
+        r.send(Update::Done {
+            request: request(&asked[0]),
+            result: Ok(None),
+        });
+        r.send(Update::Remove(link));
+        if link == 50 {
+            ctrl_z(&mut r, false);
+            let asked = r.asked();
+            r.send(Update::Done {
+                request: request(&asked[0]),
+                result: Ok(Some(60)),
+            });
+            r.send(Update::Put(
+                Dump::new()
+                    .link(60, (10, 11), (20, 21), "active")
+                    .0
+                    .remove(0),
+            ));
+        }
+    }
+    ctrl_z(&mut r, true);
+    assert!(r.asked().is_empty(), "the way forward dropped");
 }
 
 #[test]

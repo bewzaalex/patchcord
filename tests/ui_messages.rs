@@ -1,5 +1,7 @@
 //! How Patchcord's messages look (spec/ui/messages.md).
 
+mod common;
+
 use patchcord::engine::select::Focus;
 use patchcord::render::picture::{Look, Picture};
 use patchcord::tokens::{
@@ -103,4 +105,22 @@ fn ui_messages_text_11() {
         ],
         "the loss's message gone, the rest kept"
     );
+
+    // as Patchcord goes through it: lost, said; connected again, the loss's message gone and
+    // the new one said
+    use patchcord::pipewire::Update;
+    let mut r = common::Running::new(common::Dump::new());
+    r.send(Update::Gone("connection error".into()));
+    assert!(
+        r.app
+            .said()
+            .contains(&lost_text("connection error").as_str())
+    );
+    r.send(Update::Connected);
+    assert!(
+        !r.app
+            .said()
+            .contains(&lost_text("connection error").as_str())
+    );
+    assert!(r.app.said().contains(&connected_text().as_str()));
 }

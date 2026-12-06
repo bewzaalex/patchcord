@@ -141,7 +141,12 @@ impl Running {
     /// Patchcord shown with the objects of `dump`; with `whole` false, more yet to come, as
     /// while PipeWire's graph is first read.
     pub fn reading(dump: Dump, whole: bool) -> Running {
-        use patchcord::config::{Settings, State};
+        Running::with(dump, whole, &patchcord::config::Settings::default())
+    }
+
+    /// Patchcord shown with the objects of `dump`, as `settings` say.
+    pub fn with(dump: Dump, whole: bool, settings: &patchcord::config::Settings) -> Running {
+        use patchcord::config::State;
         let (updates, receiver) = std::sync::mpsc::channel();
         let asked = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
         let kept = asked.clone();
@@ -152,7 +157,7 @@ impl Running {
         let app = patchcord::ui::App::new(
             receiver,
             to_pipewire,
-            &Settings::default(),
+            settings,
             State::default(),
             None,
             Vec::new(),
@@ -196,6 +201,13 @@ impl Running {
     pub fn settle(&mut self) {
         self.app.take_updates();
         self.app.settle(std::time::Instant::now());
+    }
+
+    /// A frame of what the window shows over the graph (the panels, the find field, the
+    /// messages), its text measured as JetBrains Mono's advance would: 0.6 of its size a letter.
+    pub fn draw(&mut self) -> patchcord::render::picture::Picture {
+        let window = [1280.0, 800.0];
+        self.app.window_picture(&mut Measure, window)
     }
 
     /// What was asked of PipeWire since the last look.
@@ -265,5 +277,24 @@ impl Running {
     /// A key with a name: Escape, Delete, Enter, Backspace.
     pub fn named(&mut self, key: winit::keyboard::NamedKey) {
         self.app.key(&winit::keyboard::Key::Named(key), None);
+    }
+}
+
+/// Text measured without fonts: every letter 0.6 of its size wide.
+#[allow(dead_code)]
+pub struct Measure;
+
+impl patchcord::ui::TextMeasure for Measure {
+    fn measure(&mut self, text: &str, _: patchcord::render::picture::Face, size: f32) -> f32 {
+        text.chars().count() as f32 * size * 0.6
+    }
+    fn lines(
+        &mut self,
+        text: &str,
+        _: patchcord::render::picture::Face,
+        size: f32,
+        width: f32,
+    ) -> usize {
+        ((text.chars().count() as f32 * size * 0.6 / width.max(1.0)).ceil() as usize).max(1)
     }
 }

@@ -115,6 +115,35 @@ fn behavior_engine_link_01() {
         let furthest = line.points.iter().map(|p| p[0]).fold(f32::MIN, f32::max);
         assert!(furthest <= from[0] + 80.0, "{why}: the pull held");
     }
+
+    // a port comes while the link is carried: it can take it; the carry holds to it
+    let mut r = running();
+    let dot = r.dot(11);
+    r.press_and_move(dot, [dot[0] + 40.0, dot[1] + 30.0]);
+    r.send(Update::Put(
+        Dump::new()
+            .node(80, json!({ "device.id": 5, "media.class": "Audio/Sink" }))
+            .0
+            .remove(0),
+    ));
+    r.send(Update::Put(
+        Dump::new()
+            .audio(81, 80, "input", "playback_FL", "FL")
+            .0
+            .remove(0),
+    ));
+    let to = r.dot(81);
+    r.app.pointer_moved([to[0] + 4.0, to[1]]);
+    assert_eq!(
+        r.app.carried().unwrap().held,
+        Some(81),
+        "a port come takes it"
+    );
+    // its port goes: nothing carried
+    r.send(Update::Remove(11));
+    assert_eq!(r.app.carried(), None);
+    r.app.release();
+    assert!(r.asked().is_empty());
 }
 
 #[test]
@@ -155,7 +184,13 @@ fn behavior_engine_link_03() {
         request: request(&asked[0]),
         result: Err("no common format".into()),
     });
-    assert!(r.app.said().iter().any(|t| t.contains("no common format")));
+    assert!(
+        r.app
+            .said()
+            .contains(&"PipeWire didn't make the link from Firefox output_FL to HDMI playback_FL: no common format."),
+        "UI-MESSAGES-TEXT-03, word for word: {:?}",
+        r.app.said()
+    );
 
     // let go anywhere else: nothing made
     r.drag(from, [from[0] + 60.0, from[1] + 200.0]);
@@ -269,6 +304,17 @@ fn behavior_engine_link_04() {
     r.click(r.link_middle(50));
     r.drag(end, [end[0] - 40.0, end[1] + 300.0]);
     assert!(r.asked().is_empty());
+
+    // while an end is carried: the old line in selected, dashed; the new one solid
+    let g = r.app.graph();
+    let layout = r.app.layout().unwrap();
+    let pic = Picture::carried(g, layout, 11, [0.0, 0.0], Some(21), Some(50));
+    let looks: Vec<Look> = pic.drawn().iter().map(|d| d.look).collect();
+    assert!(
+        looks.contains(&Look::of(SELECTED, 1.0, LINK_DASH)),
+        "the old line dashed"
+    );
+    assert!(looks.contains(&Look::solid(SELECTED)), "the new one solid");
 }
 
 #[test]
@@ -312,30 +358,44 @@ fn behavior_engine_unlink_01() {
     assert_eq!(r.app.selection(), Some(Selection::Node(20)));
     r.named(NamedKey::Delete);
     assert!(r.asked().is_empty());
+
+    // the connection lost: Delete asks nothing, and the link stays selected
+    let mut r = running();
+    r.click(r.link_middle(51));
+    r.send(Update::Gone("lost".into()));
+    r.named(NamedKey::Delete);
+    assert!(r.asked().is_empty());
+    assert_eq!(r.app.selection(), Some(Selection::Link(51)));
 }
 
 #[test]
 fn behavior_engine_relayout_01() {
     let mut r = running();
-    // a node comes: placed without moving the others
-    r.send(Update::Put(
-        Dump::new()
-            .node(70, json!({ "device.id": 3, "media.class": "Audio/Sink" }))
-            .0
-            .remove(0),
-    ));
-    r.app.take_frame();
-    r.key("a", false, false);
-    let afresh = Layout::afresh(r.app.graph());
-    let places = &r.app.layout().unwrap().places;
-    assert_eq!(places.len(), afresh.places.len());
-    for (id, p) in places {
-        let q = afresh.places[id];
-        assert!(
-            near_point([p.x, p.y], [q.x, q.y]),
-            "node {id} where a fresh layout puts it"
-        );
+    // three programs come, playing to HDMI: a chain bigger than Firefox's, kept under it while
+    // the graph changes (UI-ENGINE-LAYOUT-06), first once laid out afresh (UI-ENGINE-AREA-01)
+    for p in [60u32, 70, 80] {
+        let d = Dump::new()
+            .node(p, json!({ "media.class": "Stream/Output/Audio", "node.name": format!("program {p}") }))
+            .audio(p + 1, p, "output", "output_FL", "FL")
+            .link(p + 2, (p, p + 1), (30, 31), "active");
+        for object in d.0 {
+            r.send(Update::Put(object));
+        }
     }
+    let same = |r: &Running| {
+        let afresh = Layout::afresh(r.app.graph());
+        let places = &r.app.layout().unwrap().places;
+        places.len() == afresh.places.len()
+            && places.iter().all(|(id, p)| {
+                let q = afresh.places[id];
+                near_point([p.x, p.y], [q.x, q.y])
+            })
+    };
+    assert!(!same(&r), "kept as it stood while the graph changed");
+    r.app.take_frame();
+    // A: laid out afresh, nodes may move
+    r.key("a", false, false);
+    assert!(same(&r), "laid out afresh");
     assert!(r.app.take_frame(), "drawn again");
 }
 
@@ -515,20 +575,25 @@ fn behavior_engine_find_01() {
     // over the graph's top left: a magnifier, what is typed, what is found; as wide as it needs,
     // between find-min and find-max; what doesn't fit cut at its start
     let mono_wide = |text: &str, _: Face, size: f32| text.chars().count() as f32 * size * 0.6;
-    let width_of = |find: &Find| {
+    let width_of = |find: &mut Find| {
         let mut pic = Picture::default();
         find.draw(&mut pic, &mut |t, f, s| mono_wide(t, f, s));
         let ground = &pic.drawn()[0];
         let [l, t, r, _] = common::bounds(&ground.points);
         (l, t, r - l, pic)
     };
-    let short = Find::default();
-    let (left, top, width, _) = width_of(&short);
+    let mut short = Find::default();
+    let (left, top, width, _) = width_of(&mut short);
+    assert!(
+        short.over([left + 5.0, top + 5.0]),
+        "a press there is the field's"
+    );
+    assert!(!short.over([left + width + 5.0, top + 5.0]));
     assert!(left < 40.0 && top < 40.0, "over the top left");
     assert!(near(width, FIND_MIN), "an empty field: find-min");
     let mut long = Find::default();
     long.type_text("a very long name of something that is looked for here, and more");
-    let (_, _, width, pic) = width_of(&long);
+    let (_, _, width, pic) = width_of(&mut long);
     // cut by whole letters, so up to one short of find-max
     assert!(
         width <= FIND_MAX && width > FIND_MAX - 9.5 * 0.6 * 2.0,

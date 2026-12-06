@@ -53,6 +53,14 @@ fn behavior_engine_uth_01() {
     assert_eq!(uth.height(WINDOW[1]), 330.0);
     uth.toggle();
     assert!(draw(&mut uth, &many()).labels.is_empty());
+
+    // U, as the user presses it: the graph lower by Under the hood; U again, the room back
+    let mut r = common::Running::new(Dump::new());
+    let tall = r.app.graph_window();
+    r.key("u", false, false);
+    assert_eq!(r.app.graph_window()[1], tall[1] - 330.0);
+    r.key("u", false, false);
+    assert_eq!(r.app.graph_window(), tall);
 }
 
 #[test]
@@ -88,6 +96,49 @@ fn behavior_engine_uth_03() {
     let first_row = top + 22.0 + 17.0 - 6.0;
     assert_eq!(uth.press([200.0, first_row]), Press::Select(100));
     assert_eq!(uth.press([200.0, first_row + 17.0]), Press::Select(101));
+
+    // as the user does it: a row of OBJECTS selects that object; a node on the graph is
+    // selected there, a client, which the graph doesn't show, in the inspector only
+    use patchcord::engine::select::Selection;
+    let mut r = common::Running::new(
+        Dump::new()
+            .client(30, json!({ "application.name": "Firefox" }))
+            .node(40, json!({ "media.class": "Audio/Sink", "device.id": 1 }))
+            .audio(41, 40, "input", "playback_FL", "FL"),
+    );
+    r.key("u", false, false);
+    // its OBJECTS tab, pressed where it is drawn
+    let tab = r
+        .draw()
+        .labels
+        .into_iter()
+        .find(|l| l.text.starts_with("OBJECTS"))
+        .unwrap_or_else(|| panic!("the OBJECTS tab"));
+    r.app.pointer_moved([tab.x + 10.0, tab.baseline - 4.0]);
+    r.app.press();
+    r.app.release();
+    r.draw();
+    let row = |k: f32| {
+        let top = WINDOW[1] - 330.0 + 34.0 + 24.0;
+        [200.0, top + 22.0 + 17.0 - 6.0 + 17.0 * k]
+    };
+    r.app.pointer_moved(row(0.0));
+    r.app.press();
+    r.app.release();
+    assert_eq!(
+        r.app.selection(),
+        Some(Selection::Object(30)),
+        "a client: the inspector only"
+    );
+    r.draw();
+    r.app.pointer_moved(row(1.0));
+    r.app.press();
+    r.app.release();
+    assert_eq!(
+        r.app.selection(),
+        Some(Selection::Node(40)),
+        "a node: on the graph too"
+    );
 }
 
 #[test]
@@ -139,6 +190,38 @@ fn behavior_engine_uth_04() {
     uth.toggle();
     draw(&mut uth, &objects);
     assert_eq!(uth.panel.tab, "objects");
+
+    // as the user goes: PW-TOP shown, the profiler listened to; Under the hood hidden, no more;
+    // shown again, on the same tab
+    use patchcord::pipewire::Command;
+    let mut r = common::Running::new(Dump::new());
+    r.key("u", false, false);
+    let tab = r
+        .draw()
+        .labels
+        .into_iter()
+        .find(|l| l.text.starts_with("PW-TOP"))
+        .expect("the PW-TOP tab");
+    r.app.pointer_moved([tab.x + 10.0, tab.baseline - 4.0]);
+    r.app.press();
+    r.app.release();
+    r.settle();
+    assert!(
+        matches!(r.asked()[..], [Command::Profiler(true)]),
+        "listened to"
+    );
+    r.key("u", false, false);
+    r.settle();
+    assert!(
+        matches!(r.asked()[..], [Command::Profiler(false)]),
+        "no more, hidden"
+    );
+    r.key("u", false, false);
+    assert_eq!(
+        r.app.kept_state().under_the_hood.tab,
+        "pw-top",
+        "the same tab"
+    );
 }
 
 #[test]
@@ -156,4 +239,20 @@ fn behavior_engine_uth_05() {
     assert_eq!(again.panel, uth.panel);
     assert_eq!(again.height(WINDOW[1]), 250.0);
     let _ = std::fs::remove_dir_all(dir);
+
+    // as the user leaves it: on, on EVENTS; that is what is kept on quitting
+    let mut r = common::Running::new(Dump::new());
+    r.key("u", false, false);
+    let tab = r
+        .draw()
+        .labels
+        .into_iter()
+        .find(|l| l.text.starts_with("EVENTS"))
+        .expect("the EVENTS tab");
+    r.app.pointer_moved([tab.x + 10.0, tab.baseline - 4.0]);
+    r.app.press();
+    r.app.release();
+    let kept = r.app.kept_state().under_the_hood;
+    assert!(kept.on);
+    assert_eq!(kept.tab, "events");
 }

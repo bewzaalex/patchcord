@@ -1,5 +1,7 @@
 //! The pointer over Patchcord's panels (spec/integration/desktop.md «CURSOR»).
 
+mod common;
+
 use patchcord::config::State;
 use patchcord::model::{Graph, Objects};
 use patchcord::render::picture::Picture;
@@ -54,4 +56,19 @@ fn integration_desktop_cursor_02() {
         None,
     );
     assert!(!inspector.resizes([edge, 400.0]));
+
+    // as Patchcord shows it: over Under the hood's top edge the up-and-down resize cursor, over
+    // the inspector's left edge the left-and-right one, elsewhere the default pointer
+    use winit::window::CursorIcon;
+    let mut r = common::Running::new(common::Dump::new());
+    r.key("i", false, false);
+    r.key("u", false, false);
+    r.draw();
+    let top = window[1] - 330.0;
+    r.app.pointer_moved([300.0, top]);
+    assert_eq!(r.app.pointer(), CursorIcon::NsResize);
+    r.app.pointer_moved([window[0] - 460.0, 200.0]);
+    assert_eq!(r.app.pointer(), CursorIcon::EwResize);
+    r.app.pointer_moved([300.0, 200.0]);
+    assert_eq!(r.app.pointer(), CursorIcon::Default);
 }

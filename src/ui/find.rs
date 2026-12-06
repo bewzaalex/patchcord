@@ -24,9 +24,17 @@ pub struct Find {
     pub matches: Vec<u32>,
     /// Which of them Enter has selected.
     pub at: Option<usize>,
+    /// Where the field was drawn last: a press there is the field's, not the graph's.
+    drawn: Option<[f32; 4]>,
 }
 
 impl Find {
+    /// Whether a point of the window is on the field, as last drawn.
+    pub fn over(&self, p: [f32; 2]) -> bool {
+        self.drawn
+            .is_some_and(|[x, y, w, h]| p[0] >= x && p[0] <= x + w && p[1] >= y && p[1] <= y + h)
+    }
+
     pub fn type_text(&mut self, s: &str) {
         self.history.push(self.text.clone());
         self.text.push_str(s);
@@ -77,7 +85,7 @@ impl Find {
     /// The field drawn into the window's picture: a magnifier, what is typed (cut at its start
     /// when it doesn't fit, so its end stays in sight), a caret, what is found. `measure` says
     /// how wide a text is in a face at a size.
-    pub fn draw(&self, pic: &mut Picture, measure: &mut dyn FnMut(&str, Face, f32) -> f32) {
+    pub fn draw(&mut self, pic: &mut Picture, measure: &mut dyn FnMut(&str, Face, f32) -> f32) {
         let said = self.said();
         let said_w = measure(&said, Face::Mono, 9.5);
         let pad = (HEIGHT - ICON) / 2.0;
@@ -95,6 +103,7 @@ impl Find {
         let text_w = measure(&shown, Face::Sans, 12.0);
         let width = (text_x + text_w + 16.0 + said_w + pad).clamp(FIND_MIN, FIND_MAX);
         let [x, y] = AT;
+        self.drawn = Some([x, y, width, HEIGHT]);
 
         let ground = pic.plain(Look::solid(GROUND));
         pic.fan(&rounded_rect(x, y, width, HEIGHT, 6.0), ground);

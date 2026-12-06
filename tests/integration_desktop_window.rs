@@ -1,5 +1,7 @@
 //! Patchcord's window on the desktop (spec/integration/desktop.md «WINDOW»).
 
+mod common;
+
 use patchcord::ui::quits;
 use winit::keyboard::{Key, ModifiersState};
 
@@ -16,6 +18,29 @@ fn integration_desktop_window_02() {
         "Q alone types or does nothing"
     );
     assert!(!quits(&key("w"), ModifiersState::CONTROL));
+
+    // wherever the keyboard is: a link carried (nothing made), the find field open
+    let mut r = common::Running::new(
+        common::Dump::new()
+            .node(
+                10,
+                serde_json::json!({ "media.class": "Stream/Output/Audio" }),
+            )
+            .audio(11, 10, "output", "output_FL", "FL")
+            .node(
+                20,
+                serde_json::json!({ "device.id": 1, "media.class": "Audio/Sink" }),
+            )
+            .audio(21, 20, "input", "playback_FL", "FL"),
+    );
+    let (from, to) = (r.dot(11), r.dot(21));
+    r.press_and_move(from, to);
+    assert!(r.app.carried().is_some());
+    assert!(r.key("q", true, false), "quits with a link carried");
+    assert!(r.asked().is_empty(), "nothing made");
+    let mut r = common::Running::new(common::Dump::new());
+    r.key("f", true, false);
+    assert!(r.key("q", true, false), "quits with the find field open");
 }
 
 #[test]

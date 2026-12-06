@@ -69,6 +69,29 @@ fn behavior_engine_inspect_01() {
         draw(&mut inspector, &objects, Some(47)).labels.is_empty(),
         "off: nothing drawn"
     );
+
+    // I, as the user presses it: the graph narrower by the inspector, which shows what is
+    // selected; I again, the room back
+    let mut r = common::Running::new(
+        Dump::new()
+            .node(
+                47,
+                json!({ "node.description": "Sink", "media.class": "Audio/Sink", "device.id": 1 }),
+            )
+            .audio(48, 47, "input", "playback_FL", "FL"),
+    );
+    let wide = r.app.graph_window();
+    r.key("i", false, false);
+    assert_eq!(r.app.graph_window()[0], wide[0] - 460.0);
+    let p = r.app.layout().unwrap().places[&47];
+    r.click(r.in_window([p.x + 100.0, p.y + 20.0]));
+    let shown = r.draw();
+    assert!(
+        shown.labels.iter().any(|l| l.text == "Sink"),
+        "it shows the selection"
+    );
+    r.key("i", false, false);
+    assert_eq!(r.app.graph_window(), wide);
 }
 
 #[test]
@@ -148,6 +171,23 @@ fn behavior_engine_inspect_04() {
         last.labels.iter().any(|l| l.text == "key.199"),
         "scrolls to the end, no further"
     );
+
+    // as the user does it: the wheel over the inspector scrolls it, the graph's zoom as it was
+    use patchcord::ui::Wheel;
+    let mut r = common::Running::new(
+        Dump::new()
+            .node(
+                47,
+                json!({ "node.description": "Sink", "media.class": "Audio/Sink", "device.id": 1 }),
+            )
+            .audio(48, 47, "input", "playback_FL", "FL"),
+    );
+    r.key("i", false, false);
+    r.draw();
+    let view = r.app.view();
+    r.app.pointer_moved([WINDOW[0] - 200.0, 400.0]);
+    r.app.wheel(Wheel::Lines(-1.0));
+    assert_eq!(r.app.view(), view, "the graph not zoomed");
 }
 
 #[test]
@@ -168,6 +208,29 @@ fn behavior_engine_inspect_05() {
     raw["info"]["state"] = json!("running");
     changed.put(raw);
     assert_eq!(state(&changed).as_deref(), Some("running"));
+
+    // as Patchcord goes: a change PipeWire reports shows in the next frame of the inspector
+    use patchcord::pipewire::Update;
+    let sink = |name: &str| {
+        Dump::new()
+            .node(
+                47,
+                json!({ "node.description": name, "media.class": "Audio/Sink", "device.id": 1 }),
+            )
+            .0
+            .remove(0)
+    };
+    let mut r =
+        common::Running::new(Dump(vec![sink("Sink")]).audio(48, 47, "input", "playback_FL", "FL"));
+    r.key("i", false, false);
+    let p = r.app.layout().unwrap().places[&47];
+    r.click(r.in_window([p.x + 100.0, p.y + 20.0]));
+    assert!(r.draw().labels.iter().any(|l| l.text == "Sink"));
+    r.send(Update::Put(sink("Speakers")));
+    assert!(
+        r.draw().labels.iter().any(|l| l.text == "Speakers"),
+        "changed as PipeWire said"
+    );
 }
 
 #[test]
@@ -196,4 +259,33 @@ fn behavior_engine_inspect_06() {
     assert_eq!(again.panel, inspector.panel);
     assert_eq!(again.width(WINDOW[0]), 520.0);
     let _ = std::fs::remove_dir_all(dir);
+
+    // as the user leaves it: on, dragged wider, on PROPS; that is what is kept on quitting
+    let mut r = common::Running::new(
+        Dump::new()
+            .node(
+                47,
+                json!({ "node.description": "Sink", "media.class": "Audio/Sink", "device.id": 1 }),
+            )
+            .audio(48, 47, "input", "playback_FL", "FL"),
+    );
+    r.key("i", false, false);
+    let p = r.app.layout().unwrap().places[&47];
+    r.click(r.in_window([p.x + 100.0, p.y + 20.0]));
+    r.draw();
+    let edge = WINDOW[0] - 460.0;
+    r.drag([edge + 1.0, 300.0], [edge - 140.0, 300.0]);
+    let tab = r
+        .draw()
+        .labels
+        .into_iter()
+        .find(|l| l.text.starts_with("PROPS"))
+        .expect("the PROPS tab");
+    r.app.pointer_moved([tab.x + 10.0, tab.baseline - 4.0]);
+    r.app.press();
+    r.app.release();
+    let kept = r.app.kept_state().inspector;
+    assert!(kept.on);
+    assert_eq!(kept.size, 600.0);
+    assert_eq!(kept.tab, "props");
 }

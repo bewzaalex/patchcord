@@ -151,6 +151,33 @@ fn behavior_engine_select_02() {
         None,
         "an empty place: nothing"
     );
+    // as the user does it: Esc, or a click on an empty place, lets it go; a click on what is
+    // selected keeps it
+    let mut r = common::Running::new(
+        Dump::new()
+            .node(10, json!({ "media.class": "Stream/Output/Audio" }))
+            .audio(11, 10, "output", "output_FL", "FL")
+            .node(20, json!({ "device.id": 1, "media.class": "Audio/Sink" }))
+            .audio(21, 20, "input", "playback_FL", "FL")
+            .link(50, (10, 11), (20, 21), "active"),
+    );
+    let block = {
+        let p = r.app.layout().unwrap().places[&20];
+        r.in_window([p.x + 100.0, p.y + 20.0])
+    };
+    r.click(block);
+    assert_eq!(r.app.selection(), Some(Selection::Node(20)));
+    r.click(block);
+    assert_eq!(
+        r.app.selection(),
+        Some(Selection::Node(20)),
+        "a click on it keeps it"
+    );
+    r.named(winit::keyboard::NamedKey::Escape);
+    assert_eq!(r.app.selection(), None, "Esc");
+    r.click(block);
+    r.click([3.0, 3.0]);
+    assert_eq!(r.app.selection(), None, "a click on an empty place");
 }
 
 #[test]
@@ -184,6 +211,21 @@ fn behavior_engine_find_02() {
     let f = Focus::of_search(&matches);
     assert!(!matches.is_empty());
     assert!(t.nodes.keys().all(|n| f.dimmed(*n) != matches.contains(n)));
+
+    // as the user types: what matches is counted; nothing, «none»
+    let mut r = common::Running::new(
+        Dump::new()
+            .node(
+                10,
+                json!({ "media.class": "Stream/Output/Audio", "node.name": "teams" }),
+            )
+            .audio(11, 10, "output", "output_FL", "FL"),
+    );
+    r.key("f", true, false);
+    r.key("t", false, false);
+    assert_eq!(r.app.find_said().as_deref(), Some("1 found"));
+    r.key("z", false, false);
+    assert_eq!(r.app.find_said().as_deref(), Some("none"));
 }
 
 #[test]

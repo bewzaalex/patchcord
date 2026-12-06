@@ -324,13 +324,7 @@ impl App {
             self.selection = Some(Selection::Link(link));
             self.select_when_seen = None;
         }
-        if self
-            .carrying
-            .as_ref()
-            .is_some_and(|c| !self.graph.ports.contains_key(&c.from()))
-        {
-            self.carrying = None;
-        }
+        self.carry_through_change();
         self.watch_made_links();
         self.refocus();
     }
@@ -517,9 +511,11 @@ impl App {
         self.redraw();
     }
 
-    /// What the window shows over the graph: the find field, a tooltip, the messages.
-    /// The surface is out of `self` while this is drawn, so the window's size is passed in.
-    fn window_picture(&mut self, renderer: &mut Renderer, window: [f32; 2]) -> Picture {
+    /// What the window shows over the graph: the panels, the find field, the messages, a
+    /// tooltip. `text` measures text as it will be drawn: the renderer, or in a test anything
+    /// that answers alike. The window's size is passed in, the surface being out of `self`
+    /// while this is drawn.
+    pub fn window_picture(&mut self, text: &mut dyn TextMeasure, window: [f32; 2]) -> Picture {
         let mut pic = Picture::default();
         let under = self.under_the_hood.place(window);
         let id = self.selected_id();
@@ -533,7 +529,7 @@ impl App {
         );
         let place = self.inspector.place(window, under[1]);
         let mut note_lines =
-            |text: &str, width: f32| renderer.lines(text, Face::Sans, inspector::NOTE_SIZE, width);
+            |t: &str, width: f32| text.lines(t, Face::Sans, inspector::NOTE_SIZE, width);
         self.inspector.draw(
             &mut pic,
             &mut note_lines,
@@ -542,18 +538,15 @@ impl App {
             &self.graph,
             id,
         );
-        if let Some(f) = &self.find {
-            f.draw(&mut pic, &mut |text, face, size| {
-                renderer.measure(text, face, size)
-            });
+        if let Some(f) = &mut self.find {
+            f.draw(&mut pic, &mut |t, face, size| text.measure(t, face, size));
         }
         // the messages above Under the hood (UI-MESSAGES-TOAST-01)
-        let mut lines =
-            |text: &str, width: f32| renderer.lines(text, Face::Sans, messages::SIZE, width);
+        let mut lines = |t: &str, width: f32| text.lines(t, Face::Sans, messages::SIZE, width);
         self.messages
             .draw(&mut pic, &mut lines, [window[0], under[1]], Instant::now());
         if let Some(tip) = &self.tip {
-            let width = renderer.measure(tip, Face::Sans, 11.0) + 20.0;
+            let width = text.measure(tip, Face::Sans, 11.0) + 20.0;
             let [x, y] = [
                 self.cursor[0] + TIP_OFFSET[0],
                 self.cursor[1] + TIP_OFFSET[1],
@@ -742,6 +735,10 @@ impl App {
             self.redraw();
             return;
         }
+        // on the find field: the field's, nothing on the graph under it
+        if self.find.as_ref().is_some_and(|f| f.over(self.cursor)) {
+            return;
+        }
         match self.under_the_hood.press(self.cursor) {
             under_the_hood::Press::Missed => {}
             under_the_hood::Press::Taken => {
@@ -852,6 +849,20 @@ impl App {
         false
     }
 
+    /// What is kept of Patchcord for its next run, as it stands now: the panels on or off,
+    /// their sizes and tabs (BEHAVIOR-ENGINE-INSPECT-06, BEHAVIOR-ENGINE-UTH-05).
+    pub fn kept_state(&self) -> State {
+        let mut state = self.state.clone();
+        state.inspector = self.inspector.panel.clone();
+        state.under_the_hood = self.under_the_hood.panel.clone();
+        state
+    }
+
+    /// The pointer shown now (INTEGRATION-DESKTOP-CURSOR-02).
+    pub fn pointer(&self) -> CursorIcon {
+        self.pointer
+    }
+
     pub fn selection(&self) -> Option<Selection> {
         self.selection
     }
@@ -894,6 +905,21 @@ impl App {
     /// The part of the window the graph is seen in.
     pub fn graph_window(&self) -> [f32; 2] {
         self.graph_size()
+    }
+}
+
+/// How wide a text is, and how many lines it takes wrapped at a width, as it will be drawn.
+pub trait TextMeasure {
+    fn measure(&mut self, text: &str, face: Face, size: f32) -> f32;
+    fn lines(&mut self, text: &str, face: Face, size: f32, width: f32) -> usize;
+}
+
+impl TextMeasure for Renderer {
+    fn measure(&mut self, text: &str, face: Face, size: f32) -> f32 {
+        Renderer::measure(self, text, face, size)
+    }
+    fn lines(&mut self, text: &str, face: Face, size: f32, width: f32) -> usize {
+        Renderer::lines(self, text, face, size, width)
     }
 }
 
@@ -966,8 +992,7 @@ impl ApplicationHandler<PipeWireChanged> for App {
     /// Patchcord quits, its window closed or Ctrl+Q pressed: its state is written
     /// (BEHAVIOR-CONFIG-STATE-01, INTEGRATION-DESKTOP-WINDOW-02).
     fn exiting(&mut self, _: &ActiveEventLoop) {
-        self.state.inspector = self.inspector.panel.clone();
-        self.state.under_the_hood = self.under_the_hood.panel.clone();
+        self.state = self.kept_state();
         if let Some(paths) = &self.paths
             && let Err(e) = self.state.write(&paths.state)
         {
