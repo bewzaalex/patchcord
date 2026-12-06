@@ -223,8 +223,8 @@ fn behavior_engine_undo_02() {
     gone.ports.remove(&22);
     assert_eq!(
         e.gone_in(&gone).as_deref(),
-        Some(e.input_node_name.as_str()),
-        "the node whose port is gone, by name"
+        Some("20 playback_FR"),
+        "the port gone, named with its node"
     );
     assert_eq!(e.gone_in(&g), None);
 
@@ -238,7 +238,7 @@ fn behavior_engine_undo_02() {
             .said()
             .iter()
             .any(|t| t.starts_with("Can't undo the last change")
-                && t.contains(&Ends::between(&g, 11, 21).unwrap().input_node_name)),
+                && t.contains("20 playback_FL is no longer in PipeWire")),
         "{:?}",
         r.app.said()
     );

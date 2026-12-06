@@ -70,6 +70,9 @@ pub struct Ends {
     pub input_port: u32,
     pub output_node_name: String,
     pub input_node_name: String,
+    /// The ports' names, kept to name a port once it is gone (UI-MESSAGES-TEXT-01, 02).
+    pub output_port_name: String,
+    pub input_port_name: String,
 }
 
 impl Ends {
@@ -93,6 +96,8 @@ impl Ends {
             input_port: inp.id,
             output_node_name: name(out.node),
             input_node_name: name(inp.node),
+            output_port_name: out.name.clone(),
+            input_port_name: inp.name.clone(),
         })
     }
 
@@ -110,12 +115,16 @@ impl Ends {
             .map(|l| l.id)
     }
 
-    /// The name of a node at these ends that is gone, if one is.
+    /// A port at these ends that is gone, if one is, named with its node: «WH-1000XM4
+    /// playback_FL» (UI-MESSAGES-TEXT-01, 02).
     pub fn gone_in(&self, graph: &Graph) -> Option<String> {
         if !graph.ports.contains_key(&self.output_port) {
-            Some(self.output_node_name.clone())
+            Some(format!(
+                "{} {}",
+                self.output_node_name, self.output_port_name
+            ))
         } else if !graph.ports.contains_key(&self.input_port) {
-            Some(self.input_node_name.clone())
+            Some(format!("{} {}", self.input_node_name, self.input_port_name))
         } else {
             None
         }

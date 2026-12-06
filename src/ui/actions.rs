@@ -49,6 +49,14 @@ impl Carrying {
     }
 }
 
+/// A link's ends in words: «Firefox output_FL to Speakers playback_FL».
+fn link_words(e: &Ends) -> String {
+    format!(
+        "{} {} to {} {}",
+        e.output_node_name, e.output_port_name, e.input_node_name, e.input_port_name
+    )
+}
+
 /// How PipeWire settled a link Patchcord made.
 #[derive(Clone, Copy, PartialEq)]
 enum Settled {
@@ -218,20 +226,7 @@ impl App {
 
     /// UI-MESSAGES-TEXT-12, 13: the link a step takes away is gone already.
     fn already_gone(&self, e: &Ends, again: bool) -> String {
-        let port = |p: u32| {
-            self.graph
-                .ports
-                .get(&p)
-                .map(|p| p.name.clone())
-                .unwrap_or_default()
-        };
-        let link = format!(
-            "the link from {} {} to {} {} is already gone",
-            e.output_node_name,
-            port(e.output_port),
-            e.input_node_name,
-            port(e.input_port)
-        );
+        let link = format!("the link from {} is already gone", link_words(e));
         if again {
             format!("Can't redo the change: {link}. The change is taken off the redo list.")
         } else {
@@ -241,19 +236,9 @@ impl App {
 
     /// UI-MESSAGES-TEXT-03.
     fn make_failed(&self, e: &Ends, reason: &str) -> String {
-        let port = |p: u32| {
-            self.graph
-                .ports
-                .get(&p)
-                .map(|p| p.name.clone())
-                .unwrap_or_default()
-        };
         format!(
-            "PipeWire didn't make the link from {} {} to {} {}: {reason}.",
-            e.output_node_name,
-            port(e.output_port),
-            e.input_node_name,
-            port(e.input_port)
+            "PipeWire didn't make the link from {}: {reason}.",
+            link_words(e)
         )
     }
 
