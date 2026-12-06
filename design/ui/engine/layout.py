@@ -1,4 +1,4 @@
-"""Engine's layout, a mockup: a node's block, its ports, links, groups, drivers, areas, selection.
+"""Engine's layout, a mockup: a node's block, its ports, links, groups, chains, selection.
 Needs rsvg-convert, Pillow and Inter and JetBrains Mono; colours from design/tokens/palette.json.
 
 The graph is made up from cases seen in real graphs (spec/model/graph.md); no private data.
@@ -387,19 +387,13 @@ def anatomy(x, y, out):
         out.append(f'<text x="{x + 74 + i * 84}" y="{ly + 20}" font-family="{MONO}" font-size="9.5" fill="{TEXT}">{k.split(" ")[0]}</text>')
 
 
-TITLE_47 = 'DRIVER · 47 · Scarlett 2i2 USB Analog Stereo'
-TITLE_90 = 'DRIVER · 90 · WH-1000XM4'
-TITLE_60 = 'DRIVER · 60 · Integrated Camera (V4L2)'
 GRAPH = dict(
     nodes={k: ALL[k] for k in ['mic', 'midi', 'ff', 'bw', 'eq', 'eqout', 'spk', 'btint', 'bt', 'obs', 'cam', 'ffv',
                                'spot', 'mpvs', 'hdmi', 'usb', 'bia', 'disc']},
     links=LINKS + LOOP + BACK + [('spot', 'output_FL', 'hdmi', 'playback_FL', 'audio'), ('spot', 'output_FR', 'hdmi', 'playback_FR', 'audio'),
                                 ('mpvs', 'output_FL', 'usb', 'playback_FL', 'audio'), ('mpvs', 'output_FR', 'usb', 'playback_FR', 'audio')],
     groups=[('filter-chain', ['eq', 'eqout'], [('eq', ['eqout'])]), ('loopback', ['btint', 'bt'], [('btint', ['bt'])])],
-    drivers=[(TITLE_47, ['mic', 'midi', 'ff', 'bw', 'eq', 'eqout', 'spk']), (TITLE_90, ['btint', 'bt', 'obs']),
-             (TITLE_60, ['cam', 'ffv'])],
-    asleep=['spot', 'mpvs', 'hdmi', 'usb'], unlinked=['bia', 'disc'], back=BACK,
-    nudge={'eq': 150, 'eqout': 150})
+    asleep=['spot', 'mpvs', 'hdmi', 'usb'], unlinked=['bia', 'disc'], back=BACK)
 
 
 def combined_graph():
@@ -419,8 +413,7 @@ def combined_graph():
         links += [(o['key'], 'output_FL', t['key'], 'playback_FL', 'audio'), (o['key'], 'output_FR', t['key'], 'playback_FR', 'audio')]
     keys = [n['key'] for n in ns + outs + tg]
     return dict(nodes={n['key']: n for n in ns + outs + tg}, links=links,
-                groups=[('combine-sink', ['cs'] + [o['key'] for o in outs], [('cs', [o['key'] for o in outs])])],
-                drivers=[('DRIVER · 59 · Ice Lake-LP Smart Sound Technology Audio Controller Speaker + Headphones', keys)])
+                groups=[('combine-sink', ['cs'] + [o['key'] for o in outs], [('cs', [o['key'] for o in outs])])])
 
 
 def panel(out, y, title, draw, width=1480):
@@ -440,10 +433,10 @@ def main():
                f'<path d="M0,0 L8,4 L0,8 z" fill="{DIM}"/></marker></defs>')
     out.append('GROUND')
     out.append(f'<text x="30" y="38" font-family="{MONO}" font-size="13" fill="#d99a3c" letter-spacing="1">ENGINE · LAYOUT · MOCKUP</text>')
-    out.append(f'<text x="30" y="58" font-family="{SANS}" font-size="12" fill="{DIM}">A node\'s block; the graph in three areas, each driver\'s nodes in a frame, columns as the sound goes, a group in a frame; links; what is selected.</text>')
+    out.append(f'<text x="30" y="58" font-family="{SANS}" font-size="12" fill="{DIM}">A node\'s block; the graph as chains, columns as the sound goes, blocks at whole positions, a group in a frame, not linked under a line; links; what is selected.</text>')
     anatomy(30, 90, out)
     y = 250
-    y = panel(out, y, 'THE GRAPH · ACTIVE BY DRIVER, ASLEEP, NOT LINKED · THE POINTER OVER A NODE IN ERROR',
+    y = panel(out, y, 'THE GRAPH · CHAINS, THEN NOT LINKED · THE POINTER OVER A NODE IN ERROR',
               lambda o, t: scene(40, t, o, hover=('error', 'usb'), **GRAPH))
     y = panel(out, y, 'A GROUP OF SIX · A COMBINED SINK, FROM A REAL GRAPH · THE POINTER OVER A CUT NAME',
               lambda o, t: scene(40, t + 24, o, hover=('name', 'h3'), **combined_graph()))
@@ -473,9 +466,9 @@ def main():
 
 
 # ---------------------------------------------------------------------------------------------
-# One way to draw a graph, used by every panel: areas, drivers, columns by the sound (a group's
+# One way to draw a graph, used by every panel: chains, columns by the sound (a group's
 # inside counting as a link, LAYOUT-01 and AREA-03), groups, links, and what is selected or
-# carried. A panel names its nodes, links, groups and drivers; places follow from the rules.
+# carried. A panel names its nodes, links and groups; places follow from the rules.
 
 COL_W = 290  # from a column's left edge to the next's
 
@@ -505,50 +498,291 @@ def takes(nodes, links, src, k, p):
     return not any({(a, ap), (b, bp)} == {(sk, sp), (k, p)} for a, ap, b, bp, _ in links)
 
 
-def scene(x0, y0, out, nodes, links, groups, drivers, asleep=(), unlinked=(), back=(), sel=None,
-          hover=None, nudge=None, width=1440):
+# ---------------------------------------------------------------------------------------------
+# Chains: the layout (AREA-01, LAYOUT-01..03)
+
+GAP = 26           # block-gap
+SLOT = 88 + GAP    # slot: blocks stand only at whole positions, a two-row block and the gap
+LEFT = 30          # from the graph's left edge to the first column
+
+
+def chains(keys, edges):
+    """Sets of nodes joined by an edge, either way."""
+    up = {k: k for k in keys}
+    def find(k):
+        while up[k] != k:
+            up[k] = up[up[k]]
+            k = up[k]
+        return k
+    for a, b in edges:
+        up[find(a)] = find(b)
+    sets = {}
+    for k in keys:
+        sets.setdefault(find(k), []).append(k)
+    return list(sets.values())
+
+
+def columns(keys, edges):
+    """Column by how far the sound has come; a link back (a loop, found walking the edges)
+    doesn't count. Returns columns and the edges that go back."""
+    out = {k: [] for k in keys}
+    for a, b in edges:
+        out[a].append(b)
+    state, back = {}, set()
+    def walk(k):
+        state[k] = 1
+        for n in out[k]:
+            if state.get(n) == 1:
+                back.add((k, n))
+            elif n not in state:
+                walk(n)
+        state[k] = 2
+    for k in sorted(keys, key=lambda k: sum(1 for a, b in edges if b == k)):
+        if k not in state:
+            walk(k)
+    fwd = [(a, b) for a, b in edges if (a, b) not in back]
+    col = {k: 0 for k in keys}
+    for _ in range(len(keys)):
+        for a, b in fwd:
+            if col[b] < col[a] + 1:
+                col[b] = col[a] + 1
+    return col, back
+
+
+def isotonic(desired, heights):
+    """Tops for blocks one under another, in this order, each as near its desired top as can
+    be: the least squares under 'no two overlap' (pool-adjacent-violators)."""
+    shift, s = [], 0.0
+    for h in heights:
+        shift.append(s)
+        s += h + GAP
+    target = [d - sh for d, sh in zip(desired, shift)]
+    blocks = []  # [sum, count]
+    for t in target:
+        blocks.append([t, 1])
+        while len(blocks) > 1 and blocks[-2][0] / blocks[-2][1] > blocks[-1][0] / blocks[-1][1]:
+            s2, c2 = blocks.pop()
+            blocks[-1][0] += s2
+            blocks[-1][1] += c2
+    z = []
+    for s_, c in blocks:
+        z += [s_ / c] * c
+    return [zz + sh for zz, sh in zip(z, shift)]
+
+
+def slots(tops, heights):
+    """Tops at whole positions, in this order, each at the slot nearest its top that is free."""
+    out, free = [], -10**9
+    for t, h in zip(tops, heights):
+        s_ = max(round(t / SLOT), free)
+        out.append(s_ * SLOT)
+        free = s_ + -(-int(h + GAP) // SLOT)  # a taller block takes as many slots as it needs
+    return out
+
+
+def settled(tops, heights):
+    """Tops at whole positions as near the wanted ones as can be."""
+    return slots(isotonic(tops, heights), heights)
+
+
+UP = 0.35  # how much a whole position up is worth against a pixel of link: room used, not kept
+
+
+def span(nodes, k):
+    return -(-int(height(nodes[k]) + GAP) // SLOT)
+
+
+FRAME_CLEAR = 12  # the least room between a group's frame and a block outside it
+WRONG = 100000  # a block in a group's frame not its own, or a link passing under a block it doesn't end at
+
+
+def curve_points(x1, y1, x2, y2):
+    c1, c2 = link_ctrl(x1, y1, x2, y2)
+    pts = [(x1, y1), c1, c2, (x2, y2)]
+    out = []
+    for i in range(1, 40):
+        t = i / 40
+        w = ((1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3)
+        out.append((sum(c * p[0] for c, p in zip(w, pts)), sum(c * p[1] for c, p in zip(w, pts))))
+    return out
+
+
+def compact(nodes, keys, col, top, pairs, drawn, groups):
+    """Blocks moved, one at a time, to the free whole position where links are shortest and the
+    chain highest, until no move helps. Ours follow what they listen to: their links don't pull it.
+    No block where a link it doesn't end at would pass under it, nor in a group's frame not its own."""
+    ours = {k for k in keys if nodes[k]['origin'] == 'patchcord'}
+    slot = {k: round(top[k] / SLOT) for k in keys}
+    base = min(slot.values())
+    for k in keys:
+        slot[k] -= base
+    x = {k: col[k] * COL_W for k in keys}
+    def rect(k, s_):
+        return (x[k], s_ * SLOT, x[k] + W, s_ * SLOT + height(nodes[k]))
+    def under(link, k, s_, at):
+        """Whether `link` (a, ay, b, by), its ends where `at` says, passes under block k at s_."""
+        a, ay, b, by = link
+        x1, y1 = x[a] + W, at(a) * SLOT + ay
+        x2, y2 = x[b], at(b) * SLOT + by
+        if x2 <= x1:
+            return False  # a loop swings round below: left to the drawing
+        r = rect(k, s_)
+        return any(r[0] + 2 < px < r[2] - 2 and r[1] - 4 < py < r[3] + 4 for px, py in curve_points(x1, y1, x2, y2))
+    def frame(ks, at):
+        xs = [x[m] for m in ks]
+        return (min(xs) - 12, min(at(m) for m in ks) * SLOT - 24,
+                max(xs) + W + 12, max(at(m) * SLOT + height(nodes[m]) for m in ks) + 10)
+    def wrong(k, s_):
+        at = lambda m: s_ if m == k else slot[m]
+        n = 0
+        for link in drawn:
+            if k not in (link[0], link[2]) and under(link, k, s_, at):
+                n += 1
+            if k in (link[0], link[2]):
+                n += sum(1 for o in keys if o not in (link[0], link[2]) and under(link, o, slot[o], at))
+        for ks in groups:
+            f = frame(ks, at)
+            for o in keys:
+                if o in ks:
+                    continue
+                r = rect(o, at(o))
+                c = FRAME_CLEAR  # a frame's line kept clear of blocks round it, not only off them
+                if r[0] < f[2] + c and f[0] - c < r[2] and r[1] < f[3] + c and f[1] - c < r[3]:
+                    n += 1
+        return n
+    def cost_of(k, s_):
+        c = UP * s_ * SLOT + WRONG * wrong(k, s_)
+        for a, ay, b, by in pairs:
+            if k == a:
+                other, mine, theirs = b, ay, by
+            elif k == b:
+                other, mine, theirs = a, by, ay
+            else:
+                continue
+            if k not in ours and other in ours:
+                continue  # a meter's link doesn't pull what it listens to
+            c += abs((s_ * SLOT + mine) - (slot[other] * SLOT + theirs))
+        return c
+    def free(k, s_):
+        for o in keys:
+            if o != k and col[o] == col[k] and s_ < slot[o] + span(nodes, o) and slot[o] < s_ + span(nodes, k):
+                return False
+        return s_ >= 0
+    for _ in range(50):
+        moved = False
+        top_slot = max(slot[k] + span(nodes, k) for k in keys)
+        for k in sorted(keys, key=lambda k: (k in ours, col[k], slot[k])):
+            best, best_s = cost_of(k, slot[k]), slot[k]
+            for s_ in range(0, top_slot + 2):
+                if s_ != slot[k] and free(k, s_):
+                    c = cost_of(k, s_)
+                    if c < best - 1e-6:
+                        best, best_s = c, s_
+            if best_s != slot[k]:
+                slot[k] = best_s
+                moved = True
+        if not moved:
+            break
+    for k in keys:
+        top[k] = slot[k] * SLOT
+
+
+def lay_chain(nodes, keys, links, arrows, groups=()):
+    """One chain: columns, an order in each, and tops that keep links short."""
+    edges = [(a, b) for a, _, b, _, *_ in links if a in keys and b in keys and a != b] + arrows
+    col, back = columns(keys, edges)
+    ncol = max(col.values()) + 1
+    order = [[k for k in sorted(keys, key=lambda k: (nodes[k]['name'], k)) if col[k] == c] for c in range(ncol)]
+    # every link as (a, a's port y offset, b, b's port y offset), arrows from the top
+    pairs = []
+    for a, pa, b, pb, *_ in links:
+        if a in keys and b in keys and a != b:
+            pairs.append((a, port_y(nodes[a], 0, 'out', pa), b, port_y(nodes[b], 0, 'in', pb)))
+    drawn = list(pairs)
+    for a, b in arrows:
+        pairs += [(a, 24, b, 24)] * 4  # a group's inside holds hard: its halves side by side
+    top = {}
+    for c in range(ncol):
+        y = 0
+        for k in order[c]:
+            top[k] = y
+            y += height(nodes[k]) + GAP
+    def settle(cols):
+        for c in cols:
+            want = []
+            for k in order[c]:
+                ws = [top[o] + oy - my for a, my, o, oy in
+                      [(a, ay, b, by) for a, ay, b, by in pairs if a == k] +
+                      [(b, by, a, ay) for a, ay, b, by in pairs if b == k]]
+                want.append(sum(ws) / len(ws) if ws else top[k])
+            # the order by where they want to be, then placed as near it as can be
+            ranked = sorted(zip(want, order[c]), key=lambda t: t[0])
+            order[c] = [k for _, k in ranked]
+            tops = settled([w for w, _ in ranked], [height(nodes[k]) for k in order[c]])
+            for k, t in zip(order[c], tops):
+                top[k] = t
+    for _ in range(12):
+        settle(range(ncol))
+        settle(range(ncol - 1, -1, -1))
+    compact(nodes, keys, col, top, pairs, drawn, [g for g in groups if set(g) <= set(keys)])
+    lift = min(top.values())
+    pos = {k: (LEFT + col[k] * COL_W, top[k] - lift) for k in keys}
+    bottom = max(pos[k][1] + height(nodes[k]) for k in keys)
+    return pos, bottom, back, ncol
+
+
+def lay_out(nodes, links, groups, running, x0, y0, width):
+    """AREA-01, LAYOUT-01..03: chains one under another, those running first, then the bigger;
+    nodes linked only to Patchcord's own, and those of its own listening only to them, with the
+    nodes with no link under a line, in rows as wide as the chains, by id."""
+    keys = list(nodes)
+    own = [k for k in keys if nodes[k]['origin'] == 'patchcord']
+    others = [k for k in keys if k not in own]
+    arrows = [a for _, _, arr in groups for a in arr]
+    joined = [(a, b) for a, _, b, _, *_ in links if a in others and b in others] + arrows
+    linked = {k for e in joined for k in e}
+    sets = chains([k for k in others if k in linked], joined)
+    for s_ in sets:  # Patchcord's own stand with what they listen to
+        s_ += [b for a, _, b, _, *_ in links if a in s_ and b in own and b not in s_]
+    sets.sort(key=lambda s: (-any(k in running for k in s), -len(s), min(nodes[k]['id'] for k in s)))
+    pos, back, y = {}, set(), y0
+    for s in sets:
+        p, bottom, b, ncol = lay_chain(nodes, s, links, [a for a in arrows if a[0] in s], [ks for _, ks, _ in groups])
+        for k, (x, yy) in p.items():
+            pos[k] = (x0 + x, y + yy)
+        back |= b
+        y += -(-int(bottom + GAP) // SLOT) * SLOT
+    alone = [k for k in keys if k not in pos]
+    lines = []
+    if alone:
+        lines.append(y)
+        y += SLOT // 2
+        cols = {int(round((pos[k][0] - x0 - LEFT) / COL_W)) for k in pos}
+        per = max(cols) + 1 if cols else max(1, int((width - LEFT) // COL_W))
+        row_h = 0
+        for i, k in enumerate(sorted(alone, key=lambda k: nodes[k]['id'])):
+            if i and i % per == 0:
+                y += -(-int(row_h + GAP) // SLOT) * SLOT
+                row_h = 0
+            pos[k] = (x0 + LEFT + (i % per) * COL_W, y)
+            row_h = max(row_h, height(nodes[k]))
+        y += row_h
+    return pos, back, lines, y
+
+
+def scene(x0, y0, out, nodes, links, groups, asleep=(), unlinked=(), back=(), sel=None,
+          hover=None, width=1440):
     """sel: ('node', k) | ('port', k, p) | ('link', l) | ('carry', k, p, pointer, snap) |
     ('move', l, pointer, snap); hover: ('error', k) | ('name', k). Returns the bottom."""
-    nudge = nudge or {}
-    edges = [(a, b) for a, _, b, _, _ in links if (a, _, b, _, _) not in back]
-    edges = [(a, b) for a, ap, b, bp, m in links if (a, ap, b, bp, m) not in back]
-    for kind, keys, arrows in groups:
-        edges += [(s, d) for s, ds in arrows for d in ds]
-    pos, y = {}, y0
-    frames = []  # (x1, y1, x2, y2, title, keys, kind)
-
-    def area(title):
-        nonlocal y
-        out.append(f'<text x="{x0}" y="{y + 12}" font-family="{MONO}" font-size="10" fill="#d99a3c" letter-spacing="1">{title}</text>')
-        out.append(f'<line x1="{x0}" y1="{y + 20}" x2="{x0 + width}" y2="{y + 20}" stroke="{LINE}"/>')
-        y += 36
-
-    def lay(keys, top, gap=26):
-        col = columns(keys, edges)
-        bottom = top
-        for c in range(max(col.values()) + 1 if col else 0):
-            yy = top
-            for k in [k for k in keys if col[k] == c]:
-                yy += nudge.get(k, 0)
-                pos[k] = (x0 + 30 + c * COL_W, yy)
-                yy += height(nodes[k]) + gap
-            bottom = max(bottom, yy)
-        return bottom - gap
-
-    if drivers:
-        area('ACTIVE · EACH DRIVER\'S NODES IN A FRAME OF THEIR OWN')
-    for title, keys in drivers:
-        top = y + 34 + (24 if any(set(keys) & set(g[1]) for g in groups) else 0)
-        bot = lay(keys, top) + 22
-        frames.append((x0 + 10, y, x0 + width - 10, bot, title, keys, 'driver'))
-        y = bot + 18
-    if asleep:
-        y += 12
-        area('ASLEEP · LINKED, NO DRIVER RUNS THEM NOW (IN ERROR TOO)')
-        y = lay(list(asleep), y + 4) + 30
-    if unlinked:
-        area('NOT LINKED')
-        y = lay(list(unlinked), y + 4) + 10
+    running = {k for k in nodes if k not in set(asleep)}
+    group_pairs = [(kind, keys, [(s_, d) for s_, ds in arr for d in ds]) for kind, keys, arr in groups]
+    pos, found_back, lines, y = lay_out(nodes, links, group_pairs, running, x0, y0, width)
+    back = list(back) + [l for l in links if (l[0], l[2]) in found_back and l not in back]
+    for ly in lines:  # NOT LINKED, its line as wide as the graph
+        right = max(x + W for x, _ in pos.values())
+        out.append(f'<text x="{x0}" y="{ly + 12}" font-family="{MONO}" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>')
+        out.append(f'<line x1="{x0}" y1="{ly + 20}" x2="{right}" y2="{ly + 20}" stroke="{LINE}"/>')
+    frames = []
 
     # what stays as it is, what is lit, what turns yellow; everything else dimmed
     kind = sel[0] if sel else None
@@ -590,7 +824,7 @@ def scene(x0, y0, out, nodes, links, groups, drivers, asleep=(), unlinked=(), ba
     dimmed = (lambda k: sel is not None and k not in keep)
     dim_attr = f' opacity="{DIM_ALPHA}" stroke-dasharray="{DIM_DASH}" filter="url(#desat)"'
 
-    # frames: drivers, then groups
+    # frames: groups
     for x1, y1, x2, y2, title, keys, _ in frames:
         frame_box(x1, y1, x2, y2, title, out, dim=sel is not None and not (set(keys) & keep))
     for gk, keys, arrows in groups:
