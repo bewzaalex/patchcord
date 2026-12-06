@@ -259,10 +259,12 @@ goes, and keeping links clear of other dots took most of a layout's search.
 
 ### UI-ENGINE-LINK-06 — A loop
 
-A link whose input is left of its output (it closes a loop) MUST be drawn as the same kind of
-curve, leaving to the right, swinging round below, and entering from the left; nothing else
-marks it. Its lowest point is `loop-gap` below the lower of its own two blocks; on its way it
-may pass across other blocks, as any link may.
+A link whose input is left of its output, or right of it by no more than `loop-reach` (it
+closes a loop), MUST be drawn as the same kind of curve, leaving to the right, swinging round
+below, and entering from the left; nothing else marks it. Its lowest point is `loop-gap` below
+the lower of its own two blocks; on its way it may pass across other blocks, as any link may.
+An input nearer than `loop-reach` is taken as a loop because a link leaving to the right and
+entering from the left has no room there to bend forward without turning back on itself.
 
 Cases:
 - Bitwig's send to an EQ and the EQ's return to Bitwig: the return swings round below.

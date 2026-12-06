@@ -121,6 +121,7 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `column-pitch` | 290 px | from a column's left edge to the next's |
 | `block-gap` | 26 px | between two blocks in a column |
 | `loop-gap` | 13 px | from the lower of a loop's two blocks to its lowest point |
+| `loop-reach` | 40 px | how far right of its output a link's input must be for the link to go forward, not loop |
 | `group-top` | 24 px | above a group's blocks, for its frame's title |
 | `group-margin` | 12 px | a group's frame beside its blocks |
 | `group-bottom` | 10 px | a group's frame under its blocks |
