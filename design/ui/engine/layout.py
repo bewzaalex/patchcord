@@ -433,7 +433,7 @@ def main():
                f'<path d="M0,0 L8,4 L0,8 z" fill="{DIM}"/></marker></defs>')
     out.append('GROUND')
     out.append(f'<text x="30" y="38" font-family="{MONO}" font-size="13" fill="#d99a3c" letter-spacing="1">ENGINE · LAYOUT · MOCKUP</text>')
-    out.append(f'<text x="30" y="58" font-family="{SANS}" font-size="12" fill="{DIM}">A node\'s block; the graph as chains, columns as the sound goes, blocks at whole positions, a group in a frame, not linked under a line; links; what is selected.</text>')
+    out.append(f'<text x="30" y="58" font-family="{SANS}" font-size="12" fill="{DIM}">A node\'s block; the graph as chains in rows, columns as the sound goes, blocks at whole positions, a group in a frame, not linked under a line; links; what is selected.</text>')
     anatomy(30, 90, out)
     y = 250
     y = panel(out, y, 'THE GRAPH · CHAINS, THEN NOT LINKED · THE POINTER OVER A NODE IN ERROR',
@@ -746,15 +746,27 @@ def lay_out(nodes, links, groups, running, x0, y0, width):
         s_ += [b for a, _, b, _, *_ in links if a in s_ and b in own and b not in s_]
     sets.sort(key=lambda s: (-any(k in running for k in s), -len(s), min(nodes[k]['id'] for k in s)))
     pos, back, y = {}, set(), y0
+    laid = []
     for s in sets:
         p, bottom, b, ncol = lay_chain(nodes, s, links, [a for a in arrows if a[0] in s], [ks for _, ks, _ in groups])
         # room above for a group's frame and its title, as Patchcord leaves it
         room = 24 if any(set(ks) & set(s) for _, ks, _ in groups) else 0
-        for k, (x, yy) in p.items():
-            pos[k] = (x0 + x, y + room + yy)
-        bottom += room
+        laid.append((p, bottom + room, room, ncol))
         back |= b
-        y += -(-int(bottom + GAP) // SLOT) * SLOT
+    # in rows: beside the one before, a column left empty between, while the row stays as wide
+    # as the widest chain; else the next row
+    widest = max((ncol for *_, ncol in laid), default=0)
+    used, row_h = 0, 0
+    for p, tall, room, ncol in laid:
+        if used and used + 1 + ncol > widest:
+            y += -(-int(row_h + GAP) // SLOT) * SLOT
+            used, row_h = 0, 0
+        left = used + 1 if used else 0
+        for k, (x, yy) in p.items():
+            pos[k] = (x0 + x + left * COL_W, y + room + yy)
+        used, row_h = left + ncol, max(row_h, tall)
+    if used:
+        y += -(-int(row_h + GAP) // SLOT) * SLOT
     alone = [k for k in keys if k not in pos]
     lines = []
     if alone:
