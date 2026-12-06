@@ -2,8 +2,8 @@
 
 The view of the graph as a block diagram, for seeing and changing what is linked to what:
 audio, MIDI and video. What is deeper (system objects, metadata, problems, events) is in a
-panel beside the graph, Under the hood, shown or hidden; with it, Engine leaves out nothing
-(P-1). Under the hood has a specification of its own.
+panel under the graph, Under the hood, shown or hidden; with it, Engine leaves out nothing
+(P-1).
 
 ## What it is for
 
@@ -33,7 +33,7 @@ Acceptance: test `ui_engine_shown_01` on the test graph.
 Engine MUST show every port of every node it shows.
 
 Cases:
-- a sink's monitor ports: shown;
+- a sink's monitor ports: shown.
 
 Acceptance: test `ui_engine_shown_02` on the test graph.
 
@@ -82,7 +82,8 @@ Acceptance: test `ui_engine_shown_06` on the test graph.
 
 ### UI-ENGINE-SHOWN-07 — Still when nothing changes
 
-When the graph doesn't change and the user does nothing, Engine MUST NOT draw frames.
+When the graph doesn't change and the user does nothing, Engine MUST NOT draw frames, but for
+what moves by itself (QUALITY-PERFORMANCE-IDLE-01).
 
 Cases:
 - a program starts and its node, ports and links come in a burst: drawn once or a few times,
@@ -275,7 +276,7 @@ its two blocks' bottoms; reference `design/ui/engine/layout.png`, «the graph».
 ### UI-ENGINE-AREA-01 — Chains, then not linked
 
 The graph MUST be laid out as chains, in rows: a chain is the nodes joined by links, either
-way. The bigger chains come first, then by the lowest id; each
+way. The chains of more nodes come first, then by the lowest id; each
 stands beside the one before it, a column left empty between, while the row stays as wide as
 the widest chain, else it begins the next row. Under them, under a line titled «not linked»,
 MUST stand the nodes with no link, in rows as wide as the widest chain, by id. Whether a node
@@ -365,7 +366,7 @@ takes as many as it needs. Each MUST stand where its links are shortest and its 
 a position up worth `slot-up` of link; no block where a link it doesn't end at passes under
 it. Found within its whole search, the same on any machine, so one graph is laid out alike
 everywhere; only past `layout-stop` does the search stop where it is
-(QUALITY-PERFORMANCE-LAYOUT-01).
+(QUALITY-PERFORMANCE-LAYOUT-01), and then a slower machine may stop it sooner.
 
 Cases:
 - the Scarlett, Bitwig recording it, Bitwig playing to the speakers: one row, straight links;

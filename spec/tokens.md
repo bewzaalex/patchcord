@@ -8,6 +8,8 @@ screen they are multiplied by the window's scale and by the zoom.
 | `graph-update` | 100 ms | the longest a change in the graph may take to appear |
 | `layout-stop` | 1 s | past this, a layout's search stops where it is, so a graph too big never holds the window up |
 | `message-time` | 6 s | how long a notice stays, when the configuration doesn't say |
+| `undo-steps` | 100 | how many steps of undo are kept, when the configuration doesn't say |
+| `smooth-samples` | 4 | samples a pixel when edges are smoothed |
 | `toast-count` | 3 | the most messages at once, errors aside |
 | `events-kept` | 1000 | the most events Under the hood keeps |
 | `reread-after` | 1 s | how long the graph is still before nodes are read again |
@@ -86,7 +88,7 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `size-detail` | 9 px | id and class |
 | `size-carries` | 10 px, italic | what a node carries |
 | `size-port` | 9.5 px | a port's name |
-| `size-title` | 9 px | a driver's and a group's title |
+| `size-title` | 9 px | a group's title |
 | `size-area` | 10 px | an area's title |
 
 ## Sizes

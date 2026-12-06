@@ -5,8 +5,8 @@ made from it (PROC-6); a change to it is a change to rules (PROC-1, PROC-2).
 
 ## Layout
 
-- `model/` — how PipeWire's graph becomes what Patchcord shows: which objects become which
-  devices, frames and ports.
+- `model/` — how PipeWire's graph becomes what Patchcord shows: where a node comes from, what
+  it is called, what it carries, which nodes belong together.
 - `ui/` — what is on screen and how it looks.
 - `behavior/` — what happens when the user acts, and when the graph changes.
 - `integration/` — what Patchcord reads from PipeWire and WirePlumber, what it writes, and
@@ -17,7 +17,8 @@ made from it (PROC-6); a change to it is a change to rules (PROC-1, PROC-2).
 - `tokens.md` — every number and colour: sizes, gaps, fonts, timings. A requirement names a
   token, never a bare number.
 
-Each section of a file is a topic, named by one word (`NAME`, `ORIGIN`, …). Terms are used
+Each section of a file holds requirements of one or more topics; a requirement's ID names its
+topic in one word (`NAME`, `ORIGIN`, …). Terms are used
 as `docs/glossary.md` defines them.
 
 ## A requirement

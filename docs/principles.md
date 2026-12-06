@@ -46,6 +46,8 @@ Patchcord makes or removes a link only when the user does. It never links a new 
 itself, never puts back a link that went, and keeps no rules of its own about what goes
 where: that is WirePlumber's work. When Patchcord is to remember where something plays, it
 asks WirePlumber to remember it.
+The links to and from Patchcord's own nodes are the one exception: Patchcord makes and takes
+them away itself, as it runs those nodes (BEHAVIOR-ENGINE-LINK-05).
 
 ## P-6 — Private by default
 

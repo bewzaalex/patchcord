@@ -63,8 +63,11 @@ as it will be, a ring in `selected` round its dot; let go there, Patchcord MUST 
 the link. Let go anywhere else, or Esc, nothing MUST be made.
 
 Cases:
-- PipeWire refuses it: the link shows in error, with PipeWire's reason (UI-ENGINE-LINK-03), and
-  Patchcord says so (UI-MESSAGES-TEXT-03).
+- PipeWire refuses to make it: there is no link to show; Patchcord says so, with PipeWire's
+  reason (UI-MESSAGES-TEXT-03);
+- PipeWire makes it, then puts it in error, as for no common format: it shows in error, with
+  PipeWire's reason (UI-ENGINE-LINK-03), and Patchcord says so (UI-MESSAGES-TEXT-03). A link
+  moved is the other way: the new one, in error, is taken away (BEHAVIOR-ENGINE-LINK-04).
 
 Acceptance: test `behavior_engine_link_03`; reference `design/ui/engine/drag.png`, «2».
 
@@ -108,8 +111,8 @@ Acceptance: test `behavior_engine_link_05`.
 ### BEHAVIOR-ENGINE-UNLINK-01 — Delete takes the selected link away
 
 With a link selected, Delete MUST ask PipeWire to take it away, and the selection is cleared.
-Nothing asks to confirm: Ctrl+Z puts it back (BEHAVIOR-ENGINE-UNDO). Delete is the only way to
-take a link away; Backspace does nothing.
+Nothing asks to confirm: Ctrl+Z puts it back (BEHAVIOR-ENGINE-UNDO). Delete is the only key
+that takes the selected link away; Backspace does nothing.
 
 Cases:
 - a link of Patchcord's own selected: nothing is taken away, the inspector says why
@@ -150,8 +153,9 @@ Where it can't because the link it takes away is gone already, taken away by ano
 program, Patchcord MUST say so (UI-MESSAGES-TEXT-12, 13) and drop that step, changing nothing.
 
 Cases:
-- a link to a Bluetooth headset taken away, the headset switched off, then Ctrl+Z: «can't
-  put it back: the headset is gone».
+- a link to a Bluetooth headset taken away, the headset switched off, then Ctrl+Z: «Can't undo
+  the last change: WH-1000XM4 playback_FL is no longer in PipeWire…»;
+- a card's profile changed, its port gone but the card still there: the port named the same;
 - a link made, then taken away in qpwgraph, then Ctrl+Z: «the link is already gone».
 
 Acceptance: test `behavior_engine_undo_02`.
@@ -167,7 +171,7 @@ Acceptance: test `behavior_engine_undo_03`.
 ### BEHAVIOR-ENGINE-RELAYOUT-01 — On the user's asking
 
 The user MUST be able to have the whole graph laid out afresh (UI-ENGINE-LAYOUT-06) by the A
-key (arrange), and by a control in Engine's toolbar («Navigation»); nodes then may move.
+key (arrange); nodes then may move.
 
 Acceptance: test `behavior_engine_relayout_01`.
 
@@ -223,7 +227,7 @@ Acceptance: test `behavior_engine_nav_04`.
 ### BEHAVIOR-ENGINE-FIND-01 — Opening it
 
 The find field (its keys: `spec/behavior/keys.md`) MUST open over the graph's top left, ready to
-type, until Engine has a toolbar to hold it: a magnifier, what is typed, and what is found. It
+type: a magnifier, what is typed, and what is found. It
 is as wide as it needs, between `find-min` and `find-max`; what is typed and doesn't fit is cut
 at its start, so the shown text ends where it is being typed.
 

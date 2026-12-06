@@ -37,8 +37,8 @@ Each message Patchcord says, in one place; a requirement that needs one names it
 
 | ID | Severity | Text | Requirement |
 |---|---|---|---|
-| UI-MESSAGES-TEXT-01 | error | Can't undo the last change: {node} is no longer in PipeWire. The change is taken off the undo list. | BEHAVIOR-ENGINE-UNDO-02 |
-| UI-MESSAGES-TEXT-02 | error | Can't redo the change: {node} is no longer in PipeWire. The change is taken off the redo list. | BEHAVIOR-ENGINE-UNDO-02 |
+| UI-MESSAGES-TEXT-01 | error | Can't undo the last change: {node} {port} is no longer in PipeWire. The change is taken off the undo list. | BEHAVIOR-ENGINE-UNDO-02 |
+| UI-MESSAGES-TEXT-02 | error | Can't redo the change: {node} {port} is no longer in PipeWire. The change is taken off the redo list. | BEHAVIOR-ENGINE-UNDO-02 |
 | UI-MESSAGES-TEXT-03 | error | PipeWire didn't make the link from {node} {port} to {node} {port}: {reason}. | BEHAVIOR-ENGINE-LINK-03 |
 | UI-MESSAGES-TEXT-04 | error | PipeWire didn't move the link: {reason}. The old link stays. | BEHAVIOR-ENGINE-LINK-04 |
 | UI-MESSAGES-TEXT-05 | error | PipeWire didn't take the link away: {reason}. | BEHAVIOR-ENGINE-UNLINK-01 |

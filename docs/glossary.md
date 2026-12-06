@@ -55,7 +55,7 @@ Patchcord's own terms are added here as the vision and the specification name th
   cords.
 - **Engine**: the view of the graph as a block diagram: every node that has ports, with its
   ports and links as PipeWire has them, linked by hand.
-- **Under the hood**: the panel beside Engine's graph, shown or hidden, with everything
+- **Under the hood**: the panel under Engine's graph, shown or hidden, with everything
   PipeWire knows, as tables: every object, its properties and parameters, the processing
   load (as `pw-top`), problems and events.
 - **Rackmount**: one piece of equipment in the rack. What it stands for in the graph is set
@@ -67,6 +67,14 @@ Patchcord's own terms are added here as the vision and the specification name th
 - **Group**: nodes with the same `node.link-group`: sound passes between them inside
   PipeWire, with no link (MODEL-GRAPH-REL-02).
 - **Block**: a node as Engine draws it.
+- **Pill**: the place on a block where a port's name stands and where the port is clicked.
+- **Passive link**: a link that doesn't keep what it joins running (`link.passive`, or a
+  passive port at an end); drawn dashed.
+- **Inspector**: the panel at Engine's right that shows everything PipeWire gives for what is
+  selected.
+- **Find field**: the field over the graph where nodes are found by what their blocks show.
+- **Toast**: a message over the window's bottom: an error stays until closed, a notice goes by
+  itself.
 - **Chain**: nodes joined by links, either way; Engine lays each out as one, left to right as
   the sound goes.
 - **Area**: one of Engine's two parts of the graph, top to bottom: the chains, and not linked.

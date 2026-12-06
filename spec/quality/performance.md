@@ -28,13 +28,16 @@ Acceptance: each measurement names the machine it ran on.
 ### QUALITY-PERFORMANCE-IDLE-01 — Nothing changes, nothing is drawn
 
 While the graph doesn't change and the user does nothing, Patchcord MUST draw no frame and
-MUST use at most `idle-cpu` of one core, averaged over `idle-span`.
+MUST use at most `idle-cpu` of one core, averaged over `idle-span`; but for what moves by
+itself while shown: a notice's ring as its time runs (UI-MESSAGES-TOAST-02), and Under the
+hood's tab that updates by itself, drawn when it updates. With PW-TOP or PROBLEMS shown, the
+profiler they listen to costs more than `idle-cpu` (UI-ENGINE-UTH-04): it is measured with
+them closed.
 
 Cases:
 - a selection, the inspector open: the same;
 - the window hidden or on another workspace: no frame drawn;
-- Under the hood open on a tab that updates by itself: only that tab is drawn when it
-  updates.
+- Under the hood open on EVENTS: a frame when an event comes, none between.
 
 Acceptance: test `quality_performance_idle_01`, on `typical` and `stress`.
 
@@ -67,6 +70,8 @@ From the start of Patchcord to the first frame showing the graph MUST take at mo
 `start-time`, on `typical`.
 
 Acceptance: test `quality_performance_start_01`.
+
+## LAYOUT
 
 ### QUALITY-PERFORMANCE-LAYOUT-01 — Laid out quickly
 
