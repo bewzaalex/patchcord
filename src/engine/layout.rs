@@ -753,7 +753,7 @@ fn group_frame(group: &str, members: &[u32], places: &BTreeMap<u32, Place>) -> O
 /// How far a loop from `a` back to `b` is pulled down so that its lowest point is `loop-gap`
 /// under `bottom`. Pulled further, every point of it only goes lower, so the sag is found by
 /// halving.
-fn loop_sag(a: [f32; 2], b: [f32; 2], bottom: f32) -> f32 {
+pub fn loop_sag(a: [f32; 2], b: [f32; 2], bottom: f32) -> f32 {
     let lowest = |sag: f32| {
         let curve = link_curve(a, b, sag);
         (0..=200)

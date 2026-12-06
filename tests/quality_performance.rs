@@ -255,7 +255,7 @@ fn frames_of_use(renderer: &mut Renderer, size: [u32; 2]) -> Vec<(&'static str, 
             &scene.layout,
             port,
             [dot[0] + 10.0 * k as f32, dot[1] + 4.0 * k as f32],
-            false,
+            None,
             None,
         ));
         renderer.set_focus(focus, chosen);

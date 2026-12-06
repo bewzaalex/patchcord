@@ -188,11 +188,72 @@ impl Picture {
         }
         len
     }
-    /// A line along points, `width` wide; its element's look says if it is dashed.
+    /// A line along points, `width` wide; its element's look says if it is dashed. Where it
+    /// bends, its edges meet: each point is pushed out along the bend's middle, so a curve or a
+    /// rounded corner zoomed in has no notches between its pieces.
     pub fn line(&mut self, points: &[P], width: f32, e: u32) {
+        let points: Vec<P> = points.iter().copied().fold(Vec::new(), |mut v: Vec<P>, p| {
+            if v.last()
+                .is_none_or(|q| (p[0] - q[0]).hypot(p[1] - q[1]) > 1e-4)
+            {
+                v.push(p);
+            }
+            v
+        });
+        if points.len() < 2 {
+            return;
+        }
+        let closed = points.len() > 2 && points[0] == points[points.len() - 1];
+        let unit = |a: P, b: P| {
+            let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+            let len = dx.hypot(dy);
+            [-dy / len, dx / len]
+        };
+        let last = points.len() - 1;
+        let sides: Vec<P> = (0..points.len())
+            .map(|k| {
+                let before = (k > 0).then(|| unit(points[k - 1], points[k]));
+                let after = (k < last).then(|| unit(points[k], points[k + 1]));
+                let (before, after) = match (before, after) {
+                    (None, Some(a)) if closed => {
+                        (Some(unit(points[last - 1], points[last])), Some(a))
+                    }
+                    (Some(b), None) if closed => (Some(b), Some(unit(points[0], points[1]))),
+                    other => other,
+                };
+                let n = match (before, after) {
+                    (Some(b), Some(a)) => {
+                        let m = [b[0] + a[0], b[1] + a[1]];
+                        let len = m[0].hypot(m[1]).max(1e-6);
+                        let m = [m[0] / len, m[1] / len];
+                        // longer where it bends, so the edges keep the width; held for sharp bends
+                        let stretch = 1.0 / (m[0] * a[0] + m[1] * a[1]).max(0.5);
+                        [m[0] * stretch, m[1] * stretch]
+                    }
+                    (Some(n), None) | (None, Some(n)) => n,
+                    (None, None) => [0.0, 0.0],
+                };
+                [n[0] * width / 2.0, n[1] * width / 2.0]
+            })
+            .collect();
         let mut along = 0.0;
         for k in 1..points.len() {
-            along += self.segment(points[k - 1], points[k], width, along, e);
+            let (a, b) = (points[k - 1], points[k]);
+            let len = (b[0] - a[0]).hypot(b[1] - a[1]);
+            let (na, nb) = (sides[k - 1], sides[k]);
+            let up = |p: P, n: P| [p[0] + n[0], p[1] + n[1]];
+            let down = |p: P, n: P| [p[0] - n[0], p[1] - n[1]];
+            for (p, al) in [
+                (up(a, na), along),
+                (up(b, nb), along + len),
+                (down(b, nb), along + len),
+                (up(a, na), along),
+                (down(b, nb), along + len),
+                (down(a, na), along),
+            ] {
+                self.point(p, al, e);
+            }
+            along += len;
         }
     }
     /// What is drawn from here on is held to `rect`; None lets it go again.
@@ -294,8 +355,8 @@ fn rounded(x: f32, y: f32, w: f32, h: f32, r: f32) -> Vec<P> {
     ];
     let mut edge = Vec::new();
     for (c, k) in corners.iter().enumerate() {
-        for s in 0..=6 {
-            let a = (c as f32 - 1.0 + s as f32 / 6.0) * std::f32::consts::FRAC_PI_2;
+        for s in 0..=10 {
+            let a = (c as f32 - 1.0 + s as f32 / 10.0) * std::f32::consts::FRAC_PI_2;
             edge.push([k[0] + a.cos() * r, k[1] + a.sin() * r]);
         }
     }
@@ -304,6 +365,38 @@ fn rounded(x: f32, y: f32, w: f32, h: f32, r: f32) -> Vec<P> {
 
 pub fn rounded_rect(x: f32, y: f32, w: f32, h: f32, r: f32) -> Vec<P> {
     rounded(x, y, w, h, r)
+}
+
+/// A link carried free of any port: out of its port's side, then on to the pointer, the pull
+/// half the way there, at most `CARRY_PULL`; a short pull stays near straight, one behind the
+/// port turns back in one smooth bend (BEHAVIOR-ENGINE-LINK-01).
+fn carried_curve(dot: P, to: P, side: f32) -> [P; 4] {
+    let way = (to[0] - dot[0]).hypot(to[1] - dot[1]);
+    let pull = (way / 2.0).min(CARRY_PULL);
+    let handle = [dot[0] + side * pull, dot[1]];
+    [
+        dot,
+        handle,
+        [(handle[0] + to[0]) / 2.0, (handle[1] + to[1]) / 2.0],
+        to,
+    ]
+}
+
+/// The most a carried link's pull reaches out of its port's side.
+const CARRY_PULL: f32 = 80.0;
+
+/// A link's curve as points, about one every 12 px along it, 32 to 128: a long curve zoomed in
+/// stays smooth. Measured on the stress graph: one every 6 px, up to 512, took the zoom's frame
+/// to 20.9 ms and GPU memory to 122.5 MB; this, under 16 ms and 99.3 MB.
+fn curve_points(curve: &[P; 4]) -> Vec<P> {
+    let reach: f32 = curve
+        .windows(2)
+        .map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]))
+        .sum();
+    let n = ((reach / 12.0) as usize).clamp(32, 128);
+    (0..=n)
+        .map(|k| on_curve(curve, k as f32 / n as f32))
+        .collect()
 }
 
 pub fn closed(mut edge: Vec<P>) -> Vec<P> {
@@ -323,8 +416,9 @@ fn pill(edge: f32, y: f32, width: f32, input: bool) -> Vec<P> {
     let (r, s) = (8.0, if input { 1.0 } else { -1.0 });
     let end = edge + s * (width - r);
     let mut e = vec![[edge, y - r]];
-    for k in 0..=8 {
-        let a = -std::f32::consts::FRAC_PI_2 + k as f32 * std::f32::consts::PI / 8.0;
+    // its round end in 20 pieces: at the most zoom, fewer show as corners
+    for k in 0..=20 {
+        let a = -std::f32::consts::FRAC_PI_2 + k as f32 * std::f32::consts::PI / 20.0;
         e.push([end + s * a.cos() * r, y + a.sin() * r]);
     }
     e.push([edge, y + r]);
@@ -564,6 +658,10 @@ fn block(pic: &mut Picture, graph: &Graph, layout: &Layout, node: &Node) {
                 TEXT,
                 mine.clone(),
             ));
+            // an opaque ground under the dot, never dimmed: a dimmed dot fades onto it, not onto
+            // the links and the frame's line under it (as a dimmed block's body, UI-ENGINE-SELECT)
+            let ground = pic.plain(Look::solid(BACKGROUND));
+            pic.fan(&circle([edge, py], PORT_DOT / 2.0 + 0.9), ground);
             let ring = pic.element(&mine, Part::Plain, Look::solid(PORT_DOT_RING));
             pic.fan(&circle([edge, py], PORT_DOT / 2.0 + 0.9), ring);
             let dot = pic.element(&mine, Part::Dot(port.id), Look::solid(port_colour(port)));
@@ -648,9 +746,7 @@ impl Picture {
                 continue;
             };
             let owner = Owner::Link(l.id);
-            let points: Vec<P> = (0..=32)
-                .map(|k| on_curve(&curve, k as f32 / 32.0))
-                .collect();
+            let points = curve_points(&curve);
             let colour = graph
                 .ports
                 .get(&l.output_port)
@@ -687,9 +783,7 @@ impl Picture {
         let yellow = pic.plain(Look::solid(SELECTED));
         for l in &focus.chosen_links {
             if let Some(curve) = link_curve_of(graph, layout, *l) {
-                let points: Vec<P> = (0..=32)
-                    .map(|k| on_curve(&curve, k as f32 / 32.0))
-                    .collect();
+                let points = curve_points(&curve);
                 pic.line(&points, LINK_WIDTH_SELECTED, yellow);
             }
         }
@@ -772,14 +866,14 @@ impl Picture {
         self.labels.extend(other.labels);
     }
 
-    /// A link carried from a port's dot to `to`, the pointer or the dot of a port it holds to,
-    /// ringed; for an end of `moving`, its old line dashed (BEHAVIOR-ENGINE-LINK-01, 03, 04).
+    /// A link carried from a port's dot to the pointer `at`, or to the dot of the port it holds
+    /// to, ringed; for an end of `moving`, its old line dashed (BEHAVIOR-ENGINE-LINK-01, 03, 04).
     pub fn carried(
         graph: &Graph,
         layout: &Layout,
         from: u32,
-        to: P,
-        held: bool,
+        at: P,
+        held: Option<u32>,
         moving: Option<u32>,
     ) -> Picture {
         let mut pic = Picture::default();
@@ -788,26 +882,44 @@ impl Picture {
         };
         if let Some(curve) = moving.and_then(|l| link_curve_of(graph, layout, l)) {
             let old = pic.plain(Look::of(SELECTED, 1.0, LINK_DASH));
-            let points: Vec<P> = (0..=32)
-                .map(|k| on_curve(&curve, k as f32 / 32.0))
-                .collect();
+            let points = curve_points(&curve);
             pic.line(&points, LINK_WIDTH_SELECTED, old);
         }
         let output = graph
             .ports
             .get(&from)
             .is_some_and(|p| p.direction == crate::model::Direction::Output);
-        let curve = if output {
-            crate::engine::geometry::link_curve(dot, to, 0.0)
-        } else {
-            crate::engine::geometry::link_curve(to, dot, 0.0)
+        let held_dot = held.and_then(|p| Some((p, port_dot(graph, layout, p)?)));
+        let to = held_dot.map_or(at, |(_, d)| d);
+        let curve = match held_dot {
+            // held to a port: as the link will be, a loop swung round under its blocks
+            // (BEHAVIOR-ENGINE-LINK-03, UI-ENGINE-LINK-06)
+            Some((port, held_at)) => {
+                let (a, b) = if output {
+                    (dot, held_at)
+                } else {
+                    (held_at, dot)
+                };
+                let bottom = [from, port]
+                    .iter()
+                    .filter_map(|p| graph.ports.get(p))
+                    .filter_map(|p| layout.places.get(&p.node))
+                    .map(|place| place.y + place.height)
+                    .fold(f32::MIN, f32::max);
+                let sag = if b[0] > a[0] + 40.0 {
+                    0.0
+                } else {
+                    crate::engine::layout::loop_sag(a, b, bottom)
+                };
+                crate::engine::geometry::link_curve(a, b, sag)
+            }
+            // free: out of the port's side and straight on to the pointer
+            None => carried_curve(dot, at, if output { 1.0 } else { -1.0 }),
         };
         let yellow = pic.plain(Look::solid(SELECTED));
-        let points: Vec<P> = (0..=32)
-            .map(|k| on_curve(&curve, k as f32 / 32.0))
-            .collect();
+        let points = curve_points(&curve);
         pic.line(&points, LINK_WIDTH_SELECTED, yellow);
-        if held {
+        if held_dot.is_some() {
             pic.line(&closed(circle(to, PORT_DOT / 2.0 + 3.5)), 1.6, yellow);
         }
         pic

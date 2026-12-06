@@ -330,15 +330,12 @@ impl App {
         };
         let mut chosen = Picture::chosen(&self.graph, layout, &focus);
         if let Some(c) = &self.carrying {
-            let held = c
-                .held
-                .and_then(|p| crate::engine::geometry::port_dot(&self.graph, layout, p));
             chosen.append(Picture::carried(
                 &self.graph,
                 layout,
                 c.from(),
-                held.unwrap_or(c.at),
-                held.is_some(),
+                c.at,
+                c.held,
                 c.moving(),
             ));
         }
