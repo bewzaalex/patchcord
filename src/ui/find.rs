@@ -145,9 +145,10 @@ impl Find {
 mod tests {
     use super::Find;
 
-    /// Enter selects the next match, Shift+Enter the one before, round (BEHAVIOR-ENGINE-FIND-03).
+    /// Enter's next match, Shift+Enter's the one before, round; what the field says of them
+    /// (BEHAVIOR-ENGINE-FIND-03, whose test drives Patchcord itself).
     #[test]
-    fn behavior_engine_find_03() {
+    fn steps_round() {
         let mut f = Find {
             text: "teams".into(),
             matches: vec![20, 30],

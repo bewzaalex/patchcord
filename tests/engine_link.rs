@@ -100,8 +100,10 @@ fn behavior_engine_link_02() {
     );
 }
 
+/// Which ports and links are Patchcord's own (BEHAVIOR-ENGINE-LINK-05, whose test drives
+/// Patchcord itself in behavior_engine.rs).
 #[test]
-fn behavior_engine_link_05() {
+fn own_ports_and_links() {
     let g = graph();
     assert!(own_port(&g, 41), "the meter's port starts no link");
     assert!(own_link(&g, 51), "a link to the meter is Patchcord's own");

@@ -562,3 +562,93 @@ fn behavior_keys_rules_02() {
     r.key("0", true, false);
     assert_eq!(r.app.view().zoom, 1.0);
 }
+
+#[test]
+fn behavior_engine_find_03() {
+    // Teams' two streams, far apart from the rest
+    let d = graph()
+        .client(7, json!({ "application.name": "Microsoft Teams" }))
+        .node(
+            60,
+            json!({ "media.class": "Stream/Output/Audio", "client.id": 7 }),
+        )
+        .audio(61, 60, "output", "output_FL", "FL")
+        .node(
+            70,
+            json!({ "media.class": "Stream/Input/Audio", "client.id": 7 }),
+        )
+        .audio(71, 70, "input", "input_FL", "FL");
+    let mut r = Running::new(d);
+    // zoomed in on the top left, Teams out of sight
+    r.app.pointer_moved([0.0, 0.0]);
+    for _ in 0..20 {
+        r.app.wheel(Wheel::Lines(1.0));
+    }
+    let in_sight = |r: &Running, node: u32| {
+        let p = r.app.layout().unwrap().places[&node];
+        let (a, b) = (
+            r.in_window([p.x, p.y]),
+            r.in_window([p.x + 230.0, p.y + p.height]),
+        );
+        let w = r.app.graph_window();
+        a[0] >= 0.0 && a[1] >= 0.0 && b[0] <= w[0] && b[1] <= w[1]
+    };
+    assert!(!in_sight(&r, 60) && !in_sight(&r, 70), "Teams out of sight");
+    r.key("f", true, false);
+    for c in "teams".chars() {
+        r.key(&c.to_string(), false, false);
+    }
+    assert_eq!(r.app.find_said().as_deref(), Some("2 found"));
+    // Enter: the next match selected, the graph moved to show it
+    r.named(NamedKey::Enter);
+    assert_eq!(r.app.selection(), Some(Selection::Node(60)));
+    assert!(in_sight(&r, 60), "moved to show it");
+    assert_eq!(r.app.find_said().as_deref(), Some("1 of 2"));
+    r.named(NamedKey::Enter);
+    assert_eq!(r.app.selection(), Some(Selection::Node(70)));
+    assert!(in_sight(&r, 70));
+    assert_eq!(r.app.find_said().as_deref(), Some("2 of 2"));
+    // round from the last to the first; Shift+Enter, the one before
+    r.named(NamedKey::Enter);
+    assert_eq!(r.app.selection(), Some(Selection::Node(60)));
+    r.app.set_modifiers(winit::keyboard::ModifiersState::SHIFT);
+    r.named(NamedKey::Enter);
+    r.app
+        .set_modifiers(winit::keyboard::ModifiersState::empty());
+    assert_eq!(
+        r.app.selection(),
+        Some(Selection::Node(70)),
+        "Shift+Enter: the one before"
+    );
+}
+
+#[test]
+fn behavior_engine_link_05() {
+    let mut r = running();
+    // a link of Patchcord's own: seen, and selected
+    r.click(r.link_middle(52));
+    assert_eq!(r.app.selection(), Some(Selection::Link(52)));
+    // its ends don't move: its meter's end carries nothing, its other end only a new link
+    let meter = r.dot(41);
+    r.press_and_move(meter, [meter[0] - 60.0, meter[1]]);
+    assert_eq!(r.app.carried(), None, "the meter's end doesn't move");
+    r.app.release();
+    r.click(r.link_middle(52));
+    let firefox = r.dot(11);
+    r.press_and_move(firefox, [firefox[0] + 60.0, firefox[1] + 40.0]);
+    assert_eq!(
+        r.app.carried().map(|c| c.moving),
+        Some(None),
+        "a new link, not its end"
+    );
+    r.named(NamedKey::Escape);
+    r.app.release();
+    // nor taken away
+    r.click(r.link_middle(52));
+    r.named(NamedKey::Delete);
+    assert!(r.asked().is_empty());
+    // a new link dragged onto the meter's input: it doesn't take it
+    let firefox_fr = r.dot(12);
+    r.drag(firefox_fr, meter);
+    assert!(r.asked().is_empty(), "nothing made to Patchcord's own");
+}

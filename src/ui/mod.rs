@@ -842,6 +842,11 @@ impl App {
         self.layout.as_ref()
     }
 
+    /// What the find field says it found, while it is open: «2 found», «1 of 2», «none».
+    pub fn find_said(&self) -> Option<String> {
+        self.find.as_ref().map(|f| f.said())
+    }
+
     /// What is typed in the find field, while it is open.
     pub fn find_text(&self) -> Option<&str> {
         self.find.as_ref().map(|f| f.text.as_str())
