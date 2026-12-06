@@ -305,6 +305,25 @@ fn quality_performance_frame_02() {
     report_and_check(true, SOFT_WINDOW, FRAME_TIME_SOFT);
 }
 
+/// `layout-time` (tokens.md)
+const LAYOUT_TIME: Duration = Duration::from_millis(50);
+
+/// Laying `stress` out afresh, its whole search, the slowest of a few times
+/// (QUALITY-PERFORMANCE-LAYOUT-01).
+#[test]
+#[ignore = "measures; run in release"]
+fn quality_performance_layout_01() {
+    let graph = Graph::from_objects(&common::test_objects("stress"), None);
+    let mut slowest = Duration::ZERO;
+    for _ in 0..5 {
+        let started = Instant::now();
+        std::hint::black_box(Layout::afresh(&graph));
+        slowest = slowest.max(started.elapsed());
+    }
+    eprintln!("stress laid out afresh, the slowest of five: {slowest:.1?}");
+    assert!(slowest <= LAYOUT_TIME, "{slowest:?} over {LAYOUT_TIME:?}");
+}
+
 #[test]
 #[ignore = "needs a GPU; run in release"]
 fn quality_performance_start_01() {

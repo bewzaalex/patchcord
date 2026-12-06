@@ -15,11 +15,9 @@ use std::time::{Duration, Instant};
 const LEFT: f32 = 30.0;
 /// From the top of «not linked» to its first row: its title and line.
 const NOT_LINKED_TOP: f32 = SLOT / 2.0;
-/// `layout-time`
-const LAYOUT_TIME: Duration = Duration::from_millis(50);
-/// Past `layout-time` by this, the search stops even so: a graph too big for it never holds the
-/// window up.
-const SAFETY: Duration = Duration::from_secs(2);
+/// `layout-stop`: past it the search stops where it is, so a graph too big for it never holds
+/// the window up (UI-ENGINE-LAYOUT-03).
+const LAYOUT_STOP: Duration = Duration::from_secs(1);
 /// How many times each column is settled, left to right and back, and how many rounds blocks
 /// are then moved one by one: the same on any machine, so a graph is laid out the same
 /// everywhere.
@@ -798,9 +796,9 @@ fn dots(graph: &Graph, places: &BTreeMap<u32, Place>) -> HashMap<u32, [f32; 2]> 
 
 impl Layout {
     /// The whole graph laid out afresh (UI-ENGINE-AREA-01..03, UI-ENGINE-LAYOUT-01..03, 05), its
-    /// search stopped if it runs past `layout-time` by SAFETY.
+    /// whole search, stopped only past `layout-stop`.
     pub fn afresh(graph: &Graph) -> Layout {
-        let stop = Instant::now() + LAYOUT_TIME + SAFETY;
+        let stop = Instant::now() + LAYOUT_STOP;
         let in_time = move || Instant::now() < stop;
         let mut layout = Layout::default();
         let (chains, alone) = chains(graph);
