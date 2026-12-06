@@ -114,7 +114,7 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `group-top` | 24 px | above a group's blocks, for its frame's title |
 | `group-margin` | 12 px | a group's frame beside its blocks |
 | `group-bottom` | 10 px | a group's frame under its blocks |
-| `slot` | 114 px | from one whole position in a column to the next: a two-row block and `block-gap` |
+| `slot` | 112 px | from one whole position in a column to the next: a two-row block and `block-gap` |
 | `slot-up` | 0.35 px | how much link one position up is worth: room used, not kept |
 | `frame-clear` | 12 px | the least room between a group's frame and a block outside it |
 | `find-min` | 200 px | the find field, empty or short |
