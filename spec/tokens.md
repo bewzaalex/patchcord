@@ -50,6 +50,13 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `selected-ink` | #2a1d05 | text on `selected` |
 | `error` | #ff3b3b | a link or a node in error |
 | `pill` | #363a41 | a port's click area |
+| `tip-ground` | #0f1013 | under a tooltip, and under a reason in error |
+| `field-ground` | #16181b | under the find field and a toast |
+| `panel-ground` | #202226 | the inspector's and Under the hood's ground |
+| `sheet` | #2a2d33 | a panel's tab shown, and its heading |
+| `tab-behind` | #1c1e22 | a panel's tab not shown |
+| `scrollbar` | #4a4e56 | a scrollbar's thumb |
+| `own-note` | #2a2618 | under the inspector's note that Patchcord runs what is selected |
 | `port-dot-ring` | #111215 | the ring round a port's dot |
 | `group-line` | #8b9098 | a group's dashed frame |
 | `area-title` | #d99a3c | an area's title |
@@ -114,7 +121,6 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `column-pitch` | 290 px | from a column's left edge to the next's |
 | `block-gap` | 26 px | between two blocks in a column |
 | `loop-gap` | 13 px | from the lower of a loop's two blocks to its lowest point |
-| `area-title-height` | 36 px | an area's title and its line |
 | `group-top` | 24 px | above a group's blocks, for its frame's title |
 | `group-margin` | 12 px | a group's frame beside its blocks |
 | `group-bottom` | 10 px | a group's frame under its blocks |

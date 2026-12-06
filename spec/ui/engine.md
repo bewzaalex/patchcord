@@ -196,7 +196,7 @@ Acceptance: test `ui_engine_port_03`; reference `design/ui/engine/layout.png`.
 ### UI-ENGINE-PORT-04 — A port's name
 
 A port's name (MODEL-GRAPH-NAME-04) MUST be in its pill, in the mono face. A pill MUST be no
-wider than half the block less `pill-gap` when its node has ports on both sides, and than the
+wider than half of the block less `pill-gap` when its node has ports on both sides, and than the
 block less `pill-far` when on one side only; a name that doesn't fit MUST be cut, ending in
 `…`, and with the pointer over it, the whole name MUST be shown in a tooltip.
 
@@ -279,7 +279,8 @@ The graph MUST be laid out as chains, in rows: a chain is the nodes joined by li
 way. The chains of more nodes come first, then by the lowest id; each
 stands beside the one before it, a column left empty between, while the row stays as wide as
 the widest chain, else it begins the next row. Under them, under a line titled «not linked»,
-MUST stand the nodes with no link, in rows as wide as the widest chain, by id. Whether a node
+MUST stand the nodes with no link, in rows as wide as the widest chain, by id; their first row
+half a `slot` under the line's top. Whether a node
 runs is not shown by where it stands: its links show it (UI-ENGINE-LINK-03).
 
 Sound passing inside a group (MODEL-GRAPH-REL-02) counts as a link, so a group is never split.
@@ -307,7 +308,8 @@ Acceptance: test `ui_engine_area_02`: two drivers' nodes linked in one chain sta
 ### UI-ENGINE-AREA-03 — A group in a frame
 
 The nodes of one group (MODEL-GRAPH-REL-02) MUST be put together in a dashed frame, titled
-«GROUP · kind · SOUND PASSES INSIDE», the kind being `node.link-group` without its numbers. Where
+«GROUP · KIND · SOUND PASSES INSIDE», the kind being `node.link-group` without its numbers, in
+capitals. Where
 the group's nodes tell which takes the sound in and which send it on, a dashed arrow MUST go
 from the one to each of the others; where they don't, the frame alone. A group's frame is
 inside its chain.
@@ -316,7 +318,9 @@ Cases:
 - a filter-chain: its sink, an arrow, its output stream;
 - a combined sink and its five outputs: one arrow to each;
 - a Bluetooth headset's internal stream and its microphone;
-- a loopback of two streams only: the frame, no arrow.
+- WirePlumber's loopback for it, «GROUP · LOOPBACK»: its capture stream takes the sound in, its
+  source sends it on, an arrow between;
+- a group whose nodes all have ports both ways, as Easy Effects' own: the frame, no arrow.
 
 Acceptance: test `ui_engine_area_03` on the test graphs; reference `design/ui/engine/layout.png`,
 «the graph», «a group of six».
@@ -423,7 +427,8 @@ is `selected`.
 ### UI-ENGINE-SELECT-01 — A node selected
 
 A selected node's frame MUST be in `selected`, `frame-line-selected` thick; its ports' dots
-in `selected`; every link of it, in and out, in `selected` and `link-width-selected`. The
+in `selected`; every link of it, in and out, in `selected` and `link-width-selected`, under the
+blocks as any link: only a link selected itself is drawn over them (UI-ENGINE-SELECT-03). The
 nodes it is linked to MUST stay as they are; everything else MUST be dimmed.
 
 Acceptance: test `ui_engine_select_01`; reference `design/ui/engine/layout.png`, «a node

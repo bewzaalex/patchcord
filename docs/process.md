@@ -65,7 +65,8 @@ release with fixes only raises PATCH. The maintainer confirms the number before 
 
 A mockup the maintainer approves is kept in `design/`, at the path of the specification it
 shows (`design/ui/engine/` for `spec/ui/engine.md`): as PNG and SVG, with the script that
-draws them. It is committed on its own, and that commit is its approval; a later change to it
+draws them; an SVG drawn by hand, as an icon, is its own source, its PNG drawn from it. It is
+committed on its own, and that commit is its approval; a later change to it
 is a commit of its own again. The requirements that name it come in a later commit (PROC-2),
 and the code after them (PROC-6), so git shows what each change is for. Drafts are not
 committed.
