@@ -27,6 +27,7 @@ screen they are multiplied by the window's scale and by the zoom.
 | `frame-time-soft` | 33 ms | the longest a frame may take on the software renderer |
 | `layout-time` | 50 ms | the longest laying a graph out afresh may take |
 | `soft-window` | 1920×1080 px | the window the software renderer is measured in |
+| `render-alike` | 0.1 % of pixels, 8 levels | two renderers' pictures are alike when at most this share of pixels has a channel more than this many levels apart |
 | `start-time` | 500 ms | from start to the first frame with the graph |
 | `memory-anon` | 64 MB | Patchcord's own memory at most |
 | `gpu-memory` | 128 MB | VRAM and GTT together at most |

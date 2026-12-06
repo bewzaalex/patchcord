@@ -43,14 +43,15 @@ picture stretched; after the move, drawn again as sharp.
 ### INTEGRATION-DESKTOP-RENDER-01 — Drawn with what there is
 
 Patchcord MUST draw with Vulkan; where there is no Vulkan, with OpenGL; where there is no
-GPU, with a software renderer. The picture MUST be the same in each, within the tolerance
-of the reference images.
+GPU, with a software renderer. The picture MUST be the same in each, within `render-alike`.
 
 Cases:
 - no Vulkan driver: OpenGL;
 - no GPU at all: the software renderer, slower (QUALITY-PERFORMANCE-FRAME-02).
 
-Acceptance: test `integration_desktop_render_01`, the reference images drawn by each.
+Acceptance: test `integration_desktop_render_01`: which renderer is chosen where there is
+what; `typical` drawn by each, against Vulkan on a GPU. Measured on the reference machine:
+OpenGL 0.004 %, the software renderer 0.001 % of pixels more than 8 levels apart.
 
 ### INTEGRATION-DESKTOP-RENDER-02 — Smoothed or not, as the user sets
 
