@@ -52,7 +52,7 @@ fn behavior_engine_inspect_01() {
     let mut inspector = Inspector::new(State::default().inspector);
     assert_eq!(inspector.width(WINDOW[0]), 0.0, "off: no room taken");
     inspector.toggle();
-    assert!(inspector.panel.on);
+    assert!(inspector.frame.panel.on);
     assert_eq!(inspector.width(WINDOW[0]), 460.0);
     // while on, it shows what is selected and changes as the selection does
     let objects = objects();
@@ -104,17 +104,17 @@ fn behavior_engine_inspect_02() {
         inspector.press([edge, 300.0]),
         "its left edge takes the press"
     );
-    inspector.drag_to([edge - 100.0, 300.0], WINDOW);
+    inspector.frame.drag_to([edge - 100.0, 300.0], WINDOW);
     assert_eq!(inspector.width(WINDOW[0]), 560.0);
-    inspector.drag_to([WINDOW[0] - 100.0, 300.0], WINDOW);
+    inspector.frame.drag_to([WINDOW[0] - 100.0, 300.0], WINDOW);
     assert_eq!(inspector.width(WINDOW[0]), 320.0, "inspector-min");
-    inspector.drag_to([10.0, 300.0], WINDOW);
+    inspector.frame.drag_to([10.0, 300.0], WINDOW);
     assert_eq!(
         inspector.width(WINDOW[0]),
         WINDOW[0] / 2.0,
         "inspector-max: half the window"
     );
-    assert!(inspector.release());
+    assert!(inspector.frame.release());
 }
 
 #[test]
@@ -125,11 +125,11 @@ fn behavior_engine_inspect_03() {
     // PROPS, the second tab, clicked
     let props_tab = [WINDOW[0] - 460.0 + 14.0 + 100.0, 82.0 + 13.0];
     inspector.press(props_tab);
-    inspector.release();
-    assert_eq!(inspector.panel.tab, "props");
+    inspector.frame.release();
+    assert_eq!(inspector.frame.panel.tab, "props");
     draw(&mut inspector, &objects, Some(48));
     assert_eq!(
-        inspector.panel.tab, "props",
+        inspector.frame.panel.tab, "props",
         "the same tab for another object"
     );
 }
@@ -143,7 +143,7 @@ fn behavior_engine_inspect_04() {
         .node(47, serde_json::Value::Object(long))
         .objects();
     draw(&mut inspector, &objects, Some(47));
-    inspector.panel.tab = "props".into();
+    inspector.frame.panel.tab = "props".into();
     let first = |pic: &Picture| {
         pic.labels
             .iter()
@@ -153,15 +153,15 @@ fn behavior_engine_inspect_04() {
     };
     let before = first(&draw(&mut inspector, &objects, Some(47)));
     assert!(
-        inspector.over([WINDOW[0] - 200.0, 400.0]),
+        inspector.frame.over([WINDOW[0] - 200.0, 400.0]),
         "the wheel goes to it, not the graph"
     );
-    inspector.wheel(-1.0, 0.0);
+    inspector.frame.wheel(-1.0, 0.0);
     let after = first(&draw(&mut inspector, &objects, Some(47)));
     assert!(after.1 < before.1, "scrolled: {before:?} then {after:?}");
     // a scrollbar at its right: a rounded thumb drawn while content is longer than its room
     for _ in 0..1000 {
-        inspector.wheel(-1.0, 0.0);
+        inspector.frame.wheel(-1.0, 0.0);
     }
     let last = draw(&mut inspector, &objects, Some(47));
     let end = last.labels.iter().find(|l| l.text == "key.199").unwrap();
@@ -251,12 +251,12 @@ fn behavior_engine_inspect_06() {
     let mut state = State::default();
     let mut inspector = Inspector::new(state.inspector.clone());
     inspector.toggle();
-    inspector.panel.size = 520.0;
-    inspector.panel.tab = "params".into();
-    state.inspector = inspector.panel.clone();
+    inspector.frame.panel.size = 520.0;
+    inspector.frame.panel.tab = "params".into();
+    state.inspector = inspector.frame.panel.clone();
     state.write(&path).unwrap();
     let again = Inspector::new(read_state(&path).values.inspector);
-    assert_eq!(again.panel, inspector.panel);
+    assert_eq!(again.frame.panel, inspector.frame.panel);
     assert_eq!(again.width(WINDOW[0]), 520.0);
     let _ = std::fs::remove_dir_all(dir);
 

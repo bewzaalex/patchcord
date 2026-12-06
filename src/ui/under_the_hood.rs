@@ -3,7 +3,7 @@
 //! the hood»).
 
 use super::inspector;
-use super::sheet::{self, Column, Line, Scroll, Sheet};
+use super::sheet::{self, Column, Line, PanelFrame, Sheet, Side};
 use crate::config::{Panel, UTH_TABS};
 use crate::model::{Kind, Objects};
 use crate::pipewire::events::Event;
@@ -16,8 +16,6 @@ use std::collections::VecDeque;
 
 /// `uth-min`; `uth-max` is half the window.
 const LOWEST: f32 = 160.0;
-/// How far from its top edge a press still takes the edge.
-const EDGE_REACH: f32 = 4.0;
 /// SYSTEM's lines and the room under a section, as the approved mockup has them.
 const SYSTEM_LINE: f32 = 15.0;
 const SECTION_GAP: f32 = 12.0;
@@ -437,7 +435,6 @@ pub enum Press {
 
 #[derive(Clone, Debug, Default)]
 struct Drawn {
-    panel: Rect,
     tabs: Vec<Rect>,
     sheet: Option<Sheet>,
     /// The objects of OBJECTS' rows, in order, while it is shown.
@@ -446,35 +443,27 @@ struct Drawn {
 
 /// Under the hood's state while Patchcord runs (BEHAVIOR-ENGINE-UTH-01..05).
 pub struct UnderTheHood {
-    /// On, height and tab: kept between runs (BEHAVIOR-ENGINE-UTH-05).
-    pub panel: Panel,
-    scroll: Scroll,
-    resizing: bool,
+    /// On, height, tab and scrolling, and its top edge dragged, as the inspector's are.
+    pub frame: PanelFrame,
     drawn: Drawn,
 }
 
 impl UnderTheHood {
     pub fn new(panel: Panel) -> UnderTheHood {
         UnderTheHood {
-            panel,
-            scroll: Scroll::default(),
-            resizing: false,
+            frame: PanelFrame::new(panel, Side::Bottom, LOWEST),
             drawn: Drawn::default(),
         }
     }
 
     /// U (BEHAVIOR-ENGINE-UTH-01).
     pub fn toggle(&mut self) {
-        self.panel.on = !self.panel.on;
+        self.frame.toggle();
     }
 
-    /// Its height in a window `window` high: as set, within `uth-min` and half the window
-    /// (BEHAVIOR-ENGINE-UTH-02).
+    /// Its height in a window `window` high (BEHAVIOR-ENGINE-UTH-02).
     pub fn height(&self, window: f32) -> f32 {
-        if !self.panel.on {
-            return 0.0;
-        }
-        self.panel.size.max(LOWEST).min(window / 2.0)
+        self.frame.size([0.0, window])
     }
 
     /// Where it stands: the window's bottom, its whole width (UI-ENGINE-UTH-01).
@@ -483,52 +472,22 @@ impl UnderTheHood {
         [0.0, window[1] - h, window[0], h]
     }
 
-    pub fn over(&self, p: [f32; 2]) -> bool {
-        let [x, y, w, h] = self.drawn.panel;
-        self.panel.on && sheet::inside(p, [x, y - EDGE_REACH, w, h + EDGE_REACH])
-    }
-
-    /// Whether the pointer is to be the resize cursor: over its top edge, or while that edge is
-    /// dragged (INTEGRATION-DESKTOP-CURSOR-02).
-    pub fn resizes(&self, p: [f32; 2]) -> bool {
-        self.resizing || (self.over(p) && (p[1] - self.drawn.panel[1]).abs() <= EDGE_REACH)
-    }
-
     pub fn press(&mut self, p: [f32; 2]) -> Press {
-        if !self.over(p) {
+        if !self.frame.over(p) {
             return Press::Missed;
         }
         let d = &self.drawn;
-        if (p[1] - d.panel[1]).abs() <= EDGE_REACH {
-            self.resizing = true;
+        if self.frame.press_edge(p) {
         } else if let Some(i) = d.tabs.iter().position(|t| sheet::inside(p, *t)) {
-            self.panel.tab = UTH_TABS[i].to_string();
-            self.scroll.to_top();
-        } else if self.scroll.press(p) {
+            self.frame.panel.tab = UTH_TABS[i].to_string();
+            self.frame.scroll.to_top();
+        } else if self.frame.scroll.press(p) {
         } else if let Some(sheet) = &d.sheet
-            && let Some(r) = sheet::table_row(sheet, self.scroll.offset, d.rows.len(), p)
+            && let Some(r) = sheet::table_row(sheet, self.frame.scroll.offset, d.rows.len(), p)
         {
             return Press::Select(d.rows[r]);
         }
         Press::Taken
-    }
-
-    /// The pointer moved while pressed: its edge or the thumb follows. True when it did.
-    pub fn drag_to(&mut self, p: [f32; 2], window: [f32; 2]) -> bool {
-        if self.resizing {
-            self.panel.size = (window[1] - p[1]).max(LOWEST).min(window[1] / 2.0);
-            return true;
-        }
-        self.scroll.drag(p)
-    }
-
-    pub fn release(&mut self) -> bool {
-        std::mem::take(&mut self.resizing) | self.scroll.release()
-    }
-
-    /// The wheel over it scrolls it (BEHAVIOR-ENGINE-UTH-04).
-    pub fn wheel(&mut self, lines: f32, pixels: f32) {
-        self.scroll.wheel(lines, pixels);
     }
 
     /// Draws it at `panel`, from the objects and events as they are now
@@ -542,11 +501,9 @@ impl UnderTheHood {
         profile: &Profile,
         selected: Option<u32>,
     ) {
-        self.drawn = Drawn {
-            panel,
-            ..Drawn::default()
-        };
-        if !self.panel.on {
+        self.frame.drawn = panel;
+        self.drawn = Drawn::default();
+        if !self.frame.panel.on {
             return;
         }
         let [x, y, w, _] = panel;
@@ -554,7 +511,7 @@ impl UnderTheHood {
         sheet::caption(pic, panel, "UNDER THE HOOD");
         let objects_rows = object_rows(objects);
         let problems = problem_rows(objects, profile);
-        let tab = self.panel.tab.as_str();
+        let tab = self.frame.panel.tab.as_str();
         let names = [
             "SYSTEM".to_string(),
             format!("OBJECTS {}", objects_rows.len()),
@@ -570,7 +527,7 @@ impl UnderTheHood {
         let top = y + 34.0;
         let sheet = Sheet::under(panel, top);
         let tab_places = sheet::tabs(pic, &sheet, [x + 12.0, top], sheet::UTH_TAB_HEIGHT, &tabs);
-        let follow = self.scroll.at_end();
+        let follow = self.frame.scroll.at_end();
         let mut rows_ids = Vec::new();
         pic.clip(Some(sheet.content));
         match tab {
@@ -578,32 +535,41 @@ impl UnderTheHood {
                 let selected_row =
                     selected.and_then(|s| objects_rows.iter().position(|(id, _)| *id == s));
                 let (ids, rows): (Vec<u32>, Vec<Vec<String>>) = objects_rows.into_iter().unzip();
-                self.scroll.fit(sheet, sheet.table_height(rows.len()));
+                self.frame.scroll.fit(sheet, sheet.table_height(rows.len()));
                 sheet::table(
                     pic,
                     &sheet,
                     &OBJECTS,
                     &rows,
                     selected_row,
-                    self.scroll.offset,
+                    self.frame.scroll.offset,
                 );
                 rows_ids = ids;
             }
             "events" => {
                 let rows = event_rows(events);
-                self.scroll.fit(sheet, sheet.table_height(rows.len()));
+                self.frame.scroll.fit(sheet, sheet.table_height(rows.len()));
                 // at the end, it stays at the end as events come
                 if follow {
-                    self.scroll.offset = self.scroll.most();
+                    self.frame.scroll.offset = self.frame.scroll.most();
                 }
-                sheet::table(pic, &sheet, &EVENTS, &rows, None, self.scroll.offset);
+                sheet::table(pic, &sheet, &EVENTS, &rows, None, self.frame.scroll.offset);
             }
             "problems" => {
-                self.scroll.fit(sheet, sheet.table_height(problems.len()));
-                sheet::table(pic, &sheet, &PROBLEMS, &problems, None, self.scroll.offset);
+                self.frame
+                    .scroll
+                    .fit(sheet, sheet.table_height(problems.len()));
+                sheet::table(
+                    pic,
+                    &sheet,
+                    &PROBLEMS,
+                    &problems,
+                    None,
+                    self.frame.scroll.offset,
+                );
             }
             "pw-top" if objects.of(Kind::Profiler).next().is_none() => {
-                self.scroll.fit(sheet, 0.0);
+                self.frame.scroll.fit(sheet, 0.0);
                 sheet::label(
                     pic,
                     "PipeWire's profiler module isn't loaded, so there are no figures. Patchcord \
@@ -618,8 +584,8 @@ impl UnderTheHood {
             }
             "pw-top" => {
                 let rows = top_rows(objects, profile);
-                self.scroll.fit(sheet, sheet.table_height(rows.len()));
-                sheet::table(pic, &sheet, &TOP, &rows, None, self.scroll.offset);
+                self.frame.scroll.fit(sheet, sheet.table_height(rows.len()));
+                sheet::table(pic, &sheet, &TOP, &rows, None, self.frame.scroll.offset);
             }
             _ => {
                 let column = (w - 48.0) / 3.0;
@@ -628,16 +594,15 @@ impl UnderTheHood {
                     .iter()
                     .map(|c| sheet.lines_height(c))
                     .fold(0.0, f32::max);
-                self.scroll.fit(sheet, full);
+                self.frame.scroll.fit(sheet, full);
                 for lines in &columns {
-                    sheet::content(pic, &sheet, lines, self.scroll.offset);
+                    sheet::content(pic, &sheet, lines, self.frame.scroll.offset);
                 }
             }
         }
-        self.scroll.draw(pic);
+        self.frame.scroll.draw(pic);
         pic.clip(None);
         self.drawn = Drawn {
-            panel,
             tabs: tab_places,
             sheet: Some(sheet),
             rows: rows_ids,

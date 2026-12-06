@@ -27,22 +27,25 @@ fn integration_desktop_cursor_02() {
     );
 
     let edge = window[0] - 460.0;
-    assert!(inspector.resizes([edge, 400.0]), "over the left edge");
-    assert!(inspector.resizes([edge + 3.0, 400.0]), "within its reach");
+    assert!(inspector.frame.resizes([edge, 400.0]), "over the left edge");
     assert!(
-        !inspector.resizes([edge - 40.0, 400.0]),
+        inspector.frame.resizes([edge + 3.0, 400.0]),
+        "within its reach"
+    );
+    assert!(
+        !inspector.frame.resizes([edge - 40.0, 400.0]),
         "over the graph: the default pointer"
     );
     assert!(
-        !inspector.resizes([edge + 100.0, 400.0]),
+        !inspector.frame.resizes([edge + 100.0, 400.0]),
         "inside the panel: the default pointer"
     );
 
     // while dragged, wherever the pointer is
     inspector.press([edge, 400.0]);
-    assert!(inspector.resizes([edge - 300.0, 100.0]));
-    inspector.release();
-    assert!(!inspector.resizes([edge - 300.0, 100.0]));
+    assert!(inspector.frame.resizes([edge - 300.0, 100.0]));
+    inspector.frame.release();
+    assert!(!inspector.frame.resizes([edge - 300.0, 100.0]));
 
     // the inspector off: no edge at all
     inspector.toggle();
@@ -55,7 +58,7 @@ fn integration_desktop_cursor_02() {
         &graph,
         None,
     );
-    assert!(!inspector.resizes([edge, 400.0]));
+    assert!(!inspector.frame.resizes([edge, 400.0]));
 
     // as Patchcord shows it: over Under the hood's top edge the up-and-down resize cursor, over
     // the inspector's left edge the left-and-right one, elsewhere the default pointer

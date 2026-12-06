@@ -133,7 +133,7 @@ fn ui_engine_picture() {
             .ok()
             .and_then(|s| s.parse().ok())
             .unwrap_or(0.0);
-        uth.wheel(-scroll / 3.0, 0.0);
+        uth.frame.wheel(-scroll / 3.0, 0.0);
         uth.draw(&mut window, under, &objects, &events, &profile, selected);
     }
     if let Ok(tab) = std::env::var("PICTURE_INSPECT") {
@@ -162,7 +162,7 @@ fn ui_engine_picture() {
             .ok()
             .and_then(|s| s.parse().ok())
             .unwrap_or(0.0);
-        inspector.wheel(-scroll / 3.0, 0.0);
+        inspector.frame.wheel(-scroll / 3.0, 0.0);
         inspector.draw(&mut window, &mut note_lines, place, &objects, &g, id);
     }
     renderer.draw(

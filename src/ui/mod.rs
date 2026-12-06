@@ -178,9 +178,9 @@ impl App {
     /// The theme's resize cursor over an edge that drags, its default pointer elsewhere
     /// (INTEGRATION-DESKTOP-CURSOR-02); set only when it changes.
     fn set_pointer(&mut self, at: [f32; 2]) {
-        let icon = if self.inspector.resizes(at) {
+        let icon = if self.inspector.frame.resizes(at) {
             CursorIcon::EwResize
-        } else if self.under_the_hood.resizes(at) {
+        } else if self.under_the_hood.frame.resizes(at) {
             CursorIcon::NsResize
         } else {
             CursorIcon::Default
@@ -217,7 +217,7 @@ impl App {
                         self.events.pop_front();
                     }
                     self.events.push_back(event);
-                    if self.under_the_hood.panel.on {
+                    if self.under_the_hood.frame.panel.on {
                         self.redraw();
                     }
                     continue;
@@ -280,7 +280,7 @@ impl App {
     /// (UI-ENGINE-UTH-04): asked of PipeWire's thread when that changes; what it told is
     /// forgotten when it is no longer listened to.
     fn listen_to_profiler(&mut self) {
-        let uth = &self.under_the_hood.panel;
+        let uth = &self.under_the_hood.frame.panel;
         let wanted = uth.on && (uth.tab == "pw-top" || uth.tab == "problems");
         if wanted == self.profiler_on {
             return;
@@ -686,7 +686,8 @@ impl App {
         self.cursor = at;
         self.set_pointer(at);
         let window = self.window_size();
-        if self.inspector.drag_to(at, window) || self.under_the_hood.drag_to(at, window) {
+        if self.inspector.frame.drag_to(at, window) || self.under_the_hood.frame.drag_to(at, window)
+        {
             self.redraw();
             return;
         }
@@ -761,7 +762,7 @@ impl App {
 
     /// The left button let go.
     pub fn release(&mut self) {
-        if self.inspector.release() | self.under_the_hood.release() {
+        if self.inspector.frame.release() | self.under_the_hood.frame.release() {
             self.set_pointer(self.cursor);
             return;
         }
@@ -777,8 +778,8 @@ impl App {
     /// touchpad's swipe moves the graph (BEHAVIOR-ENGINE-NAV-01, 02).
     pub fn wheel(&mut self, wheel: Wheel) {
         let (on_inspector, on_under) = (
-            self.inspector.over(self.cursor),
-            self.under_the_hood.over(self.cursor),
+            self.inspector.frame.over(self.cursor),
+            self.under_the_hood.frame.over(self.cursor),
         );
         if on_inspector || on_under {
             let (lines, pixels) = match wheel {
@@ -786,9 +787,9 @@ impl App {
                 Wheel::Pixels([_, y]) => (0.0, -y),
             };
             if on_inspector {
-                self.inspector.wheel(lines, pixels);
+                self.inspector.frame.wheel(lines, pixels);
             } else {
-                self.under_the_hood.wheel(lines, pixels);
+                self.under_the_hood.frame.wheel(lines, pixels);
             }
             self.redraw();
             return;
@@ -849,8 +850,8 @@ impl App {
     /// their sizes and tabs (BEHAVIOR-ENGINE-INSPECT-06, BEHAVIOR-ENGINE-UTH-05).
     pub fn kept_state(&self) -> State {
         let mut state = self.state.clone();
-        state.inspector = self.inspector.panel.clone();
-        state.under_the_hood = self.under_the_hood.panel.clone();
+        state.inspector = self.inspector.frame.panel.clone();
+        state.under_the_hood = self.under_the_hood.frame.panel.clone();
         state
     }
 

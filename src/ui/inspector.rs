@@ -1,7 +1,7 @@
 //! The inspector: everything PipeWire has on the selected object, as it has it, at the graph's
 //! right (spec/ui/engine.md «Inspector», spec/behavior/engine.md «The inspector»).
 
-use super::sheet::{self, Line, Scroll, Sheet};
+use super::sheet::{self, Line, PanelFrame, Sheet, Side};
 use crate::config::{INSPECTOR_TABS, Panel};
 use crate::engine::link::own_link;
 use crate::model::{Graph, Object, Objects, Origin};
@@ -13,8 +13,6 @@ use std::collections::BTreeSet;
 
 /// `inspector-min`; `inspector-max` is half the window.
 const NARROWEST: f32 = 320.0;
-/// How far from its left edge a press still takes the edge.
-const EDGE_REACH: f32 = 4.0;
 const OWN_GROUND: crate::tokens::Colour = crate::tokens::OWN_NOTE;
 /// The size of the note on what Patchcord runs.
 pub const NOTE_SIZE: f32 = 11.0;
@@ -203,7 +201,6 @@ pub fn lines(object: &Object, tab: &str, width: f32, folded: &BTreeSet<String>) 
 /// The places drawn last, to answer the pointer.
 #[derive(Clone, Debug, Default)]
 struct Drawn {
-    panel: Rect,
     tabs: Vec<Rect>,
     /// Each heading that folds: where it is, and its parameter.
     folds: Vec<(Rect, String)>,
@@ -211,41 +208,32 @@ struct Drawn {
 
 /// The inspector's state while Patchcord runs (BEHAVIOR-ENGINE-INSPECT-01..06).
 pub struct Inspector {
-    /// On, width and tab: kept between runs (BEHAVIOR-ENGINE-INSPECT-06).
-    pub panel: Panel,
-    scroll: Scroll,
+    /// On, width, tab and scrolling, and its left edge dragged, as Under the hood's are.
+    pub frame: PanelFrame,
     /// The object shown, to start from the top when another is.
     shown: Option<u32>,
     folded: BTreeSet<String>,
-    /// Its left edge being dragged, to change its width.
-    resizing: bool,
     drawn: Drawn,
 }
 
 impl Inspector {
     pub fn new(panel: Panel) -> Inspector {
         Inspector {
-            panel,
-            scroll: Scroll::default(),
+            frame: PanelFrame::new(panel, Side::Right, NARROWEST),
             shown: None,
             folded: BTreeSet::new(),
-            resizing: false,
             drawn: Drawn::default(),
         }
     }
 
     /// I (BEHAVIOR-ENGINE-INSPECT-01).
     pub fn toggle(&mut self) {
-        self.panel.on = !self.panel.on;
+        self.frame.toggle();
     }
 
-    /// Its width in a window `window` wide: as set, within `inspector-min` and half the window
-    /// (BEHAVIOR-ENGINE-INSPECT-02, BEHAVIOR-CONFIG-BAD-01).
+    /// Its width in a window `window` wide (BEHAVIOR-ENGINE-INSPECT-02).
     pub fn width(&self, window: f32) -> f32 {
-        if !self.panel.on {
-            return 0.0;
-        }
-        self.panel.size.max(NARROWEST).min(window / 2.0)
+        self.frame.size([window, 0.0])
     }
 
     /// Where it stands in a window, `bottom` being where Under the hood begins.
@@ -254,38 +242,17 @@ impl Inspector {
         [window[0] - w, 0.0, w, bottom]
     }
 
-    /// Whether a point is on it.
-    pub fn over(&self, p: [f32; 2]) -> bool {
-        self.panel.on
-            && sheet::inside(
-                p,
-                [
-                    self.drawn.panel[0] - EDGE_REACH,
-                    self.drawn.panel[1],
-                    self.drawn.panel[2] + EDGE_REACH,
-                    self.drawn.panel[3],
-                ],
-            )
-    }
-
-    /// Whether the pointer at `p` is to be the resize cursor: over its left edge, or while
-    /// that edge is dragged (INTEGRATION-DESKTOP-CURSOR-02).
-    pub fn resizes(&self, p: [f32; 2]) -> bool {
-        self.resizing || (self.over(p) && (p[0] - self.drawn.panel[0]).abs() <= EDGE_REACH)
-    }
-
     /// A press on it: its edge, a tab, a heading, the scrollbar. True when it took the press.
     pub fn press(&mut self, p: [f32; 2]) -> bool {
-        if !self.over(p) {
+        if !self.frame.over(p) {
             return false;
         }
         let d = &self.drawn;
-        if (p[0] - d.panel[0]).abs() <= EDGE_REACH {
-            self.resizing = true;
+        if self.frame.press_edge(p) {
         } else if let Some(i) = d.tabs.iter().position(|t| sheet::inside(p, *t)) {
-            self.panel.tab = INSPECTOR_TABS[i].to_string();
-            self.scroll.to_top();
-        } else if self.scroll.press(p) {
+            self.frame.panel.tab = INSPECTOR_TABS[i].to_string();
+            self.frame.scroll.to_top();
+        } else if self.frame.scroll.press(p) {
         } else if let Some((_, name)) = d.folds.iter().find(|(r, _)| sheet::inside(p, *r)) {
             let name = name.clone();
             self.fold(&name);
@@ -293,29 +260,11 @@ impl Inspector {
         true
     }
 
-    /// The pointer moved while pressed: its edge or the thumb follows. True when it did.
-    pub fn drag_to(&mut self, p: [f32; 2], window: [f32; 2]) -> bool {
-        if self.resizing {
-            self.panel.size = (window[0] - p[0]).max(NARROWEST).min(window[0] / 2.0);
-            return true;
-        }
-        self.scroll.drag(p)
-    }
-
     /// A parameter's heading folded, or unfolded, as a click on it does.
     pub fn fold(&mut self, name: &str) {
         if !self.folded.remove(name) {
             self.folded.insert(name.to_string());
         }
-    }
-
-    pub fn release(&mut self) -> bool {
-        std::mem::take(&mut self.resizing) | self.scroll.release()
-    }
-
-    /// The wheel over it scrolls it, not the graph (BEHAVIOR-ENGINE-INSPECT-04).
-    pub fn wheel(&mut self, lines: f32, pixels: f32) {
-        self.scroll.wheel(lines, pixels);
     }
 
     /// Draws it into the window's picture at `panel`, showing object `id` (BEHAVIOR-ENGINE-INSPECT-05:
@@ -330,11 +279,9 @@ impl Inspector {
         graph: &Graph,
         id: Option<u32>,
     ) {
-        self.drawn = Drawn {
-            panel,
-            ..Drawn::default()
-        };
-        if !self.panel.on {
+        self.frame.drawn = panel;
+        self.drawn = Drawn::default();
+        if !self.frame.panel.on {
             return;
         }
         let [x, y, w, h] = panel;
@@ -342,7 +289,7 @@ impl Inspector {
         sheet::caption(pic, panel, "INSPECTOR");
         if id != self.shown {
             self.shown = id;
-            self.scroll.to_top();
+            self.frame.scroll.to_top();
         }
         let (Some(id), Some(header)) = (id, id.and_then(|id| header(objects, graph, id))) else {
             pic.labels.push(Label {
@@ -421,15 +368,20 @@ impl Inspector {
         let tabs: Vec<(String, bool)> = INSPECTOR_TABS
             .iter()
             .zip(counts)
-            .map(|(t, n)| (format!("{} {n}", t.to_uppercase()), *t == self.panel.tab))
+            .map(|(t, n)| {
+                (
+                    format!("{} {n}", t.to_uppercase()),
+                    *t == self.frame.panel.tab,
+                )
+            })
             .collect();
         let tab_places = sheet::tabs(pic, &sheet, [x + 14.0, top], sheet::TAB_HEIGHT, &tabs);
         let width = sheet.content[2] - 28.0;
-        let lines = lines(object, &self.panel.tab, width, &self.folded);
-        self.scroll.fit(sheet, sheet.lines_height(&lines));
+        let lines = lines(object, &self.frame.panel.tab, width, &self.folded);
+        self.frame.scroll.fit(sheet, sheet.lines_height(&lines));
         // where each heading is, to fold it
         let mut folds = Vec::new();
-        let mut baseline = sheet.first_baseline - self.scroll.offset;
+        let mut baseline = sheet.first_baseline - self.frame.scroll.offset;
         for line in &lines {
             if let Some(name) = &line.fold {
                 folds.push((
@@ -448,11 +400,10 @@ impl Inspector {
             r[1] + r[3] > sheet.content[1] && r[1] < sheet.content[1] + sheet.seen()
         });
         pic.clip(Some(sheet.content));
-        sheet::content(pic, &sheet, &lines, self.scroll.offset);
-        self.scroll.draw(pic);
+        sheet::content(pic, &sheet, &lines, self.frame.scroll.offset);
+        self.frame.scroll.draw(pic);
         pic.clip(None);
         self.drawn = Drawn {
-            panel,
             tabs: tab_places,
             folds,
         };

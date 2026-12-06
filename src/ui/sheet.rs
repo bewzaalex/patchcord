@@ -3,6 +3,7 @@
 //! right, values written as PipeWire gives them (UI-ENGINE-INSPECT-02, 03, UTH-01). Sizes and
 //! colours as the approved mockups have them (`design/ui/engine/inspector.py`, `uth.py`).
 
+use crate::config::Panel;
 use crate::render::picture::{
     Face, Label, Look, Owner, Picture, Rect, circle, closed, rounded_rect,
 };
@@ -449,6 +450,123 @@ pub fn content(pic: &mut Picture, sheet: &Sheet, lines: &[Line], scroll: f32) {
             }
         }
         y += line.advance;
+    }
+}
+
+/// The window's edge a panel stands against: the inspector at the right, Under the hood at the
+/// bottom (UI-ENGINE-INSPECT-01, UI-ENGINE-UTH-01).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Side {
+    Right,
+    Bottom,
+}
+
+/// How far from its inner edge a press still takes the edge.
+const EDGE_REACH: f32 = 4.0;
+
+/// What the inspector and Under the hood share: on or off, its size within its least and half
+/// the window, dragged wider by its inner edge, its own scrolling, and where it was drawn last,
+/// to answer the pointer (BEHAVIOR-ENGINE-INSPECT-01..04, BEHAVIOR-ENGINE-UTH-01..04).
+#[derive(Clone, Debug)]
+pub struct PanelFrame {
+    /// On, size and tab: kept between runs (BEHAVIOR-ENGINE-INSPECT-06, UTH-05).
+    pub panel: Panel,
+    pub scroll: Scroll,
+    side: Side,
+    /// `inspector-min`, `uth-min`; the most is half the window.
+    least: f32,
+    resizing: bool,
+    pub drawn: Rect,
+}
+
+impl PanelFrame {
+    pub fn new(panel: Panel, side: Side, least: f32) -> PanelFrame {
+        PanelFrame {
+            panel,
+            scroll: Scroll::default(),
+            side,
+            least,
+            resizing: false,
+            drawn: [0.0; 4],
+        }
+    }
+
+    pub fn toggle(&mut self) {
+        self.panel.on = !self.panel.on;
+    }
+
+    /// The window's length across it: its width for the right side, its height for the bottom.
+    fn across(&self, window: [f32; 2]) -> f32 {
+        match self.side {
+            Side::Right => window[0],
+            Side::Bottom => window[1],
+        }
+    }
+
+    /// Its size in a window: as set, within its least and half the window; none when off
+    /// (BEHAVIOR-ENGINE-INSPECT-02, UTH-02, BEHAVIOR-CONFIG-BAD-01).
+    pub fn size(&self, window: [f32; 2]) -> f32 {
+        if !self.panel.on {
+            return 0.0;
+        }
+        self.panel
+            .size
+            .max(self.least)
+            .min(self.across(window) / 2.0)
+    }
+
+    /// Whether a point is on it, its inner edge's reach included.
+    pub fn over(&self, p: [f32; 2]) -> bool {
+        let [x, y, w, h] = self.drawn;
+        let reach = match self.side {
+            Side::Right => [x - EDGE_REACH, y, w + EDGE_REACH, h],
+            Side::Bottom => [x, y - EDGE_REACH, w, h + EDGE_REACH],
+        };
+        self.panel.on && inside(p, reach)
+    }
+
+    /// Whether a point is on its inner edge: the inspector's left, Under the hood's top.
+    pub fn on_edge(&self, p: [f32; 2]) -> bool {
+        let [x, y, ..] = self.drawn;
+        let away = match self.side {
+            Side::Right => (p[0] - x).abs(),
+            Side::Bottom => (p[1] - y).abs(),
+        };
+        self.over(p) && away <= EDGE_REACH
+    }
+
+    /// Whether the pointer is to be the resize cursor: over its edge, or while that edge is
+    /// dragged (INTEGRATION-DESKTOP-CURSOR-02).
+    pub fn resizes(&self, p: [f32; 2]) -> bool {
+        self.resizing || self.on_edge(p)
+    }
+
+    /// A press on its edge starts dragging it; true when it did.
+    pub fn press_edge(&mut self, p: [f32; 2]) -> bool {
+        self.resizing = self.on_edge(p);
+        self.resizing
+    }
+
+    /// The pointer moved while pressed: its edge or the thumb follows. True when it did.
+    pub fn drag_to(&mut self, p: [f32; 2], window: [f32; 2]) -> bool {
+        if self.resizing {
+            let (at, across) = match self.side {
+                Side::Right => (p[0], window[0]),
+                Side::Bottom => (p[1], window[1]),
+            };
+            self.panel.size = (across - at).max(self.least).min(across / 2.0);
+            return true;
+        }
+        self.scroll.drag(p)
+    }
+
+    pub fn release(&mut self) -> bool {
+        std::mem::take(&mut self.resizing) | self.scroll.release()
+    }
+
+    /// The wheel over it scrolls it, not the graph (BEHAVIOR-ENGINE-INSPECT-04, UTH-04).
+    pub fn wheel(&mut self, lines: f32, pixels: f32) {
+        self.scroll.wheel(lines, pixels);
     }
 }
 
