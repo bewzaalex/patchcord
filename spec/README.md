@@ -49,6 +49,9 @@ is kept for it and is never a layer.
   one can check is not finished. A reference image is an approved mockup at
   `design/<layer>/<file>/` (PROC-8): one sheet may show many requirements, so a requirement
   names the sheet and, in «», the panel on it that shows the case.
+  Where no program can check it (the desktop's own dialog, an input method, how sharp the
+  screen shows it), it is checked by hand: `Acceptance: by hand:`, then the steps, each to be
+  done as written, and what is seen when it holds. A check by hand is done before a release.
 
 ## Non-goals
 

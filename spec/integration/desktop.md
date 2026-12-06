@@ -33,7 +33,10 @@ Cases:
 - scale 1, 1.7, 2;
 - the window moved to a screen of another scale: drawn again at that scale.
 
-Acceptance: test `integration_desktop_scale_01`.
+Acceptance: by hand: with the `stress` graph shown at zoom 100 %, the desktop's scale set to
+1, then 1.7, then 2, a screenshot taken at each and looked at pixel for pixel; then the window
+moved to a screen of another scale. Seen: lines and text sharp at each, never blurred as a
+picture stretched; after the move, drawn again as sharp.
 
 ## RENDER
 
@@ -70,7 +73,9 @@ Cases:
 - no portal running: the action fails with a message, written into `spec/ui/messages.md`
   with the first action that asks for a file.
 
-Acceptance: test `integration_desktop_files_01`.
+Acceptance: by hand, with each action that asks for a file: the action done, then done again
+with the portal stopped (`systemctl --user stop xdg-desktop-portal`). Seen: the desktop's own
+file dialog; with the portal stopped, the message, and nothing else happens.
 
 ## CLIPBOARD
 
@@ -82,7 +87,8 @@ it.
 Cases:
 - text copied in Patchcord pastes in another program, and the other way round.
 
-Acceptance: test `integration_desktop_clipboard_01`.
+Acceptance: by hand, with each thing Patchcord copies or pastes: copied in Patchcord, pasted
+in a text editor; copied in the text editor, pasted in Patchcord. Seen: the same text in both.
 
 ## TEXT
 
@@ -93,7 +99,9 @@ A text field MUST take what the desktop's keyboard layout and input method give.
 Cases:
 - a Cyrillic layout; a compose key; an input method that composes a word before it's sent.
 
-Acceptance: test `integration_desktop_text_01`.
+Acceptance: by hand, in the find field: «мікрофон» typed in a Ukrainian layout; «é» by the
+compose key; a word by an input method that composes it first (fcitx5 or IBus). Seen: each as
+typed; while the input method composes, what it composes shown in the field.
 
 ## CURSOR
 
@@ -101,7 +109,8 @@ Acceptance: test `integration_desktop_text_01`.
 
 The pointer MUST be drawn in the desktop's cursor theme and size.
 
-Acceptance: test `integration_desktop_cursor_01`.
+Acceptance: by hand: the desktop's cursor theme changed and its size set to 48. Seen: over
+Patchcord's window, the pointer in that theme and size, as over other programs.
 
 ### INTEGRATION-DESKTOP-CURSOR-02 — An edge that drags
 
