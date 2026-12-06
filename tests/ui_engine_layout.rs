@@ -382,7 +382,7 @@ fn ui_engine_area_01_not_linked_below() {
 /// at (UI-ENGINE-LAYOUT-03).
 #[test]
 fn ui_engine_layout_03() {
-    for (name, most) in [("typical", 0), ("stress", usize::MAX)] {
+    for name in ["typical", "stress"] {
         let g = test_graph(name);
         let layout = Layout::afresh(&g);
         let mut tops: std::collections::BTreeMap<u32, f32> = Default::default();
@@ -421,6 +421,6 @@ fn ui_engine_layout_03() {
             }
         }
         eprintln!("{name}: {under} times a link passes under a block it doesn't end at");
-        assert!(under <= most, "{name}: {under}");
+        assert_eq!(under, 0, "{name}: links under blocks they don't end at");
     }
 }

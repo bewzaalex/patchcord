@@ -28,11 +28,6 @@ const MOVE_PASSES: usize = 50;
 /// What a block standing where it is wrong costs: far more than any link, so it is never chosen
 /// where a right place is found (UI-ENGINE-LAYOUT-02, 03).
 const WRONG: f32 = 1.0e6;
-/// How many of the cheapest places a block tries in a round: checking a place for wrongs costs
-/// most of a layout's time. Measured on the stress graph, release: 12 tried, 34 ms and 310
-/// links under a block; 24, 50 ms and 35; 48, 70 ms and 10; all, 165 ms and 8. 24 keeps
-/// `layout-time`.
-const TRIED: usize = 24;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Place {
@@ -378,32 +373,17 @@ impl Chain {
         ]
     }
 
-    /// How many wrongs block `k` at `at` makes: a link passing under a block it doesn't end at,
-    /// a block in or near a group's frame not its own (UI-ENGINE-LAYOUT-02, 03).
-    fn wrongs(&self, k: usize, at: i32) -> usize {
+    /// How many wrongs block `k` at `at` makes, counted up to `enough`: a link passing under a
+    /// block it doesn't end at, a block in or near a group's frame not its own
+    /// (UI-ENGINE-LAYOUT-02, 03). A place is turned down at its first wrong too many, so the
+    /// count stops there: measured on the stress graph, counting them all took four fifths of a
+    /// layout's time.
+    fn wrongs(&self, k: usize, at: i32, enough: usize) -> usize {
         let mut n = 0;
         let under = |i: usize, s: i32, (a, b): (f32, f32)| {
             let y = top_of(s);
             a < y + self.height[i] + 4.0 && y - 4.0 < b
         };
-        // others' links under it
-        for &(ti, lo, hi) in &self.passing[self.column[k]] {
-            let t = &self.ties[ti];
-            if t.from != k && t.to != k && under(k, at, self.span_over(t, lo, hi, k, at)) {
-                n += 1;
-            }
-        }
-        // its links under others
-        for &ti in &self.incident[k] {
-            let t = &self.ties[ti];
-            for &(c, lo, hi) in &self.over[ti] {
-                let span = self.span_over(t, lo, hi, k, at);
-                n += self.in_column[c]
-                    .iter()
-                    .filter(|o| **o != t.from && **o != t.to && under(**o, self.slot[**o], span))
-                    .count();
-            }
-        }
         for g in &self.groups {
             let f = self.frame(g, k, at);
             let near = |i: usize, s: i32| {
@@ -425,6 +405,33 @@ impl Chain {
                     .count();
             } else if near(k, at) {
                 n += 1;
+            }
+            if n >= enough {
+                return n;
+            }
+        }
+        // others' links under it
+        for &(ti, lo, hi) in &self.passing[self.column[k]] {
+            let t = &self.ties[ti];
+            if t.from != k && t.to != k && under(k, at, self.span_over(t, lo, hi, k, at)) {
+                n += 1;
+                if n >= enough {
+                    return n;
+                }
+            }
+        }
+        // its links under others
+        for &ti in &self.incident[k] {
+            let t = &self.ties[ti];
+            for &(c, lo, hi) in &self.over[ti] {
+                let span = self.span_over(t, lo, hi, k, at);
+                n += self.in_column[c]
+                    .iter()
+                    .filter(|o| **o != t.from && **o != t.to && under(**o, self.slot[**o], span))
+                    .count();
+                if n >= enough {
+                    return n;
+                }
             }
         }
         n
@@ -539,7 +546,7 @@ impl Chain {
                 + 1;
             for &k in &order {
                 let here = self.slot[k];
-                let now = self.cost(k, here) + WRONG * self.wrongs(k, here) as f32;
+                let now = self.cost(k, here) + WRONG * self.wrongs(k, here, usize::MAX) as f32;
                 // the cheapest places first: a wrong only adds, so the first that stays cheaper
                 // than where it stands is the best
                 let mut places: Vec<(f32, i32)> = self
@@ -550,11 +557,11 @@ impl Chain {
                     .filter(|(c, _)| *c < now - 1e-3)
                     .collect();
                 places.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
-                if let Some((_, s)) = places
-                    .into_iter()
-                    .take(TRIED)
-                    .find(|(c, s)| c + WRONG * (self.wrongs(k, *s) as f32) < now - 1e-3)
-                {
+                if let Some((_, s)) = places.into_iter().find(|(c, s)| {
+                    // more wrongs than this and the place costs more than where it stands
+                    let enough = ((now - 1e-3 - c) / WRONG).ceil().max(1.0) as usize;
+                    c + WRONG * (self.wrongs(k, *s, enough) as f32) < now - 1e-3
+                }) {
                     self.slot[k] = s;
                     moved = true;
                 }
