@@ -74,14 +74,18 @@ Pressing on a port at an end of the selected link, and moving, MUST carry that e
 line in `selected`, dashed `link-dash`, the new one from the other end to the pointer in
 `selected`, solid; both ports of the old link stay lit. Ports take the end as in
 BEHAVIOR-ENGINE-LINK-02 and 03. Let go on a port that takes it, Patchcord MUST ask PipeWire for
-the new link first and take the old one away once the new one is made; if the new one isn't
-made, the old one MUST stay, and Patchcord says so (UI-MESSAGES-TEXT-04). Let go anywhere
+the new link first and take the old one away once the new one is made and PipeWire reports it
+`active` or `paused`; if the new one isn't made, or PipeWire puts it in `error`, the new one
+MUST be taken away, the old one MUST stay, and Patchcord says so (UI-MESSAGES-TEXT-04). Let go anywhere
 else, or Esc, nothing MUST change. Once the new link is made, it MUST be the one selected, so
 what was changed stays in sight.
 
 Cases:
 - Firefox playing to HDMI, its HDMI end carried to the Scarlett: Firefox plays to the
   Scarlett, never to neither on the way; the link to the Scarlett selected;
+- the new link made, then put in `error` for no common format: it is taken away, Firefox
+  plays to HDMI as before, «PipeWire didn't move the link: no common format. The old link
+  stays.»;
 - a link of Patchcord's own: its ends don't move (BEHAVIOR-ENGINE-LINK-05).
 
 Acceptance: test `behavior_engine_link_04`; reference `design/ui/engine/drag.png`, «3», «4».
@@ -204,7 +208,8 @@ Acceptance: test `behavior_engine_nav_03`.
 ### BEHAVIOR-ENGINE-NAV-04 — Where Engine starts
 
 The first time Engine is shown after Patchcord starts, the graph MUST be laid out afresh and
-fit the window, as A then F. From then on, while Patchcord runs, the zoom and the place stay as
+fit the window, as A then F, once PipeWire's graph is read whole: not on the first of its
+objects to come. From then on, while Patchcord runs, the zoom and the place stay as
 the user left them, Engine hidden and shown again included; nodes are placed only as the graph
 changes (UI-ENGINE-LAYOUT-06) or on A (BEHAVIOR-ENGINE-RELAYOUT-01).
 

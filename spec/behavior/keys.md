@@ -18,6 +18,7 @@ key that types, and the field's own editing keys, go to the field.
 Cases:
 - the find field open, A pressed: an «a» typed, the graph not arranged;
 - the find field open, Ctrl+Z: undoes typing in the field, not a link.
+- the find field open, a link selected, Delete: the link stays.
 
 Acceptance: test `behavior_keys_rules_02`.
 
@@ -55,4 +56,5 @@ Acceptance: test `behavior_keys_rules_02`.
 |---|---|---|
 | Enter | selects the next match | BEHAVIOR-ENGINE-FIND-03 |
 | Shift+Enter | selects the one before | BEHAVIOR-ENGINE-FIND-03 |
+| Delete | takes away the letter after the caret; the caret stands at the end of what is typed, so nothing; never a link | BEHAVIOR-KEYS-RULES-02 |
 | Esc | closes the field, the graph as it was | BEHAVIOR-ENGINE-FIND-01 |
