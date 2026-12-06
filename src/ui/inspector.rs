@@ -247,13 +247,21 @@ impl Inspector {
         if !self.frame.over(p) {
             return false;
         }
-        let d = &self.drawn;
+        // its edge: dragged wider from here on
         if self.frame.press_edge(p) {
-        } else if let Some(i) = d.tabs.iter().position(|t| sheet::inside(p, *t)) {
+            return true;
+        }
+        if let Some(i) = self.drawn.tabs.iter().position(|t| sheet::inside(p, *t)) {
             self.frame.panel.tab = INSPECTOR_TABS[i].to_string();
             self.frame.scroll.to_top();
-        } else if self.frame.scroll.press(p) {
-        } else if let Some((_, name)) = d.folds.iter().find(|(r, _)| sheet::inside(p, *r)) {
+            return true;
+        }
+        // the scrollbar's thumb: dragged from here on
+        if self.frame.scroll.press(p) {
+            return true;
+        }
+        let folded = self.drawn.folds.iter().find(|(r, _)| sheet::inside(p, *r));
+        if let Some((_, name)) = folded {
             let name = name.clone();
             self.fold(&name);
         }
@@ -279,7 +287,7 @@ impl Inspector {
         graph: &Graph,
         id: Option<u32>,
     ) {
-        self.frame.drawn = panel;
+        self.frame.drawn_at = panel;
         self.drawn = Drawn::default();
         if !self.frame.panel.on {
             return;

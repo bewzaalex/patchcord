@@ -455,13 +455,14 @@ const EDGE_REACH: f32 = 4.0;
 #[derive(Clone, Debug)]
 pub struct PanelFrame {
     /// On, size and tab: kept between runs (BEHAVIOR-ENGINE-INSPECT-06, UTH-05).
-    pub panel: Panel,
-    pub scroll: Scroll,
+    pub(super) panel: Panel,
+    pub(super) scroll: Scroll,
     side: Side,
     /// `inspector-min`, `uth-min`; the most is half the window.
     least: f32,
     resizing: bool,
-    pub drawn: Rect,
+    /// Where it was drawn last.
+    pub(super) drawn_at: Rect,
 }
 
 impl PanelFrame {
@@ -472,8 +473,13 @@ impl PanelFrame {
             side,
             least,
             resizing: false,
-            drawn: [0.0; 4],
+            drawn_at: [0.0; 4],
         }
+    }
+
+    /// On, size and tab, as kept between runs (BEHAVIOR-ENGINE-INSPECT-06, UTH-05).
+    pub fn panel(&self) -> &Panel {
+        &self.panel
     }
 
     pub fn toggle(&mut self) {
@@ -502,7 +508,7 @@ impl PanelFrame {
 
     /// Whether a point is on it, its inner edge's reach included.
     pub fn over(&self, p: [f32; 2]) -> bool {
-        let [x, y, w, h] = self.drawn;
+        let [x, y, w, h] = self.drawn_at;
         let reach = match self.side {
             Side::Right => [x - EDGE_REACH, y, w + EDGE_REACH, h],
             Side::Bottom => [x, y - EDGE_REACH, w, h + EDGE_REACH],
@@ -512,7 +518,7 @@ impl PanelFrame {
 
     /// Whether a point is on its inner edge: the inspector's left, Under the hood's top.
     pub fn on_edge(&self, p: [f32; 2]) -> bool {
-        let [x, y, ..] = self.drawn;
+        let [x, y, ..] = self.drawn_at;
         let away = match self.side {
             Side::Right => (p[0] - x).abs(),
             Side::Bottom => (p[1] - y).abs(),

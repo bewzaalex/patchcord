@@ -50,7 +50,7 @@ fn behavior_engine_inspect_01() {
     let mut inspector = Inspector::new(State::default().inspector);
     assert_eq!(inspector.width(WINDOW[0]), 0.0, "off: no room taken");
     inspector.toggle();
-    assert!(inspector.frame.panel.on);
+    assert!(inspector.frame.panel().on);
     assert_eq!(inspector.width(WINDOW[0]), 460.0);
     // while on, it shows what is selected and changes as the selection does
     let objects = objects();
@@ -124,10 +124,11 @@ fn behavior_engine_inspect_03() {
     let props_tab = [WINDOW[0] - 460.0 + 14.0 + 100.0, 82.0 + 13.0];
     inspector.press(props_tab);
     inspector.frame.release();
-    assert_eq!(inspector.frame.panel.tab, "props");
+    assert_eq!(inspector.frame.panel().tab, "props");
     draw(&mut inspector, &objects, Some(48));
     assert_eq!(
-        inspector.frame.panel.tab, "props",
+        inspector.frame.panel().tab,
+        "props",
         "the same tab for another object"
     );
 }
@@ -141,7 +142,9 @@ fn behavior_engine_inspect_04() {
         .node(47, serde_json::Value::Object(long))
         .objects();
     draw(&mut inspector, &objects, Some(47));
-    inspector.frame.panel.tab = "props".into();
+    // PROPS, the second tab, clicked
+    inspector.press([WINDOW[0] - 460.0 + 14.0 + 100.0, 82.0 + 13.0]);
+    inspector.frame.release();
     let first = |pic: &Picture| {
         pic.labels
             .iter()
@@ -247,14 +250,15 @@ fn behavior_engine_inspect_06() {
     let dir = std::env::temp_dir().join(format!("patchcord-inspect-{}", std::process::id()));
     let path = dir.join("state.toml");
     let mut state = State::default();
-    let mut inspector = Inspector::new(state.inspector.clone());
-    inspector.toggle();
-    inspector.frame.panel.size = 520.0;
-    inspector.frame.panel.tab = "params".into();
-    state.inspector = inspector.frame.panel.clone();
+    let kept = Panel {
+        on: true,
+        size: 520.0,
+        tab: "params".into(),
+    };
+    state.inspector = kept.clone();
     state.write(&path).unwrap();
     let again = Inspector::new(read_state(&path).values.inspector);
-    assert_eq!(again.frame.panel, inspector.frame.panel);
+    assert_eq!(again.frame.panel(), &kept);
     assert_eq!(again.width(WINDOW[0]), 520.0);
     let _ = std::fs::remove_dir_all(dir);
 

@@ -476,13 +476,22 @@ impl UnderTheHood {
         if !self.frame.over(p) {
             return Press::Missed;
         }
-        let d = &self.drawn;
+        // its edge: dragged taller from here on
         if self.frame.press_edge(p) {
-        } else if let Some(i) = d.tabs.iter().position(|t| sheet::inside(p, *t)) {
+            return Press::Taken;
+        }
+        let d = &self.drawn;
+        if let Some(i) = d.tabs.iter().position(|t| sheet::inside(p, *t)) {
             self.frame.panel.tab = UTH_TABS[i].to_string();
             self.frame.scroll.to_top();
-        } else if self.frame.scroll.press(p) {
-        } else if let Some(sheet) = &d.sheet
+            return Press::Taken;
+        }
+        // the scrollbar's thumb: dragged from here on
+        if self.frame.scroll.press(p) {
+            return Press::Taken;
+        }
+        let d = &self.drawn;
+        if let Some(sheet) = &d.sheet
             && let Some(r) = sheet::table_row(sheet, self.frame.scroll.offset, d.rows.len(), p)
         {
             return Press::Select(d.rows[r]);
@@ -501,7 +510,7 @@ impl UnderTheHood {
         profile: &Profile,
         selected: Option<u32>,
     ) {
-        self.frame.drawn = panel;
+        self.frame.drawn_at = panel;
         self.drawn = Drawn::default();
         if !self.frame.panel.on {
             return;

@@ -217,7 +217,7 @@ impl App {
                         self.events.pop_front();
                     }
                     self.events.push_back(event);
-                    if self.under_the_hood.frame.panel.on {
+                    if self.under_the_hood.frame.panel().on {
                         self.redraw();
                     }
                     continue;
@@ -280,7 +280,7 @@ impl App {
     /// (UI-ENGINE-UTH-04): asked of PipeWire's thread when that changes; what it told is
     /// forgotten when it is no longer listened to.
     fn listen_to_profiler(&mut self) {
-        let uth = &self.under_the_hood.frame.panel;
+        let uth = self.under_the_hood.frame.panel();
         let wanted = uth.on && (uth.tab == "pw-top" || uth.tab == "problems");
         if wanted == self.profiler_on {
             return;
@@ -849,8 +849,8 @@ impl App {
     /// their sizes and tabs (BEHAVIOR-ENGINE-INSPECT-06, BEHAVIOR-ENGINE-UTH-05).
     pub fn kept_state(&self) -> State {
         let mut state = self.state.clone();
-        state.inspector = self.inspector.frame.panel.clone();
-        state.under_the_hood = self.under_the_hood.frame.panel.clone();
+        state.inspector = self.inspector.frame.panel().clone();
+        state.under_the_hood = self.under_the_hood.frame.panel().clone();
         state
     }
 

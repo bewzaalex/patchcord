@@ -3,7 +3,7 @@
 mod common;
 
 use common::{Dump, WINDOW, under_the_hood_on};
-use patchcord::config::{State, read_state};
+use patchcord::config::{Panel, State, read_state};
 use patchcord::model::Objects;
 use patchcord::render::picture::Picture;
 use patchcord::ui::under_the_hood::{Press, UnderTheHood};
@@ -180,7 +180,7 @@ fn behavior_engine_uth_04() {
     uth.toggle();
     uth.toggle();
     draw(&mut uth, &objects);
-    assert_eq!(uth.frame.panel.tab, "objects");
+    assert_eq!(uth.frame.panel().tab, "objects");
 
     // as the user goes: PW-TOP shown, the profiler listened to; Under the hood hidden, no more;
     // shown again, on the same tab
@@ -220,14 +220,15 @@ fn behavior_engine_uth_05() {
     let dir = std::env::temp_dir().join(format!("patchcord-uth-{}", std::process::id()));
     let path = dir.join("state.toml");
     let mut state = State::default();
-    let mut uth = UnderTheHood::new(state.under_the_hood.clone());
-    uth.toggle();
-    uth.frame.panel.size = 250.0;
-    uth.frame.panel.tab = "events".into();
-    state.under_the_hood = uth.frame.panel.clone();
+    let kept = Panel {
+        on: true,
+        size: 250.0,
+        tab: "events".into(),
+    };
+    state.under_the_hood = kept.clone();
     state.write(&path).unwrap();
     let again = UnderTheHood::new(read_state(&path).values.under_the_hood);
-    assert_eq!(again.frame.panel, uth.frame.panel);
+    assert_eq!(again.frame.panel(), &kept);
     assert_eq!(again.height(WINDOW[1]), 250.0);
     let _ = std::fs::remove_dir_all(dir);
 
