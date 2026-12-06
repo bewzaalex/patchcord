@@ -1,7 +1,7 @@
 //! The find field (BEHAVIOR-ENGINE-FIND-01..03): what is typed, what it matches, which match is
 //! selected, and how the field looks over the graph's top left (design/ui/engine/find.png).
 
-use crate::render::picture::{Face, Look, Picture, circle, closed, rounded_rect};
+use crate::render::picture::{Face, Look, Picture, circle, closed};
 use crate::tokens::Colour;
 use crate::tokens::{FIND_MAX, FIND_MIN, SELECTED, TEXT, TEXT_DIM};
 
@@ -106,9 +106,8 @@ impl Find {
         self.drawn = Some([x, y, width, HEIGHT]);
 
         let ground = pic.plain(Look::solid(GROUND));
-        pic.fan(&rounded_rect(x, y, width, HEIGHT, 6.0), ground);
         let edge = pic.plain(Look::solid(SELECTED));
-        pic.line(&closed(rounded_rect(x, y, width, HEIGHT, 6.0)), 1.4, edge);
+        pic.rounded_box([x, y, width, HEIGHT], 6.0, ground, edge, 1.4);
         // the magnifier: a ring and a handle
         let dim = pic.plain(Look::solid(TEXT_DIM));
         let (mx, my) = (x + pad, y + pad);

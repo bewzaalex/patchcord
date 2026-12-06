@@ -1,7 +1,7 @@
 //! What Patchcord says: toasts at the window's bottom middle (spec/ui/messages.md) that come and
 //! go as spec/behavior/messages.md says.
 
-use crate::render::picture::{Face, Look, Owner, Picture, circle, closed, rounded_rect};
+use crate::render::picture::{Face, Label, Look, Picture, circle, closed, rounded_rect};
 use crate::render::text::WRAPPED_LINE;
 use crate::tokens::{
     AREA_LINE, Colour, ERROR, MESSAGE_TIME, TEXT, TEXT_DIM, TOAST_COUNT, TOAST_MAX, TOAST_MIN,
@@ -216,39 +216,20 @@ impl Messages {
                 &right_rounded(x + TOAST_SPINE, y, width - TOAST_SPINE, height, 7.0),
                 ground,
             );
-            pic.labels.push(crate::render::picture::Label {
-                text: t.text.clone(),
-                face: Face::Sans,
-                size: SIZE,
-                colour: TEXT,
-                x: x + TOAST_SPINE + PAD,
-                baseline: y + 12.0 + 13.0,
-                width: room,
-                to_left: false,
-                centred: false,
-                owner: Owner::Nobody,
-                tip: false,
-                wrap: true,
-                clip: None,
-            });
+            pic.labels.push(
+                Label::new(
+                    t.text.clone(),
+                    Face::Sans,
+                    SIZE,
+                    TEXT,
+                    [x + TOAST_SPINE + PAD, y + 12.0 + 13.0],
+                    room,
+                )
+                .wrapped(),
+            );
             let close = [x + width - PAD - 6.0, y + 12.0 + 9.0];
             let cross = pic.plain(Look::solid(TEXT_DIM));
-            pic.line(
-                &[
-                    [close[0] - 3.5, close[1] - 3.5],
-                    [close[0] + 3.5, close[1] + 3.5],
-                ],
-                1.6,
-                cross,
-            );
-            pic.line(
-                &[
-                    [close[0] + 3.5, close[1] - 3.5],
-                    [close[0] - 3.5, close[1] + 3.5],
-                ],
-                1.6,
-                cross,
-            );
+            pic.cross(close, 3.5, 1.6, cross);
             if !t.error {
                 // the time left: a ring round the cross, its arc shrinking as the time does
                 let ring = pic.plain(Look::solid(AREA_LINE));

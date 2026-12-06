@@ -4,9 +4,7 @@
 //! colours as the approved mockups have them (`design/ui/engine/inspector.py`, `uth.py`).
 
 use crate::config::Panel;
-use crate::render::picture::{
-    Face, Label, Look, Owner, Picture, Rect, circle, closed, rounded_rect,
-};
+use crate::render::picture::{Face, Label, Look, Picture, Rect, circle, closed, rounded_rect};
 use crate::render::text::{MONO_ADVANCE, TRACKING};
 use crate::tokens::{AREA_LINE, Colour, SCROLLBAR, SHEET, TAB_BEHIND, TEXT, TEXT_DIM};
 use serde_json::Value;
@@ -298,21 +296,8 @@ pub fn label(
     if text.is_empty() {
         return;
     }
-    pic.labels.push(Label {
-        text: text.to_string(),
-        face,
-        size,
-        colour,
-        x: at[0],
-        baseline: at[1],
-        width,
-        to_left: false,
-        centred: false,
-        owner: Owner::Nobody,
-        tip: false,
-        wrap: false,
-        clip,
-    });
+    pic.labels
+        .push(Label::new(text, face, size, colour, at, width).clip(clip));
 }
 
 /// The panel's caption: «INSPECTOR», «UNDER THE HOOD».

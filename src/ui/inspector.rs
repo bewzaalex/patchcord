@@ -5,7 +5,7 @@ use super::sheet::{self, Line, PanelFrame, Sheet, Side};
 use crate::config::{INSPECTOR_TABS, Panel};
 use crate::engine::link::own_link;
 use crate::model::{Graph, Object, Objects, Origin};
-use crate::render::picture::{Face, Label, Look, Owner, Picture, Rect, rounded_rect};
+use crate::render::picture::{Face, Label, Look, Picture, Rect};
 use crate::render::text::WRAPPED_LINE;
 use crate::tokens::{SELECTED, TEXT, TEXT_DIM};
 use serde_json::Value;
@@ -292,21 +292,17 @@ impl Inspector {
             self.frame.scroll.to_top();
         }
         let (Some(id), Some(header)) = (id, id.and_then(|id| header(objects, graph, id))) else {
-            pic.labels.push(Label {
-                text: "Select a node, a port or a link".into(),
-                face: Face::Sans,
-                size: 12.0,
-                colour: TEXT_DIM,
-                x: x + w / 2.0,
-                baseline: y + h / 2.0,
-                width: w,
-                to_left: false,
-                centred: true,
-                owner: Owner::Nobody,
-                tip: false,
-                wrap: false,
-                clip: None,
-            });
+            pic.labels.push(
+                Label::new(
+                    "Select a node, a port or a link",
+                    Face::Sans,
+                    12.0,
+                    TEXT_DIM,
+                    [x + w / 2.0, y + h / 2.0],
+                    w,
+                )
+                .centred(),
+            );
             return;
         };
         let object = objects.get(id).expect("the header found it");
@@ -335,28 +331,19 @@ impl Inspector {
             let lines = note_lines(note, w - 52.0) as f32;
             let height = 7.0 + lines * NOTE_SIZE * WRAPPED_LINE;
             let ground = pic.plain(Look::solid(OWN_GROUND));
-            pic.fan(&rounded_rect(x + 14.0, top, w - 28.0, height, 5.0), ground);
             let edge = pic.plain(Look::of(SELECTED, 0.6, [0.0, 0.0]));
-            pic.line(
-                &crate::render::picture::closed(rounded_rect(x + 14.0, top, w - 28.0, height, 5.0)),
-                1.0,
-                edge,
+            pic.rounded_box([x + 14.0, top, w - 28.0, height], 5.0, ground, edge, 1.0);
+            pic.labels.push(
+                Label::new(
+                    note,
+                    Face::Sans,
+                    NOTE_SIZE,
+                    TEXT,
+                    [x + 26.0, top + 17.0],
+                    w - 52.0,
+                )
+                .wrapped(),
             );
-            pic.labels.push(Label {
-                text: note.to_string(),
-                face: Face::Sans,
-                size: NOTE_SIZE,
-                colour: TEXT,
-                x: x + 26.0,
-                baseline: top + 17.0,
-                width: w - 52.0,
-                to_left: false,
-                centred: false,
-                owner: Owner::Nobody,
-                tip: false,
-                wrap: true,
-                clip: None,
-            });
             top += height + 12.0;
         }
         let sheet = Sheet::of(panel, top);

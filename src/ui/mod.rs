@@ -18,7 +18,7 @@ use crate::model::{Graph, Kind, Objects};
 use crate::pipewire::events::Event;
 use crate::pipewire::{self, Command, Update};
 use crate::render::Renderer;
-use crate::render::picture::{Face, Look, Owner, Picture, closed, rounded_rect};
+use crate::render::picture::{Face, Look, Owner, Picture};
 use crate::tokens::{AREA_LINE, EVENTS_KEPT, TEXT, TIP_GROUND};
 use actions::{Carrying, Pending};
 use find::Find;
@@ -548,9 +548,8 @@ impl App {
                 self.cursor[1] + TIP_OFFSET[1],
             ];
             let ground = pic.plain(Look::solid(TIP_GROUND));
-            pic.fan(&rounded_rect(x, y, width, 22.0, 4.0), ground);
             let edge = pic.plain(Look::solid(AREA_LINE));
-            pic.line(&closed(rounded_rect(x, y, width, 22.0, 4.0)), 1.0, edge);
+            pic.rounded_box([x, y, width, 22.0], 4.0, ground, edge, 1.0);
             pic.label(
                 tip,
                 Face::Sans,

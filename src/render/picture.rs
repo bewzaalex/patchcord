@@ -129,6 +129,64 @@ pub struct Label {
     pub clip: Option<Rect>,
 }
 
+impl Label {
+    /// A line of text whose baseline starts at `at`, cut with `…` past `width`: nobody's,
+    /// with no tooltip, not wrapped, not clipped.
+    pub fn new(
+        text: impl Into<String>,
+        face: Face,
+        size: f32,
+        colour: Colour,
+        at: P,
+        width: f32,
+    ) -> Label {
+        Label {
+            text: text.into(),
+            face,
+            size,
+            colour,
+            x: at[0],
+            baseline: at[1],
+            width,
+            to_left: false,
+            centred: false,
+            owner: Owner::Nobody,
+            tip: false,
+            wrap: false,
+            clip: None,
+        }
+    }
+    /// Ending at its `x` when `to_left`, else starting there.
+    pub fn to_left(mut self, to_left: bool) -> Label {
+        self.to_left = to_left;
+        self
+    }
+    /// Centred on its `x`.
+    pub fn centred(mut self) -> Label {
+        self.centred = true;
+        self
+    }
+    pub fn owner(mut self, owner: Owner) -> Label {
+        self.owner = owner;
+        self
+    }
+    /// Shown whole in a tooltip when cut, if `tip`.
+    pub fn tip(mut self, tip: bool) -> Label {
+        self.tip = tip;
+        self
+    }
+    /// Wrapped onto more lines at its width, never cut.
+    pub fn wrapped(mut self) -> Label {
+        self.wrap = true;
+        self
+    }
+    /// Drawn only inside `clip`, when there is one.
+    pub fn clip(mut self, clip: Option<Rect>) -> Label {
+        self.clip = clip;
+        self
+    }
+}
+
 /// A rectangle: x, y, width, height.
 pub type Rect = [f32; 4];
 
@@ -277,6 +335,20 @@ impl Picture {
             along += len;
         }
     }
+    /// A box with rounded corners: filled with `ground`, its edge a line `width` wide with
+    /// `edge`.
+    pub fn rounded_box(&mut self, rect: Rect, radius: f32, ground: u32, edge: u32, width: f32) {
+        let [x, y, w, h] = rect;
+        let outline = rounded_rect(x, y, w, h, radius);
+        self.fan(&outline, ground);
+        self.line(&closed(outline), width, edge);
+    }
+    /// A cross: two strokes `width` wide, out `arm` from `mid` each way, corner to corner.
+    pub fn cross(&mut self, mid: P, arm: f32, width: f32, e: u32) {
+        let [x, y] = mid;
+        self.line(&[[x - arm, y - arm], [x + arm, y + arm]], width, e);
+        self.line(&[[x + arm, y - arm], [x - arm, y + arm]], width, e);
+    }
     /// What is drawn from here on is held to `rect`; None lets it go again.
     pub fn clip(&mut self, rect: Option<Rect>) {
         self.clips.push((self.vertices.len() as u32, rect));
@@ -299,21 +371,11 @@ impl Picture {
         tip: bool,
     ) {
         if !text.is_empty() {
-            self.labels.push(Label {
-                text: text.to_string(),
-                face,
-                size,
-                colour,
-                x: at[0],
-                baseline: at[1],
-                width,
-                to_left: false,
-                centred: false,
-                owner,
-                tip,
-                wrap: false,
-                clip: None,
-            });
+            self.labels.push(
+                Label::new(text, face, size, colour, at, width)
+                    .owner(owner)
+                    .tip(tip),
+            );
         }
     }
 
@@ -386,7 +448,8 @@ fn look(e: &Element, focus: &Focus) -> Look {
     }
 }
 
-fn rounded(x: f32, y: f32, w: f32, h: f32, r: f32) -> Vec<P> {
+/// A rectangle's edge with corners rounded `r`, clockwise from the top right.
+pub fn rounded_rect(x: f32, y: f32, w: f32, h: f32, r: f32) -> Vec<P> {
     let corners = [
         [x + w - r, y + r],
         [x + w - r, y + h - r],
@@ -401,10 +464,6 @@ fn rounded(x: f32, y: f32, w: f32, h: f32, r: f32) -> Vec<P> {
         }
     }
     edge
-}
-
-pub fn rounded_rect(x: f32, y: f32, w: f32, h: f32, r: f32) -> Vec<P> {
-    rounded(x, y, w, h, r)
 }
 
 /// A link carried free of any port: out of its port's side, then on to the pointer, the pull
@@ -526,8 +585,7 @@ fn error_mark(pic: &mut Picture, mark: &Mark) {
         pic.line(&closed(circle(*mid, r)), 2.0, ground);
     }
     let [x, y] = *mid;
-    pic.segment([x - arm, y - arm], [x + arm, y + arm], stroke, 0.0, ground);
-    pic.segment([x + arm, y - arm], [x - arm, y + arm], stroke, 0.0, ground);
+    pic.cross(*mid, arm, stroke, ground);
     // PipeWire gave no reason: the cross alone
     if reason.is_empty() {
         return;
@@ -543,25 +601,20 @@ fn error_mark(pic: &mut Picture, mark: &Mark) {
         // size), no wider than the block
         let width = (reason.chars().count() as f32 * size * 0.55 + 16.0).min(widest);
         let boxed = pic.element(owner, Part::Plain, Look::solid(TIP_GROUND));
-        let edge = rounded(x - width / 2.0, y + 15.0, width, 17.0, 4.0);
-        pic.fan(&edge, boxed);
-        pic.line(&closed(edge), 1.0, red);
+        pic.rounded_box(
+            [x - width / 2.0, y + 15.0, width, 17.0],
+            4.0,
+            boxed,
+            red,
+            1.0,
+        );
     }
-    pic.over_labels.push(Label {
-        text: reason.to_string(),
-        face,
-        size,
-        colour: ERROR,
-        x,
-        baseline,
-        width: widest - 16.0,
-        to_left: false,
-        centred: true,
-        owner: owner.clone(),
-        tip: true,
-        wrap: false,
-        clip: None,
-    });
+    pic.over_labels.push(
+        Label::new(reason, face, size, ERROR, [x, baseline], widest - 16.0)
+            .centred()
+            .owner(owner.clone())
+            .tip(true),
+    );
 }
 
 /// A port's name in its pill, starting at the frame's side.
@@ -576,25 +629,22 @@ fn port_label(
     colour: Colour,
     owner: Owner,
 ) -> Label {
-    Label {
-        text: port.name.clone(),
+    let x = if input {
+        edge + PILL_TEXT
+    } else {
+        edge - PILL_TEXT
+    };
+    Label::new(
+        port.name.clone(),
         face,
-        size: SIZE_PORT,
+        SIZE_PORT,
         colour,
-        x: if input {
-            edge + PILL_TEXT
-        } else {
-            edge - PILL_TEXT
-        },
-        baseline: y + 3.5,
-        width: width - PILL_TEXT - PILL_PAD,
-        to_left: !input,
-        centred: false,
-        owner,
-        tip: true,
-        wrap: false,
-        clip: None,
-    }
+        [x, y + 3.5],
+        width - PILL_TEXT - PILL_PAD,
+    )
+    .to_left(!input)
+    .owner(owner)
+    .tip(true)
 }
 
 /// An error mark to be drawn over the graph: whose, where its middle is, PipeWire's reason,
@@ -614,7 +664,6 @@ fn block(pic: &mut Picture, graph: &Graph, layout: &Layout, node: &Node, marks: 
     let (x, y, h, w) = (place.x, place.y, place.height, BLOCK_WIDTH);
     let owner = Owner::Node(node.id);
     let ground = pic.element(&owner, Part::Ground, Look::solid(BLOCK));
-    pic.fan(&rounded(x, y, w, h, FRAME_RADIUS), ground);
     let in_error = node.state.as_deref() == Some("error");
     let frame = pic.element(
         &owner,
@@ -625,11 +674,7 @@ fn block(pic: &mut Picture, graph: &Graph, layout: &Layout, node: &Node, marks: 
             origin_colour(node.origin)
         }),
     );
-    pic.line(
-        &closed(rounded(x, y, w, h, FRAME_RADIUS)),
-        FRAME_LINE,
-        frame,
-    );
+    pic.rounded_box([x, y, w, h], FRAME_RADIUS, ground, frame, FRAME_LINE);
 
     // its name, or its id where it has none; its id and class; what it carries (UI-ENGINE-BLOCK-03, 05)
     match &node.name {
@@ -771,7 +816,11 @@ impl Picture {
                 TEXT_DIM,
             );
             let e = pic.element(&owner, Part::Line, look);
-            pic.line(&closed(rounded(f.x, f.y, f.width, f.height, 8.0)), 1.0, e);
+            pic.line(
+                &closed(rounded_rect(f.x, f.y, f.width, f.height, 8.0)),
+                1.0,
+                e,
+            );
             pic.label(
                 &title,
                 Face::Mono,
@@ -866,7 +915,7 @@ impl Picture {
         }
         if let Some(place) = focus.chosen_node.and_then(|n| layout.places.get(&n)) {
             pic.line(
-                &closed(rounded(
+                &closed(rounded_rect(
                     place.x,
                     place.y,
                     BLOCK_WIDTH,
