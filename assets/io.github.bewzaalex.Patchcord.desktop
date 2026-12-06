@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Patchcord
+GenericName=PipeWire Patchbay
+Comment=See and change how PipeWire's sound, MIDI and video are linked
+Exec=patchcord
+Icon=io.github.bewzaalex.Patchcord
+Terminal=false
+Categories=AudioVideo;Audio;
+Keywords=pipewire;patchbay;graph;audio;midi;routing;connections;jack;
+StartupNotify=true
+StartupWMClass=io.github.bewzaalex.Patchcord
