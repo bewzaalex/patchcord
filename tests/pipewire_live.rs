@@ -65,7 +65,9 @@ fn differences(path: &str, ours: &Value, theirs: &Value, out: &mut Vec<String>) 
 /// doesn't write at all. PATCHCORD_WATCH=seconds keeps Patchcord reading that long first, for
 /// the graph to be changed by hand meanwhile; it is still read only. A change mask is left
 /// out of the comparison then: it says what the last event changed, not what the object is,
-/// and `pw-dump`, reading afresh, always sees a first event that names everything.
+/// and `pw-dump`, reading afresh, always sees a first event that names everything. So are
+/// permissions: PipeWire changes them without telling, and Patchcord doesn't read them again
+/// (INTEGRATION-PIPEWIRE-READ-01).
 #[test]
 #[ignore = "needs a running PipeWire"]
 fn integration_pipewire_read_01() {
@@ -79,6 +81,9 @@ fn integration_pipewire_read_01() {
         let mut raw = raw.clone();
         if let Some(info) = raw["info"].as_object_mut() {
             info.remove("change-mask");
+        }
+        if let Some(object) = raw.as_object_mut() {
+            object.remove("permissions");
         }
         raw
     };
