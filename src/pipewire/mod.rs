@@ -25,8 +25,6 @@ use std::time::{Duration, Instant};
 
 /// `reread-after`
 const READ_AGAIN_AFTER: Duration = Duration::from_secs(1);
-/// `reconnect-time`
-const RECONNECT_TIME: Duration = Duration::from_secs(3);
 
 /// What the PipeWire thread tells the rest of Patchcord.
 #[derive(Debug)]
@@ -93,7 +91,7 @@ pub fn start(
                 if !connection.gone.replace(true) {
                     tell.send(Update::Gone(lost));
                 }
-                std::thread::sleep(RECONNECT_TIME);
+                std::thread::sleep(crate::tokens::RECONNECT_TIME);
             }
         })
         .expect("a thread for PipeWire");

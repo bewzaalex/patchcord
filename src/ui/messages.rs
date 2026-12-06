@@ -38,9 +38,10 @@ impl Toast {
 
 /// PipeWire's connection lost (UI-MESSAGES-TEXT-10).
 pub fn lost_text(reason: &str) -> String {
+    let every = crate::tokens::RECONNECT_TIME.as_secs();
     format!(
         "Patchcord lost its connection to PipeWire: {reason}. What is shown is as it was then, \
-         and changes can't be made until it connects again; it tries every 3 s."
+         and changes can't be made until it connects again; it tries every {every} s."
     )
 }
 
