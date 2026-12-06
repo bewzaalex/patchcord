@@ -56,11 +56,14 @@ fn device(software: bool) -> (wgpu::Device, wgpu::Queue, String) {
     (device, queue, name)
 }
 
-/// A renderer on that GPU.
+/// A renderer on that GPU: smoothed on the hardware one, as Patchcord starts; not on the
+/// software renderer, as its user sets it (QUALITY-PERFORMANCE-FRAME-02).
 fn renderer(software: bool) -> (Renderer, String) {
     let (device, queue, name) = device(software);
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let fonts = patchcord::render::text::font_system();
     (
-        Renderer::new(device, queue, wgpu::TextureFormat::Rgba8Unorm),
+        Renderer::with_fonts(device, queue, format, fonts, false, !software),
         name,
     )
 }
