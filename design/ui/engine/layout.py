@@ -56,7 +56,7 @@ PILL_GAP = 16  # between the pills of a row's input and output
 PILL_FAR = 48  # room a one-sided node's pill always leaves to the frame across  # a port's click area: one neutral colour for every port  # what isn't the selected node nor tied to it  # one width for every link, one for the selected
 SANS, MONO = 'Inter, sans-serif', 'JetBrains Mono, monospace'
 
-W, HEAD, ROW, PAD = 230, 46, 17, 8  # PAD: under the last pill, just its frame's corner radius
+W, HEAD, ROW, PAD = 230, 46, 17, 6  # PAD: under the last pill, just its frame's corner radius (BLOCK-07)
 
 
 def node(key, name, second, nid, cls, origin, ins=(), outs=(), media='audio'):
@@ -119,7 +119,7 @@ def clip(s, n):
 
 def port_y(n, y, side, port):
     i = (n['ins'] if side == 'in' else n['outs']).index(port)
-    return y + HEAD + i * ROW + ROW / 2 + 2
+    return y + HEAD + i * ROW + ROW / 2 + 1  # the last pill stops above the frame's corner
 
 
 def block(n, x, y, out, joined_top=False, joined_bottom=False, sel=(), chosen=False, dim=False, hover_err=False, faded=()):
@@ -502,7 +502,7 @@ def takes(nodes, links, src, k, p):
 # Chains: the layout (AREA-01, LAYOUT-01..03)
 
 GAP = 26           # block-gap
-SLOT = 88 + GAP    # slot: blocks stand only at whole positions, a two-row block and the gap
+SLOT = HEAD + 2 * ROW + PAD + GAP  # slot, 112: whole positions, a two-row block and the gap
 LEFT = 30          # from the graph's left edge to the first column
 
 
@@ -748,8 +748,11 @@ def lay_out(nodes, links, groups, running, x0, y0, width):
     pos, back, y = {}, set(), y0
     for s in sets:
         p, bottom, b, ncol = lay_chain(nodes, s, links, [a for a in arrows if a[0] in s], [ks for _, ks, _ in groups])
+        # room above for a group's frame and its title, as Patchcord leaves it
+        room = 24 if any(set(ks) & set(s) for _, ks, _ in groups) else 0
         for k, (x, yy) in p.items():
-            pos[k] = (x0 + x, y + yy)
+            pos[k] = (x0 + x, y + room + yy)
+        bottom += room
         back |= b
         y += -(-int(bottom + GAP) // SLOT) * SLOT
     alone = [k for k in keys if k not in pos]
