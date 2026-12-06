@@ -71,9 +71,10 @@ pub fn block_height(node: &Node) -> f32 {
     BLOCK_HEAD + rows as f32 * PORT_ROW + BLOCK_FOOT
 }
 
-/// The middle of a port's row, from the block's top.
+/// The middle of a port's row, from the block's top: a pill reaches 8 under it, so the last one
+/// ends just above the frame's rounded corner (UI-ENGINE-BLOCK-07).
 pub fn port_row_y(row: usize) -> f32 {
-    BLOCK_HEAD + row as f32 * PORT_ROW + PORT_ROW / 2.0 + 2.0
+    BLOCK_HEAD + row as f32 * PORT_ROW + PORT_ROW / 2.0 + 1.0
 }
 
 /// A link's curve as a cubic: out to the right of its output, in from the left of its input;
