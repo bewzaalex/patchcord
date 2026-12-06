@@ -385,7 +385,7 @@ fn loops_just_under(g: &Graph, layout: &Layout) -> usize {
         let Some(curve) = link_curve_of(g, layout, l.id) else {
             continue;
         };
-        if curve[3][0] > curve[0][0] + 40.0 {
+        if !patchcord::engine::geometry::goes_back(curve[0], curve[3]) {
             continue;
         }
         loops += 1;
@@ -505,7 +505,7 @@ fn links_under(g: &Graph, layout: &Layout) -> usize {
         let Some(c) = link_curve_of(g, layout, l.id) else {
             continue;
         };
-        if c[3][0] <= c[0][0] + 40.0 {
+        if patchcord::engine::geometry::goes_back(c[0], c[3]) {
             continue; // a loop swings round below
         }
         for (id, p) in &layout.places {

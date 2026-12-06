@@ -217,8 +217,7 @@ impl Running {
 
     /// A point of the scene, where it is in the window.
     pub fn in_window(&self, scene: [f32; 2]) -> [f32; 2] {
-        let v = self.app.view();
-        [scene[0] * v.zoom + v.pan[0], scene[1] * v.zoom + v.pan[1]]
+        self.app.view().to_window(scene)
     }
 
     /// A port's dot, in the window.

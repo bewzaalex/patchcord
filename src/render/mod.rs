@@ -22,7 +22,7 @@ use text::Shaped;
 /// there is none, OpenGL on a GPU; where there is no GPU, the software renderer, Vulkan first
 /// (INTEGRATION-DESKTOP-RENDER-01). wgpu's own choice takes the first it finds, which may be the
 /// software renderer before OpenGL on a GPU.
-pub fn chosen(adapters: Vec<wgpu::Adapter>) -> Option<wgpu::Adapter> {
+pub fn preferred_adapter(adapters: Vec<wgpu::Adapter>) -> Option<wgpu::Adapter> {
     adapters.into_iter().min_by_key(|a| {
         let info = a.get_info();
         let software = info.device_type == wgpu::DeviceType::Cpu;
@@ -39,10 +39,6 @@ pub fn chosen(adapters: Vec<wgpu::Adapter>) -> Option<wgpu::Adapter> {
 pub const MEMORY_HINTS: wgpu::MemoryHints = wgpu::MemoryHints::Manual {
     suballocated_device_memory_block_size: 4 << 20..32 << 20,
 };
-
-/// Samples a pixel: the graph's triangles are smoothed by multisampling.
-/// Samples a pixel when edges are smoothed (INTEGRATION-DESKTOP-RENDER-02).
-const SMOOTH_SAMPLES: u32 = 4;
 
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
@@ -247,7 +243,11 @@ impl Renderer {
         hinting: bool,
         smoothing: bool,
     ) -> Renderer {
-        let samples = if smoothing { SMOOTH_SAMPLES } else { 1 };
+        let samples = if smoothing {
+            crate::tokens::SMOOTH_SAMPLES
+        } else {
+            1
+        };
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("graph"),
             source: wgpu::ShaderSource::Wgsl(include_str!("graph.wgsl").into()),

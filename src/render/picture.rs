@@ -58,7 +58,7 @@ impl Look {
 pub enum Owner {
     /// Never dimmed: areas' titles and lines, what the window shows over the graph.
     Nobody,
-    /// A driver's or a group's frame, with the nodes in it.
+    /// A group's frame, with the nodes in it.
     Frame(Vec<u32>),
     /// The arrow inside a group, from one node to another.
     Arrow(u32, u32),
@@ -983,10 +983,10 @@ impl Picture {
                     .filter_map(|p| layout.places.get(&p.node))
                     .map(|place| place.y + place.height)
                     .fold(f32::MIN, f32::max);
-                let sag = if b[0] > a[0] + 40.0 {
-                    0.0
-                } else {
+                let sag = if crate::engine::geometry::goes_back(a, b) {
                     crate::engine::layout::loop_sag(a, b, bottom)
+                } else {
+                    0.0
                 };
                 crate::engine::geometry::link_curve(a, b, sag)
             }

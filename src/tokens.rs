@@ -141,3 +141,7 @@ pub const EDGE_ZONE: f32 = 40.0;
 pub const RECONNECT_TIME: std::time::Duration = std::time::Duration::from_secs(3);
 /// `graph-update`: the longest a change in the graph may take to appear (UI-ENGINE-SHOWN-05)
 pub const GRAPH_UPDATE: std::time::Duration = std::time::Duration::from_millis(100);
+/// `smooth-samples`: samples a pixel when edges are smoothed (INTEGRATION-DESKTOP-RENDER-02)
+pub const SMOOTH_SAMPLES: u32 = 4;
+/// `undo-steps`: how many steps of undo are kept, when the configuration doesn't say
+pub const UNDO_STEPS: usize = 100;

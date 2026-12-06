@@ -384,14 +384,10 @@ impl App {
             return;
         };
         let window = self.graph_size();
-        let (left, top) = (
-            place.x * self.view.zoom + self.view.pan[0],
-            place.y * self.view.zoom + self.view.pan[1],
-        );
-        let (right, bottom) = (
-            left + BLOCK_WIDTH * self.view.zoom,
-            top + place.height * self.view.zoom,
-        );
+        let [left, top] = self.view.to_window([place.x, place.y]);
+        let [right, bottom] = self
+            .view
+            .to_window([place.x + BLOCK_WIDTH, place.y + place.height]);
         if left < 0.0 || top < 0.0 || right > window[0] || bottom > window[1] {
             let middle = [place.x + BLOCK_WIDTH / 2.0, place.y + place.height / 2.0];
             self.view.pan = [
@@ -947,7 +943,7 @@ impl ApplicationHandler<PipeWireChanged> for App {
             .into_iter()
             .filter(|a| a.is_surface_supported(&surface))
             .collect();
-        let adapter = crate::render::chosen(adapters).expect("a GPU, or lavapipe");
+        let adapter = crate::render::preferred_adapter(adapters).expect("a GPU, or lavapipe");
         let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
             memory_hints: crate::render::MEMORY_HINTS,
             ..Default::default()

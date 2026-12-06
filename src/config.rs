@@ -1,7 +1,7 @@
 //! What Patchcord keeps between runs: the user's settings, which it reads and never writes once
 //! the file is there, and its own state, written when it quits (spec/behavior/config.md).
 
-use crate::engine::link::UNDO_STEPS;
+use crate::tokens::UNDO_STEPS;
 use crate::tokens::{INSPECTOR_WIDTH, MESSAGE_TIME, UTH_HEIGHT};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};

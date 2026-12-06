@@ -60,6 +60,14 @@ impl View {
         self.zoom_at([window[0] / 2.0, window[1] / 2.0], 1.0 / self.zoom);
     }
 
+    /// Where a point of the scene is in the window.
+    pub fn to_window(&self, scene: [f32; 2]) -> [f32; 2] {
+        [
+            scene[0] * self.zoom + self.pan[0],
+            scene[1] * self.zoom + self.pan[1],
+        ]
+    }
+
     pub fn to_scene(&self, at: [f32; 2]) -> [f32; 2] {
         [
             (at[0] - self.pan[0]) / self.zoom,

@@ -2,7 +2,9 @@
 //! chains, one under another; in each, columns as the sound goes and blocks at whole positions
 //! where their links are shortest; nodes with no link under a line, in rows.
 
-use super::geometry::{BLOCK_WIDTH, block_height, link_curve, on_curve, ordered_ports, port_row_y};
+use super::geometry::{
+    BLOCK_WIDTH, block_height, goes_back, link_curve, on_curve, ordered_ports, port_row_y,
+};
 use crate::model::{Graph, Node};
 use crate::tokens::{
     BLOCK_GAP, COLUMN_PITCH, FRAME_CLEAR, GROUP_BOTTOM, GROUP_MARGIN, GROUP_TOP, LOOP_GAP, SLOT,
@@ -881,7 +883,7 @@ impl Seat {
             .filter(|l| l.output_node != node && l.input_node != node)
             .filter_map(|l| {
                 let (a, b) = (dots.get(&l.output_port)?, dots.get(&l.input_port)?);
-                (b[0] > a[0] + 40.0).then(|| {
+                (!goes_back(*a, *b)).then(|| {
                     let below = under(&l.output_node) || under(&l.input_node);
                     (link_curve(*a, *b, 0.0), below)
                 })
@@ -938,7 +940,7 @@ impl Seat {
             let (Some(a), Some(b)) = (dot(&l.output_port), dot(&l.input_port)) else {
                 return true;
             };
-            if b[0] <= a[0] + 40.0 {
+            if goes_back(*a, *b) {
                 return true;
             }
             let curve = link_curve(*a, *b, 0.0);
@@ -1104,7 +1106,7 @@ impl Layout {
             let (Some(a), Some(b)) = (dots.get(&l.output_port), dots.get(&l.input_port)) else {
                 continue;
             };
-            if b[0] > a[0] + 40.0 {
+            if !goes_back(*a, *b) {
                 continue;
             }
             let bottom = |id: &u32| self.places[id].y + self.places[id].height;

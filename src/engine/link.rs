@@ -5,9 +5,6 @@
 use crate::model::{Direction, Graph, Origin};
 use std::collections::{BTreeSet, VecDeque};
 
-/// `undo.steps` when the settings don't say (spec/behavior/config.md).
-pub const UNDO_STEPS: usize = 100;
-
 /// Is this node Patchcord's own?
 fn own(graph: &Graph, node: u32) -> bool {
     graph
@@ -167,7 +164,7 @@ pub struct History {
 
 impl Default for History {
     fn default() -> History {
-        History::new(UNDO_STEPS)
+        History::new(crate::tokens::UNDO_STEPS)
     }
 }
 
