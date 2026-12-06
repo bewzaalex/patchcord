@@ -196,12 +196,18 @@ impl History {
         Some(step)
     }
 
-    /// The step just undone or done again couldn't be: it is dropped (BEHAVIOR-ENGINE-UNDO-02).
-    pub fn drop_undone(&mut self) {
-        self.undone.pop();
+    /// A step undone that couldn't be: it is dropped (BEHAVIOR-ENGINE-UNDO-02). It is found by
+    /// itself, not as the last: another may have been undone while PipeWire answered.
+    pub fn drop_undone(&mut self, step: &Step) {
+        if let Some(i) = self.undone.iter().rposition(|s| s == step) {
+            self.undone.remove(i);
+        }
     }
 
-    pub fn drop_redone(&mut self) {
-        self.done.pop_back();
+    /// A step done again that couldn't be: it is dropped, found by itself.
+    pub fn drop_redone(&mut self, step: &Step) {
+        if let Some(i) = self.done.iter().rposition(|s| s == step) {
+            self.done.remove(i);
+        }
     }
 }

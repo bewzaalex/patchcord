@@ -3,18 +3,27 @@
 
 mod common;
 
-use common::Dump;
+use common::{Dump, Running};
 use patchcord::engine::link::{Ends, History, Step, own_link, own_port, takers};
 use patchcord::model::Graph;
+use patchcord::pipewire::{Command, Update};
 use serde_json::json;
+use winit::keyboard::NamedKey;
 
 const PATCHCORD: u32 = 9;
 
 /// Firefox, a sink with two inputs (one linked to Firefox already), a MIDI keyboard and synth,
 /// and Patchcord's own level meter.
 fn graph() -> Graph {
+    dump().graph_with_own(PATCHCORD)
+}
+
+fn dump() -> Dump {
     Dump::new()
-        .client(PATCHCORD, json!({ "application.name": "Patchcord" }))
+        .client(
+            PATCHCORD,
+            json!({ "application.name": "Patchcord", "application.process.id": std::process::id().to_string() }),
+        )
         .client(8, json!({ "application.name": "Firefox" }))
         .node(
             10,
@@ -47,7 +56,32 @@ fn graph() -> Graph {
         .audio(41, 40, "input", "input_FL", "FL")
         .link(50, (10, 11), (20, 21), "active")
         .link(51, (10, 11), (40, 41), "active")
-        .graph_with_own(PATCHCORD)
+}
+
+/// Patchcord running on the graph, with link 50 selected and taken away by Delete.
+fn deleted() -> Running {
+    let mut r = Running::new(dump());
+    r.click(r.link_middle(50));
+    r.named(NamedKey::Delete);
+    let asked = r.asked();
+    r.send(Update::Done {
+        request: request(&asked[0]),
+        result: Ok(None),
+    });
+    r.send(Update::Remove(50));
+    r
+}
+
+fn request(c: &Command) -> u64 {
+    match c {
+        Command::Link { request, .. } | Command::Unlink { request, .. } => *request,
+        Command::Profiler(_) => panic!("not a request"),
+    }
+}
+
+/// Ctrl+Z, or Ctrl+Shift+Z.
+fn ctrl_z(r: &mut Running, again: bool) {
+    r.key("z", true, again);
 }
 
 #[test]
@@ -108,6 +142,47 @@ fn behavior_engine_undo_01() {
             to: hdmi
         }
     );
+
+    // as the user does it: a link taken away, Ctrl+Z puts it back, Ctrl+Shift+Z takes it again
+    let mut r = deleted();
+    ctrl_z(&mut r, false);
+    let asked = r.asked();
+    assert!(
+        matches!(
+            asked[..],
+            [Command::Link {
+                output_port: 11,
+                input_port: 21,
+                ..
+            }]
+        ),
+        "put back: {asked:?}"
+    );
+    r.send(Update::Done {
+        request: request(&asked[0]),
+        result: Ok(Some(60)),
+    });
+    r.send(Update::Put(
+        Dump::new()
+            .link(60, (10, 11), (20, 21), "active")
+            .0
+            .remove(0),
+    ));
+    ctrl_z(&mut r, true);
+    assert!(
+        matches!(r.asked()[..], [Command::Unlink { link: 60, .. }]),
+        "taken again"
+    );
+    // WirePlumber links a new stream: Ctrl+Z doesn't touch it, and has nothing more to undo
+    let mut r = Running::new(dump());
+    r.send(Update::Put(
+        Dump::new()
+            .link(70, (10, 11), (20, 22), "active")
+            .0
+            .remove(0),
+    ));
+    ctrl_z(&mut r, false);
+    assert!(r.asked().is_empty(), "others' changes are not steps");
 }
 
 #[test]
@@ -137,4 +212,78 @@ fn behavior_engine_undo_02() {
         "the node whose port is gone, by name"
     );
     assert_eq!(e.gone_in(&g), None);
+
+    // as the user does it: the sink gone, Ctrl+Z says so, asks nothing, and drops the step
+    let mut r = deleted();
+    r.send(Update::Remove(21));
+    ctrl_z(&mut r, false);
+    assert!(r.asked().is_empty(), "nothing changed");
+    assert!(
+        r.app
+            .said()
+            .iter()
+            .any(|t| t.starts_with("Can't undo the last change")
+                && t.contains(&Ends::between(&g, 11, 21).unwrap().input_node_name)),
+        "{:?}",
+        r.app.said()
+    );
+    ctrl_z(&mut r, true);
+    assert!(r.asked().is_empty(), "the step dropped, not kept to redo");
+
+    // two undone at once, the first refused: that one dropped, the second kept
+    let mut r2 = Running::new(dump().link(52, (10, 11), (20, 22), "active"));
+    for link in [50, 52] {
+        r2.click(r2.link_middle(link));
+        r2.named(NamedKey::Delete);
+        let asked = r2.asked();
+        r2.send(Update::Done {
+            request: request(&asked[0]),
+            result: Ok(None),
+        });
+        r2.send(Update::Remove(link));
+    }
+    ctrl_z(&mut r2, false);
+    ctrl_z(&mut r2, false);
+    let asked = r2.asked();
+    assert_eq!(asked.len(), 2, "{asked:?}");
+    // the first undo (link 52 back) refused; the second (link 50 back) made
+    r2.send(Update::Done {
+        request: request(&asked[0]),
+        result: Err("busy".into()),
+    });
+    r2.send(Update::Done {
+        request: request(&asked[1]),
+        result: Ok(Some(61)),
+    });
+    r2.send(Update::Put(
+        Dump::new()
+            .link(61, (10, 11), (20, 21), "active")
+            .0
+            .remove(0),
+    ));
+    ctrl_z(&mut r2, true);
+    let asked = r2.asked();
+    assert!(
+        matches!(asked[..], [Command::Unlink { link: 61, .. }]),
+        "the step made is kept to redo: {asked:?}"
+    );
+
+    // the connection lost: Ctrl+Z asks nothing and keeps the step for when it is back
+    let mut r = deleted();
+    r.send(Update::Gone("lost".into()));
+    ctrl_z(&mut r, false);
+    assert!(r.asked().is_empty());
+    r.send(Update::Connected);
+    ctrl_z(&mut r, false);
+    assert!(
+        matches!(
+            r.asked()[..],
+            [Command::Link {
+                output_port: 11,
+                input_port: 21,
+                ..
+            }]
+        ),
+        "undone once connected again"
+    );
 }

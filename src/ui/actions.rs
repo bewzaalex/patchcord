@@ -66,9 +66,10 @@ pub(super) enum Action {
 pub(super) enum Then {
     /// The user's own change: a step, once done.
     Record(Step),
-    /// Undoing or doing again: the step is dropped if it can't be done (BEHAVIOR-ENGINE-UNDO-02).
-    Undoing,
-    Redoing,
+    /// Undoing or doing again a step: it is dropped if it can't be done
+    /// (BEHAVIOR-ENGINE-UNDO-02).
+    Undoing(Step),
+    Redoing(Step),
     Nothing,
 }
 
@@ -169,8 +170,8 @@ impl App {
                 };
                 self.messages.error(text);
                 match then {
-                    Then::Undoing => self.history.drop_undone(),
-                    Then::Redoing => self.history.drop_redone(),
+                    Then::Undoing(step) => self.history.drop_undone(&step),
+                    Then::Redoing(step) => self.history.drop_redone(&step),
                     _ => {}
                 }
             }
@@ -241,13 +242,24 @@ impl App {
 
     /// Ctrl+Z and Ctrl+Shift+Z (BEHAVIOR-ENGINE-UNDO-01, 02).
     pub(super) fn undo(&mut self, again: bool) {
-        let step = if again {
+        // while the connection is lost nothing can be asked: the step stays where it is, to be
+        // undone once connected again (UI-MESSAGES-TEXT-10)
+        if self.lost.is_some() {
+            return;
+        }
+        let kept = if again {
             self.history.redo()
         } else {
-            self.history.undo().map(|s| s.reversed())
+            self.history.undo()
         };
-        let Some(step) = step else { return };
-        let then = if again { Then::Redoing } else { Then::Undoing };
+        let Some(kept) = kept else { return };
+        // what is asked of PipeWire: the step itself, or what undoes it
+        let step = if again { kept.clone() } else { kept.reversed() };
+        let then = if again {
+            Then::Redoing(kept)
+        } else {
+            Then::Undoing(kept)
+        };
         // UI-MESSAGES-TEXT-01, 02
         let gone = |name: &str| {
             if again {
@@ -264,16 +276,16 @@ impl App {
         };
         match step {
             Step::Made(ends) => match ends.gone_in(&self.graph) {
-                Some(name) => self.cannot(gone(&name), again),
+                Some(name) => self.cannot(gone(&name), then),
                 None => self.make(ends, then),
             },
             Step::Removed(ends) => match ends.link_in(&self.graph) {
                 Some(link) => self.unlink(link, then),
-                None => self.cannot(gone(&ends.output_node_name), again),
+                None => self.cannot(gone(&ends.output_node_name), then),
             },
             Step::Moved { from, to } => {
                 match (from.link_in(&self.graph), to.gone_in(&self.graph)) {
-                    (_, Some(name)) => self.cannot(gone(&name), again),
+                    (_, Some(name)) => self.cannot(gone(&name), then),
                     (Some(old), None) => self.move_link(old, to, then),
                     (None, None) => self.make(to, then),
                 }
@@ -282,12 +294,12 @@ impl App {
     }
 
     /// A step that can't be done any more: said, and dropped (BEHAVIOR-ENGINE-UNDO-02).
-    fn cannot(&mut self, text: String, again: bool) {
+    fn cannot(&mut self, text: String, then: Then) {
         self.messages.error(text);
-        if again {
-            self.history.drop_redone();
-        } else {
-            self.history.drop_undone();
+        match then {
+            Then::Undoing(step) => self.history.drop_undone(&step),
+            Then::Redoing(step) => self.history.drop_redone(&step),
+            _ => {}
         }
         self.redraw();
     }
