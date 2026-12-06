@@ -173,7 +173,30 @@ fn media(port: &Object) -> Media {
     }
 }
 
+impl Node {
+    /// Whether it has ports on both sides, inputs and outputs (UI-ENGINE-PORT-04).
+    pub fn both_sides(&self) -> bool {
+        !self.inputs.is_empty() && !self.outputs.is_empty()
+    }
+}
+
 impl Graph {
+    /// A node's name as its block shows it: its name, or its id (UI-ENGINE-BLOCK-03, 05).
+    pub fn node_name(&self, node: u32) -> String {
+        self.nodes
+            .get(&node)
+            .and_then(|n| n.name.clone())
+            .unwrap_or_else(|| node.to_string())
+    }
+
+    /// A port's name; nothing for a port not in the graph.
+    pub fn port_name(&self, port: u32) -> String {
+        self.ports
+            .get(&port)
+            .map(|p| p.name.clone())
+            .unwrap_or_default()
+    }
+
     /// The graph from all of PipeWire's objects. `own_client`: Patchcord's own client, if it
     /// is connected.
     pub fn from_objects(objects: &Objects, own_client: Option<u32>) -> Graph {

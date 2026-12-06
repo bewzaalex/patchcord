@@ -58,8 +58,7 @@ pub fn clock() -> String {
 }
 
 fn short_type(raw: &Value) -> String {
-    let t = raw["type"].as_str().unwrap_or("");
-    t.rsplit(':').next().unwrap_or(t).to_string()
+    crate::model::short_type(raw["type"].as_str().unwrap_or("")).to_string()
 }
 
 /// A value as a line shows it: a string as it is, anything else as JSON.

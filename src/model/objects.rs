@@ -19,9 +19,14 @@ pub enum Kind {
     Other(String),
 }
 
+/// The last part of an object's type: `PipeWire:Interface:Node` is `Node`.
+pub fn short_type(t: &str) -> &str {
+    t.rsplit(':').next().unwrap_or(t)
+}
+
 impl Kind {
     fn from_type(t: &str) -> Kind {
-        match t.rsplit(':').next().unwrap_or(t) {
+        match short_type(t) {
             "Core" => Kind::Core,
             "Client" => Kind::Client,
             "Device" => Kind::Device,
@@ -44,6 +49,11 @@ pub struct Object {
 }
 
 impl Object {
+    /// Its type's last part: `Node`, `Client`, `Profiler`…
+    pub fn type_name(&self) -> &str {
+        short_type(self.raw["type"].as_str().unwrap_or(""))
+    }
+
     /// An object from what PipeWire gives; None without an id or a type.
     pub fn from_raw(raw: Value) -> Option<Object> {
         let id = u32::try_from(raw["id"].as_u64()?).ok()?;
@@ -107,8 +117,7 @@ impl Object {
     /// port's `port.name`, a client's `application.name` and so on; None for a link, and for a
     /// kind that has none.
     pub fn listed_name(&self) -> Option<String> {
-        let t = self.raw["type"].as_str().unwrap_or("");
-        let key = match t.rsplit(':').next().unwrap_or(t) {
+        let key = match self.type_name() {
             "Node" => "node.name",
             "Port" => "port.name",
             "Module" => "module.name",

@@ -54,7 +54,7 @@ fn port_at(graph: &Graph, layout: &Layout, p: [f32; 2]) -> Option<u32> {
             continue;
         };
         let (ins, outs) = ordered_ports(graph, node);
-        let both = !ins.is_empty() && !outs.is_empty();
+        let both = node.both_sides();
         for (side, ports) in [(0, &ins), (1, &outs)] {
             for (row, port) in ports.iter().enumerate() {
                 let y = place.y + port_row_y(row);

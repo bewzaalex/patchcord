@@ -28,25 +28,10 @@ pub struct Header {
     pub own: Option<&'static str>,
 }
 
-/// A node's name as its block shows it: its name, or its id (UI-ENGINE-BLOCK-03, 05).
-fn node_name(graph: &Graph, node: u32) -> String {
-    graph
-        .nodes
-        .get(&node)
-        .and_then(|n| n.name.clone())
-        .unwrap_or_else(|| node.to_string())
-}
-
-/// The last part of an object's type: `PipeWire:Interface:Node` is `Node`.
-fn type_name(object: &Object) -> &str {
-    let t = object.raw["type"].as_str().unwrap_or("");
-    t.rsplit(':').next().unwrap_or(t)
-}
-
 /// The header for an object, by the table of UI-ENGINE-INSPECT-01.
 pub fn header(objects: &Objects, graph: &Graph, id: u32) -> Option<Header> {
     let object = objects.get(id)?;
-    let kind = type_name(object);
+    let kind = object.type_name();
     let named = |key: &str| object.prop(key).unwrap_or_else(|| kind.to_string());
     let field = |key: &str| object.field(key).unwrap_or_default();
     let mut own = None;
@@ -65,12 +50,12 @@ pub fn header(objects: &Objects, graph: &Graph, id: u32) -> Option<Header> {
             let class = object
                 .prop("media.class")
                 .unwrap_or_else(|| "no media class".into());
-            (node_name(graph, id), format!("node {id} · {class}"))
+            (graph.node_name(id), format!("node {id} · {class}"))
         }
         "Port" => {
             let port = graph.ports.get(&id);
             let title = match port {
-                Some(p) => format!("{} · {}", node_name(graph, p.node), p.name),
+                Some(p) => format!("{} · {}", graph.node_name(p.node), p.name),
                 None => named("port.name"),
             };
             (title, format!("port {id} · {}", field("direction")))
@@ -84,18 +69,12 @@ pub fn header(objects: &Objects, graph: &Graph, id: u32) -> Option<Header> {
             }
             match graph.links.get(&id) {
                 Some(l) => {
-                    let port = |p: u32| {
-                        graph
-                            .ports
-                            .get(&p)
-                            .map(|p| p.name.clone())
-                            .unwrap_or_default()
-                    };
+                    let port = |p: u32| graph.port_name(p);
                     (
                         format!(
                             "{} → {}",
-                            node_name(graph, l.output_node),
-                            node_name(graph, l.input_node)
+                            graph.node_name(l.output_node),
+                            graph.node_name(l.input_node)
                         ),
                         format!(
                             "link {id} · {} → {}",

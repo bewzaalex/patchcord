@@ -680,7 +680,7 @@ fn block(pic: &mut Picture, graph: &Graph, layout: &Layout, node: &Node, marks: 
 
     // ports: a pill, the name in it, a dot on the edge (UI-ENGINE-PORT-01..04)
     let (ins, outs) = ordered_ports(graph, node);
-    let both = !ins.is_empty() && !outs.is_empty();
+    let both = node.both_sides();
     for (input, ports) in [(true, &ins), (false, &outs)] {
         let edge = if input { x } else { x + w };
         for (row, id) in ports.iter().enumerate() {
@@ -884,7 +884,7 @@ impl Picture {
             let Some(node) = graph.nodes.get(&port.node) else {
                 continue;
             };
-            let both = !node.inputs.is_empty() && !node.outputs.is_empty();
+            let both = node.both_sides();
             let input = port.direction == crate::model::Direction::Input;
             let over = if input {
                 dot[0] - FRAME_LINE_SELECTED / 2.0

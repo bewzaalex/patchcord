@@ -81,13 +81,7 @@ impl Ends {
         } else {
             (pb, pa)
         };
-        let name = |node: u32| {
-            graph
-                .nodes
-                .get(&node)
-                .and_then(|n| n.name.clone())
-                .unwrap_or_else(|| node.to_string())
-        };
+        let name = |node: u32| graph.node_name(node);
         Some(Ends {
             output_port: out.id,
             input_port: inp.id,
