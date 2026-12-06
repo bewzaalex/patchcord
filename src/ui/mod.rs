@@ -608,7 +608,8 @@ impl ApplicationHandler<PipeWireChanged> for App {
         self.take_updates();
     }
 
-    /// Patchcord quits: its state is written (BEHAVIOR-CONFIG-STATE-01).
+    /// Patchcord quits, its window closed or Ctrl+Q pressed: its state is written
+    /// (BEHAVIOR-CONFIG-STATE-01, INTEGRATION-DESKTOP-WINDOW-02).
     fn exiting(&mut self, _: &ActiveEventLoop) {
         self.state.inspector = self.inspector.panel.clone();
         self.state.under_the_hood = self.under_the_hood.panel.clone();
@@ -807,6 +808,12 @@ impl ApplicationHandler<PipeWireChanged> for App {
                 }
             }
             WindowEvent::KeyboardInput { event, .. } if event.state == ElementState::Pressed => {
+                // anywhere, even with a link carried or the find field open: Ctrl+Q quits as
+                // closing the window does; nothing carried is made (spec/behavior/keys.md)
+                if quits(&event.logical_key, self.modifiers) {
+                    event_loop.exit();
+                    return;
+                }
                 // a link carried: Esc drops it (spec/behavior/keys.md, «Engine / a link carried»)
                 if self.carrying.is_some() {
                     if event.logical_key == Key::Named(NamedKey::Escape) {
@@ -847,6 +854,12 @@ impl ApplicationHandler<PipeWireChanged> for App {
 }
 
 /// Runs Patchcord until its window is closed. Wayland only (INTEGRATION-DESKTOP-WINDOW-01).
+/// Whether a key quits Patchcord: Ctrl+Q, wherever the keyboard is
+/// (INTEGRATION-DESKTOP-WINDOW-02).
+pub fn quits(key: &Key, modifiers: ModifiersState) -> bool {
+    matches!(key, Key::Character(c) if c.eq_ignore_ascii_case("q")) && modifiers.control_key()
+}
+
 pub fn run() {
     if std::env::var_os("WAYLAND_DISPLAY").is_none() {
         eprintln!("Patchcord needs Wayland: WAYLAND_DISPLAY is not set.");
