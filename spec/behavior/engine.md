@@ -139,10 +139,13 @@ Acceptance: test `behavior_engine_undo_01`.
 Where a step can't be undone or done again because a port it needs is gone (its program
 closed, its device unplugged), Patchcord MUST say so (UI-MESSAGES-TEXT-01, 02) and drop that
 step, changing nothing.
+Where it can't because the link it takes away is gone already, taken away by another
+program, Patchcord MUST say so (UI-MESSAGES-TEXT-12, 13) and drop that step, changing nothing.
 
 Cases:
 - a link to a Bluetooth headset taken away, the headset switched off, then Ctrl+Z: «can't
   put it back: the headset is gone».
+- a link made, then taken away in qpwgraph, then Ctrl+Z: «the link is already gone».
 
 Acceptance: test `behavior_engine_undo_02`.
 

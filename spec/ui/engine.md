@@ -270,7 +270,7 @@ its two blocks' bottoms; reference `design/ui/engine/layout.png`, «the graph».
 ### UI-ENGINE-AREA-01 — Chains, then not linked
 
 The graph MUST be laid out as chains, in rows: a chain is the nodes joined by links, either
-way. Chains with a running node come first, then the bigger, then by the lowest id; each
+way. The bigger chains come first, then by the lowest id; each
 stands beside the one before it, a column left empty between, while the row stays as wide as
 the widest chain, else it begins the next row. Under them, under a line titled «not linked»,
 MUST stand the nodes with no link, in rows as wide as the widest chain, by id. Whether a node
@@ -282,7 +282,8 @@ that listen only to it stand beside it there.
 
 Cases:
 - Firefox playing into an EQ that plays to the Scarlett, and Spotify paused into HDMI: two
-  chains, Firefox's first;
+  chains, Firefox's first, as the bigger;
+- Spotify starts playing: nothing moves;
 - five pairs of OBS's audio streams under a chain seven columns wide: two pairs a row;
 - a microphone nothing records from: not linked;
 - Easy Effects' test filter, which only Patchcord's meter listens to: not linked, the meter
@@ -382,16 +383,26 @@ Acceptance: test `ui_engine_layout_05` on the largest test graph.
 
 ### UI-ENGINE-LAYOUT-06 — Blocks stay where they are
 
-When the graph changes, nodes already on it MUST keep their places; a new node MUST be put in
-the nearest place that keeps UI-ENGINE-LAYOUT-01 to 03. The whole graph is laid out afresh
-only when the user asks, or when the rules can't be kept otherwise.
+When the graph changes, nodes already on it MUST keep their places, and chains their order and
+rows; a new node MUST be put in the nearest place in its chain that keeps
+UI-ENGINE-LAYOUT-01 to 03. Where its chain's row has no such place, the rows under it MUST
+move down by whole positions, each as it is, to make one. A node left with no link MUST move
+under «not linked» (UI-ENGINE-AREA-01); the others stay. The whole graph is laid out afresh, in
+the order of UI-ENGINE-AREA-01, only when the user asks (BEHAVIOR-ENGINE-RELAYOUT-01), or when
+the rules can't be kept otherwise.
 
 Cases:
 - a program starts and plays to the Scarlett: its block appears, nothing else moves;
-- a node goes away: the others stay, its place left empty until the graph is laid out afresh.
+- the same, no free place in the Scarlett's row: the rows under it move down, as they are;
+- a chain grows bigger than the one before it: both stay where they are, until A;
+- a node goes away: the others stay, its place left empty until the graph is laid out afresh;
+- the EQ between Firefox and the Scarlett goes away: Firefox and the Scarlett, left with no
+  link, move under «not linked»; the others stay;
+- a node joins two chains into one, or comes before a chain's first column: the rules can't
+  be kept with the places as they are; the graph is laid out afresh.
 
-Acceptance: test `ui_engine_layout_06` on the test graphs: nodes added and removed, the
-others' places compared.
+Acceptance: test `ui_engine_layout_06` on the test graphs and on each case: nodes added and
+removed, the others' places compared.
 
 ## Selection
 
