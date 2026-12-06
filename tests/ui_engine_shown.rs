@@ -228,3 +228,71 @@ fn ui_engine_shown_07() {
     r.settle();
     assert!(!r.app.take_frame(), "and still again");
 }
+
+#[test]
+fn ui_engine_shown_06() {
+    use patchcord::pipewire::{Command, Update};
+    use winit::keyboard::NamedKey;
+    let mut r = running();
+    r.send(Update::Put(
+        Dump::new()
+            .node(30, json!({ "device.id": 2, "media.class": "Audio/Sink" }))
+            .0
+            .remove(0),
+    ));
+    r.send(Update::Put(
+        Dump::new()
+            .audio(31, 30, "input", "playback_FL", "FL")
+            .0
+            .remove(0),
+    ));
+    r.app.take_frame();
+    // a link carried: the next frame, nothing waited for
+    let (from, to) = (r.dot(11), r.dot(31));
+    r.press_and_move(from, to);
+    assert!(r.app.take_frame(), "the carried line at once");
+    assert_eq!(r.app.carried().unwrap().held, Some(31), "the ring at once");
+    r.app.release();
+    // the link itself once PipeWire lists it, not before
+    assert_eq!(
+        r.app.graph().links.len(),
+        1,
+        "not shown before PipeWire lists it"
+    );
+    let asked = r.asked();
+    let Command::Link { request, .. } = asked[0] else {
+        panic!("{asked:?}")
+    };
+    r.send(Update::Done {
+        request,
+        result: Ok(Some(51)),
+    });
+    r.send(Update::Put(
+        Dump::new()
+            .link(51, (10, 11), (30, 31), "active")
+            .0
+            .remove(0),
+    ));
+    assert!(r.app.graph().links.contains_key(&51));
+    assert!(r.app.take_frame());
+    // a selection, zoom and moving: the next frame
+    r.click(r.link_middle(50));
+    assert!(r.app.take_frame(), "selected at once");
+    r.app.wheel(patchcord::ui::Wheel::Lines(1.0));
+    assert!(r.app.take_frame(), "zoomed at once");
+    r.app.wheel(patchcord::ui::Wheel::Pixels([10.0, 0.0]));
+    assert!(r.app.take_frame(), "moved at once");
+    // Delete: the selection cleared at once, the line there until PipeWire no longer lists it
+    r.click(r.link_middle(50));
+    r.app.take_frame();
+    r.named(NamedKey::Delete);
+    assert_eq!(r.app.selection(), None);
+    assert!(r.app.take_frame(), "the selection cleared at once");
+    assert!(
+        r.app.graph().links.contains_key(&50),
+        "still listed: still shown"
+    );
+    r.send(Update::Remove(50));
+    assert!(!r.app.graph().links.contains_key(&50));
+    assert!(r.app.take_frame(), "gone once PipeWire no longer lists it");
+}
