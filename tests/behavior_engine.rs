@@ -676,6 +676,10 @@ fn behavior_engine_find_03() {
         Some(Selection::Node(70)),
         "Shift+Enter: the one before"
     );
+    // the second match goes: the field says what is left, never «2 of 1»
+    r.send(Update::Remove(71));
+    r.send(Update::Remove(70));
+    assert_eq!(r.app.find_said().as_deref(), Some("1 found"));
 }
 
 #[test]

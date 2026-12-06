@@ -110,7 +110,14 @@ fn groups_of(graph: &Graph, members: &BTreeSet<u32>) -> BTreeMap<String, Vec<u32
 }
 
 /// Columns by how far the sound has come; links that close a loop left out (UI-ENGINE-LAYOUT-01).
-fn columns(members: &BTreeSet<u32>, edges: &[(u32, u32)]) -> BTreeMap<u32, usize> {
+/// Which link closes a loop depends on where the walk begins: it begins at nodes no link comes
+/// into, then at nodes outside a group, so a loop through a group is closed by a link, never by
+/// the group's inside, which keeps it left to right (UI-ENGINE-AREA-03); then by id.
+fn columns(
+    members: &BTreeSet<u32>,
+    edges: &[(u32, u32)],
+    grouped: &BTreeSet<u32>,
+) -> BTreeMap<u32, usize> {
     let out: HashMap<u32, Vec<u32>> = edges.iter().fold(HashMap::new(), |mut m, (a, b)| {
         m.entry(*a).or_default().push(*b);
         m
@@ -137,7 +144,10 @@ fn columns(members: &BTreeSet<u32>, edges: &[(u32, u32)]) -> BTreeMap<u32, usize
         on_walk.remove(&v);
         done.insert(v);
     }
-    for &v in members {
+    let fed: BTreeSet<u32> = edges.iter().map(|(_, b)| *b).collect();
+    let mut starts: Vec<u32> = members.iter().copied().collect();
+    starts.sort_by_key(|v| (fed.contains(v), grouped.contains(v), *v));
+    for v in starts {
         if !done.contains(&v) {
             walk(v, &out, &mut on_walk, &mut done, &mut keep);
         }
@@ -188,7 +198,8 @@ fn chains(graph: &Graph) -> (Vec<BTreeSet<u32>>, Vec<u32>) {
     for l in graph.links.values() {
         let (a, b) = (l.output_node, l.input_node);
         let on_graph = sets.0.contains_key(&a) && sets.0.contains_key(&b);
-        if a != b && on_graph {
+        // a node linked to itself has a link: a chain of its own
+        if on_graph {
             sets.join(a, b);
             joined.extend([a, b]);
         }
@@ -659,7 +670,8 @@ fn chain_columns(
         .flat_map(|ms| group_arrows(graph, ms))
         .collect();
     edges.extend(&arrows);
-    (columns(members, &edges), arrows)
+    let grouped: BTreeSet<u32> = arrows.iter().flat_map(|(a, b)| [*a, *b]).collect();
+    (columns(members, &edges, &grouped), arrows)
 }
 
 /// One chain laid out from `top`: its places, its columns, its groups' frames and arrows; its

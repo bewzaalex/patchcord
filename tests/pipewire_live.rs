@@ -274,3 +274,46 @@ fn integration_pipewire_lost_01() {
         "the graph read afresh, nothing of the old one left"
     );
 }
+
+/// Taking away a link that isn't there: PipeWire refuses, and the refusal comes back as the
+/// answer to that request, not lost (BEHAVIOR-ENGINE-UNLINK-01, UI-MESSAGES-TEXT-05). Nothing in
+/// the graph changes: the id asked for names no object.
+#[test]
+#[ignore = "needs a running PipeWire; asks it to take away an object that isn't there"]
+fn pipewire_live_a_refused_unlink_is_told() {
+    use patchcord::pipewire::Command;
+    let (tx, rx) = channel();
+    let commands = start(tx, || {});
+    let mut ids = BTreeSet::new();
+    let until = Instant::now() + Duration::from_secs(10);
+    // read whole first, so the id asked for is surely none of PipeWire's
+    loop {
+        match rx
+            .recv_timeout(until.saturating_duration_since(Instant::now()))
+            .expect("read whole within ten seconds")
+        {
+            Update::Put(v) => {
+                ids.insert(v["id"].as_u64().unwrap_or(0) as u32);
+            }
+            Update::Connected => break,
+            _ => {}
+        }
+    }
+    let nowhere = (1_000_000..).find(|id| !ids.contains(id)).unwrap();
+    commands
+        .send(Command::Unlink {
+            request: 7,
+            link: nowhere,
+        })
+        .unwrap();
+    let until = Instant::now() + Duration::from_secs(5);
+    let answer = loop {
+        match rx.recv_timeout(until.saturating_duration_since(Instant::now())) {
+            Ok(Update::Done { request: 7, result }) => break result,
+            Ok(_) => {}
+            Err(_) => panic!("no answer to the refused unlink within five seconds"),
+        }
+    };
+    eprintln!("PipeWire said: {answer:?}");
+    assert!(answer.is_err(), "refused, and told so");
+}

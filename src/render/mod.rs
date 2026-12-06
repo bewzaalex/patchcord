@@ -94,6 +94,8 @@ pub struct Renderer {
     picture: Picture,
     graph: Option<Triangles>,
     graph_text: Text,
+    /// The graph's error marks' text, drawn with what is over the graph's text.
+    marks_text: Text,
     focus: Focus,
     /// What is `selected`, over the graph.
     chosen: Option<Triangles>,
@@ -103,8 +105,10 @@ pub struct Renderer {
     fonts: FontSystem,
     swash: SwashCache,
     atlas: TextAtlas,
-    /// The graph's text, drawn after the graph; the window's, after what the window shows.
+    /// The graph's text, drawn after the graph; the text of what is over it (error marks, the
+    /// selection), after that; the window's, after what the window shows.
     text: TextRenderer,
+    over_text: TextRenderer,
     window_text: TextRenderer,
     /// The window's text, shaped once and kept while it is shown: a panel's lines stay the
     /// same from frame to frame, while a notice's ring asks for a frame each 16 ms.
@@ -127,6 +131,37 @@ fn shape_all(fonts: &mut FontSystem, labels: Vec<Label>, hinting: bool) -> Text 
             })
             .collect(),
     }
+}
+
+/// Where a line of the graph's text is drawn in the window, at the view's zoom; None when it is
+/// out of the window.
+fn graph_text_area<'a>(
+    label: &Label,
+    shaped: &'a Shaped,
+    alpha: f32,
+    view: &View,
+    scale: f32,
+    [w, h]: [u32; 2],
+    bounds: TextBounds,
+) -> Option<TextArea<'a>> {
+    let left = (left_of(label, shaped) * view.zoom + view.pan[0]) * scale;
+    let top = ((label.baseline - shaped.above_baseline) * view.zoom + view.pan[1]) * scale;
+    let reach = [
+        shaped.width * view.zoom * scale,
+        label.size * 1.5 * view.zoom * scale,
+    ];
+    if left > w as f32 || top > h as f32 || left + reach[0] < 0.0 || top + reach[1] < 0.0 {
+        return None;
+    }
+    Some(TextArea {
+        buffer: &shaped.buffer,
+        left,
+        top,
+        scale: view.zoom * scale,
+        bounds,
+        default_color: text::colour(label, alpha),
+        custom_glyphs: &[],
+    })
 }
 
 /// Where a shaped line starts, in its own space.
@@ -242,6 +277,7 @@ impl Renderer {
         let cache = Cache::new(&device);
         let mut atlas = TextAtlas::with_color_mode(&device, &queue, &cache, format, ColorMode::Web);
         let text = TextRenderer::new(&mut atlas, &device, multisample, None);
+        let over_text = TextRenderer::new(&mut atlas, &device, multisample, None);
         let window_text = TextRenderer::new(&mut atlas, &device, multisample, None);
         let viewport = Viewport::new(&device, &cache);
         Renderer {
@@ -257,6 +293,7 @@ impl Renderer {
             picture: Picture::default(),
             graph: None,
             graph_text: Text { lines: Vec::new() },
+            marks_text: Text { lines: Vec::new() },
             focus: Focus::default(),
             chosen: None,
             chosen_looks: Vec::new(),
@@ -268,6 +305,7 @@ impl Renderer {
             swash: SwashCache::new(),
             atlas,
             text,
+            over_text,
             window_text,
             window_shaped: HashMap::new(),
             viewport,
@@ -356,6 +394,8 @@ impl Renderer {
         picture.vertices = Vec::new(); // on the GPU now: no copy kept
         let labels = std::mem::take(&mut picture.labels);
         self.graph_text = shape_all(&mut self.fonts, labels, self.hinting);
+        let marks = std::mem::take(&mut picture.over_labels);
+        self.marks_text = shape_all(&mut self.fonts, marks, self.hinting);
         self.picture = picture;
         self.write_looks(&[]);
     }
@@ -375,7 +415,8 @@ impl Renderer {
     /// (UI-ENGINE-BLOCK-04, PORT-04, LINK-03, AREA-04).
     pub fn tip_at(&self, at: [f32; 2], view: &View) -> Option<String> {
         let p = view.to_scene(at);
-        self.graph_text.lines.iter().find_map(|(label, shaped)| {
+        let lines = self.graph_text.lines.iter().chain(&self.marks_text.lines);
+        lines.into_iter().find_map(|(label, shaped)| {
             let left = left_of(label, shaped);
             let top = label.baseline - shaped.above_baseline;
             let inside = p[0] >= left
@@ -444,33 +485,25 @@ impl Renderer {
             right: w as i32,
             bottom: h as i32,
         };
-        let mut areas = Vec::new();
-        for (label, shaped, alpha) in self
+        // the graph's text, only what is in the window; then what is over it
+        let focus = &self.focus;
+        let areas: Vec<TextArea> = self
             .graph_text
             .lines
             .iter()
-            .map(|(l, s)| (l, s, Picture::label_alpha(l, &self.focus)))
+            .filter_map(|(l, s)| {
+                let alpha = Picture::label_alpha(l, focus);
+                graph_text_area(l, s, alpha, view, scale, [w, h], bounds)
+            })
+            .collect();
+        let over_areas: Vec<TextArea> = self
+            .marks_text
+            .lines
+            .iter()
+            .map(|(l, s)| (l, s, Picture::label_alpha(l, focus)))
             .chain(self.chosen_text.lines.iter().map(|(l, s)| (l, s, 1.0)))
-        {
-            let left = (left_of(label, shaped) * view.zoom + view.pan[0]) * scale;
-            let top = ((label.baseline - shaped.above_baseline) * view.zoom + view.pan[1]) * scale;
-            let reach = [
-                shaped.width * view.zoom * scale,
-                label.size * 1.5 * view.zoom * scale,
-            ];
-            if left > w as f32 || top > h as f32 || left + reach[0] < 0.0 || top + reach[1] < 0.0 {
-                continue;
-            }
-            areas.push(TextArea {
-                buffer: &shaped.buffer,
-                left,
-                top,
-                scale: view.zoom * scale,
-                bounds,
-                default_color: text::colour(label, alpha),
-                custom_glyphs: &[],
-            });
-        }
+            .filter_map(|(l, s, alpha)| graph_text_area(l, s, alpha, view, scale, [w, h], bounds))
+            .collect();
         let mut window_areas = Vec::new();
         for label in &window_labels {
             let shaped = &self.window_shaped[&ShapeKey::of(label)];
@@ -499,6 +532,17 @@ impl Renderer {
             &mut self.atlas,
             &self.viewport,
             areas,
+            &mut self.swash,
+        ) {
+            eprintln!("text: {e}");
+        }
+        if let Err(e) = self.over_text.prepare(
+            &self.device,
+            &self.queue,
+            &mut self.fonts,
+            &mut self.atlas,
+            &self.viewport,
+            over_areas,
             &mut self.swash,
         ) {
             eprintln!("text: {e}");
@@ -563,12 +607,31 @@ impl Renderer {
             });
             pass.set_pipeline(&self.pipeline);
             pass.set_bind_group(0, &self.scene_bind, &[]);
-            for Triangles(buffer, count) in self.graph.iter().chain(self.chosen.iter()) {
+            // the graph; its text; over them its error marks and the selection, and their
+            // text (UI-ENGINE-AREA-04, UI-ENGINE-SELECT-03); what the window shows over all
+            let over = self.picture.over;
+            if let Some(Triangles(buffer, count)) = &self.graph {
+                pass.set_vertex_buffer(0, buffer.slice(..));
+                pass.draw(0..over.min(*count), 0..1);
+            }
+            if let Err(e) = self.text.render(&self.atlas, &self.viewport, &mut pass) {
+                eprintln!("text: {e}");
+            }
+            // the text drawn with its own pipeline: ours again for what goes over it
+            pass.set_pipeline(&self.pipeline);
+            pass.set_bind_group(0, &self.scene_bind, &[]);
+            if let Some(Triangles(buffer, count)) = &self.graph {
+                pass.set_vertex_buffer(0, buffer.slice(..));
+                pass.draw(over.min(*count)..*count, 0..1);
+            }
+            if let Some(Triangles(buffer, count)) = &self.chosen {
                 pass.set_vertex_buffer(0, buffer.slice(..));
                 pass.draw(0..*count, 0..1);
             }
-            // the graph's text over the graph; what the window shows over both
-            if let Err(e) = self.text.render(&self.atlas, &self.viewport, &mut pass) {
+            if let Err(e) = self
+                .over_text
+                .render(&self.atlas, &self.viewport, &mut pass)
+            {
                 eprintln!("text: {e}");
             }
             if let Some(Triangles(buffer, count)) = &window_triangles {

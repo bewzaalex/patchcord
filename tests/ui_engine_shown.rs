@@ -76,6 +76,22 @@ fn ui_engine_shown_03() {
         BTreeSet::from([50, 51, 52]),
         "paused, failed, to its own node"
     );
+
+    // a link listed before one of its ports is read whole (its direction still to come): laid
+    // out and drawn without it, then with it once the port is
+    let half = Dump::new()
+        .node(10, json!({ "media.class": "Stream/Output/Audio" }))
+        .audio(11, 10, "output", "output_FL", "FL")
+        .node(20, json!({ "device.id": 2, "media.class": "Audio/Sink" }))
+        .audio(22, 20, "input", "playback_FR", "FR")
+        .object(
+            21,
+            "Port",
+            json!({ "node.id": 20, "port.name": "playback_FL" }),
+            json!({}),
+        )
+        .link(50, (10, 11), (20, 21), "active");
+    assert!(drawn(&half.graph()).2.is_empty());
 }
 
 #[test]

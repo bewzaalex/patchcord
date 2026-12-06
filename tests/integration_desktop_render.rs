@@ -60,6 +60,15 @@ fn integration_desktop_render_02() {
 /// The typical graph drawn with the first adapter of `backend` that is, or isn't, the software
 /// renderer, smoothed as Patchcord starts: its pixels, RGBA, row by row; and the adapter's name.
 fn pixels(backend: wgpu::Backends, software: bool) -> Option<(Vec<u8>, String)> {
+    pixels_with(backend, software, None)
+}
+
+/// The same, a node of the graph selected.
+fn pixels_with(
+    backend: wgpu::Backends,
+    software: bool,
+    selected: Option<patchcord::engine::select::Selection>,
+) -> Option<(Vec<u8>, String)> {
     let instance =
         wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle_from_env());
     let adapter = pollster::block_on(instance.enumerate_adapters(backend))
@@ -81,6 +90,11 @@ fn pixels(backend: wgpu::Backends, software: bool) -> Option<(Vec<u8>, String)> 
     let g = Graph::from_objects(&common::test_objects("typical"), None);
     let layout = Layout::afresh_whole(&g);
     renderer.set_picture(Picture::of(&g, &layout));
+    if let Some(s) = selected {
+        let focus = patchcord::engine::select::Focus::of_selection(&g, s);
+        let chosen = Picture::chosen(&g, &layout, &focus);
+        renderer.set_focus(focus, chosen);
+    }
     let size = [1024u32, 640u32];
     let mut view = View::default();
     view.fit(layout.size(), [size[0] as f32, size[1] as f32]);
@@ -220,4 +234,38 @@ fn integration_desktop_render_01() {
         );
         assert!(apart <= RENDER_ALIKE, "{what}: the same picture");
     }
+}
+
+/// What turns `selected` is drawn, over the graph and its text: a selected node's frame and its
+/// links in the selection's colour (UI-ENGINE-SELECT-01, 03).
+#[test]
+#[ignore = "needs a GPU"]
+fn the_selection_drawn_over_the_graph() {
+    use patchcord::engine::select::Selection;
+    let g = Graph::from_objects(&common::test_objects("typical"), None);
+    // the topmost node with a link: in sight, the graph fit with its top shown
+    let layout = Layout::afresh_whole(&g);
+    let node = *layout
+        .places
+        .keys()
+        .filter(|id| g.links.values().any(|l| l.output_node == **id))
+        .min_by(|a, b| layout.places[a].y.total_cmp(&layout.places[b].y))
+        .unwrap();
+    let (plain, _) = pixels(wgpu::Backends::VULKAN, false).unwrap();
+    let (selected, _) =
+        pixels_with(wgpu::Backends::VULKAN, false, Some(Selection::Node(node))).unwrap();
+    // pixels turned towards the selection's colour, the graph fit small: its lines thinner
+    // than a pixel, blended with what is under them
+    let towards_yellow = plain
+        .chunks(4)
+        .zip(selected.chunks(4))
+        .filter(|(a, b)| {
+            let warm = |p: &[u8]| p[0] as i32 - p[2] as i32;
+            warm(b) > warm(a) + 40 && b[1] as i32 - b[2] as i32 > 30
+        })
+        .count();
+    assert!(
+        towards_yellow > 100,
+        "the selection drawn: {towards_yellow} px"
+    );
 }

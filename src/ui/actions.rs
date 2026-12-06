@@ -382,7 +382,11 @@ impl App {
                 match (from.link_in(&self.graph), to.gone_in(&self.graph)) {
                     (_, Some(name)) => self.cannot(gone(&name), then),
                     (Some(old), None) => self.move_link(old, to, then),
-                    (None, None) => self.make(to, then),
+                    // the link it moves away from is gone already (UI-MESSAGES-TEXT-12, 13)
+                    (None, None) => {
+                        let text = self.already_gone(&from, again);
+                        self.cannot(text, then)
+                    }
                 }
             }
         }

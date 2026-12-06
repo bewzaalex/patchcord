@@ -20,6 +20,8 @@ const GAP: f32 = 8.0;
 const GROUND: Colour = Colour([0.086, 0.094, 0.106]);
 
 struct Toast {
+    /// Which toast it is, so where it was drawn is found by it, not by its place in the list.
+    id: u64,
     text: String,
     error: bool,
     /// What is left of a notice's time, and since when it runs (None: it stands still, as it
@@ -54,12 +56,15 @@ pub fn connected_text() -> String {
 /// Where a toast was drawn: all of it, and its close cross.
 #[derive(Clone, Copy)]
 struct Drawn {
+    toast: u64,
     area: [f32; 4],
     close: [f32; 2],
 }
 
 pub struct Messages {
     shown: Vec<Toast>,
+    /// The id the next toast takes.
+    next: u64,
     drawn: Vec<Drawn>,
     /// How long a notice stays: `messages.time`.
     time: Duration,
@@ -80,6 +85,7 @@ impl Messages {
     pub fn new(time: Duration) -> Messages {
         Messages {
             shown: Vec::new(),
+            next: 0,
             drawn: Vec::new(),
             time,
         }
@@ -93,7 +99,9 @@ impl Messages {
     /// A new message, at the bottom; past `toast-count` the oldest notice goes, never an error
     /// (BEHAVIOR-MESSAGES-STACK-01).
     pub fn say(&mut self, text: String, error: bool) {
+        self.next += 1;
         self.shown.push(Toast {
+            id: self.next,
             text,
             error,
             left: self.time,
@@ -129,7 +137,10 @@ impl Messages {
     /// Notices whose time is up go (BEHAVIOR-MESSAGES-LIFE-01); an error stays (LIFE-02). With
     /// the pointer on a notice, its time stands still. True when one went.
     pub fn tick(&mut self, pointer: [f32; 2], now: Instant) -> bool {
-        for (t, d) in self.shown.iter_mut().zip(&self.drawn) {
+        for t in self.shown.iter_mut() {
+            let Some(d) = self.drawn.iter().find(|d| d.toast == t.id) else {
+                continue;
+            };
             if !t.drawn {
                 continue;
             }
@@ -164,9 +175,11 @@ impl Messages {
     /// A click on a close cross closes its message at once (BEHAVIOR-MESSAGES-LIFE-03); true
     /// when the click was on a toast at all.
     pub fn click(&mut self, p: [f32; 2]) -> bool {
-        for (i, d) in self.drawn.iter().enumerate() {
+        // found by the toast's id: one may have gone since the frame drew them
+        for d in &self.drawn {
             if (p[0] - d.close[0]).hypot(p[1] - d.close[1]) <= 12.0 {
-                self.shown.remove(i);
+                let toast = d.toast;
+                self.shown.retain(|t| t.id != toast);
                 self.drawn.clear();
                 return true;
             }
@@ -254,6 +267,7 @@ impl Messages {
                 pic.line(&arc, 2.0, cross);
             }
             drawn.push(Drawn {
+                toast: t.id,
                 area: [x, y, width, height],
                 close,
             });

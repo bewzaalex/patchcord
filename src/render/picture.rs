@@ -137,6 +137,10 @@ pub struct Picture {
     pub vertices: Vec<Vertex>,
     elements: Vec<Element>,
     pub labels: Vec<Label>,
+    /// From which vertex on what is drawn over the graph's text: the error marks, «over
+    /// everything» (UI-ENGINE-AREA-04, LINK-03); and their text, drawn after the graph's.
+    pub over: u32,
+    pub over_labels: Vec<Label>,
     pub size: [f32; 2],
     /// Where drawing is held to a rectangle: from which vertex on, and the rectangle (None:
     /// the whole window again). Only the window's picture has these.
@@ -491,7 +495,8 @@ fn group_kind(group: &str) -> String {
         .join("-")
 }
 
-/// A cross in a red ring, with PipeWire's reason under it on one line (UI-ENGINE-LINK-03, AREA-04).
+/// A cross in a red ring, with PipeWire's reason, if it gave one, under it on one line
+/// (UI-ENGINE-LINK-03, AREA-04).
 fn error_mark(pic: &mut Picture, owner: &Owner, mid: P, reason: &str) {
     let red = pic.element(owner, Part::Plain, Look::solid(ERROR));
     let ground = pic.element(owner, Part::Plain, Look::solid(BACKGROUND));
@@ -510,6 +515,10 @@ fn error_mark(pic: &mut Picture, owner: &Owner, mid: P, reason: &str) {
         0.0,
         ground,
     );
+    // PipeWire gave no reason: the cross alone
+    if reason.is_empty() {
+        return;
+    }
     let width = BLOCK_WIDTH - 24.0;
     let boxed = pic.element(
         owner,
@@ -531,7 +540,7 @@ fn error_mark(pic: &mut Picture, owner: &Owner, mid: P, reason: &str) {
         1.0,
         red,
     );
-    pic.labels.push(Label {
+    pic.over_labels.push(Label {
         text: reason.to_string(),
         face: Face::Sans,
         size: 10.0,
@@ -581,7 +590,11 @@ fn port_label(
     }
 }
 
-fn block(pic: &mut Picture, graph: &Graph, layout: &Layout, node: &Node) {
+/// An error mark to be drawn over the graph: whose, where its middle is, PipeWire's reason.
+type Mark = (Owner, P, String);
+
+/// A node's block; its error mark, if it is in error, left in `marks` to be drawn over all.
+fn block(pic: &mut Picture, graph: &Graph, layout: &Layout, node: &Node, marks: &mut Vec<Mark>) {
     let Some(place) = layout.places.get(&node.id) else {
         return;
     };
@@ -696,8 +709,10 @@ fn block(pic: &mut Picture, graph: &Graph, layout: &Layout, node: &Node) {
             pic.fan(&circle([edge, py], PORT_DOT / 2.0 - 0.9), dot);
         }
     }
-    if let (true, Some(reason)) = (in_error, &node.error) {
-        error_mark(pic, &owner, [x + w / 2.0, y + h / 2.0 - 6.0], reason);
+    // its mark over everything in it, even without PipeWire's reason (UI-ENGINE-AREA-04)
+    if in_error {
+        let reason = node.error.clone().unwrap_or_default();
+        marks.push((owner, [x + w / 2.0, y + h / 2.0 - 6.0], reason));
     }
 }
 
@@ -708,6 +723,7 @@ impl Picture {
             ..Picture::default()
         };
         let width = pic.size[0];
+        let mut marks: Vec<Mark> = Vec::new();
 
         // «not linked», its title and its line (UI-ENGINE-AREA-01)
         if let Some(y) = layout.not_linked {
@@ -789,16 +805,17 @@ impl Picture {
             let e = pic.element(&owner, Part::Line, look);
             pic.line(&points, LINK_WIDTH, e);
             if state == "error" {
-                error_mark(
-                    &mut pic,
-                    &owner,
-                    on_curve(&curve, 0.5),
-                    l.error.as_deref().unwrap_or(""),
-                );
+                let reason = l.error.clone().unwrap_or_default();
+                marks.push((owner, on_curve(&curve, 0.5), reason));
             }
         }
         for node in graph.nodes.values() {
-            block(&mut pic, graph, layout, node);
+            block(&mut pic, graph, layout, node, &mut marks);
+        }
+        // the error marks over everything, the graph's text included (UI-ENGINE-AREA-04)
+        pic.over = pic.vertices.len() as u32;
+        for (owner, mid, reason) in &marks {
+            error_mark(&mut pic, owner, *mid, reason);
         }
         pic
     }

@@ -246,6 +246,11 @@ impl Graph {
             else {
                 continue;
             };
+            // a link to a port not read whole yet, its direction still to come: it is on the
+            // graph once that port is
+            if !graph.ports.contains_key(&output_port) || !graph.ports.contains_key(&input_port) {
+                continue;
+            }
             let port_passive = |p: u32| graph.ports.get(&p).is_some_and(|p| p.passive);
             graph.links.insert(
                 o.id,

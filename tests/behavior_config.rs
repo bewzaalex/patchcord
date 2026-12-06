@@ -140,6 +140,12 @@ fn behavior_config_bad_01() {
     );
     assert_eq!(std::fs::read_to_string(&settings).unwrap(), theirs);
 
+    // a time longer than can be held: its default, said, not a crash
+    std::fs::write(&settings, "[messages]\ntime = 1e20\n").unwrap();
+    let read = read_settings(&settings);
+    assert_eq!(read.values.message_time, patchcord::tokens::MESSAGE_TIME);
+    assert_eq!(read.notices.len(), 1, "{:?}", read.notices);
+
     // text.hinting not a true or false
     std::fs::write(&settings, "[text]\nhinting = \"yes\"\n").unwrap();
     let read = read_settings(&settings);

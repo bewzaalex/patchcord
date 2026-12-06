@@ -182,6 +182,13 @@ impl History {
         }
     }
 
+    /// No steps any more: PipeWire's objects are new ones, connected again
+    /// (BEHAVIOR-ENGINE-UNDO-01).
+    pub fn clear(&mut self) {
+        self.done.clear();
+        self.undone.clear();
+    }
+
     /// The step to undo, moved to the way forward.
     pub fn undo(&mut self) -> Option<Step> {
         let step = self.done.pop_back()?;

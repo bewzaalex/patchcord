@@ -239,7 +239,8 @@ pub fn read_settings(path: &Path) -> Read<Settings> {
     }
     if let Some(v) = at(&table, "messages.time") {
         match number(v) {
-            Some(s) if s >= 1.0 && s.is_finite() => {
+            // a second or more, and no longer than a Duration holds
+            Some(s) if s >= 1.0 && Duration::try_from_secs_f64(s).is_ok() => {
                 settings.message_time = Duration::from_secs_f64(s)
             }
             _ => notices.push(setting_set_aside(

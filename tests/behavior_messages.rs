@@ -81,6 +81,22 @@ fn behavior_messages_life_03() {
         assert!(m.click(CROSS), "the click is on it");
         assert!(shown(&mut m, t0).is_empty(), "closed at once");
     }
+    // a notice under an error, its time up before the next frame: a click where its cross was
+    // closes nothing else, and Patchcord goes on
+    let mut m = Messages::default();
+    m.error("an error".into());
+    m.notice("a notice".into());
+    shown(&mut m, t0);
+    assert!(
+        m.tick([0.0, 0.0], t0 + MESSAGE_TIME * 2),
+        "the notice's time up"
+    );
+    m.click(CROSS);
+    assert_eq!(
+        shown(&mut m, t0 + MESSAGE_TIME * 2),
+        ["an error"],
+        "the error stays"
+    );
 }
 
 #[test]

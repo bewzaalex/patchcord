@@ -162,6 +162,15 @@ fn behavior_engine_find_02() {
         find(&g, shown(), "monitor_FL").is_empty(),
         "ports aren't found"
     );
+    // what the block shows of a node with no media class
+    let bare = Dump::new()
+        .node(40, json!({ "node.name": "Bitwig Studio" }))
+        .audio(41, 40, "input", "in_1", "AUX0")
+        .graph();
+    assert_eq!(
+        find(&bare, bare.nodes.keys().copied(), "no media class"),
+        [40]
+    );
     // on a test graph: what matches stays, the rest dimmed
     let t = test_graph("typical");
     let matches = find(&t, t.nodes.keys().copied(), "sound card 1");

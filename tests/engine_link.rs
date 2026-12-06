@@ -175,6 +175,19 @@ fn behavior_engine_undo_01() {
         matches!(r.asked()[..], [Command::Unlink { link: 60, .. }]),
         "taken again"
     );
+    // the connection lost: Ctrl+Z asks nothing; connected again, PipeWire's objects new ones,
+    // nothing is left to undo, and nothing is selected
+    let mut r = deleted();
+    r.click(r.link_middle(51));
+    r.send(Update::Gone("lost".into()));
+    ctrl_z(&mut r, false);
+    assert!(r.asked().is_empty());
+    r.send(Update::Connected);
+    ctrl_z(&mut r, false);
+    ctrl_z(&mut r, true);
+    assert!(r.asked().is_empty(), "no step left");
+    assert_eq!(r.app.selection(), None);
+
     // WirePlumber links a new stream: Ctrl+Z doesn't touch it, and has nothing more to undo
     let mut r = Running::new(dump());
     r.send(Update::Put(
@@ -322,22 +335,35 @@ fn behavior_engine_undo_02() {
             .any(|t| t.starts_with("Can't redo the change: the link from"))
     );
 
-    // the connection lost: Ctrl+Z asks nothing and keeps the step for when it is back
-    let mut r = deleted();
-    r.send(Update::Gone("lost".into()));
+    // a link moved, the new one then taken away by another program: Ctrl+Z says the link is
+    // gone already, and makes nothing
+    let mut r = Running::new(dump());
+    r.click(r.link_middle(50));
+    let (end, to) = (r.dot(21), r.dot(22));
+    r.drag(end, to);
+    let asked = r.asked();
+    r.send(Update::Done {
+        request: request(&asked[0]),
+        result: Ok(Some(60)),
+    });
+    r.send(Update::Put(
+        Dump::new()
+            .link(60, (10, 11), (20, 22), "active")
+            .0
+            .remove(0),
+    ));
+    let asked = r.asked();
+    r.send(Update::Done {
+        request: request(&asked[0]),
+        result: Ok(None),
+    });
+    r.send(Update::Remove(50));
+    r.send(Update::Remove(60));
     ctrl_z(&mut r, false);
-    assert!(r.asked().is_empty());
-    r.send(Update::Connected);
-    ctrl_z(&mut r, false);
+    assert!(r.asked().is_empty(), "nothing made");
     assert!(
-        matches!(
-            r.asked()[..],
-            [Command::Link {
-                output_port: 11,
-                input_port: 21,
-                ..
-            }]
-        ),
-        "undone once connected again"
+        r.app.said().iter().any(|t| t.contains("is already gone")),
+        "{:?}",
+        r.app.said()
     );
 }

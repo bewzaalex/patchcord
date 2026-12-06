@@ -26,6 +26,13 @@ use std::time::{Duration, Instant};
 /// `reread-after`
 const READ_AGAIN_AFTER: Duration = Duration::from_secs(1);
 
+/// A link asked to be taken away: the request, and the number of the message that asked it,
+/// which a refusal comes back with.
+struct Unlinking {
+    request: u64,
+    seq: i32,
+}
+
 /// What the PipeWire thread tells the rest of Patchcord.
 #[derive(Debug)]
 pub enum Update {
@@ -332,7 +339,7 @@ fn run(
     // links being made, until PipeWire binds them or refuses; unlinks asked, by link
     let making: Rc<RefCell<HashMap<u64, Making>>> = Rc::default();
     let finished: Rc<RefCell<Vec<u64>>> = Rc::default();
-    let unlinking: Rc<RefCell<HashMap<u32, u64>>> = Rc::default();
+    let unlinking: Rc<RefCell<HashMap<u32, Unlinking>>> = Rc::default();
 
     let main_loop_weak = main_loop.downgrade();
     let (on_error, on_info, on_done) = (shared.clone(), shared.clone(), shared.clone());
@@ -380,7 +387,7 @@ fn run(
                 .borrow_mut()
                 .params_done(seq.raw(), &on_done.tell);
         })
-        .error(move |id, _seq, res, message| {
+        .error(move |id, seq, res, message| {
             // only a broken connection ends it, as pw-dump takes it; any other error on the core
             // is about one request: one for an object gone a moment before, say «unknown
             // resource» for its parameters, asked as it went
@@ -389,11 +396,20 @@ fn run(
                 if let Some(l) = main_loop_weak.upgrade() {
                     l.quit();
                 }
-            } else if let Some(request) = unlinking_e.borrow_mut().remove(&id) {
-                on_error.tell.send(Update::Done {
-                    request,
-                    result: Err(message.to_string()),
-                });
+            } else {
+                // a refused unlink is told on the registry, by the number of the message that
+                // asked it, not by the link (PipeWire 1.6.9 impl-core.c registry_destroy)
+                let refused = unlinking_e
+                    .borrow()
+                    .iter()
+                    .find(|(_, u)| u.seq == seq)
+                    .map(|(link, _)| *link);
+                if let Some(u) = refused.and_then(|link| unlinking_e.borrow_mut().remove(&link)) {
+                    on_error.tell.send(Update::Done {
+                        request: u.request,
+                        result: Err(message.to_string()),
+                    });
+                }
             }
         })
         .register();
@@ -453,14 +469,17 @@ fn run(
                 }
             }
             Command::Unlink { request, link } => {
-                unlinking_c.borrow_mut().insert(link, request);
-                let result = registry_c.destroy_global(link);
-                if let Err(e) = result.into_result() {
-                    unlinking_c.borrow_mut().remove(&link);
-                    shared_c.tell.send(Update::Done {
+                match registry_c.destroy_global(link).into_async_result() {
+                    Ok(seq) => {
+                        let seq = seq.seq();
+                        unlinking_c
+                            .borrow_mut()
+                            .insert(link, Unlinking { request, seq });
+                    }
+                    Err(e) => shared_c.tell.send(Update::Done {
                         request,
                         result: Err(e.to_string()),
-                    });
+                    }),
                 }
             }
         }
@@ -567,9 +586,9 @@ fn run(
                 store.forget(id);
             }
             shared_r.tell.send(Update::Remove(id));
-            if let Some(request) = unlinking_r.borrow_mut().remove(&id) {
+            if let Some(u) = unlinking_r.borrow_mut().remove(&id) {
                 shared_r.tell.send(Update::Done {
-                    request,
+                    request: u.request,
                     result: Ok(None),
                 });
             }
@@ -587,7 +606,7 @@ fn run(
         .borrow()
         .keys()
         .copied()
-        .chain(unlinking.borrow().values().copied())
+        .chain(unlinking.borrow().values().map(|u| u.request))
         .collect();
     for request in unanswered {
         tell.send(Update::Done {

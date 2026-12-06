@@ -102,6 +102,17 @@ fn ui_engine_area_01() {
     let line = layout.not_linked.expect("a line over «not linked»");
     assert!(top(70) < line && line < top(80));
 
+    // a node linked only to itself has a link: not under «not linked»
+    let g = Dump::new()
+        .node(10, json!({ "node.name": "looper" }))
+        .audio(11, 10, "output", "out_1", "AUX0")
+        .audio(12, 10, "input", "in_1", "AUX0")
+        .link(13, (10, 11), (10, 12), "active")
+        .graph();
+    let layout = Layout::afresh(&g);
+    assert_eq!(layout.chains.get(&10), Some(&10), "a chain of its own");
+    assert!(layout.not_linked.is_none());
+
     // a node only Patchcord's own listens to: a chain with it, as with any other
     let g = Dump::new()
         .client(5, json!({ "application.name": "Patchcord" }))
@@ -274,6 +285,42 @@ fn ui_engine_layout_01() {
     );
     assert!(c(40) >= 1);
     assert!(layout.sags.contains_key(&51), "the way back swings below");
+
+    // the same, the EQ's ids lower than Bitwig's: still Bitwig first, the group left to right
+    let g = Dump::new()
+        .running(
+            10,
+            Some(40),
+            json!({ "media.class": "Stream/Output/Audio" }),
+        )
+        .audio(11, 10, "output", "out_1", "AUX0")
+        .audio(12, 10, "input", "in_1", "AUX0")
+        .audio(13, 10, "output", "out_2", "AUX1")
+        .running(
+            5,
+            Some(40),
+            json!({ "node.link-group": "eq-1", "media.class": "Audio/Sink" }),
+        )
+        .audio(6, 5, "input", "playback_FL", "FL")
+        .running(
+            7,
+            Some(40),
+            json!({ "node.link-group": "eq-1", "media.class": "Stream/Output/Audio" }),
+        )
+        .audio(8, 7, "output", "output_FL", "FL")
+        .running(
+            40,
+            Some(40),
+            json!({ "device.id": 1, "media.class": "Audio/Sink" }),
+        )
+        .audio(41, 40, "input", "playback_FL", "FL")
+        .link(50, (10, 11), (5, 6), "active")
+        .link(51, (7, 8), (10, 12), "active")
+        .link(52, (10, 13), (40, 41), "active")
+        .graph();
+    let layout = Layout::afresh(&g);
+    let c = |id| layout.columns[&id];
+    assert_eq!((c(10), c(5), c(7)), (0, 1, 2), "whatever the ids");
 }
 
 #[test]
@@ -749,18 +796,45 @@ fn ui_engine_area_04() {
         .rposition(|d| matches!(d.owner, Owner::Port(10, _)))
         .unwrap();
     assert!(cross > last_port, "over everything in its block");
+    let first = pic
+        .vertices
+        .iter()
+        .position(|v| v.element == cross as u32)
+        .unwrap();
+    assert!(first as u32 >= pic.over, "drawn over the graph's text too");
     let ring = &drawn[cross].points;
     let centre = ring[0]; // a filled shape starts at its middle
     assert!(
         (centre[0] - mid[0]).abs() < 0.01 && (centre[1] - mid[1]).abs() < 8.0,
         "at its middle"
     );
-    // PipeWire's reason under it, on one line, whole in a tooltip
+    // PipeWire's reason under it, on one line, whole in a tooltip, over the graph's text
     let label = pic
-        .labels
+        .over_labels
         .iter()
         .find(|l| l.owner == Owner::Node(10) && l.text == reason)
         .expect("the reason");
     assert!(label.centred && label.baseline > centre[1] && !label.wrap && label.tip);
     assert_eq!(label.colour, ERROR);
+
+    // PipeWire gave no reason: the cross alone
+    let g = Dump::new()
+        .object(
+            10,
+            "Node",
+            json!({ "device.id": 1, "media.class": "Audio/Sink" }),
+            json!({ "state": "error" }),
+        )
+        .audio(11, 10, "input", "playback_FL", "FL")
+        .graph();
+    let pic = Picture::of(&g, &Layout::afresh_whole(&g));
+    let crosses = pic
+        .drawn()
+        .iter()
+        .filter(|d| {
+            *d.owner == Owner::Node(10) && d.look == Look::solid(ERROR) && d.part == Part::Plain
+        })
+        .count();
+    assert_eq!(crosses, 1, "a cross with no reason under it");
+    assert!(pic.over_labels.is_empty());
 }

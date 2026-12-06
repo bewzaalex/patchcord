@@ -168,7 +168,8 @@ pub fn find(graph: &Graph, shown: impl Iterator<Item = u32>, typed: &str) -> Vec
             let shows = [
                 n.name.clone(),
                 Some(n.id.to_string()),
-                n.class.clone(),
+                // as its block shows it (UI-ENGINE-BLOCK-03)
+                Some(n.class.clone().unwrap_or_else(|| "no media class".into())),
                 n.carries.clone(),
             ];
             shows

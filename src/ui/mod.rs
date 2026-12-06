@@ -251,6 +251,13 @@ impl App {
         if let Some(reason) = self.lost.take() {
             self.messages.withdraw(&messages::lost_text(&reason));
             self.messages.notice(messages::connected_text());
+            // PipeWire's objects are new ones, their ids too: what named the old ones goes
+            // (BEHAVIOR-ENGINE-UNDO-01)
+            self.history.clear();
+            self.selection = None;
+            if let Some(f) = &mut self.find {
+                f.at = None;
+            }
         }
         self.redraw();
     }
@@ -261,6 +268,11 @@ impl App {
         if self.lost.is_none() {
             self.messages.error(messages::lost_text(&reason));
             self.lost = Some(reason);
+            // what waits on PipeWire's objects waits no more: a link carried is dropped, links
+            // made are no longer watched, nothing is to be selected when it comes
+            self.carrying = None;
+            self.made.clear();
+            self.select_when_seen = None;
             self.redraw();
         }
     }
@@ -329,6 +341,14 @@ impl App {
         let Some(layout) = &self.layout else { return };
         if let Some(f) = &mut self.find {
             f.matches = select::find(&self.graph, layout.places.keys().copied(), &f.text);
+            // which match is selected, found again among the matches as they are now: one
+            // may have come or gone before it (BEHAVIOR-ENGINE-FIND-03)
+            f.at = match self.selection {
+                Some(Selection::Node(n)) if f.at.is_some() => {
+                    f.matches.iter().position(|m| *m == n)
+                }
+                _ => None,
+            };
         }
         let focus = match (&self.carrying, self.selection, &self.find) {
             (Some(c), _, _) => Focus::of_carry(&self.graph, c.from(), c.takers(), c.moving()),
