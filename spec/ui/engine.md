@@ -67,8 +67,16 @@ Acceptance: test `ui_engine_shown_05` on the test graph.
 
 ### UI-ENGINE-SHOWN-06 — The user's own action at once
 
-What the user does in Engine (a cord dragged, a link made or removed) MUST be seen in the next
-frame, without waiting for `graph-update`.
+What the user does in Engine (a link carried, a selection, the graph zoomed or moved) MUST be
+seen in the next frame, without waiting for `graph-update`. A link the user makes or takes away
+MUST be seen as PipeWire reports it, made or gone, within `graph-update` (UI-ENGINE-SHOWN-05):
+Patchcord never shows a link PipeWire doesn't list, nor hides one it does (P-1).
+
+Cases:
+- a link carried to a port: the carried line and the ring at once; the link itself once
+  PipeWire lists it;
+- Delete on a link: the selection cleared at once; the line gone once PipeWire no longer lists
+  it.
 
 Acceptance: test `ui_engine_shown_06` on the test graph.
 
