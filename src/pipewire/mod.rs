@@ -343,7 +343,7 @@ struct Session {
     /// The bindings of the last reading again (INTEGRATION-PIPEWIRE-READ-02), by node.
     read_again: RefCell<HashMap<u32, bind::Bound>>,
     /// Links being made, until PipeWire binds them or refuses.
-    making: Rc<RefCell<HashMap<u64, Making>>>,
+    making: RefCell<HashMap<u64, Making>>,
     /// Requests PipeWire has answered, whose proxies go at the next command.
     finished: Rc<RefCell<Vec<u64>>>,
     /// Unlinks asked, by link.
@@ -374,7 +374,7 @@ impl Session {
         Session {
             bound: RefCell::default(),
             read_again: RefCell::default(),
-            making: Rc::default(),
+            making: RefCell::default(),
             finished: Rc::default(),
             unlinking: RefCell::default(),
             profiler: RefCell::new(ProfilerState {
@@ -471,17 +471,82 @@ impl Session {
                 request,
                 output_port,
                 input_port,
-            } => make_link(
-                &self.shared,
-                &self.making,
-                &self.finished,
-                request,
-                output_port,
-                input_port,
-            ),
+            } => self.make_link(request, output_port, input_port),
             Command::Profiler(on) => self.want_profiler(on),
             Command::Unlink { request, link } => self.unlink(request, link),
         }
+    }
+
+    /// Asks PipeWire for a link through its link factory; the answer comes back as `Done`.
+    fn make_link(&self, request: u64, output_port: u32, input_port: u32) {
+        let (shared, finished) = (&self.shared, &self.finished);
+        let (core, tell) = (&shared.core, &shared.tell);
+        let store = shared.store.borrow();
+        let node_of = |port: u32| {
+            store
+                .objects
+                .get(&port)
+                .and_then(|p| match &p["info"]["props"]["node.id"] {
+                    Value::Null => None,
+                    Value::String(s) => Some(s.clone()),
+                    other => Some(other.to_string()),
+                })
+        };
+        let (Some(output_node), Some(input_node)) = (node_of(output_port), node_of(input_port))
+        else {
+            tell.send(Update::Done {
+                request,
+                result: Err("a port is gone".into()),
+            });
+            return;
+        };
+        drop(store);
+        let props = pw::properties::properties! {
+            "link.output.port" => output_port.to_string(),
+            "link.input.port" => input_port.to_string(),
+            "link.output.node" => output_node,
+            "link.input.node" => input_node,
+            "object.linger" => "true"
+        };
+        let link = match core.create_object::<pw::link::Link>("link-factory", &props) {
+            Ok(link) => link,
+            Err(e) => {
+                tell.send(Update::Done {
+                    request,
+                    result: Err(e.to_string()),
+                });
+                return;
+            }
+        };
+        // the answer marks the request finished; its proxy is dropped later, outside its own call
+        // (a link lingers, so the proxy can go once PipeWire has it)
+        let (tell_b, tell_e) = (shared.clone(), shared.clone());
+        let (finished_b, finished_e) = (finished.clone(), finished.clone());
+        let listener = link
+            .upcast_ref()
+            .add_listener_local()
+            .bound(move |id| {
+                tell_b.tell.send(Update::Done {
+                    request,
+                    result: Ok(Some(id)),
+                });
+                finished_b.borrow_mut().push(request);
+            })
+            .error(move |_seq, _res, message| {
+                tell_e.tell.send(Update::Done {
+                    request,
+                    result: Err(message.to_string()),
+                });
+                finished_e.borrow_mut().push(request);
+            })
+            .register();
+        self.making.borrow_mut().insert(
+            request,
+            Making {
+                _listener: listener,
+                _link: link,
+            },
+        );
     }
 
     /// The profiler bound when wanted and listed, let go when not wanted.
@@ -704,81 +769,4 @@ fn listen_to_registry(session: &Rc<Session>) -> pw::registry::Listener {
 struct Making {
     _listener: pw::proxy::ProxyListener,
     _link: pw::link::Link,
-}
-
-/// Asks PipeWire for a link through its link factory; the answer comes back as `Done`.
-fn make_link(
-    shared: &Rc<Shared>,
-    making: &Rc<RefCell<HashMap<u64, Making>>>,
-    finished: &Rc<RefCell<Vec<u64>>>,
-    request: u64,
-    output_port: u32,
-    input_port: u32,
-) {
-    let (core, tell) = (&shared.core, &shared.tell);
-    let store = shared.store.borrow();
-    let node_of = |port: u32| {
-        store
-            .objects
-            .get(&port)
-            .and_then(|p| match &p["info"]["props"]["node.id"] {
-                Value::Null => None,
-                Value::String(s) => Some(s.clone()),
-                other => Some(other.to_string()),
-            })
-    };
-    let (Some(output_node), Some(input_node)) = (node_of(output_port), node_of(input_port)) else {
-        tell.send(Update::Done {
-            request,
-            result: Err("a port is gone".into()),
-        });
-        return;
-    };
-    drop(store);
-    let props = pw::properties::properties! {
-        "link.output.port" => output_port.to_string(),
-        "link.input.port" => input_port.to_string(),
-        "link.output.node" => output_node,
-        "link.input.node" => input_node,
-        "object.linger" => "true"
-    };
-    let link = match core.create_object::<pw::link::Link>("link-factory", &props) {
-        Ok(link) => link,
-        Err(e) => {
-            tell.send(Update::Done {
-                request,
-                result: Err(e.to_string()),
-            });
-            return;
-        }
-    };
-    // the answer marks the request finished; its proxy is dropped later, outside its own call
-    // (a link lingers, so the proxy can go once PipeWire has it)
-    let (tell_b, tell_e) = (shared.clone(), shared.clone());
-    let (finished_b, finished_e) = (finished.clone(), finished.clone());
-    let listener = link
-        .upcast_ref()
-        .add_listener_local()
-        .bound(move |id| {
-            tell_b.tell.send(Update::Done {
-                request,
-                result: Ok(Some(id)),
-            });
-            finished_b.borrow_mut().push(request);
-        })
-        .error(move |_seq, _res, message| {
-            tell_e.tell.send(Update::Done {
-                request,
-                result: Err(message.to_string()),
-            });
-            finished_e.borrow_mut().push(request);
-        })
-        .register();
-    making.borrow_mut().insert(
-        request,
-        Making {
-            _listener: listener,
-            _link: link,
-        },
-    );
 }

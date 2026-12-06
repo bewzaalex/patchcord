@@ -405,6 +405,13 @@ fn loops_just_under(g: &Graph, layout: &Layout) -> usize {
 
 #[test]
 fn ui_engine_link_06() {
+    use patchcord::engine::geometry::goes_back;
+    // a link whose input is left of its output closes a loop; one whose input is well right of
+    // it goes forward, whatever its rows
+    assert!(goes_back([500.0, 100.0], [300.0, 100.0]));
+    assert!(goes_back([500.0, 100.0], [300.0, 600.0]));
+    assert!(!goes_back([300.0, 100.0], [500.0, 100.0]));
+    assert!(!goes_back([300.0, 600.0], [500.0, 100.0]));
     let g = a_loop();
     let layout = Layout::afresh(&g);
     let back = link_curve_of(&g, &layout, 61).unwrap();

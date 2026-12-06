@@ -179,8 +179,11 @@ fn graph_text_area<'a>(
     [w, h]: [u32; 2],
     bounds: TextBounds,
 ) -> Option<TextArea<'a>> {
-    let left = (left_of(label, shaped) * view.zoom + view.pan[0]) * scale;
-    let top = ((label.baseline - shaped.above_baseline) * view.zoom + view.pan[1]) * scale;
+    let at = view.to_window([
+        left_of(label, shaped),
+        label.baseline - shaped.above_baseline,
+    ]);
+    let (left, top) = (at[0] * scale, at[1] * scale);
     let reach = [
         shaped.width * view.zoom * scale,
         label.size * 1.5 * view.zoom * scale,
@@ -518,7 +521,7 @@ impl Renderer {
                 ..Default::default()
             });
             self.draw_graph(&mut pass);
-            self.draw_window(&mut pass, &window.triangles, &window.clips, scale, size);
+            self.draw_window(&mut pass, &window, scale, size);
         }
         self.queue.submit([encoder.finish()]);
         self.atlas.trim();
@@ -724,16 +727,15 @@ impl Renderer {
     fn draw_window(
         &self,
         pass: &mut wgpu::RenderPass,
-        triangles: &Option<Triangles>,
-        clips: &[(u32, Option<Rect>)],
+        window: &WindowPart,
         scale: f32,
         size: [u32; 2],
     ) {
-        if let Some(Triangles(buffer, count)) = triangles {
+        if let Some(Triangles(buffer, count)) = &window.triangles {
             pass.set_pipeline(&self.pipeline);
             pass.set_bind_group(0, &self.window_bind, &[]);
             pass.set_vertex_buffer(0, buffer.slice(..));
-            for (range, rect) in pieces(clips, *count) {
+            for (range, rect) in pieces(&window.clips, *count) {
                 match scissor(rect, scale, size) {
                     Some([x, y, sw, sh]) => pass.set_scissor_rect(x, y, sw, sh),
                     None => continue,

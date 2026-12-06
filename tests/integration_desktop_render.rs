@@ -193,20 +193,20 @@ fn kind(adapter: &wgpu::Adapter) -> (wgpu::Backend, bool) {
 #[test]
 #[ignore = "needs a GPU, OpenGL and lavapipe"]
 fn integration_desktop_render_01() {
-    use patchcord::render::preferred_adapter as chosen;
+    use patchcord::render::preferred_adapter;
     use wgpu::{Backend, Backends};
     // Vulkan; where there is no Vulkan, OpenGL; where there is no GPU, the software renderer
-    let all = chosen(adapters(Backends::all(), None)).unwrap();
+    let all = preferred_adapter(adapters(Backends::all(), None)).unwrap();
     assert_eq!(kind(&all), (Backend::Vulkan, false), "Vulkan on the GPU");
     let mut no_vulkan = adapters(Backends::GL, None);
     no_vulkan.extend(adapters(Backends::VULKAN, Some(true)));
-    let gl = chosen(no_vulkan).unwrap();
+    let gl = preferred_adapter(no_vulkan).unwrap();
     assert_eq!(
         kind(&gl),
         (Backend::Gl, false),
         "no Vulkan driver: OpenGL, before lavapipe"
     );
-    let soft = chosen(adapters(Backends::all(), Some(true))).unwrap();
+    let soft = preferred_adapter(adapters(Backends::all(), Some(true))).unwrap();
     assert_eq!(
         kind(&soft),
         (Backend::Vulkan, true),
