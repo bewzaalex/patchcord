@@ -268,6 +268,58 @@ fn behavior_engine_undo_02() {
         "the step made is kept to redo: {asked:?}"
     );
 
+    // a link made, then taken away by another program: Ctrl+Z says it is gone already
+    let mut r = Running::new(dump());
+    let (from, to) = (r.dot(11), r.dot(22));
+    r.drag(from, to);
+    let asked = r.asked();
+    r.send(Update::Done {
+        request: request(&asked[0]),
+        result: Ok(Some(60)),
+    });
+    r.send(Update::Put(
+        Dump::new()
+            .link(60, (10, 11), (20, 22), "active")
+            .0
+            .remove(0),
+    ));
+    r.send(Update::Remove(60));
+    ctrl_z(&mut r, false);
+    assert!(r.asked().is_empty(), "nothing changed");
+    assert!(
+        r.app.said().iter().any(
+            |t| t.starts_with("Can't undo the last change: the link from")
+                && t.ends_with("is already gone. The change is taken off the undo list.")
+        ),
+        "{:?}",
+        r.app.said()
+    );
+    ctrl_z(&mut r, true);
+    assert!(r.asked().is_empty(), "the step dropped");
+    // and redone: taken away, put back, taken away by another program, Ctrl+Shift+Z
+    let mut r = deleted();
+    ctrl_z(&mut r, false);
+    let asked = r.asked();
+    r.send(Update::Done {
+        request: request(&asked[0]),
+        result: Ok(Some(61)),
+    });
+    r.send(Update::Put(
+        Dump::new()
+            .link(61, (10, 11), (20, 21), "active")
+            .0
+            .remove(0),
+    ));
+    r.send(Update::Remove(61));
+    ctrl_z(&mut r, true);
+    assert!(r.asked().is_empty());
+    assert!(
+        r.app
+            .said()
+            .iter()
+            .any(|t| t.starts_with("Can't redo the change: the link from"))
+    );
+
     // the connection lost: Ctrl+Z asks nothing and keeps the step for when it is back
     let mut r = deleted();
     r.send(Update::Gone("lost".into()));

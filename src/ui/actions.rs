@@ -185,6 +185,29 @@ impl App {
         }
     }
 
+    /// UI-MESSAGES-TEXT-12, 13: the link a step takes away is gone already.
+    fn already_gone(&self, e: &Ends, again: bool) -> String {
+        let port = |p: u32| {
+            self.graph
+                .ports
+                .get(&p)
+                .map(|p| p.name.clone())
+                .unwrap_or_default()
+        };
+        let link = format!(
+            "the link from {} {} to {} {} is already gone",
+            e.output_node_name,
+            port(e.output_port),
+            e.input_node_name,
+            port(e.input_port)
+        );
+        if again {
+            format!("Can't redo the change: {link}. The change is taken off the redo list.")
+        } else {
+            format!("Can't undo the last change: {link}. The change is taken off the undo list.")
+        }
+    }
+
     /// UI-MESSAGES-TEXT-03.
     fn make_failed(&self, e: &Ends, reason: &str) -> String {
         let port = |p: u32| {
@@ -279,9 +302,14 @@ impl App {
                 Some(name) => self.cannot(gone(&name), then),
                 None => self.make(ends, then),
             },
-            Step::Removed(ends) => match ends.link_in(&self.graph) {
-                Some(link) => self.unlink(link, then),
-                None => self.cannot(gone(&ends.output_node_name), then),
+            Step::Removed(ends) => match (ends.link_in(&self.graph), ends.gone_in(&self.graph)) {
+                (Some(link), _) => self.unlink(link, then),
+                (None, Some(name)) => self.cannot(gone(&name), then),
+                // taken away by another program already (UI-MESSAGES-TEXT-12, 13)
+                (None, None) => {
+                    let text = self.already_gone(&ends, again);
+                    self.cannot(text, then)
+                }
             },
             Step::Moved { from, to } => {
                 match (from.link_in(&self.graph), to.gone_in(&self.graph)) {
