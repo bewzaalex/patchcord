@@ -320,120 +320,150 @@ fn run(
         Ok(r) => r,
         Err(e) => return (commands, e.to_string()),
     };
-    // everything listed once this sync is done: then what the window had and PipeWire no
-    // longer lists goes; and once a second is done, what was bound on the way has told its
-    // info, and the window is told the graph is read whole
-    let all_listed = core.sync(0).map(|s| s.raw()).ok();
-    let read_whole: Rc<Cell<Option<i32>>> = Rc::default();
-    let read_whole_d = read_whole.clone();
+    let session = Rc::new(Session::new(tell, core, registry, connection));
 
-    let shared = Rc::new(Shared {
-        store: RefCell::default(),
-        tell: tell.clone(),
-        core: core.clone(),
-        changed_at: Cell::new(None),
-    });
-    let lost: Rc<RefCell<String>> = Rc::default();
-    let bound: Rc<RefCell<HashMap<u32, bind::Bound>>> = Rc::default();
+    let _core_listener = listen_to_core(&session, main_loop.downgrade());
+    let s = session.clone();
+    let commands = commands.attach(main_loop.loop_(), move |command| s.obey(command));
+    let _timer = read_again_when_still(&main_loop, &session);
+    let _registry_listener = listen_to_registry(&session);
 
-    // links being made, until PipeWire binds them or refuses; unlinks asked, by link
-    let making: Rc<RefCell<HashMap<u64, Making>>> = Rc::default();
-    let finished: Rc<RefCell<Vec<u64>>> = Rc::default();
-    let unlinking: Rc<RefCell<HashMap<u32, Unlinking>>> = Rc::default();
+    main_loop.run();
 
-    let main_loop_weak = main_loop.downgrade();
-    let (on_error, on_info, on_done) = (shared.clone(), shared.clone(), shared.clone());
-    let lost_e = lost.clone();
-    let known = connection.known.take();
-    let gone = Rc::new(Cell::new(connection.gone.get()));
-    let gone_d = gone.clone();
-    let unlinking_e = unlinking.clone();
-    let _core_listener = core
-        .add_listener_local()
-        .info(move |info| {
-            let mut store = on_info.store.borrow_mut();
-            let mut i = store.core_info.take().unwrap_or_else(|| json!({}));
-            i["cookie"] = json!(info.cookie());
-            i["user-name"] = json!(info.user_name());
-            i["host-name"] = json!(info.host_name());
-            i["version"] = json!(info.version());
-            i["name"] = json!(info.name());
-            i["change-mask"] = spelling::flags(
-                info.change_mask().bits(),
-                &[("props", pw::core::ChangeMask::PROPS.bits())],
-            );
-            if info.change_mask().contains(pw::core::ChangeMask::PROPS) {
-                i["props"] = spelling::dict(info.props());
-            }
-            store.core_info = Some(i.clone());
-            store.edit(0, &on_info.tell, |object| object["info"] = i);
-        })
-        .done(move |id, seq| {
-            if id != pw::core::PW_ID_CORE {
-                return;
-            }
-            if Some(seq.raw()) == all_listed {
-                let store = on_done.store.borrow();
-                for id in known.iter().filter(|id| !store.objects.contains_key(id)) {
-                    on_done.tell.send(Update::Remove(*id));
-                }
-                gone_d.set(false);
-                read_whole_d.set(on_done.core.sync(0).map(|s| s.raw()).ok());
-            } else if Some(seq.raw()) == read_whole_d.get() {
-                on_done.tell.send(Update::Connected);
-            }
-            on_done
-                .store
-                .borrow_mut()
-                .params_done(seq.raw(), &on_done.tell);
-        })
-        .error(move |id, seq, res, message| {
-            // only a broken connection ends it, as pw-dump takes it; any other error on the core
-            // is about one request: one for an object gone a moment before, say «unknown
-            // resource» for its parameters, asked as it went
-            if id == pw::core::PW_ID_CORE && res == -libc::EPIPE {
-                *lost_e.borrow_mut() = message.to_string();
-                if let Some(l) = main_loop_weak.upgrade() {
-                    l.quit();
-                }
-            } else {
-                // a refused unlink is told on the registry, by the number of the message that
-                // asked it, not by the link (PipeWire 1.6.9 impl-core.c registry_destroy)
-                let refused = unlinking_e
-                    .borrow()
-                    .iter()
-                    .find(|(_, u)| u.seq == seq)
-                    .map(|(link, _)| *link);
-                if let Some(u) = refused.and_then(|link| unlinking_e.borrow_mut().remove(&link)) {
-                    on_error.tell.send(Update::Done {
-                        request: u.request,
-                        result: Err(message.to_string()),
-                    });
-                }
-            }
-        })
-        .register();
+    session.hand_over(connection);
+    let why = session.lost.borrow().clone();
+    (commands.deattach(), why)
+}
 
-    // the profiler PipeWire lists, bound only while the window wants it
-    let profiler = Rc::new(RefCell::new(ProfilerState {
-        wanted: connection.profiler_wanted.get(),
-        ..Default::default()
-    }));
-    let (profiler_c, profiler_g, profiler_r) =
-        (profiler.clone(), profiler.clone(), profiler.clone());
-    let (registry_c, shared_c, making_c, unlinking_c, finished_c) = (
-        registry.clone(),
-        shared.clone(),
-        making.clone(),
-        unlinking.clone(),
-        finished.clone(),
-    );
-    let commands = commands.attach(main_loop.loop_(), move |command| {
+/// One connection's state, which its listeners share. Its proxies come first, so they go
+/// before the registry and the core they were made with.
+struct Session {
+    /// What is bound to tell its info and parameters, by object.
+    bound: RefCell<HashMap<u32, bind::Bound>>,
+    /// The bindings of the last reading again (INTEGRATION-PIPEWIRE-READ-02), by node.
+    read_again: RefCell<HashMap<u32, bind::Bound>>,
+    /// Links being made, until PipeWire binds them or refuses.
+    making: Rc<RefCell<HashMap<u64, Making>>>,
+    /// Requests PipeWire has answered, whose proxies go at the next command.
+    finished: Rc<RefCell<Vec<u64>>>,
+    /// Unlinks asked, by link.
+    unlinking: RefCell<HashMap<u32, Unlinking>>,
+    /// The profiler PipeWire lists, bound only while the window wants it.
+    profiler: RefCell<ProfilerState>,
+    registry: pw::registry::RegistryRc,
+    shared: Rc<Shared>,
+    /// What the window had from the last connection, to be checked against this one's listing.
+    known: HashSet<u32>,
+    /// Whether the window has been told the connection is lost.
+    gone: Cell<bool>,
+    /// The sync that ends the first listing.
+    all_listed: Option<i32>,
+    /// The sync after it: what was bound on the way has told its info by then.
+    read_whole: Cell<Option<i32>>,
+    /// Why the connection was lost.
+    lost: RefCell<String>,
+}
+
+impl Session {
+    fn new(
+        tell: &Tell,
+        core: pw::core::CoreRc,
+        registry: pw::registry::RegistryRc,
+        connection: &Connection,
+    ) -> Session {
+        Session {
+            bound: RefCell::default(),
+            read_again: RefCell::default(),
+            making: Rc::default(),
+            finished: Rc::default(),
+            unlinking: RefCell::default(),
+            profiler: RefCell::new(ProfilerState {
+                wanted: connection.profiler_wanted.get(),
+                ..Default::default()
+            }),
+            registry,
+            all_listed: core.sync(0).map(|s| s.raw()).ok(),
+            shared: Rc::new(Shared {
+                store: RefCell::default(),
+                tell: tell.clone(),
+                core,
+                changed_at: Cell::new(None),
+            }),
+            known: connection.known.take(),
+            gone: Cell::new(connection.gone.get()),
+            read_whole: Cell::new(None),
+            lost: RefCell::default(),
+        }
+    }
+
+    /// The core's info, kept in `pw-dump`'s form on the core's object.
+    fn core_info(&self, info: &pw::core::Info) {
+        let mut store = self.shared.store.borrow_mut();
+        let mut i = store.core_info.take().unwrap_or_else(|| json!({}));
+        i["cookie"] = json!(info.cookie());
+        i["user-name"] = json!(info.user_name());
+        i["host-name"] = json!(info.host_name());
+        i["version"] = json!(info.version());
+        i["name"] = json!(info.name());
+        i["change-mask"] = spelling::flags(
+            info.change_mask().bits(),
+            &[("props", pw::core::ChangeMask::PROPS.bits())],
+        );
+        if info.change_mask().contains(pw::core::ChangeMask::PROPS) {
+            i["props"] = spelling::dict(info.props());
+        }
+        store.core_info = Some(i.clone());
+        store.edit(0, &self.shared.tell, |object| object["info"] = i);
+    }
+
+    /// A sync done: once everything is listed, what the window had and PipeWire no longer lists
+    /// goes; once the sync after it is done, the window is told the graph is read whole; and
+    /// parameters asked before it are in.
+    fn sync_done(&self, seq: i32) {
+        let shared = &self.shared;
+        if Some(seq) == self.all_listed {
+            let store = shared.store.borrow();
+            for id in self
+                .known
+                .iter()
+                .filter(|id| !store.objects.contains_key(id))
+            {
+                shared.tell.send(Update::Remove(*id));
+            }
+            self.gone.set(false);
+            self.read_whole
+                .set(shared.core.sync(0).map(|s| s.raw()).ok());
+        } else if Some(seq) == self.read_whole.get() {
+            shared.tell.send(Update::Connected);
+        }
+        shared.store.borrow_mut().params_done(seq, &shared.tell);
+    }
+
+    /// An error about one request: a refused unlink is said as its answer.
+    fn refused(&self, seq: i32, message: &str) {
+        // a refused unlink is told on the registry, by the number of the message that asked
+        // it, not by the link (PipeWire 1.6.9 impl-core.c registry_destroy)
+        let refused = self
+            .unlinking
+            .borrow()
+            .iter()
+            .find(|(_, u)| u.seq == seq)
+            .map(|(link, _)| *link);
+        if let Some(u) = refused.and_then(|link| self.unlinking.borrow_mut().remove(&link)) {
+            self.shared.tell.send(Update::Done {
+                request: u.request,
+                result: Err(message.to_string()),
+            });
+        }
+    }
+
+    /// Does what the window asks.
+    fn obey(&self, command: Command) {
         // proxies of links PipeWire has answered for go now, outside their own calls
-        let done: Vec<u64> = finished_c.borrow_mut().drain(..).collect();
+        let done: Vec<u64> = self.finished.borrow_mut().drain(..).collect();
         let gone: Vec<Making> = done
             .iter()
-            .filter_map(|r| making_c.borrow_mut().remove(r))
+            .filter_map(|r| self.making.borrow_mut().remove(r))
             .collect();
         drop(gone);
         match command {
@@ -441,67 +471,69 @@ fn run(
                 request,
                 output_port,
                 input_port,
-            } => {
-                make_link(
-                    &shared_c,
-                    &making_c,
-                    &finished_c,
-                    request,
-                    output_port,
-                    input_port,
-                );
-            }
-            Command::Profiler(on) => {
-                let mut p = profiler_c.borrow_mut();
-                p.wanted = on;
-                let found = p.id;
-                if !on {
-                    // taken out first, dropped after: dropping a proxy may call back
-                    let gone = p.bound.take();
-                    drop(p);
-                    drop(gone);
-                } else if let Some(id) = found
-                    && p.bound.is_none()
-                {
-                    drop(p);
-                    let bound = profiler::bind(&registry_c, id, &shared_c);
-                    profiler_c.borrow_mut().bound = bound;
-                }
-            }
-            Command::Unlink { request, link } => {
-                match registry_c.destroy_global(link).into_async_result() {
-                    Ok(seq) => {
-                        let seq = seq.seq();
-                        unlinking_c
-                            .borrow_mut()
-                            .insert(link, Unlinking { request, seq });
-                    }
-                    Err(e) => shared_c.tell.send(Update::Done {
-                        request,
-                        result: Err(e.to_string()),
-                    }),
-                }
-            }
+            } => make_link(
+                &self.shared,
+                &self.making,
+                &self.finished,
+                request,
+                output_port,
+                input_port,
+            ),
+            Command::Profiler(on) => self.want_profiler(on),
+            Command::Unlink { request, link } => self.unlink(request, link),
         }
-    });
+    }
 
-    // nodes read again once the graph has been still for `reread-after`, looked at each
-    // `reread-after`; the bindings of the last reading go first
-    let read_again: Rc<RefCell<HashMap<u32, bind::Bound>>> = Rc::default();
-    let (shared_t, registry_t, read_again_t) =
-        (shared.clone(), registry.clone(), read_again.clone());
-    let timer = main_loop.loop_().add_timer(move |_| {
-        let still = shared_t
+    /// The profiler bound when wanted and listed, let go when not wanted.
+    fn want_profiler(&self, on: bool) {
+        let mut p = self.profiler.borrow_mut();
+        p.wanted = on;
+        let found = p.id;
+        if !on {
+            // taken out first, dropped after: dropping a proxy may call back
+            let gone = p.bound.take();
+            drop(p);
+            drop(gone);
+        } else if let Some(id) = found
+            && p.bound.is_none()
+        {
+            drop(p);
+            let bound = profiler::bind(&self.registry, id, &self.shared);
+            self.profiler.borrow_mut().bound = bound;
+        }
+    }
+
+    /// Asks PipeWire to take a link away; the answer comes when the link goes, or as an error.
+    fn unlink(&self, request: u64, link: u32) {
+        match self.registry.destroy_global(link).into_async_result() {
+            Ok(seq) => {
+                let seq = seq.seq();
+                self.unlinking
+                    .borrow_mut()
+                    .insert(link, Unlinking { request, seq });
+            }
+            Err(e) => self.shared.tell.send(Update::Done {
+                request,
+                result: Err(e.to_string()),
+            }),
+        }
+    }
+
+    /// Nodes read again once the graph has been still for `reread-after`; the bindings of the
+    /// last reading go first.
+    fn read_again_if_still(&self) {
+        let shared = &self.shared;
+        let still = shared
             .changed_at
             .get()
             .is_some_and(|at| at.elapsed() >= READ_AGAIN_AFTER);
         if !still {
             return;
         }
-        shared_t.changed_at.set(None);
-        let last = std::mem::take(&mut *read_again_t.borrow_mut());
+        shared.changed_at.set(None);
+        let last = std::mem::take(&mut *self.read_again.borrow_mut());
         drop(last);
-        let nodes: Vec<u32> = shared_t
+        let nodes: Vec<u32> = shared
             .store
             .borrow()
             .objects
@@ -510,112 +542,162 @@ fn run(
             .map(|(id, _)| *id)
             .collect();
         for id in nodes {
-            if let Some(b) = bind::read_again(&registry_t, id, &shared_t) {
-                read_again_t.borrow_mut().insert(id, b);
+            if let Some(b) = bind::read_again(&self.registry, id, shared) {
+                self.read_again.borrow_mut().insert(id, b);
             }
         }
-    });
-    let _ = timer.update_timer(Some(READ_AGAIN_AFTER), Some(READ_AGAIN_AFTER));
-
-    let registry_weak = registry.downgrade();
-    let (shared_g, bound_g) = (shared.clone(), bound.clone());
-    let (shared_r, bound_r, unlinking_r) = (shared.clone(), bound.clone(), unlinking.clone());
-    let _registry_listener = registry
-        .add_listener_local()
-        .global(move |global| {
-            let Some(registry) = registry_weak.upgrade() else {
-                return;
-            };
-            let id = global.id;
-            if matches!(
-                global.type_,
-                ObjectType::Node | ObjectType::Port | ObjectType::Link
-            ) {
-                shared_g.graph_changed();
-            }
-            let object = listed(global, shared_g.store.borrow().core_info.as_ref());
-            shared_g
-                .store
-                .borrow_mut()
-                .objects
-                .insert(id, object.clone());
-            shared_g.tell.send(Update::Event(events::added(&object)));
-            shared_g.tell.send(Update::Put(object));
-            if global.type_ == ObjectType::Profiler {
-                let wanted = {
-                    let mut p = profiler_g.borrow_mut();
-                    p.id = Some(id);
-                    p.wanted
-                };
-                if wanted {
-                    let bound = profiler::bind(&registry, id, &shared_g);
-                    profiler_g.borrow_mut().bound = bound;
-                }
-            } else if let Some(b) = bind::bind(&registry, global, &shared_g) {
-                bound_g.borrow_mut().insert(id, b);
-            }
-        })
-        .global_remove(move |id| {
-            // taken out first, dropped after: dropping a proxy may call back into PipeWire
-            let gone = bound_r.borrow_mut().remove(&id);
-            drop(gone);
-            let gone = read_again.borrow_mut().remove(&id);
-            drop(gone);
-            let gone = {
-                let mut p = profiler_r.borrow_mut();
-                if p.id == Some(id) {
-                    p.id = None;
-                    p.bound.take()
-                } else {
-                    None
-                }
-            };
-            drop(gone);
-            {
-                let mut store = shared_r.store.borrow_mut();
-                if let Some(object) = store.objects.get(&id) {
-                    let t = &object["type"];
-                    if t == "PipeWire:Interface:Node"
-                        || t == "PipeWire:Interface:Port"
-                        || t == "PipeWire:Interface:Link"
-                    {
-                        shared_r.graph_changed();
-                    }
-                    shared_r.tell.send(Update::Event(events::removed(object)));
-                }
-                store.forget(id);
-            }
-            shared_r.tell.send(Update::Remove(id));
-            if let Some(u) = unlinking_r.borrow_mut().remove(&id) {
-                shared_r.tell.send(Update::Done {
-                    request: u.request,
-                    result: Ok(None),
-                });
-            }
-        })
-        .register();
-
-    main_loop.run();
-
-    // what the window has now, to be checked against the next connection's listing
-    *connection.known.borrow_mut() = shared.store.borrow().objects.keys().copied().collect();
-    connection.gone.set(gone.get());
-    connection.profiler_wanted.set(profiler.borrow().wanted);
-    // asked and never answered: they can't be now
-    let unanswered: Vec<u64> = making
-        .borrow()
-        .keys()
-        .copied()
-        .chain(unlinking.borrow().values().map(|u| u.request))
-        .collect();
-    for request in unanswered {
-        tell.send(Update::Done {
-            request,
-            result: Err("the connection to PipeWire was lost".into()),
-        });
     }
-    let why = lost.borrow().clone();
-    (commands.deattach(), why)
+
+    /// An object PipeWire lists: kept, sent on, and bound to tell its info.
+    fn listed(&self, global: &pw::registry::GlobalObject<&DictRef>) {
+        let shared = &self.shared;
+        let id = global.id;
+        if matches!(
+            global.type_,
+            ObjectType::Node | ObjectType::Port | ObjectType::Link
+        ) {
+            shared.graph_changed();
+        }
+        let object = listed(global, shared.store.borrow().core_info.as_ref());
+        shared.store.borrow_mut().objects.insert(id, object.clone());
+        shared.tell.send(Update::Event(events::added(&object)));
+        shared.tell.send(Update::Put(object));
+        if global.type_ == ObjectType::Profiler {
+            let wanted = {
+                let mut p = self.profiler.borrow_mut();
+                p.id = Some(id);
+                p.wanted
+            };
+            if wanted {
+                let bound = profiler::bind(&self.registry, id, shared);
+                self.profiler.borrow_mut().bound = bound;
+            }
+        } else if let Some(b) = bind::bind(&self.registry, global, shared) {
+            self.bound.borrow_mut().insert(id, b);
+        }
+    }
+
+    /// An object PipeWire no longer lists: let go, forgotten, and an unlink asked of it answered.
+    fn unlisted(&self, id: u32) {
+        let shared = &self.shared;
+        // taken out first, dropped after: dropping a proxy may call back into PipeWire
+        let gone = self.bound.borrow_mut().remove(&id);
+        drop(gone);
+        let gone = self.read_again.borrow_mut().remove(&id);
+        drop(gone);
+        let gone = {
+            let mut p = self.profiler.borrow_mut();
+            if p.id == Some(id) {
+                p.id = None;
+                p.bound.take()
+            } else {
+                None
+            }
+        };
+        drop(gone);
+        {
+            let mut store = shared.store.borrow_mut();
+            if let Some(object) = store.objects.get(&id) {
+                let t = &object["type"];
+                if t == "PipeWire:Interface:Node"
+                    || t == "PipeWire:Interface:Port"
+                    || t == "PipeWire:Interface:Link"
+                {
+                    shared.graph_changed();
+                }
+                shared.tell.send(Update::Event(events::removed(object)));
+            }
+            store.forget(id);
+        }
+        shared.tell.send(Update::Remove(id));
+        if let Some(u) = self.unlinking.borrow_mut().remove(&id) {
+            shared.tell.send(Update::Done {
+                request: u.request,
+                result: Ok(None),
+            });
+        }
+    }
+
+    /// What outlives the connection kept for the next, and requests asked and never answered
+    /// answered: they can't be now.
+    fn hand_over(&self, connection: &Connection) {
+        *connection.known.borrow_mut() =
+            self.shared.store.borrow().objects.keys().copied().collect();
+        connection.gone.set(self.gone.get());
+        connection
+            .profiler_wanted
+            .set(self.profiler.borrow().wanted);
+        let unanswered: Vec<u64> = self
+            .making
+            .borrow()
+            .keys()
+            .copied()
+            .chain(self.unlinking.borrow().values().map(|u| u.request))
+            .collect();
+        for request in unanswered {
+            self.shared.tell.send(Update::Done {
+                request,
+                result: Err("the connection to PipeWire was lost".into()),
+            });
+        }
+    }
+}
+
+/// Listens to the core: its info, the syncs done, and errors; a broken connection ends the loop.
+fn listen_to_core(
+    session: &Rc<Session>,
+    main_loop: pw::main_loop::MainLoopWeak,
+) -> pw::core::Listener {
+    let (on_info, on_done, on_error) = (session.clone(), session.clone(), session.clone());
+    session
+        .shared
+        .core
+        .add_listener_local()
+        .info(move |info| on_info.core_info(info))
+        .done(move |id, seq| {
+            if id == pw::core::PW_ID_CORE {
+                on_done.sync_done(seq.raw());
+            }
+        })
+        .error(move |id, seq, res, message| {
+            // only a broken connection ends it, as pw-dump takes it; any other error on the core
+            // is about one request: one for an object gone a moment before, say «unknown
+            // resource» for its parameters, asked as it went
+            if id == pw::core::PW_ID_CORE && res == -libc::EPIPE {
+                *on_error.lost.borrow_mut() = message.to_string();
+                if let Some(l) = main_loop.upgrade() {
+                    l.quit();
+                }
+            } else {
+                on_error.refused(seq, message);
+            }
+        })
+        .register()
+}
+
+/// Looks each `reread-after` whether the graph has been still that long, and reads its nodes
+/// again then (INTEGRATION-PIPEWIRE-READ-02).
+fn read_again_when_still<'l>(
+    main_loop: &'l pw::main_loop::MainLoopRc,
+    session: &Rc<Session>,
+) -> pw::loop_::TimerSource<'l> {
+    let s = session.clone();
+    let timer = main_loop
+        .loop_()
+        .add_timer(move |_| s.read_again_if_still());
+    let _ = timer.update_timer(Some(READ_AGAIN_AFTER), Some(READ_AGAIN_AFTER));
+    timer
+}
+
+/// Listens to the registry: objects listed, and objects no longer listed.
+fn listen_to_registry(session: &Rc<Session>) -> pw::registry::Listener {
+    let (on_global, on_remove) = (session.clone(), session.clone());
+    session
+        .registry
+        .add_listener_local()
+        .global(move |global| on_global.listed(global))
+        .global_remove(move |id| on_remove.unlisted(id))
+        .register()
 }
 
 /// A link being made: its proxy kept until PipeWire binds it or refuses, and what listens.
