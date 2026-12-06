@@ -2,22 +2,13 @@
 
 mod common;
 
-use common::Dump;
+use common::{Dump, WINDOW, under_the_hood_on};
 use patchcord::config::{State, read_state};
 use patchcord::model::Objects;
 use patchcord::render::picture::Picture;
 use patchcord::ui::under_the_hood::{Press, UnderTheHood};
 use serde_json::json;
 use std::collections::VecDeque;
-
-const WINDOW: [f32; 2] = [1280.0, 800.0];
-
-fn on(tab: &str) -> UnderTheHood {
-    let mut panel = State::default().under_the_hood;
-    panel.on = true;
-    panel.tab = tab.into();
-    UnderTheHood::new(panel)
-}
 
 fn draw(uth: &mut UnderTheHood, objects: &Objects) -> Picture {
     let mut pic = Picture::default();
@@ -65,7 +56,7 @@ fn behavior_engine_uth_01() {
 
 #[test]
 fn behavior_engine_uth_02() {
-    let mut uth = on("system");
+    let mut uth = under_the_hood_on("system");
     draw(&mut uth, &many());
     let top = WINDOW[1] - 330.0;
     assert_eq!(uth.press([600.0, top]), Press::Taken, "its top edge");
@@ -88,7 +79,7 @@ fn behavior_engine_uth_02() {
 
 #[test]
 fn behavior_engine_uth_03() {
-    let mut uth = on("objects");
+    let mut uth = under_the_hood_on("objects");
     let objects = many();
     draw(&mut uth, &objects);
     // the first row, under the heading: the first object by id
@@ -143,7 +134,7 @@ fn behavior_engine_uth_03() {
 
 #[test]
 fn behavior_engine_uth_04() {
-    let mut uth = on("objects");
+    let mut uth = under_the_hood_on("objects");
     let objects = many();
     draw(&mut uth, &objects);
     let row = |pic: &Picture| {

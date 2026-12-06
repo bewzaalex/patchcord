@@ -2,8 +2,38 @@
 
 #![allow(dead_code)]
 
+use patchcord::engine::layout::Layout;
 use patchcord::model::{Graph, Objects};
+use patchcord::pipewire::Command;
+use patchcord::render::picture::Picture;
+use patchcord::ui::under_the_hood::UnderTheHood;
 use serde_json::{Value, json};
+
+/// The window the tests draw in, and Patchcord runs in.
+pub const WINDOW: [f32; 2] = [1280.0, 800.0];
+
+/// A graph laid out afresh, whole, and drawn.
+pub fn picture(g: &Graph) -> (Layout, Picture) {
+    let layout = Layout::afresh_whole(g);
+    let pic = Picture::of(g, &layout);
+    (layout, pic)
+}
+
+/// The request a command was asked with.
+pub fn request(c: &Command) -> u64 {
+    match c {
+        Command::Link { request, .. } | Command::Unlink { request, .. } => *request,
+        Command::Profiler(_) => panic!("not a request"),
+    }
+}
+
+/// Under the hood shown, on `tab`.
+pub fn under_the_hood_on(tab: &str) -> UnderTheHood {
+    let mut panel = patchcord::config::State::default().under_the_hood;
+    panel.on = true;
+    panel.tab = tab.into();
+    UnderTheHood::new(panel)
+}
 
 /// A graph built object by object.
 pub struct Dump(pub Vec<Value>);
@@ -167,7 +197,7 @@ impl Running {
             updates,
             asked,
         };
-        running.app.resized([1280.0, 800.0], 1.0);
+        running.app.resized(WINDOW, 1.0);
         for object in dump.0 {
             running
                 .updates
@@ -206,7 +236,7 @@ impl Running {
     /// A frame of what the window shows over the graph (the panels, the find field, the
     /// messages), its text measured as JetBrains Mono's advance would: 0.6 of its size a letter.
     pub fn draw(&mut self) -> patchcord::render::picture::Picture {
-        let window = [1280.0, 800.0];
+        let window = WINDOW;
         self.app.window_picture(&mut Measure, window)
     }
 

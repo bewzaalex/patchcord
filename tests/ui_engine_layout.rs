@@ -27,7 +27,7 @@ fn no_overlap(layout: &Layout) {
 
 /// A microphone, a program recording it into a sink a driver runs; a node with no ports; a
 /// program linked to a sleeping sink; a microphone nothing records.
-fn small() -> Graph {
+fn chain_and_strays() -> Graph {
     Dump::new()
         .running(
             10,
@@ -66,7 +66,7 @@ fn small() -> Graph {
 
 #[test]
 fn ui_engine_shown_01() {
-    let layout = Layout::afresh(&small());
+    let layout = Layout::afresh(&chain_and_strays());
     assert!(
         !layout.places.contains_key(&50),
         "a node with no ports isn't on the graph"
@@ -78,7 +78,7 @@ fn ui_engine_shown_01() {
 
 #[test]
 fn ui_engine_area_01() {
-    let layout = Layout::afresh(&small());
+    let layout = Layout::afresh(&chain_and_strays());
     let chain = |id: u32| layout.chains.get(&id).copied();
     assert_eq!(
         chain(20),
@@ -241,7 +241,7 @@ fn ui_engine_area_03() {
 
 #[test]
 fn ui_engine_layout_01() {
-    let layout = Layout::afresh(&small());
+    let layout = Layout::afresh(&chain_and_strays());
     assert_eq!(
         (
             layout.columns[&20],

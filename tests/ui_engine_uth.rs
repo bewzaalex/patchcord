@@ -2,26 +2,16 @@
 
 mod common;
 
-use common::Dump;
-use patchcord::config::State;
+use common::{Dump, WINDOW, under_the_hood_on};
 use patchcord::pipewire::events::{Event, EventKind};
 use patchcord::render::picture::Picture;
-use patchcord::ui::under_the_hood::{UnderTheHood, event_rows, object_rows, problem_rows, system};
+use patchcord::ui::under_the_hood::{event_rows, object_rows, problem_rows, system};
 use serde_json::json;
 use std::collections::VecDeque;
 
-const WINDOW: [f32; 2] = [1280.0, 800.0];
-
-fn on(tab: &str) -> UnderTheHood {
-    let mut panel = State::default().under_the_hood;
-    panel.on = true;
-    panel.tab = tab.into();
-    UnderTheHood::new(panel)
-}
-
 #[test]
 fn ui_engine_uth_01() {
-    let uth = on("system");
+    let uth = under_the_hood_on("system");
     assert_eq!(
         uth.place(WINDOW),
         [0.0, 470.0, 1280.0, 330.0],
@@ -255,7 +245,7 @@ fn ui_engine_uth_04() {
     let bare = Dump::new()
         .node(47, json!({ "node.name": "sink" }))
         .objects();
-    let mut uth = on("pw-top");
+    let mut uth = under_the_hood_on("pw-top");
     let mut pic = Picture::default();
     let place = uth.place(WINDOW);
     uth.draw(

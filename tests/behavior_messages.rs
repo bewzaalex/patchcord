@@ -1,11 +1,12 @@
 //! How Patchcord's messages come and go (spec/behavior/messages.md).
 
+mod common;
+
+use common::WINDOW;
 use patchcord::render::picture::Picture;
 use patchcord::tokens::{MESSAGE_TIME, TOAST_COUNT};
 use patchcord::ui::messages::Messages;
 use std::time::{Duration, Instant};
-
-const WINDOW: [f32; 2] = [1280.0, 800.0];
 
 /// The texts drawn, top to bottom, as the window would show them at `now`.
 fn shown(m: &mut Messages, now: Instant) -> Vec<String> {

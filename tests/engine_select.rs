@@ -12,7 +12,7 @@ use patchcord::model::Graph;
 use serde_json::json;
 
 /// A program playing into a sink, a recorder of the sink's monitor, a node linked to nothing.
-fn small() -> Graph {
+fn playing_and_recorded() -> Graph {
     Dump::new()
         .client(9, json!({ "application.name": "Teams for Linux" }))
         .running(10, Some(10), json!({ "device.id": 1, "media.class": "Audio/Sink", "node.description": "Speakers" }))
@@ -31,7 +31,7 @@ fn small() -> Graph {
 
 #[test]
 fn ui_engine_select_01() {
-    let g = small();
+    let g = playing_and_recorded();
     let f = Focus::of_selection(&g, Selection::Node(10));
     assert_eq!(f.chosen_node, Some(10));
     assert_eq!(
@@ -55,7 +55,7 @@ fn ui_engine_select_01() {
 
 #[test]
 fn ui_engine_select_02() {
-    let g = small();
+    let g = playing_and_recorded();
     let f = Focus::of_selection(&g, Selection::Port(12));
     assert_eq!(
         f.chosen_ports.iter().copied().collect::<Vec<_>>(),
@@ -73,7 +73,7 @@ fn ui_engine_select_02() {
 
 #[test]
 fn ui_engine_select_03() {
-    let g = small();
+    let g = playing_and_recorded();
     let f = Focus::of_selection(&g, Selection::Link(40));
     assert_eq!(f.chosen_links.iter().copied().collect::<Vec<_>>(), [40]);
     assert_eq!(
@@ -86,7 +86,7 @@ fn ui_engine_select_03() {
 
 #[test]
 fn behavior_engine_select_01() {
-    let g = small();
+    let g = playing_and_recorded();
     let layout = Layout::afresh(&g);
     let at_dot = port_dot(&g, &layout, 11).unwrap();
     assert_eq!(
@@ -143,7 +143,7 @@ fn behavior_engine_select_01() {
 
 #[test]
 fn behavior_engine_select_02() {
-    let g = small();
+    let g = playing_and_recorded();
     let layout = Layout::afresh(&g);
     let size = layout.size();
     assert_eq!(
@@ -182,7 +182,7 @@ fn behavior_engine_select_02() {
 
 #[test]
 fn behavior_engine_find_02() {
-    let g = small();
+    let g = playing_and_recorded();
     let shown = || g.nodes.keys().copied();
     assert_eq!(
         find(&g, shown(), "teams"),
@@ -231,7 +231,7 @@ fn behavior_engine_find_02() {
 #[test]
 fn behavior_engine_link_02_dimming() {
     use patchcord::engine::link::takers;
-    let g = small();
+    let g = playing_and_recorded();
     // carrying from the program's output: the sink's input is linked to it already
     let f = Focus::of_carry(&g, 21, &takers(&g, 21), None);
     assert!(!f.link_dimmed(40), "the carried port's link stays as it is");

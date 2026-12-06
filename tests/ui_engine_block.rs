@@ -2,22 +2,15 @@
 
 mod common;
 
-use common::{Dump, bounds, near, test_graph};
+use common::{Dump, bounds, near, picture, test_graph};
 use patchcord::engine::geometry::{BLOCK_HEAD, BLOCK_WIDTH, PORT_ROW, block_height, ordered_ports};
 use patchcord::engine::hit::hit;
 use patchcord::engine::layout::Layout;
 use patchcord::engine::select::Selection;
-use patchcord::model::Graph;
 use patchcord::render::picture::{Face, Label, Look, Owner, Part, Picture};
 use patchcord::render::text::{font_system, shape};
 use patchcord::tokens::*;
 use serde_json::json;
-
-fn picture(g: &Graph) -> (Layout, Picture) {
-    let layout = Layout::afresh_whole(g);
-    let pic = Picture::of(g, &layout);
-    (layout, pic)
-}
 
 /// A block's lines of text, top to bottom.
 fn texts(pic: &Picture, node: u32) -> Vec<&Label> {

@@ -3,19 +3,12 @@
 
 mod common;
 
-use common::{Dump, near};
+use common::{Dump, near, picture};
 use patchcord::engine::geometry::{link_curve_of, on_curve, port_dot};
-use patchcord::engine::layout::Layout;
 use patchcord::model::Graph;
 use patchcord::render::picture::{Drawn, Look, Owner, Part, Picture};
 use patchcord::tokens::*;
 use serde_json::{Value, json};
-
-fn picture(g: &Graph) -> (Layout, Picture) {
-    let layout = Layout::afresh_whole(g);
-    let pic = Picture::of(g, &layout);
-    (layout, pic)
-}
 
 /// A link's line, the one element of it that is a line.
 fn line(pic: &Picture, link: u32) -> Drawn<'_> {
@@ -58,7 +51,7 @@ fn active(d: Dump, id: u32, from: (u32, u32), to: (u32, u32)) -> Dump {
 }
 
 /// A link in a state, with a reason and properties of its own.
-fn link_object(
+fn link_in_state(
     d: Dump,
     id: u32,
     from: (u32, u32),
@@ -145,7 +138,7 @@ fn ui_engine_link_03() {
     // in error: the error colour, a cross at its middle, PipeWire's reason under it
     let reason = "no common format";
     let g = graph(|d, id, from, to| {
-        link_object(
+        link_in_state(
             d,
             id,
             from,
@@ -207,7 +200,7 @@ fn ui_engine_link_04() {
         ("error", Look::of(ERROR, 1.0, LINK_DASH)),
     ] {
         let g = graph(|d, id, from, to| {
-            link_object(
+            link_in_state(
                 d,
                 id,
                 from,

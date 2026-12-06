@@ -2,15 +2,13 @@
 
 mod common;
 
-use common::Dump;
+use common::{Dump, WINDOW};
 use patchcord::config::{Panel, State, read_state};
 use patchcord::model::{Graph, Objects};
 use patchcord::render::picture::Picture;
 use patchcord::ui::inspector::{Inspector, lines};
 use serde_json::json;
 use std::collections::BTreeSet;
-
-const WINDOW: [f32; 2] = [1280.0, 800.0];
 
 fn on() -> Inspector {
     let mut panel = State::default().inspector;

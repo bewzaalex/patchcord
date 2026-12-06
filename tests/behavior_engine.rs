@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::{Dump, Running, near};
+use common::{Dump, Running, near, request};
 use patchcord::engine::layout::Layout;
 use patchcord::engine::select::Selection;
 use patchcord::engine::view::View;
@@ -49,14 +49,6 @@ fn running() -> Running {
 /// A link PipeWire now lists, as its registry tells it.
 fn link_object(id: u32, from: (u32, u32), to: (u32, u32)) -> serde_json::Value {
     Dump::new().link(id, from, to, "active").0.remove(0)
-}
-
-/// The request a command was asked with.
-fn request(c: &Command) -> u64 {
-    match c {
-        Command::Link { request, .. } | Command::Unlink { request, .. } => *request,
-        Command::Profiler(_) => panic!("not a request"),
-    }
 }
 
 fn near_point(a: [f32; 2], b: [f32; 2]) -> bool {

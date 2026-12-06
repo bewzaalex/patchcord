@@ -2,20 +2,13 @@
 
 mod common;
 
-use common::{Dump, bounds, near};
+use common::{Dump, bounds, near, picture};
 use patchcord::engine::geometry::{BLOCK_WIDTH, PILL_TEXT, pill_width, port_dot, widest_pill};
-use patchcord::engine::layout::Layout;
 use patchcord::model::Graph;
 use patchcord::render::picture::{Drawn, Face, Look, Owner, Part, Picture};
 use patchcord::render::text::{font_system, shape};
 use patchcord::tokens::*;
 use serde_json::json;
-
-fn picture(g: &Graph) -> (Layout, Picture) {
-    let layout = Layout::afresh_whole(g);
-    let pic = Picture::of(g, &layout);
-    (layout, pic)
-}
 
 /// What is drawn of a port: its pill, its ring and its dot.
 fn of_port(pic: &Picture, node: u32, port: u32) -> Vec<Drawn<'_>> {

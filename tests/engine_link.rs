@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::{Dump, Running};
+use common::{Dump, Running, request};
 use patchcord::engine::link::{Ends, History, Step, own_link, own_port, takers};
 use patchcord::model::Graph;
 use patchcord::pipewire::{Command, Update};
@@ -70,13 +70,6 @@ fn deleted() -> Running {
     });
     r.send(Update::Remove(50));
     r
-}
-
-fn request(c: &Command) -> u64 {
-    match c {
-        Command::Link { request, .. } | Command::Unlink { request, .. } => *request,
-        Command::Profiler(_) => panic!("not a request"),
-    }
 }
 
 /// Ctrl+Z, or Ctrl+Shift+Z.
