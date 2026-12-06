@@ -34,7 +34,6 @@ Engine MUST show every port of every node it shows.
 
 Cases:
 - a sink's monitor ports: shown;
-- a node with no ports: shown, with none.
 
 Acceptance: test `ui_engine_shown_02` on the test graph.
 
