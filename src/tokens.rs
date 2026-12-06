@@ -112,6 +112,7 @@ pub const GROUP_TOP: f32 = 24.0;
 pub const GROUP_MARGIN: f32 = 12.0;
 pub const GROUP_BOTTOM: f32 = 10.0;
 pub const LOOP_GAP: f32 = 13.0;
+pub const LOOP_REACH: f32 = 40.0;
 pub const SLOT: f32 = 112.0;
 pub const SLOT_UP: f32 = 0.35;
 pub const FRAME_CLEAR: f32 = 12.0;
