@@ -105,6 +105,15 @@ fn behavior_messages_life_03() {
         assert!(m.click(CROSS), "the click is on it");
         assert!(shown(&mut m, t0).is_empty(), "closed at once");
     }
+    // the lost connection's has no cross: a click where it would be closes nothing; it goes
+    // once connected again
+    let mut m = Messages::default();
+    m.lasting_error("lost".into());
+    shown(&mut m, t0);
+    assert!(m.click(CROSS), "the click is on it");
+    assert_eq!(shown(&mut m, t0), ["lost"], "still there");
+    m.withdraw("lost");
+    assert!(shown(&mut m, t0).is_empty());
     // a notice under an error, its time up before the next frame: a click where its cross was
     // closes nothing else, and Patchcord goes on
     let mut m = Messages::default();

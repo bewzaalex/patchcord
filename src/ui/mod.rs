@@ -286,7 +286,7 @@ impl App {
     /// was, and nothing more can be asked of PipeWire.
     fn lost(&mut self, reason: String) {
         if self.lost.is_none() {
-            self.messages.error(messages::lost_text(&reason));
+            self.messages.lasting_error(messages::lost_text(&reason));
             self.lost = Some(reason);
             // what waits on PipeWire's objects waits no more: a link carried is dropped, links
             // made are no longer watched, nothing is to be selected when it comes

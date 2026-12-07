@@ -64,6 +64,17 @@ fn ui_messages_toast_01() {
     );
     assert!(has(&n, TEXT_DIM) && !has(&n, ERROR), "a notice: text-dim");
     assert!(has(&e, ERROR), "an error: error");
+
+    // a close cross on every one but the lost connection's, whose text takes its room
+    assert!(has(&e, TEXT_DIM), "an error's cross");
+    let mut lost = Messages::default();
+    lost.lasting_error(lost_text("connection error"));
+    let l = draw(&mut lost, [1280.0, 800.0]);
+    assert!(has(&l, ERROR) && !has(&l, TEXT_DIM), "no cross");
+    assert!(
+        l.labels[0].width > e.labels[0].width,
+        "its text wider by the cross's room"
+    );
 }
 
 #[test]

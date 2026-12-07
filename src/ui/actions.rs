@@ -395,7 +395,9 @@ impl App {
     /// A press on a port, moved: a new link carried from it, or an end of the selected link
     /// (BEHAVIOR-ENGINE-LINK-01, 04). Patchcord's own ports and links don't start one.
     pub(super) fn start_carry(&mut self, port: u32) {
-        if own_port(&self.graph, port) {
+        // nothing carried while the connection is lost: it could make nothing
+        // (INTEGRATION-PIPEWIRE-LOST-02); nor from a port of Patchcord's own
+        if self.lost.is_some() || own_port(&self.graph, port) {
             return;
         }
         let carry = match self.selection {

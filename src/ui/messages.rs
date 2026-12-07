@@ -24,6 +24,8 @@ struct Toast {
     id: u64,
     text: String,
     error: bool,
+    /// Whether it has a close cross: all but the lost connection's (BEHAVIOR-MESSAGES-LIFE-03).
+    closable: bool,
     /// What is left of a notice's time, and since when it runs (None: it stands still, as it
     /// does until it is first drawn: a notice said before the window is up waits for it).
     left: Duration,
@@ -53,12 +55,12 @@ pub fn connected_text() -> String {
         .into()
 }
 
-/// Where a toast was drawn: all of it, and its close cross.
+/// Where a toast was drawn: all of it, and its close cross, if it has one.
 #[derive(Clone, Copy)]
 struct Drawn {
     toast: u64,
     area: [f32; 4],
-    close: [f32; 2],
+    close: Option<[f32; 2]>,
 }
 
 pub struct Messages {
@@ -99,11 +101,16 @@ impl Messages {
     /// A new message, at the bottom; past `toast-count` the oldest notice goes, never an error
     /// (BEHAVIOR-MESSAGES-STACK-01).
     pub fn say(&mut self, text: String, error: bool) {
+        self.put(text, error, true);
+    }
+
+    fn put(&mut self, text: String, error: bool, closable: bool) {
         self.next += 1;
         self.shown.push(Toast {
             id: self.next,
             text,
             error,
+            closable,
             left: self.time,
             since: None,
             drawn: false,
@@ -125,6 +132,12 @@ impl Messages {
 
     pub fn error(&mut self, text: String) {
         self.say(text, true);
+    }
+
+    /// An error with no close cross: it stays until withdrawn, as the lost connection's does
+    /// while it is lost (UI-MESSAGES-TOAST-01, BEHAVIOR-MESSAGES-LIFE-03).
+    pub fn lasting_error(&mut self, text: String) {
+        self.put(text, true, false);
     }
 
     /// A message taken away, error or not, when what it says is no longer so
@@ -180,7 +193,9 @@ impl Messages {
     pub fn click(&mut self, p: [f32; 2]) -> bool {
         // found by the toast's id: one may have gone since the frame drew them
         for d in &self.drawn {
-            if (p[0] - d.close[0]).hypot(p[1] - d.close[1]) <= 12.0 {
+            if let Some(close) = d.close
+                && (p[0] - close[0]).hypot(p[1] - close[1]) <= 12.0
+            {
                 let toast = d.toast;
                 self.shown.retain(|t| t.id != toast);
                 self.drawn.clear();
@@ -210,6 +225,8 @@ impl Messages {
         let mut drawn = Vec::new();
         self.first_shown(now);
         for t in self.shown.iter().rev() {
+            // with no cross, its text takes the cross's room
+            let room = if t.closable { room } else { room + CLOSE };
             let height = SIZE * WRAPPED_LINE * lines(&t.text, room) as f32 + 24.0;
             let y = bottom - height;
             let spine = pic.plain(Look::solid(if t.error { ERROR } else { TEXT_DIM }));
@@ -231,9 +248,12 @@ impl Messages {
                 .wrapped(),
             );
             let close = [x + width - PAD - 6.0, y + 12.0 + 9.0];
-            let cross = pic.plain(Look::solid(TEXT_DIM));
-            pic.cross(close, 3.5, 1.6, cross);
+            if t.closable {
+                let cross = pic.plain(Look::solid(TEXT_DIM));
+                pic.cross(close, 3.5, 1.6, cross);
+            }
             if !t.error {
+                let time_left = pic.plain(Look::solid(TEXT_DIM));
                 // the time left: a ring round the cross, its arc shrinking as the time does
                 let ring = pic.plain(Look::solid(AREA_LINE));
                 pic.line(&closed(circle(close, 9.0)), 2.0, ring);
@@ -248,12 +268,12 @@ impl Messages {
                     .chain(Some(end).filter(|e| *e > steps as f32 / 40.0 * std::f32::consts::TAU))
                     .map(|a| [close[0] + 9.0 * a.sin(), close[1] - 9.0 * a.cos()])
                     .collect();
-                pic.line(&arc, 2.0, cross);
+                pic.line(&arc, 2.0, time_left);
             }
             drawn.push(Drawn {
                 toast: t.id,
                 area: [x, y, width, height],
-                close,
+                close: t.closable.then_some(close),
             });
             bottom = y - GAP;
         }
