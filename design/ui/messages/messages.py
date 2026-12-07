@@ -24,12 +24,13 @@ def lines_of(text, width):
     return lines + [cur]
 
 
-def toast(out, cx, bottom, w, text, error=False, hover=False, left=None):
+def toast(out, cx, bottom, w, text, error=False, hover=False, left=None, closable=True):
     """A toast, its middle at cx, its bottom at bottom: a coloured spine down its left edge for its
     severity, the text left-aligned and wrapped, so it grows in height; a close cross at its right on
-    every one. One that goes by itself has a ring round its cross showing the time left (left:
+    every one but the lost connection's (closable False), whose text takes its room. One that goes
+    by itself has a ring round its cross showing the time left (left:
     0..1). Returns its top."""
-    room = w - SPINE - 2 * PAD - CLOSE
+    room = w - SPINE - 2 * PAD - (CLOSE if closable else 0)
     ls = lines_of(text, room)
     h = 18 * len(ls) + 2 * 12
     x, y = cx - w / 2, bottom - h
@@ -41,7 +42,7 @@ def toast(out, cx, bottom, w, text, error=False, hover=False, left=None):
     for i, l in enumerate(ls):
         out.append(f'<text x="{x + SPINE + PAD}" y="{y + 12 + 13 + i * 18}" font-family="{L.SANS}" font-size="12" fill="{L.TEXT}">{L.esc(l)}</text>')
     cx2, cy2 = x + w - PAD - 6, y + 12 + 9
-    out.append(f'<path d="M{cx2 - 3.5},{cy2 - 3.5} L{cx2 + 3.5},{cy2 + 3.5} M{cx2 + 3.5},{cy2 - 3.5} L{cx2 - 3.5},{cy2 + 3.5}" stroke="{L.DIM}" stroke-width="1.6" stroke-linecap="round"/>')
+    if closable: out.append(f'<path d="M{cx2 - 3.5},{cy2 - 3.5} L{cx2 + 3.5},{cy2 + 3.5} M{cx2 + 3.5},{cy2 - 3.5} L{cx2 - 3.5},{cy2 + 3.5}" stroke="{L.DIM}" stroke-width="1.6" stroke-linecap="round"/>')
     if left is not None:  # the time left: a ring round the cross, its arc shrinking as time goes
         import math
         r = 9
@@ -71,6 +72,8 @@ NOTE = ("In ~/.config/patchcord/config.toml, undo.steps = -5 can't be used: it m
         "number from 1. Patchcord uses 100 until you change it.")
 GONE = ("Can't undo the last change: WH-1000XM4 playback_FL is no longer in PipeWire. The change "
         "is taken off the undo list.")
+LOST = ("Patchcord lost its connection to PipeWire: connection error. What is shown is as it was "
+        "then, and changes can't be made until it connects again; it tries every 3 s.")
 LONG = "PipeWire didn't make the link from Firefox output_FL to USB Audio Device Analog Stereo playback_FL: no common format."
 for title, ww, toasts in (
         ('1 · A MESSAGE: GOES BY ITSELF, A RING ROUND ITS CROSS SHOWING THE TIME LEFT; THE CROSS CLOSES IT SOONER', 1448,
@@ -80,14 +83,16 @@ for title, ww, toasts in (
         ('3 · SEVERAL, THE NEWEST AT THE BOTTOM; ONE WIDTH FOR ALL; A LONG ONE GROWS IN HEIGHT', 1448,
          [(GONE, True, False, None), (LONG, True, False, None), (NOTE, False, False, .8)]),
         ('4 · A NARROWER WINDOW: THE TOASTS NARROWER WITH IT, THE TEXT ON MORE LINES', 900,
-         [(LONG, True, False, None), (NOTE, False, False, .3)])):
+         [(LONG, True, False, None), (NOTE, False, False, .3)]),
+        ('5 · THE CONNECTION TO PIPEWIRE LOST: NO CROSS, IT CAN\'T BE CLOSED; IT GOES ONCE CONNECTED AGAIN', 1448,
+         [(GONE, True, False, None), (LOST, True, False, None, False)])):
     out.append(f'<rect x="20" y="{y}" width="1480" height="{VH + 50}" rx="8" fill="{L.PANEL}" stroke="{L.LINE}"/>')
     out.append(f'<text x="36" y="{y + 22}" font-family="{L.MONO}" font-size="10" fill="#d99a3c" letter-spacing="1">{L.esc(title)}</text>')
     viewport(out, 36, y + 36, ww, VH)
     bottom = y + 36 + VH - 16
     tw = toast_width(ww)
-    for text, err, hov, left in reversed(toasts):
-        top = toast(out, 36 + ww / 2, bottom, tw, text, err, hov, left)
+    for t in reversed(toasts):
+        top = toast(out, 36 + ww / 2, bottom, tw, *t)
         bottom = top - 8
     y += VH + 70
 width = 1520
