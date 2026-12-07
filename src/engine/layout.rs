@@ -781,10 +781,9 @@ impl Chain {
     }
 }
 
-/// One chain laid out from `top`: its places, its columns, its groups' frames and arrows; its
-/// bottom returned (UI-ENGINE-LAYOUT-01..03).
-/// One chain laid out on its own, its highest block or frame at the top; how low it reaches,
-/// its frames' room under it counted.
+/// One chain laid out on its own, its highest block or frame at the top: its places, its
+/// columns, its groups' frames and arrows; how low it reaches, its frames' room under it
+/// counted (UI-ENGINE-LAYOUT-01..03).
 fn lay_chain(
     graph: &Graph,
     members: &BTreeSet<u32>,
@@ -1413,7 +1412,6 @@ impl Layout {
             .sum()
     }
 
-    /// The whole graph's size.
     /// The arrow inside a group from `from` to `to`, as a curve, where both stand
     /// (UI-ENGINE-AREA-03).
     pub fn arrow_curve(&self, from: u32, to: u32) -> Option<[[f32; 2]; 4]> {
@@ -1425,6 +1423,7 @@ impl Layout {
         Some([s, [s[0] + 26.0, s[1]], [t[0] - 24.0, t[1]], t])
     }
 
+    /// The whole graph's size.
     pub fn size(&self) -> [f32; 2] {
         let right = self
             .places

@@ -553,7 +553,6 @@ pub fn port_colour(p: &Port) -> Colour {
     }
 }
 
-/// A group's kind: its `node.link-group` without its numbers (UI-ENGINE-AREA-03).
 /// A group's frame's title: what PipeWire tells, its maker first (UI-ENGINE-AREA-03).
 pub fn group_title(maker: Option<&str>, group: &str) -> String {
     let kind = group_kind(group).to_uppercase();
@@ -580,6 +579,7 @@ pub fn arrow_tip(graph: &Graph, from: u32, to: u32) -> String {
 /// Where a group's frame's title begins on its top line, from the frame's left.
 const TITLE_INSET: f32 = 16.0;
 
+/// A group's kind: its `node.link-group` without its numbers (UI-ENGINE-AREA-03).
 fn group_kind(group: &str) -> String {
     group
         .split('-')

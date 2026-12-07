@@ -58,7 +58,7 @@ impl Button {
             Button::ActualSize => "Zoom 100%",
             Button::ZoomOut => "Zoom out",
             Button::ZoomIn => "Zoom in",
-            Button::Find => "Find a node",
+            Button::Find => FIND_SAID,
             Button::UnderTheHood => "Under the hood",
             Button::Inspector => "Inspector",
         }
@@ -83,11 +83,11 @@ pub struct State<'a> {
 pub fn tooltip(button: Button, state: &State) -> String {
     let does = match button {
         Button::Undo => match state.undo {
-            Some(step) => format!("Undo · {}", undone(step)),
+            Some(step) => format!("{} · {}", button.does(), undone(step)),
             None => "Nothing to undo".into(),
         },
         Button::Redo => match state.redo {
-            Some(step) => format!("Redo · {}", done_again(step)),
+            Some(step) => format!("{} · {}", button.does(), done_again(step)),
             None => "Nothing to redo".into(),
         },
         other => other.does().into(),
@@ -167,6 +167,13 @@ enum Narrow {
 }
 
 const LEFT: f32 = 12.0;
+/// An icon's box as the mockup draws it, and its lines' width there.
+const ICON_BOX: f32 = 16.0;
+const ICON_LINE: f32 = 1.4;
+/// The points a curve or a half circle of an icon is drawn with.
+const CURVE_STEPS: u16 = 12;
+/// What the find field says, closed, and its button's tooltip (UI-ENGINE-TOOLBAR-02, 03).
+const FIND_SAID: &str = "Find a node";
 /// The room an icon takes, around it, for the pointer: its ground.
 const AROUND: f32 = 4.0;
 
@@ -386,7 +393,8 @@ impl Toolbar {
     /// Everything along the strip; where the find field stands. `strip.x` ends past the left
     /// part.
     fn lay(strip: &mut Strip, width: f32, state: &State, narrow: Narrow) -> [f32; 2] {
-        let dim = |off: bool| if off { AREA_LINE } else { TEXT };
+        // undo or redo with nothing to do, − or + at the zoom's end: in `area-line`
+        let ink = |nothing_to_do: bool| if nothing_to_do { AREA_LINE } else { TEXT };
         // the view: Engine alone while Mixer and Rack aren't made
         let view = TOOLBAR_ICON + 5.0 + strip.word_width("ENGINE");
         strip.ground(Some(Button::View), view);
@@ -395,13 +403,13 @@ impl Toolbar {
         strip.part();
         strip.icon(
             Icon::Undo,
-            dim(state.undo.is_none()),
+            ink(state.undo.is_none()),
             8.0,
             Some(Button::Undo),
         );
         strip.icon(
             Icon::Redo,
-            dim(state.redo.is_none()),
+            ink(state.redo.is_none()),
             16.0,
             Some(Button::Redo),
         );
@@ -415,9 +423,9 @@ impl Toolbar {
             strip.word("FIT", TEXT, 14.0, Some(Button::Fit));
             strip.word("1:1", TEXT, 16.0, Some(Button::ActualSize));
         }
-        strip.icon(Icon::Minus, dim(state.zoom_min), 4.0, Some(Button::ZoomOut));
+        strip.icon(Icon::Minus, ink(state.zoom_min), 4.0, Some(Button::ZoomOut));
         strip.zoom(state.zoom, 4.0);
-        strip.icon(Icon::Plus, dim(state.zoom_max), 16.0, Some(Button::ZoomIn));
+        strip.icon(Icon::Plus, ink(state.zoom_max), 16.0, Some(Button::ZoomIn));
         strip.part();
         let find_at = [strip.x - AROUND, 2.0];
         match state.find {
@@ -426,7 +434,7 @@ impl Toolbar {
                 strip.icon(Icon::Find, TEXT_DIM, 0.0, Some(Button::Find))
             }
             None => {
-                let said = "Find a node";
+                let said = FIND_SAID;
                 let w = TOOLBAR_ICON + 6.0 + (strip.measure)(said, Face::Sans, 11.0);
                 strip.ground(Some(Button::Find), w);
                 if let Some(pic) = &mut strip.pic {
@@ -499,30 +507,35 @@ impl Toolbar {
     }
 }
 
-/// An icon drawn as the mockup draws it: its lines `1.4` wide, in a box 16 across shown
-/// `toolbar-icon` across, its top left at `at`.
+/// An icon drawn as the mockup draws it: its lines `ICON_LINE` wide, in a box `ICON_BOX` across
+/// shown `toolbar-icon` across, its top left at `at`.
 fn draw_icon(pic: &mut Picture, icon: Icon, at: [f32; 2], colour: Colour) {
-    let s = TOOLBAR_ICON / 16.0;
-    let p = |x: f32, y: f32| [at[0] + x * s, at[1] + y * s];
-    let e = pic.plain(Look::solid(colour));
-    let width = 1.4;
+    let scale = TOOLBAR_ICON / ICON_BOX;
+    // a point of the icon's box, in the window
+    let point = |x: f32, y: f32| [at[0] + x * scale, at[1] + y * scale];
+    let look = pic.plain(Look::solid(colour));
     let curve = |a: [f32; 2], b: [f32; 2], c: [f32; 2], d: [f32; 2]| -> Vec<[f32; 2]> {
-        (0..=12)
-            .map(|k| on_curve(&[a, b, c, d], k as f32 / 12.0))
+        (0..=CURVE_STEPS)
+            .map(|k| on_curve(&[a, b, c, d], k as f32 / CURVE_STEPS as f32))
             .collect()
     };
     // a half circle from the top of a ring to its bottom, the way `side` says (1 right, -1 left)
     let half = |cx: f32, cy: f32, r: f32, side: f32| -> Vec<[f32; 2]> {
-        (0..=12)
+        (0..=CURVE_STEPS)
             .map(|k| {
-                let a = -std::f32::consts::FRAC_PI_2 + std::f32::consts::PI * k as f32 / 12.0;
-                p(cx + side * r * a.cos(), cy + r * a.sin())
+                let a = -std::f32::consts::FRAC_PI_2
+                    + std::f32::consts::PI * k as f32 / CURVE_STEPS as f32;
+                point(cx + side * r * a.cos(), cy + r * a.sin())
             })
             .collect()
     };
     let rect = |pic: &mut Picture, x: f32, y: f32, w: f32, h: f32, r: f32| {
-        let [x0, y0] = p(x, y);
-        pic.line(&closed(rounded_rect(x0, y0, w * s, h * s, r * s)), width, e);
+        let [x0, y0] = point(x, y);
+        pic.line(
+            &closed(rounded_rect(x0, y0, w * scale, h * scale, r * scale)),
+            ICON_LINE,
+            look,
+        );
     };
     match icon {
         Icon::Undo | Icon::Redo => {
@@ -532,26 +545,40 @@ fn draw_icon(pic: &mut Picture, icon: Icon, at: [f32; 2], colour: Colour) {
             } else {
                 -1.0
             };
-            let x = |v: f32| if side > 0.0 { v } else { 16.0 - v };
-            let mut way = vec![p(x(4.0), 6.0)];
+            let x = |v: f32| if side > 0.0 { v } else { ICON_BOX - v };
+            let mut way = vec![point(x(4.0), 6.0)];
             way.extend(half(x(10.0), 10.0, 4.0, side));
-            way.push(p(x(6.0), 14.0));
-            pic.line(&way, width, e);
-            pic.line(&[p(x(6.5), 3.0), p(x(3.5), 6.0), p(x(6.5), 9.0)], width, e);
+            way.push(point(x(6.0), 14.0));
+            pic.line(&way, ICON_LINE, look);
+            pic.line(
+                &[point(x(6.5), 3.0), point(x(3.5), 6.0), point(x(6.5), 9.0)],
+                ICON_LINE,
+                look,
+            );
         }
         Icon::Arrange => {
             for (bx, by) in [(1.0, 2.0), (1.0, 10.0), (10.0, 6.0)] {
                 rect(pic, bx, by, 5.0, 4.5, 1.0);
             }
             pic.line(
-                &curve(p(6.0, 4.2), p(8.0, 4.2), p(8.0, 8.2), p(10.0, 8.2)),
-                width,
-                e,
+                &curve(
+                    point(6.0, 4.2),
+                    point(8.0, 4.2),
+                    point(8.0, 8.2),
+                    point(10.0, 8.2),
+                ),
+                ICON_LINE,
+                look,
             );
             pic.line(
-                &curve(p(6.0, 12.2), p(8.0, 12.2), p(8.0, 8.2), p(10.0, 8.2)),
-                width,
-                e,
+                &curve(
+                    point(6.0, 12.2),
+                    point(8.0, 12.2),
+                    point(8.0, 8.2),
+                    point(10.0, 8.2),
+                ),
+                ICON_LINE,
+                look,
             );
         }
         Icon::Fit => {
@@ -562,9 +589,13 @@ fn draw_icon(pic: &mut Picture, icon: Icon, at: [f32; 2], colour: Colour) {
                 (14.0, 14.0, -1.0, -1.0),
             ] {
                 pic.line(
-                    &[p(cx, cy + 4.0 * dy), p(cx, cy), p(cx + 4.0 * dx, cy)],
-                    width,
-                    e,
+                    &[
+                        point(cx, cy + 4.0 * dy),
+                        point(cx, cy),
+                        point(cx + 4.0 * dx, cy),
+                    ],
+                    ICON_LINE,
+                    look,
                 );
             }
             rect(pic, 5.5, 5.5, 5.0, 5.0, 1.0);
@@ -574,42 +605,51 @@ fn draw_icon(pic: &mut Picture, icon: Icon, at: [f32; 2], colour: Colour) {
                 Label::new(
                     "1:1",
                     Face::Mono,
-                    8.5 * s,
+                    8.5 * scale,
                     colour,
-                    [at[0] + 8.0 * s, at[1] + 11.5 * s],
+                    [at[0] + 8.0 * scale, at[1] + 11.5 * scale],
                     TOOLBAR_ICON,
                 )
                 .centred(),
             );
         }
-        Icon::Minus => pic.line(&[p(3.0, 8.0), p(13.0, 8.0)], width, e),
+        Icon::Minus => pic.line(&[point(3.0, 8.0), point(13.0, 8.0)], ICON_LINE, look),
         Icon::Plus => {
-            pic.line(&[p(3.0, 8.0), p(13.0, 8.0)], width, e);
-            pic.line(&[p(8.0, 3.0), p(8.0, 13.0)], width, e);
+            pic.line(&[point(3.0, 8.0), point(13.0, 8.0)], ICON_LINE, look);
+            pic.line(&[point(8.0, 3.0), point(8.0, 13.0)], ICON_LINE, look);
         }
         Icon::Find => {
-            pic.line(&closed(circle(p(7.0, 7.0), 4.6 * s)), width, e);
-            pic.line(&[p(10.5, 10.5), p(14.0, 14.0)], width, e);
+            pic.line(
+                &closed(circle(point(7.0, 7.0), 4.6 * scale)),
+                ICON_LINE,
+                look,
+            );
+            pic.line(&[point(10.5, 10.5), point(14.0, 14.0)], ICON_LINE, look);
         }
         Icon::Inspector => {
             rect(pic, 1.5, 2.5, 13.0, 11.0, 1.5);
-            pic.line(&[p(9.5, 2.5), p(9.5, 13.5)], width, e);
-            pic.line(&[p(11.2, 5.5), p(13.0, 5.5)], width, e);
-            pic.line(&[p(11.2, 8.0), p(13.0, 8.0)], width, e);
+            pic.line(&[point(9.5, 2.5), point(9.5, 13.5)], ICON_LINE, look);
+            pic.line(&[point(11.2, 5.5), point(13.0, 5.5)], ICON_LINE, look);
+            pic.line(&[point(11.2, 8.0), point(13.0, 8.0)], ICON_LINE, look);
         }
         Icon::UnderTheHood => {
             rect(pic, 1.5, 2.5, 13.0, 11.0, 1.5);
-            pic.line(&[p(1.5, 9.5), p(14.5, 9.5)], width, e);
-            pic.line(&[p(4.0, 11.5), p(7.0, 11.5)], width, e);
-            pic.line(&[p(8.5, 11.5), p(11.5, 11.5)], width, e);
+            pic.line(&[point(1.5, 9.5), point(14.5, 9.5)], ICON_LINE, look);
+            pic.line(&[point(4.0, 11.5), point(7.0, 11.5)], ICON_LINE, look);
+            pic.line(&[point(8.5, 11.5), point(11.5, 11.5)], ICON_LINE, look);
         }
         Icon::Engine => {
             rect(pic, 1.0, 3.0, 5.0, 4.0, 1.0);
             rect(pic, 10.0, 9.0, 5.0, 4.0, 1.0);
             pic.line(
-                &curve(p(6.0, 5.0), p(9.0, 5.0), p(7.0, 11.0), p(10.0, 11.0)),
-                width,
-                e,
+                &curve(
+                    point(6.0, 5.0),
+                    point(9.0, 5.0),
+                    point(7.0, 11.0),
+                    point(10.0, 11.0),
+                ),
+                ICON_LINE,
+                look,
             );
         }
     }

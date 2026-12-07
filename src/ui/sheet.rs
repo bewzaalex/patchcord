@@ -238,8 +238,8 @@ pub fn thumb(sheet: &Sheet, full: f32, scroll: f32) -> Option<Rect> {
     Some([x + w - 7.0, y, 4.0, height])
 }
 
-/// The panel's ground, its border, and the edge that drags at its side (at `edge_x`, running
-/// the panel's height when `upright`, else its width).
+/// The panel's ground, its border, and the edge that drags at its side: its left edge, running
+/// its height, when `upright`; else its top edge, running its width.
 pub fn ground(pic: &mut Picture, panel: Rect, upright: bool) {
     let [x, y, w, h] = panel;
     let ground = pic.plain(Look::solid(GROUND));

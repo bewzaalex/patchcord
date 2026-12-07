@@ -37,7 +37,7 @@ enum Pressed {
 struct Binding {
     action: Action,
     /// The key as keys.md writes it, for a tooltip.
-    said: &'static str,
+    written: &'static str,
     pressed: Pressed,
     ctrl: bool,
     /// None: Shift doesn't count.
@@ -46,36 +46,35 @@ struct Binding {
 
 const fn character(
     action: Action,
-    said: &'static str,
+    written: &'static str,
     keys: &'static [&'static str],
     ctrl: bool,
     shift: Option<bool>,
 ) -> Binding {
     Binding {
         action,
-        said,
+        written,
         pressed: Pressed::Characters(keys),
         ctrl,
         shift,
     }
 }
 
+/// A named key, Ctrl and Shift not counting.
+const fn named(action: Action, written: &'static str, key: NamedKey) -> Binding {
+    Binding {
+        action,
+        written,
+        pressed: Pressed::Named(key),
+        ctrl: false,
+        shift: None,
+    }
+}
+
 /// spec/behavior/keys.md, «Engine / the graph».
 const GRAPH: &[Binding] = &[
-    Binding {
-        action: Action::ClearSelection,
-        said: "Esc",
-        pressed: Pressed::Named(NamedKey::Escape),
-        ctrl: false,
-        shift: None,
-    },
-    Binding {
-        action: Action::Delete,
-        said: "Delete",
-        pressed: Pressed::Named(NamedKey::Delete),
-        ctrl: false,
-        shift: None,
-    },
+    named(Action::ClearSelection, "Esc", NamedKey::Escape),
+    named(Action::Delete, "Delete", NamedKey::Delete),
     character(Action::Undo, "Ctrl+Z", &["z"], true, Some(false)),
     character(Action::Redo, "Ctrl+Shift+Z", &["z"], true, Some(true)),
     character(Action::Arrange, "A", &["a"], false, None),
@@ -190,5 +189,5 @@ pub fn key_of(action: Action) -> &'static str {
     GRAPH
         .iter()
         .find(|b| b.action == action)
-        .map_or("", |b| b.said)
+        .map_or("", |b| b.written)
 }

@@ -46,7 +46,8 @@ use winit::window::{CursorIcon, Window, WindowId};
 /// The application's id (INTEGRATION-DESKTOP-ENTRY-01).
 pub const APP_ID: &str = "io.github.bewzaalex.Patchcord";
 
-/// One wheel step (120) zooms by this much (BEHAVIOR-ENGINE-NAV-01).
+/// A wheel's turn zooms by this much each 1/120 of a step, so one step (120) by its 120th power
+/// (BEHAVIOR-ENGINE-NAV-01).
 const WHEEL: f32 = 1.0015;
 /// Ctrl+= and Ctrl+-: as one wheel step.
 const KEY_ZOOM: f32 = 1.197;
@@ -1051,12 +1052,12 @@ impl App {
         })
     }
 
-    /// What the messages say now.
     /// The tooltip under the pointer, if one is shown.
     pub fn tip(&self) -> Option<&str> {
         self.tip.as_deref()
     }
 
+    /// What the messages say now.
     pub fn said(&self) -> Vec<&str> {
         self.messages.texts()
     }
