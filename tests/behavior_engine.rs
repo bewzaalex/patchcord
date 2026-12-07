@@ -184,6 +184,29 @@ fn behavior_engine_link_03() {
         r.app.said()
     );
 
+    // PipeWire makes it, then puts it in error: it is there, and Patchcord says so
+    r.press_and_move(from, [to[0] + 6.0, to[1] + 6.0]);
+    r.app.release();
+    let asked = r.asked();
+    r.send(Update::Done {
+        request: request(&asked[0]),
+        result: Ok(Some(70)),
+    });
+    let mut in_error = link_object(70, (10, 11), (30, 31));
+    in_error["info"]["state"] = json!("error");
+    in_error["info"]["error"] = json!("no common format");
+    r.send(Update::Put(in_error));
+    assert!(r.app.graph().links.contains_key(&70));
+    assert!(
+        r.app.said().contains(
+            &"PipeWire made the link from Firefox output_FL to HDMI playback_FL, but put it in \
+              error: no common format. It stays, drawn in error, until you take it away."
+        ),
+        "UI-MESSAGES-TEXT-14, word for word: {:?}",
+        r.app.said()
+    );
+    r.send(Update::Remove(70));
+
     // let go anywhere else: nothing made
     r.drag(from, [from[0] + 60.0, from[1] + 200.0]);
     assert!(r.asked().is_empty());

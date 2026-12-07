@@ -276,7 +276,7 @@ impl App {
                 (Settled::Works, None) => self.succeeded(made.then),
                 (Settled::Failed, None) => {
                     let reason = self.graph.links[&id].error.clone().unwrap_or_default();
-                    let text = self.make_failed(&made.ends, &reason);
+                    let text = made_in_error(&made.ends, &reason);
                     self.messages.error(text);
                     self.drop_failed_step(made.then);
                 }
@@ -532,4 +532,13 @@ impl App {
         self.carry_to();
         true
     }
+}
+
+/// A link PipeWire made, then put in error: UI-MESSAGES-TEXT-14.
+fn made_in_error(e: &Ends, reason: &str) -> String {
+    format!(
+        "PipeWire made the link from {}, but put it in error: {reason}. It stays, drawn in \
+         error, until you take it away.",
+        link_words(e)
+    )
 }
