@@ -4,8 +4,9 @@
 
 use patchcord::engine::layout::Layout;
 use patchcord::model::{Graph, Objects};
-use patchcord::pipewire::Command;
+use patchcord::pipewire::{Command, Update};
 use patchcord::render::picture::Picture;
+use patchcord::render::text::MONO_ADVANCE;
 use patchcord::ui::under_the_hood::UnderTheHood;
 use serde_json::{Value, json};
 
@@ -91,7 +92,6 @@ impl Dump {
     pub fn link(self, id: u32, from: (u32, u32), to: (u32, u32), state: &str) -> Dump {
         self.object(id, "Link", json!({}), json!({ "output-node-id": from.0, "output-port-id": from.1, "input-node-id": to.0, "input-port-id": to.1, "state": state }))
     }
-    #[allow(dead_code)]
     pub fn objects(&self) -> Objects {
         Objects::from_dump(&Value::Array(self.0.clone()).to_string()).unwrap()
     }
@@ -107,38 +107,33 @@ impl Dump {
 }
 
 /// The objects of one of the test graphs in tests/graphs.
-#[allow(dead_code)]
 pub fn test_objects(name: &str) -> Objects {
-    let text = std::fs::read_to_string(format!(
+    Objects::from_dump(&test_graph_text(name)).unwrap()
+}
+
+/// One of the test graphs in tests/graphs, as `pw-dump` writes it.
+fn test_graph_text(name: &str) -> String {
+    std::fs::read_to_string(format!(
         "{}/tests/graphs/{name}.json",
         env!("CARGO_MANIFEST_DIR")
     ))
-    .unwrap();
-    Objects::from_dump(&text).unwrap()
+    .unwrap()
 }
 
 /// One of the test graphs in tests/graphs, object by object.
-#[allow(dead_code)]
 pub fn test_dump(name: &str) -> Dump {
-    let text = std::fs::read_to_string(format!(
-        "{}/tests/graphs/{name}.json",
-        env!("CARGO_MANIFEST_DIR")
-    ))
-    .unwrap();
-    match serde_json::from_str(&text).unwrap() {
+    match serde_json::from_str(&test_graph_text(name)).unwrap() {
         Value::Array(objects) => Dump(objects),
         _ => panic!("{name}: not a list of objects"),
     }
 }
 
 /// One of the test graphs in tests/graphs.
-#[allow(dead_code)]
 pub fn test_graph(name: &str) -> Graph {
     Graph::from_objects(&test_objects(name), None)
 }
 
 /// The smallest rectangle round some points: left, top, right, bottom.
-#[allow(dead_code)]
 pub fn bounds(points: &[[f32; 2]]) -> [f32; 4] {
     points.iter().fold(
         [f32::MAX, f32::MAX, f32::MIN, f32::MIN],
@@ -147,21 +142,18 @@ pub fn bounds(points: &[[f32; 2]]) -> [f32; 4] {
 }
 
 /// Two lengths the same, to a hundredth of a pixel.
-#[allow(dead_code)]
 pub fn near(a: f32, b: f32) -> bool {
     (a - b).abs() < 0.01
 }
 
 /// Patchcord without its window: PipeWire's objects sent to it, what it asks of PipeWire kept,
 /// the user's mouse and keys given as the window would give them.
-#[allow(dead_code)]
 pub struct Running {
     pub app: patchcord::ui::App,
-    updates: std::sync::mpsc::Sender<patchcord::pipewire::Update>,
-    asked: std::rc::Rc<std::cell::RefCell<Vec<patchcord::pipewire::Command>>>,
+    updates: std::sync::mpsc::Sender<Update>,
+    asked: std::rc::Rc<std::cell::RefCell<Vec<Command>>>,
 }
 
-#[allow(dead_code)]
 impl Running {
     /// Patchcord shown, its window 1280 × 800, with the graph of `dump` read whole.
     pub fn new(dump: Dump) -> Running {
@@ -224,17 +216,11 @@ impl Running {
         };
         running.app.resized(WINDOW, 1.0);
         for object in dump.0 {
-            running
-                .updates
-                .send(patchcord::pipewire::Update::Put(object))
-                .unwrap();
+            running.updates.send(Update::Put(object)).unwrap();
         }
         // read whole, as PipeWire's thread tells once it is
         if whole {
-            running
-                .updates
-                .send(patchcord::pipewire::Update::Connected)
-                .unwrap();
+            running.updates.send(Update::Connected).unwrap();
         }
         running.settle();
         running.app.take_frame();
@@ -243,13 +229,13 @@ impl Running {
     }
 
     /// What PipeWire sent taken in, as the window does when woken, then settled.
-    pub fn send(&mut self, update: patchcord::pipewire::Update) {
+    pub fn send(&mut self, update: Update) {
         self.updates.send(update).unwrap();
         self.settle();
     }
 
     /// Sent by PipeWire, not yet taken in.
-    pub fn arrives(&mut self, update: patchcord::pipewire::Update) {
+    pub fn arrives(&mut self, update: Update) {
         self.updates.send(update).unwrap();
     }
 
@@ -266,7 +252,7 @@ impl Running {
     }
 
     /// What was asked of PipeWire since the last look.
-    pub fn asked(&mut self) -> Vec<patchcord::pipewire::Command> {
+    pub fn asked(&mut self) -> Vec<Command> {
         self.asked.borrow_mut().drain(..).collect()
     }
 
@@ -388,12 +374,11 @@ fn unidentified() -> winit::keyboard::PhysicalKey {
 }
 
 /// Text measured without fonts: every letter 0.6 of its size wide.
-#[allow(dead_code)]
 pub struct Measure;
 
 impl patchcord::ui::TextMeasure for Measure {
     fn measure(&mut self, text: &str, _: patchcord::render::picture::Face, size: f32) -> f32 {
-        text.chars().count() as f32 * size * 0.6
+        text.chars().count() as f32 * size * MONO_ADVANCE
     }
     fn lines(
         &mut self,
@@ -402,6 +387,7 @@ impl patchcord::ui::TextMeasure for Measure {
         size: f32,
         width: f32,
     ) -> usize {
-        ((text.chars().count() as f32 * size * 0.6 / width.max(1.0)).ceil() as usize).max(1)
+        ((text.chars().count() as f32 * size * MONO_ADVANCE / width.max(1.0)).ceil() as usize)
+            .max(1)
     }
 }

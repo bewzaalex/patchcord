@@ -363,6 +363,10 @@ impl Graph {
         graph
     }
 
+    // The three relations as the specification states them, checked by its tests
+    // (MODEL-GRAPH-REL-01..03). Engine needs only a chain's groups, and finds them as it lays the
+    // chain out (`layout::groups_of`); Mixer and Rack are to use the rest.
+
     /// Nodes of one device, by `device.id` (MODEL-GRAPH-REL-01).
     pub fn devices(&self) -> BTreeMap<u32, BTreeSet<u32>> {
         let mut out: BTreeMap<u32, BTreeSet<u32>> = BTreeMap::new();

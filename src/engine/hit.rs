@@ -13,6 +13,8 @@ use crate::tokens::{LINK_HIT, PORT_DOT};
 
 /// Samples along a link's curve, to measure how near a point is to it.
 const SAMPLES: usize = 64;
+/// How far above and below its row a port's pill takes a press.
+const PILL_REACH: f32 = 8.0;
 
 fn distance_to_segment(p: [f32; 2], a: [f32; 2], b: [f32; 2]) -> f32 {
     let d = [b[0] - a[0], b[1] - a[1]];
@@ -30,11 +32,16 @@ fn near_link(graph: &Graph, layout: &Layout, link: u32, p: [f32; 2], over_blocks
     let Some(curve) = link_curve_of(graph, layout, link) else {
         return false;
     };
-    if !over_blocks && under_a_block(layout, p) {
+    if !over_blocks && block_at(layout, p).is_some() {
         return false;
     }
+    near_curve(&curve, p)
+}
+
+/// Is a point within `link-hit` of a curve, sampled `SAMPLES` times along it?
+fn near_curve(curve: &[[f32; 2]; 4], p: [f32; 2]) -> bool {
     let points: Vec<[f32; 2]> = (0..=SAMPLES)
-        .map(|k| on_curve(&curve, k as f32 / SAMPLES as f32))
+        .map(|k| on_curve(curve, k as f32 / SAMPLES as f32))
         .collect();
     points
         .windows(2)
@@ -44,23 +51,19 @@ fn near_link(graph: &Graph, layout: &Layout, link: u32, p: [f32; 2], over_blocks
 /// The group's arrow within `link-hit` of a point of the scene, if one is (UI-ENGINE-AREA-03).
 pub fn arrow_at(layout: &Layout, p: [f32; 2]) -> Option<(u32, u32)> {
     layout.arrows.iter().copied().find(|(from, to)| {
-        let Some(curve) = layout.arrow_curve(*from, *to) else {
-            return false;
-        };
-        let points: Vec<[f32; 2]> = (0..=SAMPLES)
-            .map(|k| on_curve(&curve, k as f32 / SAMPLES as f32))
-            .collect();
-        points
-            .windows(2)
-            .any(|w| distance_to_segment(p, w[0], w[1]) <= LINK_HIT)
+        layout
+            .arrow_curve(*from, *to)
+            .is_some_and(|curve| near_curve(&curve, p))
     })
 }
 
-fn under_a_block(layout: &Layout, p: [f32; 2]) -> bool {
+/// The node whose block is under a point of the scene, if one is.
+fn block_at(layout: &Layout, p: [f32; 2]) -> Option<u32> {
     layout
         .places
-        .values()
-        .any(|b| inside(p, [b.x, b.y, BLOCK_WIDTH, b.height]))
+        .iter()
+        .find(|(_, b)| inside(p, [b.x, b.y, BLOCK_WIDTH, b.height]))
+        .map(|(id, _)| *id)
 }
 
 /// The port whose pill or dot is under a point of the scene, if one is.
@@ -71,23 +74,23 @@ fn port_at(graph: &Graph, layout: &Layout, p: [f32; 2]) -> Option<u32> {
         };
         let (ins, outs) = ordered_ports(graph, node);
         let both = node.both_sides();
-        for (side, ports) in [(0, &ins), (1, &outs)] {
+        for (input, ports) in [(true, &ins), (false, &outs)] {
             for (row, port) in ports.iter().enumerate() {
                 let y = place.y + port_row_y(row);
-                let edge = if side == 0 {
+                let edge = if input {
                     place.x
                 } else {
                     place.x + BLOCK_WIDTH
                 };
                 let width = pill_width(&graph.ports[port].name, both);
-                let (left, right) = if side == 0 {
+                let (left, right) = if input {
                     (edge - PORT_DOT / 2.0, edge + width)
                 } else {
                     (edge - width, edge + PORT_DOT / 2.0)
                 };
                 // never into the frame's rounded corner, under the last row (UI-ENGINE-BLOCK-07)
                 let above_corner = p[1] <= place.y + place.height - BLOCK_FOOT;
-                if p[0] >= left && p[0] <= right && (p[1] - y).abs() <= 8.0 && above_corner {
+                if p[0] >= left && p[0] <= right && (p[1] - y).abs() <= PILL_REACH && above_corner {
                     return Some(*port);
                 }
             }
@@ -120,10 +123,8 @@ pub fn hit(
     if let Some(port) = port {
         return Some(Selection::Port(port));
     }
-    for (id, place) in &layout.places {
-        if inside(p, [place.x, place.y, BLOCK_WIDTH, place.height]) {
-            return Some(Selection::Node(*id));
-        }
+    if let Some(node) = block_at(layout, p) {
+        return Some(Selection::Node(node));
     }
     graph
         .links
