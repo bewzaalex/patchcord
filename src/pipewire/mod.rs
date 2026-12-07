@@ -93,7 +93,7 @@ pub fn start(
                 let (back, lost) = run(&tell, commands, &connection);
                 commands = back;
                 // said once, until connected again; then tried again and again
-                if !connection.gone.replace(true) {
+                if !connection.told_lost.replace(true) {
                     tell.send(Update::Gone(lost));
                 }
                 std::thread::sleep(crate::tokens::RECONNECT_TIME);
@@ -105,10 +105,20 @@ pub fn start(
 
 /// What outlives one connection to PipeWire: the objects the window has from the last, whether
 /// it was told the connection is lost, and whether it wants the profiler.
+/// The types of the objects the graph is made of: a change in them is a change of the graph
+/// (INTEGRATION-PIPEWIRE-READ-02).
+const NODE_TYPE: &str = "PipeWire:Interface:Node";
+const GRAPH_TYPES: [&str; 3] = [
+    NODE_TYPE,
+    "PipeWire:Interface:Port",
+    "PipeWire:Interface:Link",
+];
+
 #[derive(Default)]
 struct Connection {
     known: RefCell<HashSet<u32>>,
-    gone: Cell<bool>,
+    /// Whether the window has been told the connection is lost.
+    told_lost: Cell<bool>,
     profiler_wanted: Cell<bool>,
 }
 
@@ -268,7 +278,7 @@ fn type_name(t: &ObjectType) -> String {
 }
 
 /// An object as the registry first lists it, in `pw-dump`'s form; its info comes once bound.
-fn listed(global: &pw::registry::GlobalObject<&DictRef>, core_info: Option<&Value>) -> Value {
+fn as_listed(global: &pw::registry::GlobalObject<&DictRef>, core_info: Option<&Value>) -> Value {
     let mut object = json!({
         "id": global.id,
         "type": type_name(&global.type_),
@@ -352,7 +362,7 @@ struct Session {
     /// What the window had from the last connection, to be checked against this one's listing.
     known: HashSet<u32>,
     /// Whether the window has been told the connection is lost.
-    gone: Cell<bool>,
+    told_lost: Cell<bool>,
     /// The sync that ends the first listing.
     all_listed: Option<i32>,
     /// The sync after it: what was bound on the way has told its info by then.
@@ -387,7 +397,7 @@ impl Session {
                 changed_at: Cell::new(None),
             }),
             known: connection.known.take(),
-            gone: Cell::new(connection.gone.get()),
+            told_lost: Cell::new(connection.told_lost.get()),
             read_whole: Cell::new(None),
             lost: RefCell::default(),
         }
@@ -427,7 +437,7 @@ impl Session {
             {
                 shared.tell.send(Update::Remove(*id));
             }
-            self.gone.set(false);
+            self.told_lost.set(false);
             self.read_whole
                 .set(shared.core.sync(0).map(|s| s.raw()).ok());
         } else if Some(seq) == self.read_whole.get() {
@@ -458,11 +468,11 @@ impl Session {
     fn obey(&self, command: Command) {
         // proxies of links PipeWire has answered for go now, outside their own calls
         let done: Vec<u64> = self.finished.borrow_mut().drain(..).collect();
-        let gone: Vec<Making> = done
+        let dropped: Vec<Making> = done
             .iter()
             .filter_map(|r| self.making.borrow_mut().remove(r))
             .collect();
-        drop(gone);
+        drop(dropped);
         match command {
             Command::Link {
                 request,
@@ -517,24 +527,24 @@ impl Session {
         };
         // the answer marks the request finished; its proxy is dropped later, outside its own call
         // (a link lingers, so the proxy can go once PipeWire has it)
-        let (tell_b, tell_e) = (shared.clone(), shared.clone());
-        let (finished_b, finished_e) = (finished.clone(), finished.clone());
+        let (tell_bound, tell_error) = (shared.clone(), shared.clone());
+        let (finished_bound, finished_error) = (finished.clone(), finished.clone());
         let listener = link
             .upcast_ref()
             .add_listener_local()
             .bound(move |id| {
-                tell_b.tell.send(Update::Done {
+                tell_bound.tell.send(Update::Done {
                     request,
                     result: Ok(Some(id)),
                 });
-                finished_b.borrow_mut().push(request);
+                finished_bound.borrow_mut().push(request);
             })
             .error(move |_seq, _res, message| {
-                tell_e.tell.send(Update::Done {
+                tell_error.tell.send(Update::Done {
                     request,
                     result: Err(message.to_string()),
                 });
-                finished_e.borrow_mut().push(request);
+                finished_error.borrow_mut().push(request);
             })
             .register();
         self.making.borrow_mut().insert(
@@ -553,9 +563,9 @@ impl Session {
         let found = p.id;
         if !on {
             // taken out first, dropped after: dropping a proxy may call back
-            let gone = p.bound.take();
+            let dropped = p.bound.take();
             drop(p);
-            drop(gone);
+            drop(dropped);
         } else if let Some(id) = found
             && p.bound.is_none()
         {
@@ -617,7 +627,7 @@ impl Session {
             .borrow()
             .objects
             .iter()
-            .filter(|(_, o)| o["type"] == "PipeWire:Interface:Node")
+            .filter(|(_, o)| o["type"] == NODE_TYPE)
             .map(|(id, _)| *id)
             .collect();
         for id in nodes {
@@ -637,7 +647,7 @@ impl Session {
         ) {
             shared.graph_changed();
         }
-        let object = listed(global, shared.store.borrow().core_info.as_ref());
+        let object = as_listed(global, shared.store.borrow().core_info.as_ref());
         shared.store.borrow_mut().objects.insert(id, object.clone());
         shared.tell.send(Update::Event(events::added(&object)));
         shared.tell.send(Update::Put(object));
@@ -660,11 +670,11 @@ impl Session {
     fn unlisted(&self, id: u32) {
         let shared = &self.shared;
         // taken out first, dropped after: dropping a proxy may call back into PipeWire
-        let gone = self.bound.borrow_mut().remove(&id);
-        drop(gone);
-        let gone = self.read_again.borrow_mut().remove(&id);
-        drop(gone);
-        let gone = {
+        let dropped = self.bound.borrow_mut().remove(&id);
+        drop(dropped);
+        let dropped = self.read_again.borrow_mut().remove(&id);
+        drop(dropped);
+        let dropped = {
             let mut p = self.profiler.borrow_mut();
             if p.id == Some(id) {
                 p.id = None;
@@ -673,14 +683,13 @@ impl Session {
                 None
             }
         };
-        drop(gone);
+        drop(dropped);
         {
             let mut store = shared.store.borrow_mut();
             if let Some(object) = store.objects.get(&id) {
-                let t = &object["type"];
-                if t == "PipeWire:Interface:Node"
-                    || t == "PipeWire:Interface:Port"
-                    || t == "PipeWire:Interface:Link"
+                if object["type"]
+                    .as_str()
+                    .is_some_and(|t| GRAPH_TYPES.contains(&t))
                 {
                     shared.graph_changed();
                 }
@@ -705,7 +714,7 @@ impl Session {
             &self.known,
             self.shared.store.borrow().objects.keys().copied(),
         );
-        connection.gone.set(self.gone.get());
+        connection.told_lost.set(self.told_lost.get());
         connection
             .profiler_wanted
             .set(self.profiler.borrow().wanted);

@@ -116,45 +116,64 @@ fn arrived(shared: &Shared, id: u32, param: ParamType, pod: Option<&pw::spa::pod
     }
 }
 
+/// What every info event of a node, a port or a device does: in its info, what `before` writes,
+/// its change mask as `pw-dump` writes it by `mask`, what `after` writes, and, where its
+/// parameters changed (`params`), their list again. The parameters to ask PipeWire for.
+fn info_changed(
+    shared: &Shared,
+    id: u32,
+    (bits, mask): (u64, &[(&str, u64)]),
+    params: Option<&[ParamInfo]>,
+    before: impl FnOnce(&mut Map<String, Value>),
+    after: impl FnOnce(&mut Map<String, Value>),
+) -> Vec<u32> {
+    let changed = params.map(|p| shared.store.borrow_mut().params.changed(id, p));
+    let mut ask = Vec::new();
+    shared.store.borrow_mut().change(id, &shared.tell, |i| {
+        before(i);
+        i.insert("change-mask".into(), spelling::flags(bits, mask));
+        after(i);
+        if let (Some(changed), Some(infos)) = (changed, params) {
+            ask = list_params(changed, infos, i);
+        }
+    });
+    ask
+}
+
 fn node(node: pw::node::Node, id: u32, shared: &Rc<Shared>) -> Option<Bound> {
     let node = Rc::new(node);
-    let (s, s2, weak) = (shared.clone(), shared.clone(), Rc::downgrade(&node));
+    let (for_info, for_params, weak) = (shared.clone(), shared.clone(), Rc::downgrade(&node));
     let listener = node
         .add_listener_local()
         .info(move |info| {
             use pw::node::NodeChangeMask as M;
             let changed = info.change_mask();
-            let mut ask = Vec::new();
-            let params = changed
-                .contains(M::PARAMS)
-                .then(|| s.store.borrow_mut().params.changed(id, info.params()));
             if changed.contains(M::STATE) {
-                s.graph_changed();
+                for_info.graph_changed();
             }
-            s.store.borrow_mut().change(id, &s.tell, |i| {
-                i.insert(
-                    "change-mask".into(),
-                    spelling::flags(
-                        changed.bits(),
-                        &[
-                            ("input-ports", M::INPUT_PORTS.bits()),
-                            ("output-ports", M::OUTPUT_PORTS.bits()),
-                            ("state", M::STATE.bits()),
-                            ("props", M::PROPS.bits()),
-                            ("params", M::PARAMS.bits()),
-                        ],
-                    ),
-                );
-                node_fields(info, changed, i);
-                if let Some(params) = params {
-                    ask = list_params(params, info.params(), i);
-                }
-            });
+            let mask = [
+                ("input-ports", M::INPUT_PORTS.bits()),
+                ("output-ports", M::OUTPUT_PORTS.bits()),
+                ("state", M::STATE.bits()),
+                ("props", M::PROPS.bits()),
+                ("params", M::PARAMS.bits()),
+            ];
+            let params = changed.contains(M::PARAMS).then(|| info.params());
+            let ask = info_changed(
+                &for_info,
+                id,
+                (changed.bits(), &mask),
+                params,
+                |_| {},
+                |i| node_fields(info, changed, i),
+            );
             if let Some(node) = weak.upgrade() {
-                ask_params(&s, id, &ask, |p| node.enum_params(0, Some(p), 0, u32::MAX));
+                ask_params(&for_info, id, &ask, |p| {
+                    node.enum_params(0, Some(p), 0, u32::MAX)
+                });
             }
         })
-        .param(move |_seq, param, _index, _next, pod| arrived(&s2, id, param, pod))
+        .param(move |_seq, param, _index, _next, pod| arrived(&for_params, id, param, pod))
         .register();
     Some(Bound::new(listener, node))
 }
@@ -228,79 +247,76 @@ pub fn read_again(registry: &RegistryRc, id: u32, shared: &Rc<Shared>) -> Option
 
 fn port(port: pw::port::Port, id: u32, shared: &Rc<Shared>) -> Option<Bound> {
     let port = Rc::new(port);
-    let (s, s2, weak) = (shared.clone(), shared.clone(), Rc::downgrade(&port));
+    let (for_info, for_params, weak) = (shared.clone(), shared.clone(), Rc::downgrade(&port));
     let listener = port
         .add_listener_local()
         .info(move |info| {
             use pw::port::PortChangeMask as M;
             let changed = info.change_mask();
-            let mut ask = Vec::new();
-            let params = changed
-                .contains(M::PARAMS)
-                .then(|| s.store.borrow_mut().params.changed(id, info.params()));
-            s.store.borrow_mut().change(id, &s.tell, |i| {
+            let mask = [("props", M::PROPS.bits()), ("params", M::PARAMS.bits())];
+            let params = changed.contains(M::PARAMS).then(|| info.params());
+            // its direction first, as `pw-dump` writes it
+            let direction = |i: &mut Map<String, Value>| {
                 let input = info.direction() == pw::spa::utils::Direction::Input;
                 i.insert(
                     "direction".into(),
                     json!(if input { "input" } else { "output" }),
                 );
-                i.insert(
-                    "change-mask".into(),
-                    spelling::flags(
-                        changed.bits(),
-                        &[("props", M::PROPS.bits()), ("params", M::PARAMS.bits())],
-                    ),
-                );
+            };
+            let props = |i: &mut Map<String, Value>| {
                 if changed.contains(M::PROPS) {
                     i.insert("props".into(), spelling::dict(info.props()));
                 }
-                if let Some(params) = params {
-                    ask = list_params(params, info.params(), i);
-                }
-            });
+            };
+            let ask = info_changed(
+                &for_info,
+                id,
+                (changed.bits(), &mask),
+                params,
+                direction,
+                props,
+            );
             if let Some(port) = weak.upgrade() {
-                ask_params(&s, id, &ask, |p| port.enum_params(0, Some(p), 0, u32::MAX));
+                ask_params(&for_info, id, &ask, |p| {
+                    port.enum_params(0, Some(p), 0, u32::MAX)
+                });
             }
         })
-        .param(move |_seq, param, _index, _next, pod| arrived(&s2, id, param, pod))
+        .param(move |_seq, param, _index, _next, pod| arrived(&for_params, id, param, pod))
         .register();
     Some(Bound::new(listener, port))
 }
 
 fn device(device: pw::device::Device, id: u32, shared: &Rc<Shared>) -> Option<Bound> {
     let device = Rc::new(device);
-    let (s, s2, weak) = (shared.clone(), shared.clone(), Rc::downgrade(&device));
+    let (for_info, for_params, weak) = (shared.clone(), shared.clone(), Rc::downgrade(&device));
     let listener = device
         .add_listener_local()
         .info(move |info| {
             use pw::device::DeviceChangeMask as M;
             let changed = info.change_mask();
-            let mut ask = Vec::new();
-            let params = changed
-                .contains(M::PARAMS)
-                .then(|| s.store.borrow_mut().params.changed(id, info.params()));
-            s.store.borrow_mut().change(id, &s.tell, |i| {
-                i.insert(
-                    "change-mask".into(),
-                    spelling::flags(
-                        changed.bits(),
-                        &[("props", M::PROPS.bits()), ("params", M::PARAMS.bits())],
-                    ),
-                );
+            let mask = [("props", M::PROPS.bits()), ("params", M::PARAMS.bits())];
+            let params = changed.contains(M::PARAMS).then(|| info.params());
+            let props = |i: &mut Map<String, Value>| {
                 if changed.contains(M::PROPS) {
                     i.insert("props".into(), spelling::dict(info.props()));
                 }
-                if let Some(params) = params {
-                    ask = list_params(params, info.params(), i);
-                }
-            });
+            };
+            let ask = info_changed(
+                &for_info,
+                id,
+                (changed.bits(), &mask),
+                params,
+                |_| {},
+                props,
+            );
             if let Some(device) = weak.upgrade() {
-                ask_params(&s, id, &ask, |p| {
+                ask_params(&for_info, id, &ask, |p| {
                     device.enum_params(0, Some(p), 0, u32::MAX)
                 });
             }
         })
-        .param(move |_seq, param, _index, _next, pod| arrived(&s2, id, param, pod))
+        .param(move |_seq, param, _index, _next, pod| arrived(&for_params, id, param, pod))
         .register();
     Some(Bound::new(listener, device))
 }
