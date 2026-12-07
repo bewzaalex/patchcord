@@ -862,7 +862,10 @@ fn ui_engine_area_04() {
         .iter()
         .position(|v| v.element == cross as u32)
         .unwrap();
-    assert!(first as u32 >= pic.over, "drawn over the graph's text too");
+    assert!(
+        first as u32 >= pic.marks_from,
+        "drawn over the graph's text too"
+    );
     let ring = &drawn[cross].points;
     let centre = ring[0]; // a filled shape starts at its middle
     assert!(
@@ -871,7 +874,7 @@ fn ui_engine_area_04() {
     );
     // PipeWire's reason under it, on one line, whole in a tooltip, over the graph's text
     let label = pic
-        .over_labels
+        .mark_labels
         .iter()
         .find(|l| l.owner == Owner::Node(10) && l.text == reason)
         .expect("the reason");
@@ -897,7 +900,7 @@ fn ui_engine_area_04() {
         })
         .count();
     assert_eq!(crosses, 1, "a cross with no reason under it");
-    assert!(pic.over_labels.is_empty());
+    assert!(pic.mark_labels.is_empty());
 
     // a short reason: its box as wide as it, not the block
     let g = Dump::new()

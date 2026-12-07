@@ -49,9 +49,12 @@ fn ui_engine_select_01() {
     // its links under the blocks, as any link; a link selected itself over them
     let layout = Layout::afresh(&g);
     let node = Picture::chosen(&g, &layout, &f);
-    assert!(node.under > 0, "the node's links drawn under the blocks");
+    assert!(
+        node.under_blocks_until > 0,
+        "the node's links drawn under the blocks"
+    );
     let link = Picture::chosen(&g, &layout, &Focus::of_selection(&g, Selection::Link(40)));
-    assert_eq!(link.under, 0, "a selected link over them");
+    assert_eq!(link.under_blocks_until, 0, "a selected link over them");
     // drawn: its frame in `selected`, `frame-line-selected` thick, round its block
     let place = layout.places[&10];
     let drawn = node.drawn();

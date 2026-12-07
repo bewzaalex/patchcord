@@ -197,13 +197,13 @@ pub struct Picture {
     pub labels: Vec<Label>,
     /// From which vertex on what is drawn over the graph's text: the error marks, «over
     /// everything» (UI-ENGINE-AREA-04, LINK-03); and their text, drawn after the graph's.
-    pub over: u32,
-    pub over_labels: Vec<Label>,
+    pub marks_from: u32,
+    pub mark_labels: Vec<Label>,
     /// The graph's: from which vertex on its blocks are drawn, its links and frames before.
     pub blocks_from: u32,
     /// What turns `selected`'s: up to which vertex it is drawn under the graph's blocks, a
     /// selected node's links (UI-ENGINE-SELECT-01); the rest over everything.
-    pub under: u32,
+    pub under_blocks_until: u32,
     pub size: [f32; 2],
     /// Where drawing is held to a rectangle: from which vertex on, and the rectangle (None:
     /// the whole window again). Only the window's picture has these.
@@ -240,29 +240,6 @@ impl Picture {
             self.point(edge[i], 0.0, e);
             self.point(edge[(i + 1) % edge.len()], 0.0, e);
         }
-    }
-    fn segment(&mut self, a: P, b: P, width: f32, at: f32, e: u32) -> f32 {
-        let d = [b[0] - a[0], b[1] - a[1]];
-        let len = d[0].hypot(d[1]);
-        if len < 1e-6 {
-            return 0.0;
-        }
-        let n = [-d[1] / len * width / 2.0, d[0] / len * width / 2.0];
-        let (up, down) = (
-            |p: P| [p[0] + n[0], p[1] + n[1]],
-            |p: P| [p[0] - n[0], p[1] - n[1]],
-        );
-        for (p, al) in [
-            (up(a), at),
-            (up(b), at + len),
-            (down(b), at + len),
-            (up(a), at),
-            (down(b), at + len),
-            (down(a), at),
-        ] {
-            self.point(p, al, e);
-        }
-        len
     }
     /// A line along points, `width` wide; its element's look says if it is dashed. Where it
     /// bends, its edges meet: each point is pushed out along the bend's middle, so a curve or a
@@ -594,7 +571,7 @@ fn error_mark(pic: &mut Picture, mark: &Mark) {
         reason,
         on_link,
     } = mark;
-    let red = pic.element(owner, Part::Plain, Look::solid(ERROR));
+    let in_error = pic.element(owner, Part::Plain, Look::solid(ERROR));
     let ground = pic.element(owner, Part::Plain, Look::solid(BACKGROUND));
     // a link's mark small, on its line; a node's larger, ringed in the ground, as the approved
     // mockup has them (design/ui/engine/layout.png, «links», «the graph»)
@@ -603,7 +580,7 @@ fn error_mark(pic: &mut Picture, mark: &Mark) {
     } else {
         (11.0, 4.5, 2.4)
     };
-    pic.fan(&circle(*mid, r), red);
+    pic.fan(&circle(*mid, r), in_error);
     if !on_link {
         pic.line(&closed(circle(*mid, r)), 2.0, ground);
     }
@@ -628,11 +605,11 @@ fn error_mark(pic: &mut Picture, mark: &Mark) {
             [x - width / 2.0, y + 15.0, width, 17.0],
             4.0,
             boxed,
-            red,
+            in_error,
             1.0,
         );
     }
-    pic.over_labels.push(
+    pic.mark_labels.push(
         Label::new(reason, face, size, ERROR, [x, baseline], widest - 16.0)
             .centred()
             .owner(owner.clone())
@@ -808,99 +785,22 @@ impl Picture {
             size: layout.size(),
             ..Picture::default()
         };
-        let width = pic.size[0];
         let mut marks: Vec<Mark> = Vec::new();
-
-        // «not linked», its title and its line (UI-ENGINE-AREA-01)
         if let Some(y) = layout.not_linked {
-            pic.label(
-                "NOT LINKED",
-                Face::Mono,
-                SIZE_AREA,
-                AREA_TITLE,
-                [0.0, y + 12.0],
-                width,
-                Owner::Nobody,
-                false,
-            );
-            let line = pic.plain(Look::solid(AREA_LINE));
-            let under = y + crate::engine::layout::NOT_LINKED_LINE;
-            pic.segment([0.0, under], [width, under], 1.0, 0.0, line);
+            not_linked(&mut pic, y);
         }
-        // groups' frames (UI-ENGINE-AREA-03)
         for f in &layout.frames {
-            let owner = Owner::Frame(f.members.clone());
-            let FrameKind::Group(g) = &f.kind;
-            let title = group_title(f.maker.as_deref(), g);
-            // the title on the frame's top line, the line broken for it: JetBrains Mono's
-            // letters are each 0.6 of its size wide, so its width is known before it is shaped
-            let room = f.width - 2.0 * TITLE_INSET;
-            let wide =
-                (title.chars().count() as f32 * SIZE_TITLE * crate::render::text::MONO_ADVANCE)
-                    .min(room);
-            let (gap_from, gap_to) = (f.x + TITLE_INSET - 6.0, f.x + TITLE_INSET + wide + 6.0);
-            let mut edge = vec![[gap_to, f.y]];
-            edge.extend(rounded_rect(f.x, f.y, f.width, f.height, 8.0));
-            edge.push([gap_from, f.y]);
-            let e = pic.element(&owner, Part::Line, Look::of(GROUP_LINE, 1.0, GROUP_DASH));
-            pic.line(&edge, 1.0, e);
-            pic.label(
-                &title,
-                Face::Mono,
-                SIZE_TITLE,
-                TEXT_DIM,
-                [f.x + TITLE_INSET, f.y + SIZE_TITLE * 0.35],
-                room,
-                owner,
-                false,
-            );
+            group_frame(&mut pic, f);
         }
-        // inside a group, from what takes the sound in to what sends it on
         for (from, to) in &layout.arrows {
-            let Some(curve) = layout.arrow_curve(*from, *to) else {
-                continue;
-            };
-            let owner = Owner::Arrow(*from, *to);
-            let t = curve[3];
-            let e = pic.element(&owner, Part::Line, Look::of(TEXT_DIM, 1.0, ARROW_DASH));
-            let points: Vec<P> = (0..=16)
-                .map(|k| on_curve(&curve, k as f32 / 16.0))
-                .collect();
-            pic.line(&points, 1.0, e);
-            let head = pic.element(&owner, Part::Plain, Look::solid(TEXT_DIM));
-            pic.fan(
-                &[t, [t[0] - 6.0, t[1] - 3.5], [t[0] - 6.0, t[1] + 3.5]],
-                head,
-            );
+            if let Some(curve) = layout.arrow_curve(*from, *to) {
+                group_arrow(&mut pic, *from, *to, &curve);
+            }
         }
-        // links, under the blocks (UI-ENGINE-LINK-01..06)
+        // links, under the blocks
         for l in graph.links.values() {
-            let Some(curve) = link_curve_of(graph, layout, l.id) else {
-                continue;
-            };
-            let owner = Owner::Link(l.id);
-            let points = curve_points(&curve);
-            let colour = graph
-                .ports
-                .get(&l.output_port)
-                .map_or(PORT_OTHER, port_colour);
-            let state = l.state.as_deref().unwrap_or("init");
-            let dash = if l.passive { LINK_DASH } else { [0.0, 0.0] };
-            let look = match state {
-                "active" => Look::of(colour, 1.0, dash),
-                "error" => Look::of(ERROR, 1.0, dash),
-                _ => Look::of(colour, LINK_PAUSED, dash),
-            };
-            let e = pic.element(&owner, Part::Line, look);
-            pic.line(&points, LINK_WIDTH, e);
-            if state == "error" {
-                let reason = l.error.clone().unwrap_or_default();
-                marks.push(Mark {
-                    owner,
-                    mid: on_curve(&curve, 0.5),
-                    reason,
-                    on_link: true,
-                });
+            if let Some(curve) = link_curve_of(graph, layout, l.id) {
+                link(&mut pic, graph, l, &curve, &mut marks);
             }
         }
         pic.blocks_from = pic.vertices.len() as u32;
@@ -908,7 +808,7 @@ impl Picture {
             block(&mut pic, graph, layout, node, &mut marks);
         }
         // the error marks over everything, the graph's text included (UI-ENGINE-AREA-04)
-        pic.over = pic.vertices.len() as u32;
+        pic.marks_from = pic.vertices.len() as u32;
         for mark in &marks {
             error_mark(&mut pic, mark);
         }
@@ -920,17 +820,17 @@ impl Picture {
     /// `selected-ink`, bold, and their dots (UI-ENGINE-SELECT-01..03).
     pub fn chosen(graph: &Graph, layout: &Layout, focus: &Focus) -> Picture {
         let mut pic = Picture::default();
-        let yellow = pic.plain(Look::solid(SELECTED));
+        let selected = pic.plain(Look::solid(SELECTED));
         for l in &focus.chosen_links {
             if let Some(curve) = link_curve_of(graph, layout, *l) {
                 let points = curve_points(&curve);
-                pic.line(&points, LINK_WIDTH_SELECTED, yellow);
+                pic.line(&points, LINK_WIDTH_SELECTED, selected);
             }
         }
         // a selected node's links under the blocks, as any link; a selected link over them
         // (UI-ENGINE-SELECT-01, 03)
         if focus.chosen_node.is_some() {
-            pic.under = pic.vertices.len() as u32;
+            pic.under_blocks_until = pic.vertices.len() as u32;
         }
         if let Some(place) = focus.chosen_node.and_then(|n| layout.places.get(&n)) {
             pic.line(
@@ -942,7 +842,7 @@ impl Picture {
                     FRAME_RADIUS,
                 )),
                 FRAME_LINE_SELECTED,
-                yellow,
+                selected,
             );
         }
         for p in &focus.chosen_ports {
@@ -966,7 +866,7 @@ impl Picture {
                     pill_width(&port.name, both) + FRAME_LINE_SELECTED / 2.0,
                     input,
                 ),
-                yellow,
+                selected,
             );
             pic.labels.push(port_label(
                 dot[0],
@@ -980,7 +880,7 @@ impl Picture {
             ));
             let ring = pic.plain(Look::solid(PORT_DOT_RING));
             pic.fan(&circle(dot, PORT_DOT / 2.0 + 0.9), ring);
-            pic.fan(&circle(dot, PORT_DOT / 2.0 - 0.9), yellow);
+            pic.fan(&circle(dot, PORT_DOT / 2.0 - 0.9), selected);
         }
         pic
     }
@@ -1061,13 +961,109 @@ impl Picture {
             // free: out of the port's side and straight on to the pointer
             None => carried_curve(dot, at, if output { 1.0 } else { -1.0 }),
         };
-        let yellow = pic.plain(Look::solid(SELECTED));
+        let selected = pic.plain(Look::solid(SELECTED));
         let points = curve_points(&curve);
-        pic.line(&points, LINK_WIDTH_SELECTED, yellow);
+        pic.line(&points, LINK_WIDTH_SELECTED, selected);
         if held_dot.is_some() {
             // as the approved mockup has it (design/ui/engine/drag.png, «2»)
-            pic.line(&closed(circle(to, 9.0)), 2.0, yellow);
+            pic.line(&closed(circle(to, 9.0)), 2.0, selected);
         }
         pic
+    }
+}
+
+/// «not linked», its title and its line, at `y` (UI-ENGINE-AREA-01).
+fn not_linked(pic: &mut Picture, y: f32) {
+    let width = pic.size[0];
+    pic.label(
+        "NOT LINKED",
+        Face::Mono,
+        SIZE_AREA,
+        AREA_TITLE,
+        [0.0, y + 12.0],
+        width,
+        Owner::Nobody,
+        false,
+    );
+    let line = pic.plain(Look::solid(AREA_LINE));
+    let under = y + crate::engine::layout::NOT_LINKED_LINE;
+    pic.line(&[[0.0, under], [width, under]], 1.0, line);
+}
+
+/// A group's frame, dashed, its title on its top line, the line broken for it
+/// (UI-ENGINE-AREA-03).
+fn group_frame(pic: &mut Picture, f: &crate::engine::layout::Frame) {
+    let owner = Owner::Frame(f.members.clone());
+    let FrameKind::Group(g) = &f.kind;
+    let title = group_title(f.maker.as_deref(), g);
+    // JetBrains Mono's letters are each `MONO_ADVANCE` of its size wide, so the title's width is
+    // known before it is shaped
+    let room = f.width - 2.0 * TITLE_INSET;
+    let wide =
+        (title.chars().count() as f32 * SIZE_TITLE * crate::render::text::MONO_ADVANCE).min(room);
+    let (gap_from, gap_to) = (f.x + TITLE_INSET - 6.0, f.x + TITLE_INSET + wide + 6.0);
+    let mut edge = vec![[gap_to, f.y]];
+    edge.extend(rounded_rect(f.x, f.y, f.width, f.height, 8.0));
+    edge.push([gap_from, f.y]);
+    let look = pic.element(&owner, Part::Line, Look::of(GROUP_LINE, 1.0, GROUP_DASH));
+    pic.line(&edge, 1.0, look);
+    pic.label(
+        &title,
+        Face::Mono,
+        SIZE_TITLE,
+        TEXT_DIM,
+        [f.x + TITLE_INSET, f.y + SIZE_TITLE * 0.35],
+        room,
+        owner,
+        false,
+    );
+}
+
+/// The arrow inside a group, from what takes the sound in to what sends it on
+/// (UI-ENGINE-AREA-03).
+fn group_arrow(pic: &mut Picture, from: u32, to: u32, curve: &[P; 4]) {
+    let owner = Owner::Arrow(from, to);
+    let t = curve[3];
+    let look = pic.element(&owner, Part::Line, Look::of(TEXT_DIM, 1.0, ARROW_DASH));
+    let points: Vec<P> = (0..=16).map(|k| on_curve(curve, k as f32 / 16.0)).collect();
+    pic.line(&points, 1.0, look);
+    let head = pic.element(&owner, Part::Plain, Look::solid(TEXT_DIM));
+    pic.fan(
+        &[t, [t[0] - 6.0, t[1] - 3.5], [t[0] - 6.0, t[1] + 3.5]],
+        head,
+    );
+}
+
+/// A link's line in its port colour, dimmed while not active, dashed when passive; one in error
+/// in `error`, its mark kept to be drawn over everything (UI-ENGINE-LINK-01..04).
+fn link(
+    pic: &mut Picture,
+    graph: &Graph,
+    l: &crate::model::Link,
+    curve: &[P; 4],
+    marks: &mut Vec<Mark>,
+) {
+    let owner = Owner::Link(l.id);
+    let points = curve_points(curve);
+    let colour = graph
+        .ports
+        .get(&l.output_port)
+        .map_or(PORT_OTHER, port_colour);
+    let state = l.state.as_deref().unwrap_or("init");
+    let dash = if l.passive { LINK_DASH } else { [0.0, 0.0] };
+    let look = match state {
+        "active" => Look::of(colour, 1.0, dash),
+        "error" => Look::of(ERROR, 1.0, dash),
+        _ => Look::of(colour, LINK_PAUSED, dash),
+    };
+    let element = pic.element(&owner, Part::Line, look);
+    pic.line(&points, LINK_WIDTH, element);
+    if state == "error" {
+        marks.push(Mark {
+            owner,
+            mid: on_curve(curve, 0.5),
+            reason: l.error.clone().unwrap_or_default(),
+            on_link: true,
+        });
     }
 }

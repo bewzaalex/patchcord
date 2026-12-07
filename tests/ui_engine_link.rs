@@ -131,7 +131,7 @@ fn ui_engine_link_03() {
             "{state}"
         );
         assert!(
-            pic.over_labels.iter().all(|l| l.owner != Owner::Link(50)),
+            pic.mark_labels.iter().all(|l| l.owner != Owner::Link(50)),
             "{state}: no reason"
         );
     }
@@ -165,7 +165,7 @@ fn ui_engine_link_03() {
         "the cross's ring round its middle"
     );
     let label = pic
-        .over_labels
+        .mark_labels
         .iter()
         .find(|l| l.owner == Owner::Link(50))
         .expect("the reason");

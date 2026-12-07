@@ -445,7 +445,7 @@ impl Renderer {
             self.hinting,
             &mut self.graph_shaped,
         );
-        let marks = std::mem::take(&mut picture.over_labels);
+        let marks = std::mem::take(&mut picture.mark_labels);
         self.marks_text = shape_kept(&mut self.fonts, marks, self.hinting, &mut self.marks_shaped);
         self.picture = picture;
         self.write_looks(&[]);
@@ -455,7 +455,7 @@ impl Renderer {
     pub fn set_focus(&mut self, focus: Focus, chosen: Picture) {
         self.focus = focus;
         let first = self.picture.looks(&Focus::default()).len() as u32;
-        self.chosen_under = chosen.under;
+        self.chosen_under = chosen.under_blocks_until;
         let (vertices, looks, labels) = chosen.renumbered(first);
         self.chosen = self.triangles(&vertices);
         self.chosen_looks = looks;
@@ -704,7 +704,7 @@ impl Renderer {
         pass.set_bind_group(0, &self.scene_bind, &[]);
         let (blocks, over, under) = (
             self.picture.blocks_from,
-            self.picture.over,
+            self.picture.marks_from,
             self.chosen_under,
         );
         draw_part(pass, &self.graph, 0, blocks);
