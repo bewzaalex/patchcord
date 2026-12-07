@@ -68,7 +68,8 @@ Patchcord's own terms are added here as the vision and the specification name th
   its ports and links. Patchcord makes none yet; its first, the level meters, come with the
   Rack.
 - **Group**: nodes with the same `node.link-group`: linked internally, as PipeWire documents
-  it, with no link between them; how sound goes inside is inferred (MODEL-GRAPH-REL-02).
+  it, with no link between them; how sound goes inside is inferred (MODEL-GRAPH-REL-02). Its
+  maker is the client that made its members, where one did.
 - **Block**: a node as Engine draws it.
 - **Pill**: the place on a block where a port's name stands and where the port is clicked.
 - **Port colour**: the colour a port, its dot and its links are drawn in, by its channel
@@ -76,17 +77,19 @@ Patchcord's own terms are added here as the vision and the specification name th
   (UI-ENGINE-PORT-02).
 - **Passive link**: a link that doesn't keep what it joins running (`link.passive`, or a
   passive port at an end); drawn dashed.
+- **Carried link**: a new link, or an end of the selected one, pressed on a port and moved, not
+  yet let go (BEHAVIOR-ENGINE-LINK-01, 04).
 - **Inspector**: the panel at Engine's right that shows everything PipeWire gives for what is
   selected, and what Patchcord infers of it, said to be inferred.
-- **Toolbar**: the strip at the window's top: the view, undo and redo, arrange, fit, the zoom,
-  the find field, the panels.
+- **Toolbar**: the strip at the window's top: the view, undo and redo, arrange, fit, 1:1, the
+  zoom, the find field, the panels.
 - **Graph's room**: the part of the window Engine's graph is seen in: the window less the
   toolbar and the panels shown.
 - **Find field**: the field in the toolbar where nodes are found by what their blocks show.
-- **Toast**: a message over the window's bottom: an error stays until closed, a notice goes by
-  itself.
-- **Chain**: nodes joined by links, either way; Engine lays each out as one, left to right as
-  the sound goes.
+- **Toast**: a message over the window's bottom: an error stays until closed, or until what it
+  says is no longer so; a notice goes by itself.
+- **Chain**: nodes joined by links, either way, or by being in one group, which counts as
+  linked; Engine lays each out as one, left to right as the sound goes.
 - **Area**: one of Engine's two parts of the graph, top to bottom: the chains, and not linked.
 - **Key context**: what a key is pressed in: a view (Engine, Rack, Mixer) and, within it, what
   is going on (the graph, a link carried, a field being typed in). A key means one thing in a
