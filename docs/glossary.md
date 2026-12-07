@@ -64,14 +64,14 @@ Patchcord's own terms are added here as the vision and the specification name th
 - **Cue**: listening to a port.
 - **Origin**: where a node comes from: Patchcord, internal, hardware, network, virtual,
   program or unknown (MODEL-GRAPH-ORIGIN-01).
-- **Group**: nodes with the same `node.link-group`: sound passes between them inside
-  PipeWire, with no link (MODEL-GRAPH-REL-02).
+- **Group**: nodes with the same `node.link-group`: linked internally, as PipeWire documents
+  it, with no link between them; how sound goes inside is inferred (MODEL-GRAPH-REL-02).
 - **Block**: a node as Engine draws it.
 - **Pill**: the place on a block where a port's name stands and where the port is clicked.
 - **Passive link**: a link that doesn't keep what it joins running (`link.passive`, or a
   passive port at an end); drawn dashed.
 - **Inspector**: the panel at Engine's right that shows everything PipeWire gives for what is
-  selected.
+  selected, and what Patchcord infers of it, said to be inferred.
 - **Find field**: the field over the graph where nodes are found by what their blocks show.
 - **Toast**: a message over the window's bottom: an error stays until closed, a notice goes by
   itself.

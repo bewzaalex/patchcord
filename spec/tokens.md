@@ -122,9 +122,9 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `block-gap` | 26 px | between two blocks in a column |
 | `loop-gap` | 13 px | from the lower of a loop's two blocks to its lowest point |
 | `loop-reach` | 40 px | how far right of its output a link's input must be for the link to go forward, not loop |
-| `group-top` | 24 px | above a group's blocks, for its frame's title |
-| `group-margin` | 12 px | a group's frame beside its blocks |
-| `group-bottom` | 10 px | a group's frame under its blocks |
+| `group-top` | 12 px | above a group's blocks: its frame's line, its title on it |
+| `group-margin` | 8 px | a group's frame beside its blocks |
+| `group-bottom` | 8 px | a group's frame under its blocks |
 | `slot` | 112 px | from one whole position in a column to the next: a two-row block and `block-gap` |
 | `slot-up` | 0.35 px | how much link one position up is worth: room used, not kept |
 | `frame-clear` | 12 px | the least room between a group's frame and a block outside it |

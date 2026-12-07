@@ -91,6 +91,19 @@ Cases:
 
 Acceptance: test `ui_engine_shown_07` on the test graph: frames drawn are counted.
 
+### UI-ENGINE-SHOWN-08 — What is inferred is told
+
+Engine MUST show as fact only what PipeWire reports (P-2). What it shows inferred MUST be
+listed here, and where it is shown the user MUST be told that it is inferred and from what:
+
+- a node's origin, its block's frame colour (MODEL-GRAPH-ORIGIN-01): told in the inspector, as
+  UI-ENGINE-INSPECT-01 words it;
+- how sound goes inside a group, its arrows (MODEL-GRAPH-REL-02, UI-ENGINE-AREA-03): told by
+  the pointer over an arrow.
+
+Acceptance: test `ui_engine_shown_08`: each place listed tells it; reference
+`design/ui/engine/layout.png`, «a group», and `design/ui/engine/inspector.png`, «1».
+
 ## The block
 
 ### UI-ENGINE-BLOCK-01 — One block a node
@@ -280,12 +293,14 @@ its two blocks' bottoms; reference `design/ui/engine/layout.png`, «the graph».
 The graph MUST be laid out as chains, in rows: a chain is the nodes joined by links, either
 way. The chains of more nodes come first, then by the lowest id; each
 stands beside the one before it, a column left empty between, while the row stays as wide as
-the widest chain, else it begins the next row. Under them, under a line titled «not linked»,
-MUST stand the nodes with no link, in rows as wide as the widest chain, by id; their first row
-half a `slot` under the line's top. Whether a node
+the widest chain, else it begins the next row, a `slot` left empty between. Under them, under a
+line titled «not linked», its title at least `block-gap` under the lowest block or frame, MUST
+stand the nodes with no link, in rows as wide as the widest chain, by id, each row as many
+`slot`s under the one before as its tallest block takes; their first row `block-gap` under the
+line. Whether a node
 runs is not shown by where it stands: its links show it (UI-ENGINE-LINK-03).
 
-Sound passing inside a group (MODEL-GRAPH-REL-02) counts as a link, so a group is never split.
+A group (MODEL-GRAPH-REL-02) counts as linked, so it is never split.
 
 Cases:
 - Firefox playing into an EQ that plays to the Scarlett, and Spotify paused into HDMI: two
@@ -309,23 +324,33 @@ Acceptance: test `ui_engine_area_02`: two drivers' nodes linked in one chain sta
 
 ### UI-ENGINE-AREA-03 — A group in a frame
 
-The nodes of one group (MODEL-GRAPH-REL-02) MUST be put together in a dashed frame, titled
-«GROUP · KIND · SOUND PASSES INSIDE», the kind being `node.link-group` without its numbers, in
-capitals. Where
-the group's nodes tell which takes the sound in and which send it on, a dashed arrow MUST go
-from the one to each of the others; where they don't, the frame alone. A group's frame is
+The nodes of one group (MODEL-GRAPH-REL-02) on the graph, two or more, MUST be put together in
+a dashed frame, `group-top` above its blocks, `group-margin` beside them and `group-bottom`
+under them, titled on its top line, the line broken for the title: «MAKER · KIND · INTERNALLY
+LINKED», MAKER being the group's maker and KIND its `node.link-group` with the `-`-separated
+words that are only digits left out, both in capitals; «MAKER · » left out where there is none.
+Where sound goes on, a dashed arrow MUST go from each node that takes the sound in to each that
+sends it on, which stands right of it (UI-ENGINE-LAYOUT-01); the pointer over an arrow tells
+that it is inferred, naming its two ends: «inferred from their classes: ID · CLASS takes the
+sound in, ID · CLASS sends it on». Where it isn't known, the frame alone. A group's frame is
 inside its chain.
 
 Cases:
-- a filter-chain: its sink, an arrow, its output stream;
+- a filter-chain from PipeWire's configuration, «PIPEWIRE · FILTER-CHAIN · INTERNALLY
+  LINKED»: its sink, an arrow, its output stream;
 - a combined sink and its five outputs: one arrow to each;
-- a Bluetooth headset's internal stream and its microphone;
-- WirePlumber's loopback for it, «GROUP · LOOPBACK»: its capture stream takes the sound in, its
-  source sends it on, an arrow between;
-- a group whose nodes all have ports both ways, as Easy Effects' own: the frame, no arrow.
+- a Bluetooth headset's microphone, «WIREPLUMBER · LOOPBACK · INTERNALLY LINKED»: its
+  internal capture stream, an arrow, its source;
+- an echo canceller of three nodes: an arrow from its capture and from its reference stream to
+  its source; of four: the frame alone;
+- Easy Effects' sink and its effects, «EASYEFFECTS · EE_SINK_GROUP · INTERNALLY LINKED»: the
+  frame alone;
+- a card in its pro-audio profile, «WIREPLUMBER [EXPORT] · PRO-AUDIO · INTERNALLY LINKED»: its
+  sink and its source in one frame, no arrow;
+- a group of which one node has ports: no frame.
 
 Acceptance: test `ui_engine_area_03` on the test graphs; reference `design/ui/engine/layout.png`,
-«the graph», «a group of six».
+«the graph», «a group», «a group of six».
 
 ### UI-ENGINE-AREA-04 — A node in error
 
@@ -346,9 +371,9 @@ Acceptance: test `ui_engine_area_04` on the test graphs; reference `design/ui/en
 In each chain, a node MUST stand in a column by how
 far the sound has come: a node no link comes into is in the first column; any other is one
 column right of the furthest node linking into it. A link that closes a loop
-(UI-ENGINE-LINK-06) doesn't count. Sound passing inside a group counts as a link from the node
-that takes it in to each that sends it on (UI-ENGINE-AREA-03), so a group's nodes stand left to
-right too.
+(UI-ENGINE-LINK-06) doesn't count. Where sound goes on inside a group (MODEL-GRAPH-REL-02), it
+counts as a link from each node that takes it in to each that sends it on, as its arrow
+(UI-ENGINE-AREA-03), so a group's nodes stand left to right too.
 
 Cases:
 - a microphone, Bitwig recording it, the Scarlett playing Bitwig: three columns;
@@ -367,7 +392,7 @@ Acceptance: test `ui_engine_layout_02` on the test graphs.
 
 ### UI-ENGINE-LAYOUT-03 — Places
 
-In each column, a block MUST stand at a whole position, `slot` below the last; a taller block
+In each column of the chains, a block MUST stand at a whole position, `slot` below the last; a taller block
 takes as many as it needs. Each MUST stand where its links are shortest and its chain highest,
 a position up worth `slot-up` of link; no block where a link it doesn't end at passes under
 it. Found within its whole search, the same on any machine, so one graph is laid out alike
@@ -421,9 +446,9 @@ removed, the others' places compared.
 One thing is selected at a time: a node, a port or a link; or, from Under the hood, an object
 the graph doesn't show (BEHAVIOR-ENGINE-UTH-03), seen in the inspector only, the graph left
 as with nothing selected. What isn't tied to a node, a port or a link selected is dimmed,
-blocks, links and frames alike: faded to `dim`, its colours turned grey, its lines dotted
+blocks, links, frames and their arrows alike: faded to `dim`, its colours turned grey, its lines dotted
 (`dim-dash`); a dimmed block's body and its ports' dots stay solid, so nothing under them shows
-through. A group's frame that holds a node left as it is stays as it is. The selection's colour
+through. A group's frame that holds a node left as it is stays as it is, and its arrows. The selection's colour
 is `selected`.
 
 ### UI-ENGINE-SELECT-01 — A node selected
@@ -456,9 +481,9 @@ selected».
 
 ### UI-ENGINE-SELECT-04 — The pointer changes nothing
 
-With the pointer over a node, a port or a link, and nothing pressed, nothing MUST change on
-the graph, but for the tooltips of UI-ENGINE-BLOCK-04, UI-ENGINE-PORT-04, UI-ENGINE-LINK-03
-and UI-ENGINE-AREA-04.
+With the pointer over a node, a port, a link or a group's arrow, and nothing pressed, nothing
+MUST change on the graph, but for the tooltips of UI-ENGINE-BLOCK-04, UI-ENGINE-PORT-04,
+UI-ENGINE-LINK-03, UI-ENGINE-AREA-03 and UI-ENGINE-AREA-04.
 
 Acceptance: test `ui_engine_select_04`.
 
@@ -476,7 +501,7 @@ it apart; values as PipeWire spells them:
 
 | Selected | Name | Under it |
 |---|---|---|
-| a node | as its block says (UI-ENGINE-BLOCK-03): «Scarlett 2i2 USB Analog Stereo» | «node 47 · Audio/Sink» |
+| a node | as its block says (UI-ENGINE-BLOCK-03): «Scarlett 2i2 USB Analog Stereo» | «node 47 · Audio/Sink», and under it its origin (UI-ENGINE-SHOWN-08): «origin: hardware · inferred from device.id» |
 | a port | its node's name and `port.name`: «Scarlett 2i2 USB Analog Stereo · playback_FL» | «port 167 · input» |
 | a link | its two nodes' names: «Firefox → Speakers EQ» | «link 85 · output_FL → playback_FL» |
 | a device | `device.description`: «Scarlett 2i2 USB» | «device 52 · Audio/Device» |
@@ -490,13 +515,27 @@ it apart; values as PipeWire spells them:
 An object without the name its row asks for MUST be named by its type, as the last row; a
 node, as its block names it, by its id (UI-ENGINE-BLOCK-05).
 
+A node's origin (MODEL-GRAPH-ORIGIN-01) MUST name the condition that decided it, the first in
+that requirement's order:
+
+| Origin | Said |
+|---|---|
+| Patchcord | «origin: Patchcord», a fact |
+| internal | «origin: internal · inferred from media.class» |
+| hardware | «origin: hardware · inferred from device.id», «… from factory.name» or «… from media.class» |
+| network | «origin: network · inferred from node.network» |
+| virtual | «origin: virtual · inferred from factory.name», «… from media.class» or «… from its client, the system» |
+| program | «origin: program · inferred from its client» |
+| unknown | «origin: unknown · nothing told it» |
+
 Acceptance: test `ui_engine_inspect_01`; reference `design/ui/engine/inspector.png`, «1», «3».
 
 ### UI-ENGINE-INSPECT-02 — As PipeWire has it
 
 The inspector MUST show every key and value PipeWire gives for the object, spelled as PipeWire
 spells them: no key renamed, no value turned into a nicer one, nothing explained of our own. It
-MAY only lay them out: in tabs, folded, wrapped.
+MAY only lay them out: in tabs, folded, wrapped. Above its tabs alone it MAY say what Patchcord
+adds: what it infers (UI-ENGINE-SHOWN-08), and that it runs the object (UI-ENGINE-INSPECT-04).
 
 Cases:
 - `error` with no error: «null»; `node.driver`: «true».

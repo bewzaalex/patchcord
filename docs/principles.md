@@ -21,6 +21,10 @@ about the graph or to show it: no desktop files, no process lists, no guessing f
 sources. Where PipeWire can't tell two things apart, Patchcord shows them as they are, and
 doesn't guess.
 
+What PipeWire reports is shown as fact. What Patchcord infers from it, PipeWire not saying it,
+is shown only where the specification names that inference, and then the user is told that it
+is inferred and from what, where it is shown or where the object is inspected.
+
 ## P-3 — Sound flows left to right
 
 In every view, sound goes from left to right, as the user hears it: on the left where it

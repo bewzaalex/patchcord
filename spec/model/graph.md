@@ -62,12 +62,39 @@ Acceptance: test `model_graph_rel_01` on the test graphs.
 
 ### MODEL-GRAPH-REL-02 — The same group
 
-Nodes with the same `node.link-group` MUST be known as one group: sound passes between them
-inside PipeWire, with no link.
+Nodes with the same `node.link-group` MUST be known as one group: as PipeWire documents it,
+they are linked internally, and the session manager doesn't link them to each other. A node
+whose `node.link-group` is a list, which PipeWire allows and no graph seen yet has, MUST be in
+no group until one is seen.
+
+How sound goes inside, PipeWire doesn't tell; it MAY only be inferred, from the group's
+members on the graph (UI-ENGINE-SHOWN-01), and never shown as fact (P-2, UI-ENGINE-SHOWN-08):
+
+- **Sound goes on**: no member's `factory.name` begins with `api.` (a device's own node);
+  each member either takes sound in (its `media.class` begins with `Stream/Input`, or one of
+  its `/`-separated parts is `Sink`) or sends it on (begins with `Stream/Output`, or a part is
+  `Source`), not both; and one takes it in and the others send it on, or one sends it on and
+  the others take it in (one of each: one arrow): it goes from each that takes it in to each
+  that sends it on.
+- **Not known**: anything else.
+
+The group's maker MUST be the client that made its members, by its `application.name`; none
+where they were made by different clients, the client isn't listed, or it has no
+`application.name`.
 
 Cases:
-- a loopback, a filter-chain, an echo canceller, a combined sink: one group each;
-- a card's nodes in its pro-audio profile: one group, and one device.
+- a loopback, a filter-chain, a combined sink: sound goes on;
+- an echo canceller of three nodes, its capture and its reference stream and its source:
+  sound goes on, from each stream to the source;
+- an echo canceller of four nodes, two taking sound in and two sending it on: not known;
+- a Bluetooth headset's microphone: its internal capture stream takes the sound in, its
+  source sends it on, though the source has `device.id`; made by WirePlumber;
+- a filter-chain from PipeWire's configuration: made by «pipewire»;
+- a card's nodes in its pro-audio profile, their factories the card's (`api.alsa.pcm.sink`,
+  `api.alsa.pcm.source`): one group; not known, though one takes sound in and one sends it on;
+  made by «WirePlumber [export]»;
+- Easy Effects' sink and its effects, which have no `media.class`: not known; made by
+  «easyeffects».
 
 Acceptance: test `model_graph_rel_02` on the test graphs.
 
