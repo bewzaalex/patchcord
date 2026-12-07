@@ -53,8 +53,14 @@ const WHEEL: f32 = 1.0015;
 const KEY_ZOOM: f32 = 1.197;
 /// A press that moves less than this is a click, not a drag.
 const DRAG_FROM: f32 = 4.0;
-/// From one line of a tooltip to the next.
+/// A tooltip: its text's size, from one line to the next, its first baseline from its top, the
+/// room its lines leave above and below together, beside them, and its corners.
+const TIP_SIZE: f32 = 11.0;
 const TIP_LINE: f32 = 14.0;
+const TIP_BASELINE: f32 = 15.0;
+const TIP_ABOVE_BELOW: f32 = 8.0;
+const TIP_PAD: f32 = 10.0;
+const TIP_RADIUS: f32 = 4.0;
 
 /// The PipeWire thread has something.
 #[derive(Debug)]
@@ -609,32 +615,43 @@ impl App {
         self.messages
             .draw(&mut pic, &mut lines, [window[0], under[1]], Instant::now());
         if let Some(tip) = &self.tip {
-            // a line each, as the tip's text breaks them (UI-ENGINE-AREA-03)
-            let lines: Vec<&str> = tip.lines().collect();
-            let width = lines
-                .iter()
-                .map(|l| text.measure(l, Face::Sans, 11.0))
-                .fold(0.0, f32::max)
-                + 20.0;
-            let height = 8.0 + TIP_LINE * lines.len() as f32;
-            let [x, y] = tip_place(self.pointer_at, [width, height], window);
-            let ground = pic.plain(Look::solid(TIP_GROUND));
-            let edge = pic.plain(Look::solid(AREA_LINE));
-            pic.rounded_box([x, y, width, height], 4.0, ground, edge, 1.0);
-            for (k, line) in lines.iter().enumerate() {
-                pic.label(
-                    line,
-                    Face::Sans,
-                    11.0,
-                    TEXT,
-                    [x + 10.0, y + 15.0 + k as f32 * TIP_LINE],
-                    width - 20.0,
-                    Owner::Nobody,
-                    false,
-                );
-            }
+            draw_tip(&mut pic, text, tip, self.pointer_at, window);
         }
         pic
+    }
+}
+
+/// A tooltip drawn whole in the window, by the pointer (UI-ENGINE-TIP-01): a line each, as its
+/// text breaks them (UI-ENGINE-AREA-03), on `tip-ground`.
+fn draw_tip(
+    pic: &mut Picture,
+    text: &mut dyn TextMeasure,
+    tip: &str,
+    pointer: [f32; 2],
+    window: [f32; 2],
+) {
+    let lines: Vec<&str> = tip.lines().collect();
+    let width = lines
+        .iter()
+        .map(|l| text.measure(l, Face::Sans, TIP_SIZE))
+        .fold(0.0, f32::max)
+        + 2.0 * TIP_PAD;
+    let height = TIP_ABOVE_BELOW + TIP_LINE * lines.len() as f32;
+    let [x, y] = tip_place(pointer, [width, height], window);
+    let ground = pic.plain(Look::solid(TIP_GROUND));
+    let edge = pic.plain(Look::solid(AREA_LINE));
+    pic.rounded_box([x, y, width, height], TIP_RADIUS, ground, edge, 1.0);
+    for (k, line) in lines.iter().enumerate() {
+        pic.label(
+            line,
+            Face::Sans,
+            TIP_SIZE,
+            TEXT,
+            [x + TIP_PAD, y + TIP_BASELINE + k as f32 * TIP_LINE],
+            width - 2.0 * TIP_PAD,
+            Owner::Nobody,
+            false,
+        );
     }
 }
 
@@ -784,55 +801,78 @@ impl App {
         self.pointer_at = at;
         self.pointer_in = true;
         self.set_pointer_shape(at);
-        let window = self.window_size;
-        if self.inspector.frame.drag_to(at, window) || self.under_the_hood.frame.drag_to(at, window)
-        {
-            self.redraw();
+        if self.drag_panel_edges(at) {
             return;
         }
-        if let Some(from) = self.press {
-            if !self.dragging && (at[0] - from[0]).abs() + (at[1] - from[1]).abs() > DRAG_FROM {
-                self.dragging = true;
-                // pressed on a port: a link carried; on an empty place: the graph moved
-                if let Some(Selection::Port(p)) = self.press_on {
-                    self.start_carry(p);
-                }
-            }
-            if self.carrying.is_some() {
-                self.carry_to();
-            } else if self.dragging && self.press_on.is_none() {
-                self.view.move_by(moved);
-                self.redraw();
+        if self.press.is_some() {
+            self.drag_on_graph(at, moved);
+        }
+        self.hover_toolbar(at);
+        let tip = self.tip_at(at);
+        if tip.is_some() || self.tip.is_some() {
+            self.tip = tip;
+            self.redraw();
+        }
+    }
+
+    /// A panel's edge, or its scrollbar's thumb, dragged: true when one was.
+    fn drag_panel_edges(&mut self, at: [f32; 2]) -> bool {
+        let window = self.window_size;
+        let dragged = self.inspector.frame.drag_to(at, window)
+            || self.under_the_hood.frame.drag_to(at, window);
+        if dragged {
+            self.redraw();
+        }
+        dragged
+    }
+
+    /// The pointer moved, pressed on the graph: past `DRAG_FROM`, a press on a port carries a
+    /// link (BEHAVIOR-ENGINE-LINK-01, 04), on an empty place moves the graph
+    /// (BEHAVIOR-ENGINE-NAV-02).
+    fn drag_on_graph(&mut self, at: [f32; 2], moved: [f32; 2]) {
+        let Some(from) = self.press else { return };
+        if !self.dragging && (at[0] - from[0]).abs() + (at[1] - from[1]).abs() > DRAG_FROM {
+            self.dragging = true;
+            if let Some(Selection::Port(p)) = self.press_on {
+                self.start_carry(p);
             }
         }
-        // over the toolbar, the button under the pointer: its ground and its tooltip
-        // (UI-ENGINE-TOOLBAR-03)
+        if self.carrying.is_some() {
+            self.carry_to();
+        } else if self.dragging && self.press_on.is_none() {
+            self.view.move_by(moved);
+            self.redraw();
+        }
+    }
+
+    /// The toolbar's button under the pointer, its ground `sheet` (UI-ENGINE-TOOLBAR-03).
+    fn hover_toolbar(&mut self, at: [f32; 2]) {
         let hover = self.toolbar.button_at(at);
         if hover != self.toolbar.hover {
             self.toolbar.hover = hover;
             self.redraw();
         }
-        // the pointer changes nothing on the graph but its tooltips (UI-ENGINE-SELECT-04): a
-        // cut name's, or what a group's arrow is inferred from (UI-ENGINE-AREA-03)
-        let tip = if let Some(button) = hover {
-            Some(toolbar::tooltip(button, &self.toolbar_state(None)))
-        } else if self.press.is_some() || !self.on_graph(at) {
-            None
-        } else {
-            let arrow = || {
-                let layout = self.layout.as_ref()?;
-                let (from, to) = arrow_at(layout, self.view.to_scene(at))?;
-                Some(arrow_tip(&self.graph, from, to))
-            };
-            self.surface
-                .as_ref()
-                .and_then(|s| s.renderer.tip_at(at, &self.view))
-                .or_else(arrow)
-        };
-        if tip.is_some() || self.tip.is_some() {
-            self.tip = tip;
-            self.redraw();
+    }
+
+    /// The tooltip for where the pointer is: a toolbar button's (UI-ENGINE-TOOLBAR-03); on the
+    /// graph, nothing pressed, a cut name's or what a group's arrow is inferred from
+    /// (UI-ENGINE-SELECT-04, AREA-03).
+    fn tip_at(&self, at: [f32; 2]) -> Option<String> {
+        if let Some(button) = self.toolbar.hover {
+            return Some(toolbar::tooltip(button, &self.toolbar_state(None)));
         }
+        if self.press.is_some() || !self.on_graph(at) {
+            return None;
+        }
+        let arrow = || {
+            let layout = self.layout.as_ref()?;
+            let (from, to) = arrow_at(layout, self.view.to_scene(at))?;
+            Some(arrow_tip(&self.graph, from, to))
+        };
+        self.surface
+            .as_ref()
+            .and_then(|s| s.renderer.tip_at(at, &self.view))
+            .or_else(arrow)
     }
 
     pub fn pointer_left(&mut self) {
@@ -844,50 +884,58 @@ impl App {
 
     /// The left button pressed where the pointer is.
     pub fn press(&mut self) {
+        let at = self.pointer_at;
+        if !self.pressed_over_graph(at) {
+            self.press_graph(at);
+        }
+    }
+
+    /// A press on what stands over the graph or beside it: the toolbar, a toast, a panel, the
+    /// find field. True when one took it, so the graph under it gets nothing.
+    fn pressed_over_graph(&mut self, at: [f32; 2]) -> bool {
         // a button of the toolbar: what its key does, whatever has the keyboard
         // (BEHAVIOR-ENGINE-TOOLBAR-01)
-        if let Some(button) = self.toolbar.button_at(self.pointer_at) {
+        if let Some(button) = self.toolbar.button_at(at) {
             if let Some(action) = button.action() {
                 self.act(action);
             }
-            return;
+            return true;
         }
+        let on_find = self.find.as_ref().is_some_and(|f| f.over(at));
         // elsewhere on the strip: nothing, the graph under it isn't seen
-        if self.pointer_at[1] < TOOLBAR_HEIGHT
-            && self.find.as_ref().is_none_or(|f| !f.over(self.pointer_at))
-        {
-            return;
+        if at[1] < TOOLBAR_HEIGHT && !on_find {
+            return true;
         }
-        if self.messages.click(self.pointer_at) || self.inspector.press(self.pointer_at) {
+        if self.messages.click(at) || self.inspector.press(at) {
             self.redraw();
-            return;
+            return true;
         }
-        // on the find field: the field's, nothing on the graph under it
-        if self.find.as_ref().is_some_and(|f| f.over(self.pointer_at)) {
-            return;
+        // on the find field: the field's
+        if on_find {
+            return true;
         }
-        match self.under_the_hood.press(self.pointer_at) {
-            under_the_hood::Press::Missed => {}
+        match self.under_the_hood.press(at) {
+            under_the_hood::Press::Missed => false,
             under_the_hood::Press::Taken => {
                 self.redraw();
-                return;
+                true
             }
             under_the_hood::Press::Select(id) => {
                 self.select_object(id);
                 self.redraw();
-                return;
+                true
             }
         }
-        self.press = Some(self.pointer_at);
+    }
+
+    /// A press on the graph: what is under it, kept until let go or dragged.
+    fn press_graph(&mut self, at: [f32; 2]) {
+        self.press = Some(at);
         self.dragging = false;
-        self.press_on = self.layout.as_ref().and_then(|l| {
-            hit(
-                &self.graph,
-                l,
-                self.view.to_scene(self.pointer_at),
-                self.selection,
-            )
-        });
+        self.press_on = self
+            .layout
+            .as_ref()
+            .and_then(|l| hit(&self.graph, l, self.view.to_scene(at), self.selection));
     }
 
     /// The left button let go.
