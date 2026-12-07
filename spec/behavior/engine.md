@@ -58,11 +58,14 @@ Acceptance: test `behavior_engine_link_02` on the test graphs; reference
 
 ### BEHAVIOR-ENGINE-LINK-03 — Making it
 
-Within `link-snap` of a port that can take it, the carried link MUST hold to that port and show
-as it will be, a ring in `selected` round its dot; let go there, Patchcord MUST ask PipeWire for
-the link. Let go anywhere else, or Esc, nothing MUST be made.
+Within `link-snap` of a port that can take it, the pointer and the port's dot both in the
+graph's room (UI-ENGINE-TOOLBAR-01), the carried link MUST hold to that port and show as it
+will be, a ring in `selected` round its dot; let go there, Patchcord MUST ask PipeWire for the
+link. Let go anywhere else, or Esc, nothing MUST be made.
 
 Cases:
+- the pointer over the toolbar or a panel, a port under it: the link holds to no port; let go
+  there, nothing is made;
 - PipeWire refuses to make it: there is no link to show; Patchcord says so, with PipeWire's
   reason (UI-MESSAGES-TEXT-03);
 - PipeWire makes it, then puts it in error, as for no common format: it shows in error, with

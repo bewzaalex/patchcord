@@ -22,6 +22,20 @@ Cases:
 
 Acceptance: test `behavior_keys_rules_02`.
 
+### BEHAVIOR-KEYS-RULES-03 — A key in any layout
+
+A key MUST be answered by the character the keyboard's layout gives it; where the layout gives
+that key no Latin character, as a Cyrillic one does, by the character that key has on a US
+layout.
+
+Cases:
+- a Ukrainian layout, Ctrl and the key of «я»: Ctrl+Z, undoes; Ctrl and «й»: Ctrl+Q, quits;
+- a French layout (AZERTY): Ctrl+Z is the key marked Z, where a US layout has W;
+- the find field open, a Ukrainian layout, the key of «ф»: «ф» typed, nothing arranged
+  (BEHAVIOR-KEYS-RULES-02).
+
+Acceptance: test `behavior_keys_rules_03`.
+
 ## Patchcord / anywhere
 
 | Key | What it does | Requirement |
