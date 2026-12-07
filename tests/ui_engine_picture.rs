@@ -6,7 +6,9 @@
 //! PICTURE_INSPECT=info|props|params (the inspector on, on that tab, showing the selection),
 //! PICTURE_FOLD=EnumFormat,Props (those parameters folded), PICTURE_SCROLL=lines,
 //! PICTURE_UTH=system|objects|pw-top|events|problems (Under the hood on, on that tab),
-//! PICTURE_UTH_SCROLL=lines.
+//! PICTURE_UTH_SCROLL=lines; PICTURE_SIZE=WxH (device pixels), PICTURE_SCALE=s,
+//! PICTURE_OUT=path (target/engine.ppm unless said): the README's screenshots
+//! (tools/screenshots.py).
 
 mod common;
 
@@ -34,7 +36,17 @@ fn objects() -> Objects {
 #[test]
 #[ignore = "draws a picture to look at"]
 fn ui_engine_picture() {
-    let (w, h, scale) = (1920u32, 1080u32, 1.7f32);
+    let (w, h) = std::env::var("PICTURE_SIZE")
+        .ok()
+        .and_then(|s| {
+            let (w, h) = s.split_once('x')?;
+            Some((w.parse().ok()?, h.parse().ok()?))
+        })
+        .unwrap_or((1920u32, 1080u32));
+    let scale: f32 = std::env::var("PICTURE_SCALE")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(1.7);
     let objects = objects();
     let g = Graph::from_objects(&objects, None);
     let layout = Layout::afresh(&g);
@@ -206,7 +218,8 @@ fn ui_engine_picture() {
     let rgba = buffer.slice(..).get_mapped_range().unwrap().to_vec();
     let mut ppm = format!("P6 {w} {h} 255\n").into_bytes();
     ppm.extend(rgba.chunks(4).flat_map(|p| [p[0], p[1], p[2]]));
-    let path = format!("{}/target/engine.ppm", env!("CARGO_MANIFEST_DIR"));
+    let path = std::env::var("PICTURE_OUT")
+        .unwrap_or_else(|_| format!("{}/target/engine.ppm", env!("CARGO_MANIFEST_DIR")));
     std::fs::write(&path, ppm).unwrap();
     eprintln!("written {path}");
 }

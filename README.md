@@ -7,6 +7,8 @@ PipeWire's graph as a block diagram of every node with ports, its ports and its 
 by hand, with everything else PipeWire knows a panel away. The other views, Mixer and Rack,
 are planned ([docs/vision.md](docs/vision.md)). There is no release of it yet.
 
+![Engine: chains of nodes laid out left to right, groups in dashed frames](docs/screenshots/engine.png)
+
 ## What it does
 
 - Shows every node that has ports, every port and every link, live, as PipeWire reports them:
@@ -20,6 +22,10 @@ are planned ([docs/vision.md](docs/vision.md)). There is no release of it yet.
 - Under the hood (U): every other object PipeWire has, its load (as `pw-top`), problems and
   events.
 - Says what it only infers, and from what: a node's origin, how sound goes inside a group.
+
+![A node selected, its links yellow; the inspector beside the graph](docs/screenshots/inspector.png)
+
+![Under the hood: every object PipeWire has](docs/screenshots/under-the-hood.png)
 
 It shows only what PipeWire reports, and never passes sound inside itself: every way sound
 goes is a link you can see ([docs/principles.md](docs/principles.md)).
@@ -70,6 +76,16 @@ for with `--ignored`; those that change the live audio graph say so.
 Settings are read from `~/.config/patchcord/config.toml`; what Patchcord keeps between runs (a
 panel on or off, its size) is in `~/.local/state/patchcord/state.toml`
 ([spec/behavior/config.md](spec/behavior/config.md)).
+
+## Screenshots
+
+The screenshots are drawn without a window, by Patchcord's own renderer, from a made-up graph
+kept in the repository, so they can be taken again as Patchcord changes:
+
+```sh
+python3 tools/showcase.py      # the graph: tests/graphs/showcase.json
+python3 tools/screenshots.py   # the pictures: docs/screenshots/
+```
 
 ## How it is made
 
