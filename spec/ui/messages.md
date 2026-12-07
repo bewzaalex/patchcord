@@ -7,11 +7,13 @@ PipeWire's own errors have their places (a link or a node in error, PROBLEMS); t
 
 A message MUST show as a toast on `field-ground` at the window's bottom middle, over the graph
 and above Under the hood: `toast-share` of the window's width, within `toast-min` and
-`toast-max`, every toast that one width; its text left-aligned and wrapped, so a long one grows in height; a close cross at its
-right; a spine `toast-spine` wide down its whole left edge in its severity's colour: `error` for
-an error, `text-dim` for a notice. No frame of colour.
+`toast-max`, every toast that one width; its text left-aligned and wrapped, so a long one grows
+in height; a close cross at its right, but on the lost connection's (UI-MESSAGES-TEXT-10); a
+spine `toast-spine` wide down its whole left edge in its severity's colour: `error` for an error,
+`text-dim` for a notice. No frame of colour.
 
-Acceptance: test `ui_messages_toast_01`; reference `design/ui/messages/messages.png`.
+Acceptance: test `ui_messages_toast_01`; reference `design/ui/messages/messages.png`, «5» for the
+lost connection's.
 
 ### UI-MESSAGES-TOAST-02 — The time left
 

@@ -18,7 +18,9 @@ Acceptance: test `behavior_messages_life_02`.
 
 ### BEHAVIOR-MESSAGES-LIFE-03 — Closing
 
-Its close cross MUST close any message at once.
+Its close cross MUST close a message at once. The lost connection's has none: it stays as long
+as the connection is lost (BEHAVIOR-MESSAGES-LIFE-02), so what can't be done is never left
+unexplained.
 
 Acceptance: test `behavior_messages_life_03`.
 
