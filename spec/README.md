@@ -57,4 +57,5 @@ is kept for it and is never a layer.
 
 ## Non-goals
 
-Each area ends with what Patchcord does not do there, and why, so it isn't proposed again.
+An area MAY end with what Patchcord does not do there, and why, so it isn't proposed again:
+written once it is decided, not ahead.
