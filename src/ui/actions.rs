@@ -20,6 +20,16 @@ pub(super) enum Carry {
     End { link: u32, fixed: u32 },
 }
 
+impl Carry {
+    /// The port the carried line starts from: the new link's, or the moved link's fixed end.
+    fn from(self) -> u32 {
+        match self {
+            Carry::New { from } => from,
+            Carry::End { fixed, .. } => fixed,
+        }
+    }
+}
+
 pub(super) struct Carrying {
     pub carry: Carry,
     takers: BTreeSet<u32>,
@@ -31,10 +41,7 @@ pub(super) struct Carrying {
 impl Carrying {
     /// The port the carried line starts from.
     pub fn from(&self) -> u32 {
-        match self.carry {
-            Carry::New { from } => from,
-            Carry::End { fixed, .. } => fixed,
-        }
+        self.carry.from()
     }
 
     pub fn takers(&self) -> &BTreeSet<u32> {
@@ -65,9 +72,9 @@ enum Settled {
     Gone,
 }
 
-/// What a request to PipeWire was for.
+/// What a request to PipeWire was asked for (not `keys::Action`, what a key does).
 #[derive(Debug)]
-pub(super) enum Action {
+pub(super) enum Asked {
     Make(Ends),
     /// A move's first half: the new link; the old one goes once it is made.
     MoveMake {
@@ -90,7 +97,7 @@ pub(super) enum Then {
 }
 
 pub(super) struct Pending {
-    action: Action,
+    asked: Asked,
     then: Then,
 }
 
@@ -106,7 +113,7 @@ pub(super) struct Made {
 }
 
 impl App {
-    fn ask(&mut self, command: impl FnOnce(u64) -> Command, action: Action, then: Then) {
+    fn ask(&mut self, command: impl FnOnce(u64) -> Command, asked: Asked, then: Then) {
         // while the connection is lost, nothing is asked: what is shown may no longer be there
         // (UI-MESSAGES-TEXT-10)
         if self.lost.is_some() {
@@ -123,26 +130,17 @@ impl App {
             self.lost(why);
             return;
         }
-        self.pending.insert(request, Pending { action, then });
+        self.pending.insert(request, Pending { asked, then });
     }
 
     fn make(&mut self, ends: Ends, then: Then) {
-        let (output_port, input_port) = (ends.output_port, ends.input_port);
-        self.ask(
-            |request| Command::Link {
-                request,
-                output_port,
-                input_port,
-            },
-            Action::Make(ends),
-            then,
-        );
+        self.ask(link_command(&ends), Asked::Make(ends), then);
     }
 
     fn unlink(&mut self, link: u32, then: Then) {
         self.ask(
             |request| Command::Unlink { request, link },
-            Action::Unlink,
+            Asked::Unlink,
             then,
         );
     }
@@ -150,27 +148,18 @@ impl App {
     /// A link moved: the new one asked for first, the old one taken away once it is made, so
     /// the sound never goes to neither (BEHAVIOR-ENGINE-LINK-04).
     fn move_link(&mut self, old: u32, to: Ends, then: Then) {
-        let (output_port, input_port) = (to.output_port, to.input_port);
-        self.ask(
-            |request| Command::Link {
-                request,
-                output_port,
-                input_port,
-            },
-            Action::MoveMake { old, to },
-            then,
-        );
+        self.ask(link_command(&to), Asked::MoveMake { old, to }, then);
     }
 
     /// PipeWire's answer to a request.
     pub(super) fn done(&mut self, request: u64, result: Result<Option<u32>, String>) {
-        let Some(Pending { action, then }) = self.pending.remove(&request) else {
+        let Some(Pending { asked, then }) = self.pending.remove(&request) else {
             return;
         };
-        match (action, result) {
+        match (asked, result) {
             // made: a step once it works, as PipeWire may yet put it in error
             // (BEHAVIOR-ENGINE-LINK-03, UNDO-01)
-            (Action::Make(ends), Ok(Some(id))) => {
+            (Asked::Make(ends), Ok(Some(id))) => {
                 let made = Made {
                     ends,
                     replaces: None,
@@ -179,9 +168,9 @@ impl App {
                 };
                 self.made.insert(id, made);
             }
-            (Action::Make(_), Ok(None)) => self.succeeded(then),
+            (Asked::Make(_), Ok(None)) => self.succeeded(then),
             // the new link made: the old one goes once it works (BEHAVIOR-ENGINE-LINK-04)
-            (Action::MoveMake { old, to }, Ok(Some(id))) => {
+            (Asked::MoveMake { old, to }, Ok(Some(id))) => {
                 // the moved link stays selected: the new one, once it is in the graph
                 if self.selection == Some(Selection::Link(old)) {
                     self.select_when_seen = Some(id);
@@ -194,18 +183,16 @@ impl App {
                 };
                 self.made.insert(id, made);
             }
-            (Action::MoveMake { old, .. }, Ok(None)) => {
+            (Asked::MoveMake { old, .. }, Ok(None)) => {
                 self.unlink(old, Then::Nothing);
                 self.succeeded(then);
             }
-            (Action::Unlink, Ok(_)) => self.succeeded(then),
-            (action, Err(reason)) => {
-                let text = match &action {
-                    Action::Make(e) => self.make_failed(e, &reason),
-                    Action::MoveMake { .. } => {
-                        format!("PipeWire didn't move the link: {reason}. The old link stays.")
-                    }
-                    Action::Unlink => format!("PipeWire didn't take the link away: {reason}."),
+            (Asked::Unlink, Ok(_)) => self.succeeded(then),
+            (asked, Err(reason)) => {
+                let text = match &asked {
+                    Asked::Make(e) => self.make_failed(e, &reason),
+                    Asked::MoveMake { .. } => move_failed(&reason),
+                    Asked::Unlink => format!("PipeWire didn't take the link away: {reason}."),
                 };
                 self.messages.error(text);
                 self.drop_failed_step(then);
@@ -242,53 +229,59 @@ impl App {
     /// works ends a move, the old link taken away; one PipeWire puts in error says so, once, and
     /// for a move is taken away, the old one kept.
     pub(super) fn watch_made_links(&mut self) {
+        for (id, how) in self.settled_links() {
+            if let Some(made) = self.made.remove(&id) {
+                self.link_settled(id, made, how);
+            }
+        }
+    }
+
+    /// The links made that PipeWire has settled since the last look: working, in error, or
+    /// gone once listed.
+    fn settled_links(&mut self) -> Vec<(u32, Settled)> {
         let mut settled = Vec::new();
         for (id, made) in &mut self.made {
             let link = self.graph.links.get(id);
             made.seen |= link.is_some();
-            let state = link.and_then(|l| l.state.as_deref());
-            match state {
+            match link.and_then(|l| l.state.as_deref()) {
                 Some("error") => settled.push((*id, Settled::Failed)),
                 Some("active" | "paused") => settled.push((*id, Settled::Works)),
                 _ if made.seen && link.is_none() => settled.push((*id, Settled::Gone)),
                 _ => {}
             }
         }
-        for (id, how) in settled {
-            let Some(made) = self.made.remove(&id) else {
-                continue;
-            };
-            match (how, made.replaces) {
-                (Settled::Works, Some(old)) => {
-                    self.unlink(old, Then::Nothing);
-                    self.succeeded(made.then);
-                }
-                (Settled::Works, None) => self.succeeded(made.then),
-                (Settled::Failed, None) => {
-                    let reason = self.graph.links[&id].error.clone().unwrap_or_default();
-                    let text = made_in_error(&made.ends, &reason);
-                    self.messages.error(text);
-                    self.drop_failed_step(made.then);
-                }
-                // a move whose new link fails or goes: it is taken away, the old one stays
-                (failed, Some(_)) => {
-                    let reason = match failed {
-                        Settled::Failed => self.graph.links[&id].error.clone().unwrap_or_default(),
-                        _ => "the new link went away".into(),
-                    };
-                    if failed == Settled::Failed {
-                        self.unlink(id, Then::Nothing);
-                    }
-                    self.messages.error(format!(
-                        "PipeWire didn't move the link: {reason}. The old link stays."
-                    ));
-                    if self.select_when_seen == Some(id) {
-                        self.select_when_seen = None;
-                    }
-                    self.drop_failed_step(made.then);
-                }
-                (Settled::Gone, None) => self.drop_failed_step(made.then),
+        settled
+    }
+
+    /// What follows from how a link made was settled.
+    fn link_settled(&mut self, id: u32, made: Made, how: Settled) {
+        let reason = || self.graph.links[&id].error.clone().unwrap_or_default();
+        match (how, made.replaces) {
+            (Settled::Works, Some(old)) => {
+                self.unlink(old, Then::Nothing);
+                self.succeeded(made.then);
             }
+            (Settled::Works, None) => self.succeeded(made.then),
+            (Settled::Failed, None) => {
+                self.messages.error(made_in_error(&made.ends, &reason()));
+                self.drop_failed_step(made.then);
+            }
+            // a move whose new link fails or goes: it is taken away, the old one stays
+            (failed, Some(_)) => {
+                let reason = match failed {
+                    Settled::Failed => reason(),
+                    _ => "the new link went away".into(),
+                };
+                if failed == Settled::Failed {
+                    self.unlink(id, Then::Nothing);
+                }
+                self.messages.error(move_failed(&reason));
+                if self.select_when_seen == Some(id) {
+                    self.select_when_seen = None;
+                }
+                self.drop_failed_step(made.then);
+            }
+            (Settled::Gone, None) => self.drop_failed_step(made.then),
         }
     }
 
@@ -395,14 +388,10 @@ impl App {
             }
             _ => Carry::New { from: port },
         };
-        let from = match carry {
-            Carry::New { from } => from,
-            Carry::End { fixed, .. } => fixed,
-        };
         let at = self.view.to_scene(self.pointer_at);
         self.carrying = Some(Carrying {
             carry,
-            takers: takers(&self.graph, from),
+            takers: takers(&self.graph, carry.from()),
             at,
             held: None,
         });
@@ -551,4 +540,19 @@ impl Way {
     fn already_gone(self, e: &Ends) -> String {
         self.cannot(&format!("the link from {} is already gone", link_words(e)))
     }
+}
+
+/// A link asked of PipeWire between two ends.
+fn link_command(ends: &Ends) -> impl FnOnce(u64) -> Command + use<> {
+    let (output_port, input_port) = (ends.output_port, ends.input_port);
+    move |request| Command::Link {
+        request,
+        output_port,
+        input_port,
+    }
+}
+
+/// A move PipeWire didn't make: UI-MESSAGES-TEXT-04.
+fn move_failed(reason: &str) -> String {
+    format!("PipeWire didn't move the link: {reason}. The old link stays.")
 }
