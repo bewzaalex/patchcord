@@ -91,6 +91,29 @@ fn behavior_engine_link_02() {
         [32],
         "from a MIDI output: MIDI inputs only"
     );
+    // from a port of unknown media type: only inputs of unknown media type
+    let g = Dump::new()
+        .node(60, json!({ "node.name": "a" }))
+        .port_with(
+            61,
+            "output",
+            json!({ "node.id": 60, "port.name": "out" }),
+            json!({}),
+        )
+        .node(70, json!({ "node.name": "b" }))
+        .port_with(
+            71,
+            "input",
+            json!({ "node.id": 70, "port.name": "in" }),
+            json!({}),
+        )
+        .audio(72, 70, "input", "in_FL", "FL")
+        .graph();
+    assert_eq!(takers(&g, 61).into_iter().collect::<Vec<_>>(), [71]);
+    assert_eq!(
+        takers(&g, 72).into_iter().collect::<Vec<_>>(),
+        Vec::<u32>::new()
+    );
 }
 
 /// Which ports and links are Patchcord's own (BEHAVIOR-ENGINE-LINK-05, whose test drives

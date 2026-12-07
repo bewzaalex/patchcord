@@ -536,7 +536,7 @@ pub fn origin_colour(o: Origin) -> Colour {
     }
 }
 
-/// A port's group colour (UI-ENGINE-PORT-02).
+/// A port's port colour, by its media type and channel position (UI-ENGINE-PORT-02).
 pub fn port_colour(p: &Port) -> Colour {
     match p.media {
         Media::Midi => PORT_MIDI,

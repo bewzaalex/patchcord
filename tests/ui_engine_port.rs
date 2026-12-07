@@ -105,7 +105,21 @@ fn ui_engine_port_02() {
         .port(31, 3, "input", "midi_in", midi)
         .port(32, 3, "output", "camera", video)
         .audio(33, 3, "output", "probe", "PROBE_FL")
+        // formats not known yet: by its audio.channel, AUX / other with none
+        .port_with(
+            34,
+            "input",
+            json!({ "node.id": 3, "port.name": "in_FL", "audio.channel": "FL" }),
+            json!({}),
+        )
+        .port_with(
+            35,
+            "output",
+            json!({ "node.id": 3, "port.name": "out" }),
+            json!({}),
+        )
         .graph();
+    assert_eq!(g.ports[&34].media, patchcord::model::Media::Unknown);
     let (_, pic) = picture(&g);
     for (node, port, colour, what) in [
         (1, 10, PORT_FRONT, "FL: front"),
@@ -128,6 +142,13 @@ fn ui_engine_port_02() {
         (3, 31, PORT_MIDI, "MIDI by its media type"),
         (3, 32, PORT_VIDEO, "video by its media type"),
         (3, 33, PORT_OTHER, "a program's own position: AUX / other"),
+        (3, 34, PORT_FRONT, "unknown media type, FL: front"),
+        (
+            3,
+            35,
+            PORT_OTHER,
+            "unknown media type, no position: AUX / other",
+        ),
     ] {
         let dot = of_port(&pic, node, port)
             .into_iter()
