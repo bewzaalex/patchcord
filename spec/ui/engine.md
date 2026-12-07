@@ -141,7 +141,8 @@ Acceptance: test `ui_engine_toolbar_02`; reference `design/ui/engine/toolbar.png
 
 The pointer over each button of the toolbar MUST show a tooltip of what it does and its key, and
 the ground under the button, icon or word, MUST turn `sheet`. The key is the one `spec/behavior/keys.md` gives
-that action, never written again here: «WHAT · KEY». What each does: «Arrange the graph afresh»,
+that action, never written again here: «WHAT · KEY»; with no key, «WHAT». What each does: the
+view, «Engine: every node, port and link as a block diagram», no key; «Arrange the graph afresh»,
 «Fit the whole graph in the window», «Zoom 100%», «Zoom out», «Zoom in», «Find a node», «Under
 the hood», «Inspector». Over undo and redo it MUST say exactly the step they undo or do again,
 its nodes named as their blocks name them and its ports by `port.name`:
@@ -157,6 +158,8 @@ each followed by « · » and its key.
 
 Cases:
 - Arrange, its key A: «Arrange the graph afresh · A».
+- the view, Engine: «Engine: every node, port and link as a block diagram»; clicked, nothing
+  (BEHAVIOR-ENGINE-TOOLBAR-01).
 
 Acceptance: test `ui_engine_toolbar_03`; reference `design/ui/engine/toolbar.png`, «2», «3», «4».
 
