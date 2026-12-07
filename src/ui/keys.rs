@@ -2,7 +2,7 @@
 //! table: a key pressed is found in it, and the toolbar's tooltips name a key from it, so the two
 //! never say different things (UI-ENGINE-TOOLBAR-03).
 
-use winit::keyboard::{Key, NamedKey};
+use winit::keyboard::{Key, KeyCode, NamedKey, PhysicalKey};
 
 /// What a key on the graph, or a button of the toolbar, does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -88,6 +88,85 @@ const GRAPH: &[Binding] = &[
     character(Action::Inspector, "I", &["i"], false, None),
     character(Action::UnderTheHood, "U", &["u"], false, None),
 ];
+
+/// The key as it is answered (BEHAVIOR-KEYS-RULES-03): the character the layout gives it, if a
+/// Latin one; else the character that key has on a US layout, so Ctrl and the key of «я» in a
+/// Ukrainian layout is Ctrl+Z. What it types is left as the layout gives it.
+pub fn in_any_layout(key: &Key, physical: PhysicalKey) -> Key {
+    let Key::Character(c) = key else {
+        return key.clone();
+    };
+    if c.chars().all(is_latin) {
+        return key.clone();
+    }
+    match physical {
+        PhysicalKey::Code(code) => {
+            us_character(code).map_or(key.clone(), |us| Key::Character(us.into()))
+        }
+        PhysicalKey::Unidentified(_) => key.clone(),
+    }
+}
+
+/// A Latin character: ASCII, or a Latin letter with a mark (Latin-1 Supplement and Latin
+/// Extended-A and B).
+fn is_latin(c: char) -> bool {
+    c.is_ascii() || ('\u{00C0}'..='\u{024F}').contains(&c)
+}
+
+/// The character a key has on a US layout, unshifted.
+fn us_character(code: KeyCode) -> Option<&'static str> {
+    use KeyCode::*;
+    Some(match code {
+        KeyA => "a",
+        KeyB => "b",
+        KeyC => "c",
+        KeyD => "d",
+        KeyE => "e",
+        KeyF => "f",
+        KeyG => "g",
+        KeyH => "h",
+        KeyI => "i",
+        KeyJ => "j",
+        KeyK => "k",
+        KeyL => "l",
+        KeyM => "m",
+        KeyN => "n",
+        KeyO => "o",
+        KeyP => "p",
+        KeyQ => "q",
+        KeyR => "r",
+        KeyS => "s",
+        KeyT => "t",
+        KeyU => "u",
+        KeyV => "v",
+        KeyW => "w",
+        KeyX => "x",
+        KeyY => "y",
+        KeyZ => "z",
+        Digit0 => "0",
+        Digit1 => "1",
+        Digit2 => "2",
+        Digit3 => "3",
+        Digit4 => "4",
+        Digit5 => "5",
+        Digit6 => "6",
+        Digit7 => "7",
+        Digit8 => "8",
+        Digit9 => "9",
+        Minus => "-",
+        Equal => "=",
+        BracketLeft => "[",
+        BracketRight => "]",
+        Backslash => "\\",
+        Semicolon => ";",
+        Quote => "'",
+        Backquote => "`",
+        Comma => ",",
+        Period => ".",
+        Slash => "/",
+        _ => return None,
+    })
+}
 
 /// What a key pressed on the graph does, if anything.
 pub fn action(key: &Key, ctrl: bool, shift: bool) -> Option<Action> {

@@ -193,6 +193,41 @@ fn behavior_engine_link_03() {
     assert_eq!(r.app.carried(), None);
     r.app.release();
     assert!(r.asked().is_empty());
+
+    // a port under the toolbar: never held, the pointer over it or beside it on the graph
+    let top = TOOLBAR_HEIGHT;
+    r.app.pointer_moved([640.0, 400.0]);
+    r.app.wheel(Wheel::Pixels([0.0, top - 6.0 - r.dot(11)[1]]));
+    let (hidden, from) = (r.dot(11), r.dot(31));
+    assert!(
+        near(hidden[1], top - 6.0) && from[1] > top,
+        "{hidden:?} {from:?}"
+    );
+    r.press_and_move(from, hidden);
+    assert_eq!(
+        r.app.carried().unwrap().held,
+        None,
+        "the pointer over the toolbar"
+    );
+    r.app.pointer_moved([hidden[0], top + 4.0]);
+    assert_ne!(
+        r.app.carried().unwrap().held,
+        Some(11),
+        "its dot under the toolbar; output_FR, in sight under it, may be"
+    );
+    // let go over the toolbar, over the hidden port: nothing made
+    r.app.pointer_moved(hidden);
+    r.app.release();
+    assert!(r.asked().is_empty(), "let go there, nothing made");
+    // the same port in sight: held from the same place
+    r.app.pointer_moved([640.0, 400.0]);
+    r.app.wheel(Wheel::Pixels([0.0, 16.0]));
+    let seen = r.dot(11);
+    assert!(seen[1] > top);
+    r.press_and_move(r.dot(31), [seen[0], top + 4.0]);
+    assert_eq!(r.app.carried().unwrap().held, Some(11));
+    r.named(NamedKey::Escape);
+    r.app.release();
 }
 
 #[test]
@@ -640,6 +675,65 @@ fn behavior_keys_rules_01() {
     assert!(
         contexts >= 4 && seen.len() >= 15,
         "the tables read: {seen:?}"
+    );
+}
+
+#[test]
+fn behavior_keys_rules_03() {
+    use winit::keyboard::KeyCode;
+    let mut r = running();
+    let take_away = |r: &mut Running| {
+        r.click(r.link_middle(51));
+        r.named(NamedKey::Delete);
+        let asked = r.asked();
+        r.send(Update::Done {
+            request: request(&asked[0]),
+            result: Ok(None),
+        });
+        r.send(Update::Remove(51));
+    };
+    // a Ukrainian layout: Ctrl and the key of «я» is Ctrl+Z, and undoes
+    take_away(&mut r);
+    r.key_at("я", KeyCode::KeyZ, true, false);
+    let asked = r.asked();
+    assert!(
+        matches!(
+            asked[..],
+            [Command::Link {
+                output_port: 12,
+                input_port: 22,
+                ..
+            }]
+        ),
+        "{asked:?}"
+    );
+    r.send(Update::Done {
+        request: request(&asked[0]),
+        result: Ok(Some(51)),
+    });
+    r.send(Update::Put(link_object(51, (10, 12), (20, 22))));
+    // Ctrl and «й»: Ctrl+Q, quits
+    assert!(r.key_at("й", KeyCode::KeyQ, true, false));
+    // a French layout: Ctrl+Z is the key marked Z, where a US layout has W; the key where a
+    // US layout has Z gives «w» there, and doesn't undo
+    take_away(&mut r);
+    r.key_at("w", KeyCode::KeyZ, true, false);
+    assert!(r.asked().is_empty(), "Ctrl+W undoes nothing");
+    r.key_at("z", KeyCode::KeyW, true, false);
+    assert_eq!(r.asked().len(), 1, "Ctrl+Z undoes");
+    // the find field open, a Ukrainian layout: «ф» typed, nothing arranged
+    r.key_at("а", KeyCode::KeyF, true, false);
+    assert_eq!(r.app.find_text(), Some(""), "Ctrl and «а»: Ctrl+F");
+    let places = r.app.layout().unwrap().places.clone();
+    r.key_at("ф", KeyCode::KeyA, false, false);
+    assert_eq!(r.app.find_text(), Some("ф"));
+    assert_eq!(r.app.layout().unwrap().places.len(), places.len());
+    assert!(
+        places.iter().all(|(id, p)| near_point([p.x, p.y], {
+            let q = r.app.layout().unwrap().places[id];
+            [q.x, q.y]
+        })),
+        "nothing arranged"
     );
 }
 

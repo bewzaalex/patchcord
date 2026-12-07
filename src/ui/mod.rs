@@ -37,7 +37,7 @@ use winit::application::ApplicationHandler;
 use winit::dpi::LogicalSize;
 use winit::event::{ElementState, Ime, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
-use winit::keyboard::{Key, ModifiersState, NamedKey};
+use winit::keyboard::{Key, ModifiersState, NamedKey, PhysicalKey};
 use winit::platform::wayland::WindowAttributesExtWayland;
 use winit::window::{CursorIcon, Window, WindowId};
 
@@ -913,8 +913,12 @@ impl App {
         }
     }
 
-    /// A key pressed, with the text it types; true when Patchcord is to quit.
-    pub fn key(&mut self, key: &Key, text: Option<&str>) -> bool {
+    /// A key pressed, where it is on the keyboard, and the text it types; true when Patchcord
+    /// is to quit.
+    pub fn key(&mut self, key: &Key, physical: PhysicalKey, text: Option<&str>) -> bool {
+        // answered as the layout names it, or where it gives no Latin character, by the key's
+        // place on a US layout (BEHAVIOR-KEYS-RULES-03); what it types stays as typed
+        let key = &keys::in_any_layout(key, physical);
         // anywhere, even with a link carried or the find field open: Ctrl+Q quits as closing the
         // window does; nothing carried is made (spec/behavior/keys.md)
         if quits(key, self.modifiers) {
@@ -1144,7 +1148,11 @@ impl ApplicationHandler<PipeWireChanged> for App {
             WindowEvent::Ime(Ime::Preedit(text, _)) => self.preedit(text),
             WindowEvent::Ime(Ime::Commit(text)) => self.commit(&text),
             WindowEvent::KeyboardInput { event, .. } if event.state == ElementState::Pressed => {
-                if self.key(&event.logical_key, event.text.as_deref()) {
+                if self.key(
+                    &event.logical_key,
+                    event.physical_key,
+                    event.text.as_deref(),
+                ) {
                     event_loop.exit();
                 }
             }

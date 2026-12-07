@@ -298,15 +298,45 @@ impl Running {
         m.set(ModifiersState::SHIFT, shift);
         self.app.set_modifiers(m);
         let typed = (!ctrl).then_some(text);
-        let quits = self.app.key(&Key::Character(text.into()), typed);
+        let quits = self
+            .app
+            .key(&Key::Character(text.into()), unidentified(), typed);
+        self.app.set_modifiers(ModifiersState::empty());
+        quits
+    }
+
+    /// A key at a place on the keyboard that types `text` in the layout in use, with Ctrl and
+    /// Shift as given: `key_at("я", KeyCode::KeyZ, ..)` is a Ukrainian layout's «я».
+    pub fn key_at(
+        &mut self,
+        text: &str,
+        at: winit::keyboard::KeyCode,
+        ctrl: bool,
+        shift: bool,
+    ) -> bool {
+        use winit::keyboard::{Key, ModifiersState, PhysicalKey};
+        let mut m = ModifiersState::empty();
+        m.set(ModifiersState::CONTROL, ctrl);
+        m.set(ModifiersState::SHIFT, shift);
+        self.app.set_modifiers(m);
+        let typed = (!ctrl).then_some(text);
+        let quits = self
+            .app
+            .key(&Key::Character(text.into()), PhysicalKey::Code(at), typed);
         self.app.set_modifiers(ModifiersState::empty());
         quits
     }
 
     /// A key with a name: Escape, Delete, Enter, Backspace.
     pub fn named(&mut self, key: winit::keyboard::NamedKey) {
-        self.app.key(&winit::keyboard::Key::Named(key), None);
+        self.app
+            .key(&winit::keyboard::Key::Named(key), unidentified(), None);
     }
+}
+
+/// A key whose place on the keyboard isn't known: answered as its layout names it.
+fn unidentified() -> winit::keyboard::PhysicalKey {
+    winit::keyboard::PhysicalKey::Unidentified(winit::keyboard::NativeKeyCode::Unidentified)
 }
 
 /// Text measured without fonts: every letter 0.6 of its size wide.

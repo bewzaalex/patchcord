@@ -429,17 +429,26 @@ impl App {
     }
 
     /// The pointer moved while carrying: the link holds to a port that can take it within
-    /// `link-snap` (BEHAVIOR-ENGINE-LINK-03).
+    /// `link-snap`, the pointer and the port's dot both in the graph's room, never to one
+    /// hidden under the toolbar or a panel (BEHAVIOR-ENGINE-LINK-03).
     pub(super) fn carry_to(&mut self) {
         let at = self.view.to_scene(self.cursor);
+        let pointer_on_graph = self.on_graph(self.cursor);
+        let ([x, y, w, h], view) = (self.graph_room(), self.view);
+        let seen = |dot: [f32; 2]| {
+            let [px, py] = view.to_window(dot);
+            px >= x && px < x + w && py >= y && py < y + h
+        };
         let Some(layout) = &self.layout else { return };
         let Some(c) = &mut self.carrying else { return };
         c.at = at;
         c.held = c
             .takers
             .iter()
+            .filter(|_| pointer_on_graph)
             .filter_map(|p| {
                 crate::engine::geometry::port_dot(&self.graph, layout, *p)
+                    .filter(|d| seen(*d))
                     .map(|d| (*p, (d[0] - at[0]).hypot(d[1] - at[1])))
             })
             .filter(|(_, d)| *d <= LINK_SNAP)

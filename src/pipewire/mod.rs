@@ -569,7 +569,24 @@ impl Session {
     }
 
     /// Asks PipeWire to take a link away; the answer comes when the link goes, or as an error.
+    /// Where its id is no longer a link's, the link is gone already, and the id may be another
+    /// object's now, as PipeWire gives a freed id again: nothing is taken away, and the request
+    /// is done.
     fn unlink(&self, request: u64, link: u32) {
+        let is_link = self
+            .shared
+            .store
+            .borrow()
+            .objects
+            .get(&link)
+            .is_some_and(|o| o["type"] == "PipeWire:Interface:Link");
+        if !is_link {
+            self.shared.tell.send(Update::Done {
+                request,
+                result: Ok(None),
+            });
+            return;
+        }
         match self.registry.destroy_global(link).into_async_result() {
             Ok(seq) => {
                 let seq = seq.seq();
