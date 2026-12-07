@@ -335,6 +335,7 @@ BACK = [('eqout', 'output_FL', 'bw', 'in_3', 'audio'), ('eqout', 'output_FR', 'b
 
 
 GROUP_TOP, GROUP_MARGIN, GROUP_BOTTOM = 12, 8, 8  # group-top, group-margin, group-bottom
+CHAIN_GAP = 52  # chain-gap: between two rows of chains
 
 
 def frame_box(x1, y1, x2, y2, title, out, dim=False):
@@ -766,25 +767,24 @@ def lay_out(nodes, links, groups, running, x0, y0, width):
     laid = []
     for s in sets:
         p, bottom, b, ncol = lay_chain(nodes, s, links, [a for a in arrows if a[0] in s], [ks for _, ks, _ in groups])
-        # a frame's room above, only in the first row: under it, the empty row has it
-        framed = any(set(ks) & set(s) for _, ks, _ in groups)
-        laid.append((p, bottom, framed, ncol))
+        # how far the chain's frames reach above its top and below its bottom
+        framed = [ks for _, ks, _ in groups if set(ks) <= set(s)]
+        room = max([0] + [GROUP_TOP - min(p[k][1] for k in ks) for ks in framed])
+        low = max([bottom] + [max(p[k][1] + height(nodes[k]) for k in ks) + GROUP_BOTTOM for ks in framed])
+        laid.append((p, low + room, room, ncol))
         back |= b
     # in rows: beside the one before, a column left empty between, while the row stays as wide
-    # as the widest chain; else the next row
+    # as the widest chain; else the next row, chain-gap under the lowest block or frame
     widest = max((ncol for *_, ncol in laid), default=0)
-    used, row_h, first = 0, 0, True
-    first_room = GROUP_TOP if any(f for _, _, f, _ in laid[:1]) else 0
-    for p, tall, framed, ncol in laid:
+    used, row_h = 0, 0
+    for p, tall, room, ncol in laid:
         if used and used + 1 + ncol > widest:
-            # the next row: a whole position past this one, and a row left empty
-            y += -(-int(row_h + GAP) // SLOT) * SLOT + SLOT
-            used, row_h, first = 0, 0, False
-        room = first_room if first else 0
+            y += row_h + CHAIN_GAP
+            used, row_h = 0, 0
         left = used + 1 if used else 0
         for k, (x, yy) in p.items():
             pos[k] = (x0 + x + left * COL_W, y + room + yy)
-        used, row_h = left + ncol, max(row_h, tall + room)
+        used, row_h = left + ncol, max(row_h, tall)
     alone = [k for k in keys if k not in pos]
     lines = []
     if used:
