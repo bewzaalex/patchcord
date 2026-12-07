@@ -97,7 +97,7 @@ fn pixels_with(
     }
     let size = [1024u32, 640u32];
     let mut view = View::default();
-    view.fit(layout.size(), [size[0] as f32, size[1] as f32]);
+    view.fit(layout.size(), [0.0, 0.0, size[0] as f32, size[1] as f32]);
     let texture = renderer.device().create_texture(&wgpu::TextureDescriptor {
         label: None,
         size: wgpu::Extent3d {

@@ -395,14 +395,15 @@ fn behavior_engine_relayout_01() {
 fn behavior_engine_edge_01() {
     let mut r = running();
     let dot = r.dot(11);
-    let window = r.app.graph_window();
-    r.press_and_move(dot, [window[0] - 30.0, 400.0]);
+    let [x, _, w, _] = r.app.graph_window();
+    let right = x + w;
+    r.press_and_move(dot, [right - 30.0, 400.0]);
     let before = r.app.view().pan;
     let next = r.app.settle(std::time::Instant::now());
     let moved = r.app.view().pan[0] - before[0];
     assert!(moved < 0.0, "near the right edge: the graph moves left");
     assert!(next.is_some(), "and goes on moving");
-    r.app.pointer_moved([window[0] - 5.0, 400.0]);
+    r.app.pointer_moved([right - 5.0, 400.0]);
     let before = r.app.view().pan;
     r.app.settle(std::time::Instant::now());
     assert!(r.app.view().pan[0] - before[0] < moved, "faster the nearer");
@@ -411,13 +412,13 @@ fn behavior_engine_edge_01() {
     r.app.settle(std::time::Instant::now());
     assert!(r.app.view().pan[0] > before[0], "near the left edge: right");
     // out of edge-zone: still
-    r.app.pointer_moved([window[0] / 2.0, window[1] / 2.0]);
+    r.app.pointer_moved([x + w / 2.0, 400.0]);
     let before = r.app.view();
     assert_eq!(r.app.settle(std::time::Instant::now()), None);
     assert_eq!(r.app.view(), before);
     // nothing carried: the graph doesn't move by the edge
     r.app.release();
-    r.app.pointer_moved([window[0] - 5.0, 400.0]);
+    r.app.pointer_moved([right - 5.0, 400.0]);
     let before = r.app.view();
     r.app.settle(std::time::Instant::now());
     assert_eq!(r.app.view(), before);
@@ -452,9 +453,9 @@ fn behavior_engine_nav_01() {
         r.app.wheel(Wheel::Lines(-5.0));
     }
     assert_eq!(r.app.view().zoom, ZOOM_MIN);
-    // Ctrl+= and Ctrl+-: about the window's middle
-    let window = r.app.graph_window();
-    let middle = [window[0] / 2.0, window[1] / 2.0];
+    // Ctrl+= and Ctrl+-: about the middle of the graph's room, under the toolbar
+    let [x, y, w, h] = r.app.graph_window();
+    let middle = [x + w / 2.0, y + h / 2.0];
     let under = scene(r.app.view(), middle);
     r.key("=", true, false);
     assert!(r.app.view().zoom > ZOOM_MIN);
@@ -473,9 +474,11 @@ fn behavior_engine_nav_01() {
 #[test]
 fn behavior_engine_nav_02() {
     let mut r = running();
-    // dragging an empty place: the window's corner, the graph fit inside its margin
+    // dragging an empty place: the graph's top left corner, under the toolbar, the graph fit
+    // inside its margin
     let before = r.app.view().pan;
-    r.drag([3.0, 3.0], [43.0, 33.0]);
+    let top = TOOLBAR_HEIGHT + 3.0;
+    r.drag([3.0, top], [43.0, top + 30.0]);
     let pan = r.app.view().pan;
     assert!(near(pan[0] - before[0], 40.0) && near(pan[1] - before[1], 30.0));
     assert_eq!(r.app.selection(), None, "nothing selected");
@@ -495,10 +498,10 @@ fn behavior_engine_nav_03() {
     // F: the whole graph in the window
     r.key("f", false, false);
     let size = r.app.layout().unwrap().size();
-    let window = r.app.graph_window();
+    let [x, y, w, h] = r.app.graph_window();
     let (top_left, bottom_right) = (r.in_window([0.0, 0.0]), r.in_window(size));
-    assert!(top_left[0] >= 0.0 && top_left[1] >= 0.0);
-    assert!(bottom_right[0] <= window[0] && bottom_right[1] <= window[1]);
+    assert!(top_left[0] >= x && top_left[1] >= y, "under the toolbar");
+    assert!(bottom_right[0] <= x + w && bottom_right[1] <= y + h);
     // Ctrl+0: zoom 100 %
     r.key("0", true, false);
     assert_eq!(r.app.view().zoom, 1.0);
@@ -564,12 +567,13 @@ fn behavior_engine_find_01() {
     r.named(NamedKey::Escape);
     assert_eq!(r.app.find_text(), None);
 
-    // over the graph's top left: a magnifier, what is typed, what is found; as wide as it needs,
-    // between find-min and find-max; what doesn't fit cut at its start
+    // a magnifier, what is typed, what is found; as wide as it needs, between find-min and
+    // find-max; what doesn't fit cut at its start. Where it stands, in the toolbar, is
+    // ui_engine_toolbar_01's
     let mono_wide = |text: &str, _: Face, size: f32| text.chars().count() as f32 * size * 0.6;
     let width_of = |find: &mut Find| {
         let mut pic = Picture::default();
-        find.draw(&mut pic, &mut |t, f, s| mono_wide(t, f, s));
+        find.draw(&mut pic, &mut |t, f, s| mono_wide(t, f, s), [100.0, 2.0]);
         let ground = &pic.drawn()[0];
         let [l, t, r, _] = common::bounds(&ground.points);
         (l, t, r - l, pic)
@@ -581,7 +585,6 @@ fn behavior_engine_find_01() {
         "a press there is the field's"
     );
     assert!(!short.over([left + width + 5.0, top + 5.0]));
-    assert!(left < 40.0 && top < 40.0, "over the top left");
     assert!(near(width, FIND_MIN), "an empty field: find-min");
     let mut long = Find::default();
     long.type_text("a very long name of something that is looked for here, and more");
@@ -692,8 +695,8 @@ fn behavior_engine_find_03() {
         )
         .audio(71, 70, "input", "input_FL", "FL");
     let mut r = Running::new(d);
-    // zoomed in on the top left, Teams out of sight
-    r.app.pointer_moved([0.0, 0.0]);
+    // zoomed in on the top left of the graph, under the toolbar, Teams out of sight
+    r.app.pointer_moved([0.0, 30.0]);
     for _ in 0..20 {
         r.app.wheel(Wheel::Lines(1.0));
     }
@@ -703,8 +706,8 @@ fn behavior_engine_find_03() {
             r.in_window([p.x, p.y]),
             r.in_window([p.x + 230.0, p.y + p.height]),
         );
-        let w = r.app.graph_window();
-        a[0] >= 0.0 && a[1] >= 0.0 && b[0] <= w[0] && b[1] <= w[1]
+        let [x, y, w, h] = r.app.graph_window();
+        a[0] >= x && a[1] >= y && b[0] <= x + w && b[1] <= y + h
     };
     assert!(!in_sight(&r, 60) && !in_sight(&r, 70), "Teams out of sight");
     r.key("f", true, false);
@@ -768,4 +771,115 @@ fn behavior_engine_link_05() {
     let firefox_fr = r.dot(12);
     r.drag(firefox_fr, meter);
     assert!(r.asked().is_empty(), "nothing made to Patchcord's own");
+}
+
+#[test]
+fn behavior_engine_toolbar_01() {
+    use patchcord::ui::toolbar::Button;
+    let mut r = running();
+    r.draw();
+    let at = |r: &Running, b: Button| {
+        let [x, y, w, h] = r.app.toolbar().button(b).expect("drawn");
+        [x + w / 2.0, y + h / 2.0]
+    };
+    let press = |r: &mut Running, b: Button| {
+        let p = at(r, b);
+        r.click(p);
+        r.draw();
+    };
+    // the view shown, and undo and redo with nothing to do: nothing
+    let (view, window) = (r.app.view(), r.app.graph_window());
+    // the graph moved up, a block under the strip: a click there never reaches it
+    let p = r.app.layout().unwrap().places[&20];
+    let block = r.in_window([p.x + 20.0, p.y + 20.0]);
+    r.app.pointer_moved([640.0, 400.0]);
+    r.app.wheel(Wheel::Pixels([0.0, 12.0 - block[1]]));
+    let block = r.in_window([p.x + 20.0, p.y + 20.0]);
+    assert!(near(block[1], 12.0), "{block:?}");
+    r.click(block);
+    assert_eq!(r.app.selection(), None, "nothing pressed under the strip");
+    // fitted again, as it was
+    r.key("f", false, false);
+    assert_eq!(r.app.view(), view);
+    r.click([20.0, 12.0]);
+    assert_eq!(r.app.selection(), None);
+    press(&mut r, Button::Undo);
+    press(&mut r, Button::Redo);
+    assert!(r.asked().is_empty());
+    assert_eq!((r.app.view(), r.app.graph_window()), (view, window));
+    // −, + and 1:1: as Ctrl+-, Ctrl+= and Ctrl+0
+    press(&mut r, Button::ZoomIn);
+    let by_click = r.app.view();
+    r.key("-", true, false);
+    r.key("=", true, false);
+    assert_eq!(r.app.view(), by_click, "+ as Ctrl+=");
+    press(&mut r, Button::ZoomOut);
+    assert!(r.app.view().zoom < by_click.zoom);
+    press(&mut r, Button::ActualSize);
+    assert_eq!(r.app.view().zoom, 1.0);
+    // fit: as F
+    press(&mut r, Button::Fit);
+    let by_click = r.app.view();
+    r.key("0", true, false);
+    r.key("f", false, false);
+    assert_eq!(r.app.view(), by_click, "fit as F");
+    // the panels: as I and U
+    press(&mut r, Button::Inspector);
+    assert!(r.app.graph_window()[2] < window[2], "the inspector on");
+    press(&mut r, Button::UnderTheHood);
+    assert!(r.app.graph_window()[3] < window[3], "Under the hood on");
+    press(&mut r, Button::Inspector);
+    press(&mut r, Button::UnderTheHood);
+    assert_eq!(r.app.graph_window(), window);
+    // undo and redo: as Ctrl+Z and Ctrl+Shift+Z
+    r.click(r.link_middle(51));
+    r.named(NamedKey::Delete);
+    let asked = r.asked();
+    r.send(Update::Done {
+        request: request(&asked[0]),
+        result: Ok(None),
+    });
+    r.send(Update::Remove(51));
+    r.draw();
+    press(&mut r, Button::Undo);
+    let asked = r.asked();
+    assert!(
+        matches!(
+            asked.as_slice(),
+            [Command::Link {
+                output_port: 12,
+                input_port: 22,
+                ..
+            }]
+        ),
+        "{asked:?}"
+    );
+    r.send(Update::Done {
+        request: request(&asked[0]),
+        result: Ok(Some(53)),
+    });
+    r.send(Update::Put(link_object(53, (10, 12), (20, 22))));
+    r.draw();
+    press(&mut r, Button::Redo);
+    assert_eq!(r.asked().len(), 1, "taken away again");
+    // the find field: a click opens it, as Ctrl+F; open, a click on another button leaves it as
+    // it is, the keyboard in it
+    press(&mut r, Button::Find);
+    assert_eq!(r.app.find_text(), Some(""));
+    r.key("h", false, false);
+    let inspector = at(&r, Button::Inspector);
+    r.click(inspector);
+    assert_eq!(r.app.find_text(), Some("h"));
+    assert!(r.app.graph_window()[2] < window[2]);
+    r.key("d", false, false);
+    assert_eq!(
+        r.app.find_text(),
+        Some("hd"),
+        "the keyboard still in the field"
+    );
+    // a click on it, open: the keyboard stays in it
+    let field = [r.app.toolbar().find_at[0] + 30.0, 12.0];
+    r.click(field);
+    r.key("m", false, false);
+    assert_eq!(r.app.find_text(), Some("hdm"));
 }

@@ -153,7 +153,7 @@ impl Panels {
             &Profile::new(),
             selected,
         );
-        let place = self.inspector.place(window, under[1]);
+        let place = self.inspector.place(window, 0.0, under[1]);
         let mut lines =
             |text: &str, width: f32| renderer.lines(text, Face::Sans, inspector::NOTE_SIZE, width);
         self.inspector
@@ -197,7 +197,7 @@ fn frames_of_use(renderer: &mut Renderer, size: [u32; 2]) -> Vec<(&'static str, 
     let mut panels = Panels::open();
     let logical = [size[0] as f32 / SCALE, size[1] as f32 / SCALE];
     let mut view = View::default();
-    view.fit(scene.layout.size(), logical);
+    view.fit(scene.layout.size(), [0.0, 0.0, logical[0], logical[1]]);
     let port = *scene.graph.ports.keys().next().unwrap();
     let node = scene.graph.ports[&port].node;
     let mut out = Vec::new();
@@ -348,7 +348,7 @@ fn quality_performance_start_01() {
     let mut view = View::default();
     view.fit(
         scene.layout.size(),
-        [SCREEN[0] as f32 / SCALE, SCREEN[1] as f32 / SCALE],
+        [0.0, 0.0, SCREEN[0] as f32 / SCALE, SCREEN[1] as f32 / SCALE],
     );
     frame(&mut renderer, SCREEN, &view, Picture::default());
     let took = started.elapsed();
@@ -410,7 +410,7 @@ fn memory_on_stress() -> (f64, f64, String) {
     let mut view = View::default();
     view.fit(
         scene.layout.size(),
-        [SCREEN[0] as f32 / SCALE, SCREEN[1] as f32 / SCALE],
+        [0.0, 0.0, SCREEN[0] as f32 / SCALE, SCREEN[1] as f32 / SCALE],
     );
     let node = *scene.layout.places.keys().next().unwrap();
     for _ in 0..5 {
@@ -484,7 +484,7 @@ fn quality_performance_memory_02() {
     let mut view = View::default();
     view.fit(
         scene.layout.size(),
-        [SCREEN[0] as f32 / SCALE, SCREEN[1] as f32 / SCALE],
+        [0.0, 0.0, SCREEN[0] as f32 / SCALE, SCREEN[1] as f32 / SCALE],
     );
     // a node that comes and goes, as programs start and stop
     let extra = common::Dump::new()

@@ -1,15 +1,17 @@
 //! The find field (BEHAVIOR-ENGINE-FIND-01..03): what is typed, what it matches, which match is
-//! selected, and how the field looks over the graph's top left (design/ui/engine/find.png).
+//! selected, and how the field looks in the toolbar (design/ui/engine/find.png, toolbar.png «5»).
 
-use crate::render::picture::{Face, Look, Picture, circle, closed};
+use crate::render::picture::{Face, Label, Look, Picture, circle, closed};
 use crate::tokens::Colour;
 use crate::tokens::{FIND_MAX, FIND_MIN, SELECTED, TEXT, TEXT_DIM};
 
-/// Where the field stands in the window, while Engine has no toolbar.
-const AT: [f32; 2] = [16.0, 16.0];
-const HEIGHT: f32 = 30.0;
-/// The magnifier's box.
-const ICON: f32 = 11.0;
+const HEIGHT: f32 = 20.0;
+/// Room round the magnifier and at the field's ends.
+const PAD: f32 = 6.0;
+/// The magnifier's box, and the room after it.
+const ICON: f32 = 14.0;
+const TEXT_SIZE: f32 = 11.0;
+const SAID_SIZE: f32 = 9.0;
 /// The field's ground (`field-ground`, spec/tokens.md).
 const GROUND: Colour = crate::tokens::FIELD_GROUND;
 
@@ -82,70 +84,86 @@ impl Find {
         }
     }
 
-    /// The field drawn into the window's picture: a magnifier, what is typed (cut at its start
-    /// when it doesn't fit, so its end stays in sight), a caret, what is found. `measure` says
-    /// how wide a text is in a face at a size.
-    pub fn draw(&mut self, pic: &mut Picture, measure: &mut dyn FnMut(&str, Face, f32) -> f32) {
-        let said = self.said();
-        let said_w = measure(&said, Face::Mono, 9.5);
-        let pad = (HEIGHT - ICON) / 2.0;
-        let text_x = pad + ICON + 8.0;
-        let room = FIND_MAX - text_x - said_w - 16.0 - pad;
-        let typed = format!("{}{}", self.text, self.preedit);
-        let mut shown = typed.clone();
-        while !shown.is_empty() && measure(&shown, Face::Sans, 12.0) > room {
+    /// What is shown of what is typed, cut at its start when it doesn't fit, so its end stays
+    /// in sight; and the field's width, between `find-min` and `find-max`.
+    fn shown(&self, measure: &mut dyn FnMut(&str, Face, f32) -> f32) -> (String, f32) {
+        let said_w = measure(&self.said(), Face::Mono, SAID_SIZE);
+        let text_x = PAD + ICON + 6.0;
+        let room = FIND_MAX - text_x - said_w - 14.0 - PAD;
+        let mut shown = format!("{}{}", self.text, self.preedit);
+        while !shown.is_empty() && measure(&shown, Face::Sans, TEXT_SIZE) > room {
             let rest: String = shown.trim_start_matches('…').chars().skip(1).collect();
             shown = format!("…{rest}");
             if rest.is_empty() {
                 break;
             }
         }
-        let text_w = measure(&shown, Face::Sans, 12.0);
-        let width = (text_x + text_w + 16.0 + said_w + pad).clamp(FIND_MIN, FIND_MAX);
-        let [x, y] = AT;
+        let text_w = measure(&shown, Face::Sans, TEXT_SIZE);
+        let width = (text_x + text_w + 14.0 + said_w + PAD).clamp(FIND_MIN, FIND_MAX);
+        (shown, width)
+    }
+
+    /// How wide the field is now, for the toolbar to keep its room (UI-ENGINE-TOOLBAR-04).
+    pub fn width(&self, measure: &mut dyn FnMut(&str, Face, f32) -> f32) -> f32 {
+        self.shown(measure).1
+    }
+
+    /// The field drawn into the window's picture with its top left at `at`, in the toolbar: a
+    /// magnifier, what is typed, a caret, what is found. `measure` says how wide a text is in a
+    /// face at a size.
+    pub fn draw(
+        &mut self,
+        pic: &mut Picture,
+        measure: &mut dyn FnMut(&str, Face, f32) -> f32,
+        at: [f32; 2],
+    ) {
+        let said = self.said();
+        let said_w = measure(&said, Face::Mono, SAID_SIZE);
+        let (shown, width) = self.shown(measure);
+        let text_x = PAD + ICON + 6.0;
+        let text_w = measure(&shown, Face::Sans, TEXT_SIZE);
+        let [x, y] = at;
         self.drawn = Some([x, y, width, HEIGHT]);
 
         let ground = pic.plain(Look::solid(GROUND));
         let edge = pic.plain(Look::solid(SELECTED));
-        pic.rounded_box([x, y, width, HEIGHT], 6.0, ground, edge, 1.4);
-        // the magnifier: a ring and a handle
+        pic.rounded_box([x, y, width, HEIGHT], 5.0, ground, edge, 1.2);
+        // the magnifier: a ring and a handle, as the toolbar's icons are drawn
+        let s = ICON / 16.0;
         let dim = pic.plain(Look::solid(TEXT_DIM));
-        let (mx, my) = (x + pad, y + pad);
-        pic.line(&closed(circle([mx + 4.4, my + 4.4], 3.6)), 1.4, dim);
+        let (mx, my) = (x + PAD, y + 3.0);
         pic.line(
-            &[[mx + 7.2, my + 7.2], [mx + ICON - 0.7, my + ICON - 0.7]],
-            1.6,
+            &closed(circle([mx + 7.0 * s, my + 7.0 * s], 4.6 * s)),
+            1.3,
             dim,
         );
-        pic.label(
-            &shown,
-            Face::Sans,
-            12.0,
-            TEXT,
-            [x + text_x, y + 19.5],
-            room,
-            crate::render::picture::Owner::Nobody,
-            false,
-        );
-        let caret = pic.plain(Look::solid(TEXT));
         pic.line(
             &[
-                [x + text_x + text_w + 2.0, y + 8.0],
-                [x + text_x + text_w + 2.0, y + 22.0],
+                [mx + 10.5 * s, my + 10.5 * s],
+                [mx + 14.0 * s, my + 14.0 * s],
             ],
-            1.2,
-            caret,
+            1.3,
+            dim,
         );
-        pic.label(
+        pic.labels.push(Label::new(
+            &shown,
+            Face::Sans,
+            TEXT_SIZE,
+            TEXT,
+            [x + text_x, y + 14.5],
+            width - text_x,
+        ));
+        let caret = pic.plain(Look::solid(TEXT));
+        let cx = x + text_x + text_w + 2.0;
+        pic.line(&[[cx, y + 4.0], [cx, y + HEIGHT - 4.0]], 1.2, caret);
+        pic.labels.push(Label::new(
             &said,
             Face::Mono,
-            9.5,
+            SAID_SIZE,
             TEXT,
-            [x + width - pad - said_w, y + 19.0],
+            [x + width - PAD - said_w, y + 14.0],
             said_w + 1.0,
-            crate::render::picture::Owner::Nobody,
-            false,
-        );
+        ));
     }
 }
 

@@ -37,27 +37,29 @@ impl View {
         self.pan = [self.pan[0] + by[0], self.pan[1] + by[1]];
     }
 
-    /// Zooms and moves so a graph of `size` fits the window (BEHAVIOR-ENGINE-NAV-03).
-    pub fn fit(&mut self, size: [f32; 2], window: [f32; 2]) {
-        let room = [
-            (window[0] - 2.0 * FIT_MARGIN).max(1.0),
-            (window[1] - 2.0 * FIT_MARGIN).max(1.0),
+    /// Zooms and moves so a graph of `size` fits `room`, a part of the window: x, y, width,
+    /// height (BEHAVIOR-ENGINE-NAV-03).
+    pub fn fit(&mut self, size: [f32; 2], room: [f32; 4]) {
+        let [x, y, w, h] = room;
+        let inner = [
+            (w - 2.0 * FIT_MARGIN).max(1.0),
+            (h - 2.0 * FIT_MARGIN).max(1.0),
         ];
-        self.zoom = (room[0] / size[0].max(1.0))
-            .min(room[1] / size[1].max(1.0))
+        self.zoom = (inner[0] / size[0].max(1.0))
+            .min(inner[1] / size[1].max(1.0))
             .clamp(ZOOM_MIN, ZOOM_MAX);
         self.pan = [
-            (window[0] - size[0] * self.zoom) / 2.0,
-            (window[1] - size[1] * self.zoom) / 2.0,
+            x + (w - size[0] * self.zoom) / 2.0,
+            y + (h - size[1] * self.zoom) / 2.0,
         ];
-        if size[1] * self.zoom > room[1] {
-            self.pan[1] = FIT_MARGIN; // taller than fits at the least zoom: its top in sight
+        if size[1] * self.zoom > inner[1] {
+            self.pan[1] = y + FIT_MARGIN; // taller than fits at the least zoom: its top in sight
         }
     }
 
-    /// Zoom 100 %, about the window's middle (BEHAVIOR-ENGINE-NAV-03).
-    pub fn actual_size(&mut self, window: [f32; 2]) {
-        self.zoom_at([window[0] / 2.0, window[1] / 2.0], 1.0 / self.zoom);
+    /// Zoom 100 %, about a point of the window, which stays where it is (BEHAVIOR-ENGINE-NAV-03).
+    pub fn actual_size(&mut self, at: [f32; 2]) {
+        self.zoom_at(at, 1.0 / self.zoom);
     }
 
     /// Where a point of the scene is in the window.

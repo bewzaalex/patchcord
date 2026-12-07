@@ -262,10 +262,11 @@ impl Inspector {
         self.frame.size([window, 0.0])
     }
 
-    /// Where it stands in a window, `bottom` being where Under the hood begins.
-    pub fn place(&self, window: [f32; 2], bottom: f32) -> Rect {
+    /// Where it stands in a window: from `top`, under the toolbar, to `bottom`, where Under the
+    /// hood begins (UI-ENGINE-INSPECT-01).
+    pub fn place(&self, window: [f32; 2], top: f32, bottom: f32) -> Rect {
         let w = self.width(window[0]);
-        [window[0] - w, 0.0, w, bottom]
+        [window[0] - w, top, w, bottom - top]
     }
 
     /// A press on it: its edge, a tab, a heading, the scrollbar. True when it took the press.

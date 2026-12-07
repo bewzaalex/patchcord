@@ -49,7 +49,7 @@ fn behavior_engine_uth_01() {
     let mut r = common::Running::new(Dump::new());
     let tall = r.app.graph_window();
     r.key("u", false, false);
-    assert_eq!(r.app.graph_window()[1], tall[1] - 330.0);
+    assert_eq!(r.app.graph_window()[3], tall[3] - 330.0);
     r.key("u", false, false);
     assert_eq!(r.app.graph_window(), tall);
 }

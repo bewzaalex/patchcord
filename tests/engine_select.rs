@@ -176,7 +176,8 @@ fn behavior_engine_select_02() {
     r.named(winit::keyboard::NamedKey::Escape);
     assert_eq!(r.app.selection(), None, "Esc");
     r.click(block);
-    r.click([3.0, 3.0]);
+    // the graph's top left corner, under the toolbar
+    r.click([3.0, patchcord::tokens::TOOLBAR_HEIGHT + 3.0]);
     assert_eq!(r.app.selection(), None, "a click on an empty place");
 }
 

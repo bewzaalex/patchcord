@@ -74,8 +74,9 @@ pub const SIZE_DETAIL: f32 = 9.0;
 pub const SIZE_CARRIES: f32 = 10.0;
 pub const SIZE_PORT: f32 = 9.5;
 pub const SIZE_TITLE: f32 = 9.0;
-/// `size-area`
+/// `size-area`, `size-toolbar`
 pub const SIZE_AREA: f32 = 10.0;
+pub const SIZE_TOOLBAR: f32 = 9.5;
 
 /// `frame-line`, `frame-radius`, `port-dot`, `pill-pad`, `pill-gap`, `pill-far`
 pub const FRAME_LINE: f32 = 1.6;
@@ -118,7 +119,9 @@ pub const SLOT: f32 = 112.0;
 pub const SLOT_UP: f32 = 0.35;
 pub const FRAME_CLEAR: f32 = 12.0;
 
-/// `find-min`, `find-max`
+/// `toolbar-height`, `toolbar-icon`, `find-min`, `find-max`
+pub const TOOLBAR_HEIGHT: f32 = 24.0;
+pub const TOOLBAR_ICON: f32 = 14.0;
 pub const FIND_MIN: f32 = 200.0;
 pub const FIND_MAX: f32 = 360.0;
 

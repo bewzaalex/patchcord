@@ -15,7 +15,7 @@ fn integration_desktop_cursor_02() {
     let mut inspector = Inspector::new(panel);
     let objects = Objects::default();
     let graph = Graph::default();
-    let place = inspector.place(window, window[1]);
+    let place = inspector.place(window, 0.0, window[1]);
     let mut pic = Picture::default();
     inspector.draw(
         &mut pic,

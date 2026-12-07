@@ -3,8 +3,10 @@
 mod actions;
 pub mod find;
 pub mod inspector;
+pub mod keys;
 pub mod messages;
 pub mod sheet;
+pub mod toolbar;
 pub mod under_the_hood;
 
 use crate::config::{self, Paths, Settings, State};
@@ -18,16 +20,18 @@ use crate::model::{Graph, Kind, Objects};
 use crate::pipewire::events::Event;
 use crate::pipewire::{self, Command, Update};
 use crate::render::Renderer;
-use crate::render::picture::{Face, Look, Owner, Picture, arrow_tip};
-use crate::tokens::{AREA_LINE, EVENTS_KEPT, TEXT, TIP_GROUND};
+use crate::render::picture::{Face, Look, Owner, Picture, Rect, arrow_tip};
+use crate::tokens::{AREA_LINE, EVENTS_KEPT, TEXT, TIP_GROUND, TOOLBAR_HEIGHT, ZOOM_MAX, ZOOM_MIN};
 use actions::{Carrying, Pending};
 use find::Find;
 use inspector::Inspector;
+use keys::Action;
 use messages::Messages;
 use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
+use toolbar::Toolbar;
 use under_the_hood::UnderTheHood;
 use winit::application::ApplicationHandler;
 use winit::dpi::LogicalSize;
@@ -83,6 +87,10 @@ pub struct App {
     modifiers: ModifiersState,
     selection: Option<Selection>,
     find: Option<Find>,
+    /// The toolbar as last drawn (UI-ENGINE-TOOLBAR-01).
+    toolbar: Toolbar,
+    /// The least width the window was last given, from the toolbar at its narrowest.
+    least_width: f32,
     /// The whole of a cut name under the pointer.
     tip: Option<String>,
     /// What the press was on, to tell a link carried from the graph moved.
@@ -132,19 +140,28 @@ impl App {
         self.window
     }
 
-    /// The part of the window the graph is seen in: all of it but the panels.
-    fn graph_size(&self) -> [f32; 2] {
+    /// The graph's room: the window less the toolbar and the panels, as x, y, width, height
+    /// (UI-ENGINE-TOOLBAR-01).
+    fn graph_room(&self) -> Rect {
         let [w, h] = self.window_size();
         [
+            0.0,
+            TOOLBAR_HEIGHT,
             w - self.inspector.width(w),
-            h - self.under_the_hood.height(h),
+            h - TOOLBAR_HEIGHT - self.under_the_hood.height(h),
         ]
     }
 
-    /// Whether a point of the window is on the graph, not on a panel.
+    /// The middle of the graph's room, which the keys zoom about (BEHAVIOR-ENGINE-NAV-01).
+    fn graph_middle(&self) -> [f32; 2] {
+        let [x, y, w, h] = self.graph_room();
+        [x + w / 2.0, y + h / 2.0]
+    }
+
+    /// Whether a point of the window is on the graph, not on the toolbar or a panel.
     fn on_graph(&self, p: [f32; 2]) -> bool {
-        let [w, h] = self.graph_size();
-        p[0] < w && p[1] < h
+        let [x, y, w, h] = self.graph_room();
+        p[0] >= x && p[0] < x + w && p[1] >= y && p[1] < y + h
     }
 
     /// The object selected, by its id, for the inspector.
@@ -302,7 +319,7 @@ impl App {
             _ => Layout::afresh(&self.graph),
         };
         if !self.fitted && self.read_whole && !layout.places.is_empty() {
-            self.view.fit(layout.size(), self.graph_size());
+            self.view.fit(layout.size(), self.graph_room());
             self.fitted = true;
         }
         if let Some(s) = &mut self.surface {
@@ -385,16 +402,17 @@ impl App {
         else {
             return;
         };
-        let window = self.graph_size();
+        let [x, y, w, h] = self.graph_room();
         let [left, top] = self.view.to_window([place.x, place.y]);
         let [right, bottom] = self
             .view
             .to_window([place.x + BLOCK_WIDTH, place.y + place.height]);
-        if left < 0.0 || top < 0.0 || right > window[0] || bottom > window[1] {
+        if left < x || top < y || right > x + w || bottom > y + h {
             let middle = [place.x + BLOCK_WIDTH / 2.0, place.y + place.height / 2.0];
+            let [mx, my] = self.graph_middle();
             self.view.pan = [
-                window[0] / 2.0 - middle[0] * self.view.zoom,
-                window[1] / 2.0 - middle[1] * self.view.zoom,
+                mx - middle[0] * self.view.zoom,
+                my - middle[1] * self.view.zoom,
             ];
         }
     }
@@ -468,16 +486,22 @@ impl App {
 
     /// A key in Engine's graph (spec/behavior/keys.md, «Engine / the graph»).
     fn graph_key(&mut self, key: &Key) {
-        let window = self.graph_size();
-        let ctrl = self.modifiers.control_key();
-        match key {
-            Key::Named(NamedKey::Escape) => self.select(None),
-            Key::Named(NamedKey::Delete) => self.delete(),
-            Key::Character(c) if ctrl && c.eq_ignore_ascii_case("z") => {
-                self.undo(self.modifiers.shift_key())
-            }
-            // A: laid out afresh, on the user's asking (BEHAVIOR-ENGINE-RELAYOUT-01)
-            Key::Character(c) if !ctrl && c.eq_ignore_ascii_case("a") => {
+        let (ctrl, shift) = (self.modifiers.control_key(), self.modifiers.shift_key());
+        if let Some(action) = keys::action(key, ctrl, shift) {
+            self.act(action);
+        }
+    }
+
+    /// What a key on the graph, or a toolbar's button, asks (BEHAVIOR-ENGINE-TOOLBAR-01).
+    fn act(&mut self, action: Action) {
+        let middle = self.graph_middle();
+        match action {
+            Action::ClearSelection => self.select(None),
+            Action::Delete => self.delete(),
+            Action::Undo => self.undo(false),
+            Action::Redo => self.undo(true),
+            // laid out afresh, on the user's asking (BEHAVIOR-ENGINE-RELAYOUT-01)
+            Action::Arrange => {
                 let layout = Layout::afresh(&self.graph);
                 if let Some(s) = &mut self.surface {
                     s.renderer.set_picture(Picture::of(&self.graph, &layout));
@@ -485,28 +509,33 @@ impl App {
                 self.layout = Some(layout);
                 self.refocus();
             }
-            Key::Character(c) if ctrl && c.eq_ignore_ascii_case("f") => self.open_find(),
-            Key::Character(c) if !ctrl && c.eq_ignore_ascii_case("f") => {
+            Action::Find => self.open_find(),
+            Action::Fit => {
                 if let Some(l) = &self.layout {
-                    self.view.fit(l.size(), window);
+                    self.view.fit(l.size(), self.graph_room());
                 }
             }
-            Key::Character(c) if ctrl && c == "0" => self.view.actual_size(window),
-            // I: the inspector on and off (BEHAVIOR-ENGINE-INSPECT-01)
-            Key::Character(c) if !ctrl && c.eq_ignore_ascii_case("i") => self.inspector.toggle(),
-            // U: Under the hood on and off (BEHAVIOR-ENGINE-UTH-01)
-            Key::Character(c) if !ctrl && c.eq_ignore_ascii_case("u") => {
-                self.under_the_hood.toggle()
-            }
-            Key::Character(c) if ctrl && (c == "=" || c == "+") => self
-                .view
-                .zoom_at([window[0] / 2.0, window[1] / 2.0], KEY_ZOOM),
-            Key::Character(c) if ctrl && c == "-" => self
-                .view
-                .zoom_at([window[0] / 2.0, window[1] / 2.0], 1.0 / KEY_ZOOM),
-            _ => return,
+            Action::ActualSize => self.view.actual_size(middle),
+            Action::ZoomIn => self.view.zoom_at(middle, KEY_ZOOM),
+            Action::ZoomOut => self.view.zoom_at(middle, 1.0 / KEY_ZOOM),
+            Action::Inspector => self.inspector.toggle(),
+            Action::UnderTheHood => self.under_the_hood.toggle(),
         }
         self.redraw();
+    }
+
+    /// What the toolbar shows of Engine as it is now; `find` the find field's width, while open.
+    fn toolbar_state(&self, find: Option<f32>) -> toolbar::State<'_> {
+        toolbar::State {
+            undo: self.history.next_undo(),
+            redo: self.history.next_redo(),
+            zoom: self.view.zoom,
+            zoom_min: self.view.zoom <= ZOOM_MIN,
+            zoom_max: self.view.zoom >= ZOOM_MAX,
+            inspector: self.inspector.frame.panel().on,
+            under_the_hood: self.under_the_hood.frame.panel().on,
+            find,
+        }
     }
 
     /// What the window shows over the graph: the panels, the find field, the messages, a
@@ -525,7 +554,7 @@ impl App {
             &self.profile,
             id,
         );
-        let place = self.inspector.place(window, under[1]);
+        let place = self.inspector.place(window, TOOLBAR_HEIGHT, under[1]);
         let mut note_lines =
             |t: &str, width: f32| text.lines(t, Face::Sans, inspector::NOTE_SIZE, width);
         self.inspector.draw(
@@ -536,8 +565,20 @@ impl App {
             &self.graph,
             id,
         );
+        // the toolbar over all, the find field open in it (UI-ENGINE-TOOLBAR-01, FIND-01)
+        let mut measure = |t: &str, face: Face, size: f32| text.measure(t, face, size);
+        let find_width = self.find.as_ref().map(|f| f.width(&mut measure));
+        // taken out while drawn: what it shows is read from the rest of `self`
+        let mut toolbar = std::mem::take(&mut self.toolbar);
+        toolbar.draw(
+            &mut pic,
+            &mut measure,
+            window[0],
+            &self.toolbar_state(find_width),
+        );
+        self.toolbar = toolbar;
         if let Some(f) = &mut self.find {
-            f.draw(&mut pic, &mut |t, face, size| text.measure(t, face, size));
+            f.draw(&mut pic, &mut measure, self.toolbar.find_at);
         }
         // the messages above Under the hood (UI-MESSAGES-TOAST-01)
         let mut lines = |t: &str, width: f32| text.lines(t, Face::Sans, messages::SIZE, width);
@@ -623,6 +664,8 @@ impl App {
             modifiers: ModifiersState::empty(),
             selection: None,
             find: None,
+            toolbar: Toolbar::default(),
+            least_width: 0.0,
             tip: None,
             press_on: None,
             carrying: None,
@@ -716,9 +759,18 @@ impl App {
                 self.redraw();
             }
         }
-        // the pointer changes nothing but the tooltips (UI-ENGINE-SELECT-04): a cut name's,
-        // or what a group's arrow is inferred from (UI-ENGINE-AREA-03)
-        let tip = if self.press.is_some() || !self.on_graph(at) {
+        // over the toolbar, the button under the pointer: its ground and its tooltip
+        // (UI-ENGINE-TOOLBAR-03)
+        let hover = self.toolbar.button_at(at);
+        if hover != self.toolbar.hover {
+            self.toolbar.hover = hover;
+            self.redraw();
+        }
+        // the pointer changes nothing on the graph but its tooltips (UI-ENGINE-SELECT-04): a
+        // cut name's, or what a group's arrow is inferred from (UI-ENGINE-AREA-03)
+        let tip = if let Some(button) = hover {
+            Some(toolbar::tooltip(button, &self.toolbar_state(None)))
+        } else if self.press.is_some() || !self.on_graph(at) {
             None
         } else {
             let arrow = || {
@@ -738,13 +790,25 @@ impl App {
     }
 
     pub fn pointer_left(&mut self) {
-        if self.tip.take().is_some() {
+        if self.tip.take().is_some() | self.toolbar.hover.take().is_some() {
             self.redraw();
         }
     }
 
     /// The left button pressed where the pointer is.
     pub fn press(&mut self) {
+        // a button of the toolbar: what its key does, whatever has the keyboard
+        // (BEHAVIOR-ENGINE-TOOLBAR-01)
+        if let Some(button) = self.toolbar.button_at(self.cursor) {
+            self.act(button.action());
+            return;
+        }
+        // elsewhere on the strip: nothing, the graph under it isn't seen
+        if self.cursor[1] < TOOLBAR_HEIGHT
+            && self.find.as_ref().is_none_or(|f| !f.over(self.cursor))
+        {
+            return;
+        }
         if self.messages.click(self.cursor) || self.inspector.press(self.cursor) {
             self.redraw();
             return;
@@ -809,6 +873,10 @@ impl App {
                 self.under_the_hood.frame.wheel(lines, pixels);
             }
             self.redraw();
+            return;
+        }
+        // over the toolbar, nothing: it isn't the graph
+        if self.cursor[1] < TOOLBAR_HEIGHT {
             return;
         }
         match wheel {
@@ -921,9 +989,14 @@ impl App {
         self.messages.texts()
     }
 
-    /// The part of the window the graph is seen in.
-    pub fn graph_window(&self) -> [f32; 2] {
-        self.graph_size()
+    /// The toolbar as last drawn.
+    pub fn toolbar(&self) -> &Toolbar {
+        &self.toolbar
+    }
+
+    /// The part of the window the graph is seen in: x, y, width, height.
+    pub fn graph_window(&self) -> Rect {
+        self.graph_room()
     }
 }
 
@@ -1082,6 +1155,12 @@ impl ApplicationHandler<PipeWireChanged> for App {
                     return;
                 };
                 let picture = self.window_picture(&mut s.renderer, window);
+                // never narrower than the toolbar at its narrowest (UI-ENGINE-TOOLBAR-04)
+                if self.toolbar.least_width != self.least_width {
+                    self.least_width = self.toolbar.least_width;
+                    s.window
+                        .set_min_inner_size(Some(LogicalSize::new(self.least_width, 200.0)));
+                }
                 if let wgpu::CurrentSurfaceTexture::Success(frame)
                 | wgpu::CurrentSurfaceTexture::Suboptimal(frame) =
                     s.surface.get_current_texture()

@@ -505,7 +505,7 @@ impl App {
         if self.carrying.is_none() {
             return false;
         }
-        let window = self.graph_size();
+        let [x, y, w, h] = self.graph_room();
         let push = |at: f32, size: f32| {
             if at < EDGE_ZONE {
                 EDGE_SPEED * (EDGE_ZONE - at.max(0.0)) / EDGE_ZONE
@@ -515,10 +515,7 @@ impl App {
                 0.0
             }
         };
-        let by = [
-            push(self.cursor[0], window[0]),
-            push(self.cursor[1], window[1]),
-        ];
+        let by = [push(self.cursor[0] - x, w), push(self.cursor[1] - y, h)];
         if by == [0.0, 0.0] {
             return false;
         }

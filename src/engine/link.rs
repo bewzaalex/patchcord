@@ -189,6 +189,16 @@ impl History {
         self.undone.clear();
     }
 
+    /// The step undo would undo, if any, left where it is (UI-ENGINE-TOOLBAR-03).
+    pub fn next_undo(&self) -> Option<&Step> {
+        self.done.back()
+    }
+
+    /// The step redo would do again, if any, left where it is.
+    pub fn next_redo(&self) -> Option<&Step> {
+        self.undone.last()
+    }
+
     /// The step to undo, moved to the way forward.
     pub fn undo(&mut self) -> Option<Step> {
         let step = self.done.pop_back()?;

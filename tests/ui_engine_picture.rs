@@ -18,7 +18,9 @@ use patchcord::engine::view::View;
 use patchcord::model::{Graph, Objects};
 use patchcord::render::Renderer;
 use patchcord::render::picture::Picture;
+use patchcord::tokens::{TOOLBAR_HEIGHT, ZOOM_MAX, ZOOM_MIN};
 use patchcord::ui::inspector::Inspector;
+use patchcord::ui::toolbar::{State, Toolbar};
 
 fn objects() -> Objects {
     match std::env::var("PICTURE_GRAPH").as_deref() {
@@ -57,9 +59,7 @@ fn ui_engine_picture() {
         .unwrap_or(0.0);
     if zoom > 0.0 {
         view.zoom = zoom;
-        view.pan = [10.0, 10.0];
-    } else {
-        view.fit(layout.size(), [w as f32 / scale, h as f32 / scale]);
+        view.pan = [10.0, 10.0 + TOOLBAR_HEIGHT];
     }
     let instance =
         wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle_from_env());
@@ -148,12 +148,15 @@ fn ui_engine_picture() {
         uth.frame.wheel(-scroll / 3.0, 0.0);
         uth.draw(&mut window, under, &objects, &events, &profile, selected);
     }
+    let mut inspector_width = 0.0;
     if let Ok(tab) = std::env::var("PICTURE_INSPECT") {
         let mut panel = patchcord::config::State::default().inspector;
         panel.on = true;
         panel.tab = tab;
         let mut inspector = Inspector::new(panel);
-        let place = inspector.place(size, under[1]);
+        // under the toolbar (UI-ENGINE-INSPECT-01)
+        let place = inspector.place(size, TOOLBAR_HEIGHT, under[1]);
+        inspector_width = place[2];
         let id = selected;
         let folds = std::env::var("PICTURE_FOLD").unwrap_or_default();
         let mut note_lines = |text: &str, width: f32| {
@@ -177,6 +180,31 @@ fn ui_engine_picture() {
         inspector.frame.wheel(-scroll / 3.0, 0.0);
         inspector.draw(&mut window, &mut note_lines, place, &objects, &g, id);
     }
+    // the graph fit in its room: the window less the toolbar and the panels
+    if zoom <= 0.0 {
+        view.fit(
+            layout.size(),
+            [
+                0.0,
+                TOOLBAR_HEIGHT,
+                size[0] - inspector_width,
+                under[1] - TOOLBAR_HEIGHT,
+            ],
+        );
+    }
+    // the toolbar over all (UI-ENGINE-TOOLBAR-01)
+    let state = State {
+        undo: None,
+        redo: None,
+        zoom: view.zoom,
+        zoom_min: view.zoom <= ZOOM_MIN,
+        zoom_max: view.zoom >= ZOOM_MAX,
+        inspector: inspector_width > 0.0,
+        under_the_hood: under[3] > 0.0,
+        find: None,
+    };
+    let mut measure = |t: &str, face, size| renderer.measure(t, face, size);
+    Toolbar::default().draw(&mut window, &mut measure, size[0], &state);
     renderer.draw(
         &texture.create_view(&Default::default()),
         [w, h],

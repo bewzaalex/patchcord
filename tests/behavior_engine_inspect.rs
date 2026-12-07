@@ -33,7 +33,7 @@ fn objects() -> Objects {
 fn draw(inspector: &mut Inspector, objects: &Objects, id: Option<u32>) -> Picture {
     let graph = Graph::from_objects(objects, None);
     let mut pic = Picture::default();
-    let place = inspector.place(WINDOW, WINDOW[1]);
+    let place = inspector.place(WINDOW, 0.0, WINDOW[1]);
     inspector.draw(
         &mut pic,
         &mut |_: &str, _: f32| 2,
@@ -80,7 +80,7 @@ fn behavior_engine_inspect_01() {
     );
     let wide = r.app.graph_window();
     r.key("i", false, false);
-    assert_eq!(r.app.graph_window()[0], wide[0] - 460.0);
+    assert_eq!(r.app.graph_window()[2], wide[2] - 460.0);
     let p = r.app.layout().unwrap().places[&47];
     r.click(r.in_window([p.x + 100.0, p.y + 20.0]));
     let shown = r.draw();
