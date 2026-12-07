@@ -120,6 +120,7 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `dim-dash` | 2 px, 3 px | the dotted lines of what is dimmed |
 | `column-pitch` | 290 px | from a column's left edge to the next's |
 | `block-gap` | 26 px | between two blocks in a column |
+| `chain-gap` | 52 px | between two rows of chains: twice `block-gap`, so another chain reads as such |
 | `loop-gap` | 13 px | from the lower of a loop's two blocks to its lowest point |
 | `loop-reach` | 40 px | how far right of its output a link's input must be for the link to go forward, not loop |
 | `group-top` | 12 px | above a group's blocks: its frame's line, its title on it |

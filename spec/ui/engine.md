@@ -293,7 +293,8 @@ its two blocks' bottoms; reference `design/ui/engine/layout.png`, «the graph».
 The graph MUST be laid out as chains, in rows: a chain is the nodes joined by links, either
 way. The chains of more nodes come first, then by the lowest id; each
 stands beside the one before it, a column left empty between, while the row stays as wide as
-the widest chain, else it begins the next row, a `slot` left empty between. Under them, under a
+the widest chain, else it begins the next row, `chain-gap` from the lowest block or frame of
+the row before to the highest of its own. Under them, under a
 line titled «not linked», its title at least `block-gap` under the lowest block or frame, MUST
 stand the nodes with no link, in rows as wide as the widest chain, by id, each row as many
 `slot`s under the one before as its tallest block takes; their first row `block-gap` under the
