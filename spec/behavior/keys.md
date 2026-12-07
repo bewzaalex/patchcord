@@ -65,7 +65,7 @@ Acceptance: test `behavior_keys_rules_04`.
 | Ctrl+Z | undoes | BEHAVIOR-ENGINE-UNDO-01 |
 | Ctrl+Shift+Z | does again | BEHAVIOR-ENGINE-UNDO-01 |
 | A | lays the graph out afresh (arrange) | BEHAVIOR-ENGINE-RELAYOUT-01 |
-| F | fits the whole graph in the window | BEHAVIOR-ENGINE-NAV-03 |
+| F | fits the whole graph in the graph's room | BEHAVIOR-ENGINE-NAV-03 |
 | Ctrl+0 | zoom 100 % | BEHAVIOR-ENGINE-NAV-03 |
 | Ctrl+= / Ctrl+- | zoom in / out, about the middle | BEHAVIOR-ENGINE-NAV-01 |
 | Ctrl+F | opens the find field, or puts the keyboard in it | BEHAVIOR-ENGINE-FIND-01 |

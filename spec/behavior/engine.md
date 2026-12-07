@@ -182,8 +182,9 @@ Acceptance: test `behavior_engine_relayout_01`.
 
 ### BEHAVIOR-ENGINE-EDGE-01 — The graph follows a carried link
 
-While a link or a link's end is carried within `edge-zone` of the window's edge, the graph
-MUST move that way, faster the nearer the edge, so a port out of sight can be reached.
+While a link or a link's end is carried within `edge-zone` of the edge of the graph's room
+(UI-ENGINE-TOOLBAR-01), the graph MUST move that way, faster the nearer the edge, so a port out
+of sight can be reached.
 
 Acceptance: test `behavior_engine_edge_01`.
 
@@ -192,8 +193,8 @@ Acceptance: test `behavior_engine_edge_01`.
 ### BEHAVIOR-ENGINE-NAV-01 — Zoom
 
 The graph MUST zoom with the mouse wheel and with a touchpad's pinch, about the point under the
-pointer, and with Ctrl+= and Ctrl+-, about the window's middle; between `zoom-min` and
-`zoom-max` (tokens.md).
+pointer, and with Ctrl+= and Ctrl+-, about the middle of the graph's room
+(UI-ENGINE-TOOLBAR-01); between `zoom-min` and `zoom-max` (tokens.md).
 
 Cases:
 - the wheel's steps come as lines; a touchpad's swipe comes as pixels and moves the graph
@@ -210,15 +211,15 @@ Acceptance: test `behavior_engine_nav_02`.
 
 ### BEHAVIOR-ENGINE-NAV-03 — The whole graph in sight
 
-F (fit) MUST zoom and move so the whole graph fits the window; Ctrl+0 MUST set the zoom to
-100 %, a scale of 1 (tokens.md).
+F (fit) MUST zoom and move so the whole graph fits the graph's room (UI-ENGINE-TOOLBAR-01);
+Ctrl+0 MUST set the zoom to 100 %, a scale of 1 (tokens.md).
 
 Acceptance: test `behavior_engine_nav_03`.
 
 ### BEHAVIOR-ENGINE-NAV-04 — Where Engine starts
 
 The first time Engine is shown after Patchcord starts, the graph MUST be laid out afresh and
-fit the window, as A then F, once PipeWire's graph is read whole: not on the first of its
+fit the graph's room, as A then F, once PipeWire's graph is read whole: not on the first of its
 objects to come. From then on, while Patchcord runs, the zoom and the place stay as
 the user left them, Engine hidden and shown again included; nodes are placed only as the graph
 changes (UI-ENGINE-LAYOUT-06) or on A (BEHAVIOR-ENGINE-RELAYOUT-01).

@@ -494,7 +494,7 @@ no link under a block it doesn't end at.
 
 ### UI-ENGINE-LAYOUT-05 — A big graph
 
-A graph bigger than the window MUST be laid out the same; it is zoomed and moved
+A graph bigger than the graph's room MUST be laid out the same; it is zoomed and moved
 («Navigation»).
 
 Acceptance: test `ui_engine_layout_05` on the largest test graph.

@@ -74,6 +74,8 @@ Patchcord's own terms are added here as the vision and the specification name th
   selected, and what Patchcord infers of it, said to be inferred.
 - **Toolbar**: the strip at the window's top: the view, undo and redo, arrange, fit, the zoom,
   the find field, the panels.
+- **Graph's room**: the part of the window Engine's graph is seen in: the window less the
+  toolbar and the panels shown.
 - **Find field**: the field in the toolbar where nodes are found by what their blocks show.
 - **Toast**: a message over the window's bottom: an error stays until closed, a notice goes by
   itself.
