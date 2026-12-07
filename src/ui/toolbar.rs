@@ -14,6 +14,8 @@ use crate::tokens::{
 /// A button of the toolbar: what a click on it asks, and what its tooltip says it does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Button {
+    /// The view shown: Engine alone while Mixer and Rack aren't made; it does nothing.
+    View,
     Undo,
     Redo,
     Arrange,
@@ -27,8 +29,10 @@ pub enum Button {
 }
 
 impl Button {
-    pub fn action(self) -> Action {
-        match self {
+    /// What a click on it does, as its key does; the view, nothing (BEHAVIOR-ENGINE-TOOLBAR-01).
+    pub fn action(self) -> Option<Action> {
+        Some(match self {
+            Button::View => return None,
             Button::Undo => Action::Undo,
             Button::Redo => Action::Redo,
             Button::Arrange => Action::Arrange,
@@ -39,13 +43,14 @@ impl Button {
             Button::Find => Action::Find,
             Button::UnderTheHood => Action::UnderTheHood,
             Button::Inspector => Action::Inspector,
-        }
+        })
     }
 
     /// What it does, as its tooltip says, before its key; undo and redo say their step
     /// themselves (UI-ENGINE-TOOLBAR-03).
     fn does(self) -> &'static str {
         match self {
+            Button::View => "Engine: every node, port and link as a block diagram",
             Button::Undo => "Undo",
             Button::Redo => "Redo",
             Button::Arrange => "Arrange the graph afresh",
@@ -87,7 +92,11 @@ pub fn tooltip(button: Button, state: &State) -> String {
         },
         other => other.does().into(),
     };
-    format!("{does} · {}", key_of(button.action()))
+    // «WHAT · KEY»; with no key, «WHAT» (UI-ENGINE-TOOLBAR-03)
+    match button.action() {
+        Some(action) => format!("{does} · {}", key_of(action)),
+        None => does,
+    }
 }
 
 fn named(node: &str, port: &str) -> String {
@@ -365,6 +374,8 @@ impl Toolbar {
     fn lay(strip: &mut Strip, width: f32, state: &State, narrow: Narrow) -> [f32; 2] {
         let dim = |off: bool| if off { AREA_LINE } else { TEXT };
         // the view: Engine alone while Mixer and Rack aren't made
+        let view = TOOLBAR_ICON + 5.0 + strip.word_width("ENGINE");
+        strip.ground(Some(Button::View), view);
         strip.icon(Icon::Engine, SELECTED, 5.0, None);
         strip.word("ENGINE", SELECTED, 18.0, None);
         strip.part();

@@ -844,7 +844,9 @@ impl App {
         // a button of the toolbar: what its key does, whatever has the keyboard
         // (BEHAVIOR-ENGINE-TOOLBAR-01)
         if let Some(button) = self.toolbar.button_at(self.cursor) {
-            self.act(button.action());
+            if let Some(action) = button.action() {
+                self.act(action);
+            }
             return;
         }
         // elsewhere on the strip: nothing, the graph under it isn't seen

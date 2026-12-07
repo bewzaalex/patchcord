@@ -105,6 +105,7 @@ fn ui_engine_toolbar_01() {
     assert!(label(&pic, "MIXER").is_none() && label(&pic, "RACK").is_none());
     // from the left, in the order the spec gives; the inspector rightmost
     let order = [
+        Button::View,
         Button::Undo,
         Button::Redo,
         Button::Arrange,
@@ -118,7 +119,12 @@ fn ui_engine_toolbar_01() {
     ];
     let starts: Vec<f32> = order.iter().map(|b| place(&r, *b)[0]).collect();
     assert!(starts.windows(2).all(|w| w[0] < w[1]), "{starts:?}");
-    assert!(label(&pic, "ENGINE").unwrap().x < starts[0]);
+    let view = place(&r, Button::View);
+    let engine = label(&pic, "ENGINE").unwrap();
+    assert!(
+        engine.x > view[0] && engine.x < view[0] + view[2],
+        "the view's word in its button"
+    );
     let inspector = place(&r, Button::Inspector);
     assert!(
         inspector[0] + inspector[2] <= WINDOW[0] && inspector[0] + inspector[2] > WINDOW[0] - 16.0
@@ -228,6 +234,10 @@ fn ui_engine_toolbar_03() {
         r.app.tip().unwrap_or_default().to_string()
     };
     for (button, said) in [
+        (
+            Button::View,
+            "Engine: every node, port and link as a block diagram",
+        ),
         (Button::Arrange, "Arrange the graph afresh · A"),
         (Button::Fit, "Fit the whole graph in the window · F"),
         (Button::ActualSize, "Zoom 100% · Ctrl+0"),
@@ -241,7 +251,10 @@ fn ui_engine_toolbar_03() {
     ] {
         assert_eq!(over(&mut r, button), said);
     }
-    // the ground under the button turns `sheet`
+    // the ground under the button turns `sheet`, the view's too
+    over(&mut r, Button::View);
+    let pic = r.draw();
+    assert!(looks_in(&pic, place(&r, Button::View)).contains(&Look::solid(SHEET)));
     over(&mut r, Button::Fit);
     let pic = r.draw();
     assert!(looks_in(&pic, place(&r, Button::Fit)).contains(&Look::solid(SHEET)));
