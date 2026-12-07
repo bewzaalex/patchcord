@@ -167,6 +167,26 @@ enum Narrow {
 }
 
 const LEFT: f32 = 12.0;
+/// Where a word's baseline stands in the strip, and an icon's top.
+const BASELINE: f32 = 16.0;
+const ICON_TOP: f32 = (TOOLBAR_HEIGHT - TOOLBAR_ICON) / 2.0;
+/// The room after things along the strip, as the mockup has it: between two icons, between two
+/// words, after a group's last, after the view; an icon to its word; − and + to the zoom's
+/// number; the magnifier to «Find a node».
+const BETWEEN_ICONS: f32 = 8.0;
+const BETWEEN_WORDS: f32 = 14.0;
+const AFTER_GROUP: f32 = 16.0;
+const AFTER_VIEW: f32 = 18.0;
+const ICON_TO_WORD: f32 = 5.0;
+const BESIDE_ZOOM: f32 = 4.0;
+const ICON_TO_FIND_SAID: f32 = 6.0;
+/// The line between groups: how far back into the gap it stands, how short of the strip's top
+/// and bottom, and the room after it.
+const PART_LINE: f32 = 3.0;
+const PART_INSET: f32 = 6.0;
+const PART: f32 = 8.0;
+/// «Find a node» in the find field's size, as typed text is (UI-ENGINE-TOOLBAR-02).
+const FIND_SAID_SIZE: f32 = super::find::TEXT_SIZE;
 /// An icon's box as the mockup draws it, and its lines' width there.
 const ICON_BOX: f32 = 16.0;
 const ICON_LINE: f32 = 1.4;
@@ -228,12 +248,7 @@ impl Strip<'_, '_> {
     fn icon(&mut self, icon: Icon, colour: Colour, gap: f32, button: Option<Button>) {
         self.ground(button, TOOLBAR_ICON);
         if let Some(pic) = &mut self.pic {
-            draw_icon(
-                pic,
-                icon,
-                [self.x, (TOOLBAR_HEIGHT - TOOLBAR_ICON) / 2.0],
-                colour,
-            );
+            draw_icon(pic, icon, [self.x, ICON_TOP], colour);
         }
         self.x += TOOLBAR_ICON + gap;
     }
@@ -247,7 +262,7 @@ impl Strip<'_, '_> {
                 Face::MonoTracked,
                 SIZE_TOOLBAR,
                 colour,
-                [self.x, 16.0],
+                [self.x, BASELINE],
                 w + 1.0,
             ));
         }
@@ -265,7 +280,7 @@ impl Strip<'_, '_> {
                     Face::MonoTracked,
                     SIZE_TOOLBAR,
                     TEXT_DIM,
-                    [self.x + room, 16.0],
+                    [self.x + room, BASELINE],
                     room + 1.0,
                 )
                 .to_left(true),
@@ -274,17 +289,19 @@ impl Strip<'_, '_> {
         self.x += room + gap;
     }
 
-    /// A line parting a group from the next.
+    /// A line parting a group from the next: `PART_LINE` into the group's gap, `PART_INSET`
+    /// short of the strip's top and bottom; `PART` more room after it.
     fn part(&mut self) {
         if let Some(pic) = &mut self.pic {
             let line = pic.plain(Look::solid(AREA_LINE));
+            let x = self.x - PART_LINE;
             pic.line(
-                &[[self.x - 3.0, 6.0], [self.x - 3.0, TOOLBAR_HEIGHT - 6.0]],
+                &[[x, PART_INSET], [x, TOOLBAR_HEIGHT - PART_INSET]],
                 1.0,
                 line,
             );
         }
-        self.x += 8.0;
+        self.x += PART;
     }
 }
 
@@ -322,7 +339,7 @@ impl Toolbar {
         // the least it gives up that lets it fit, all it can where nothing does
         let fits = |narrow: Narrow, measure: &mut dyn FnMut(&str, Face, f32) -> f32| {
             let (left, right) = Toolbar::reach(measure, width, state, narrow);
-            left + 16.0 <= right
+            left + AFTER_GROUP <= right
         };
         let narrow = [Narrow::None, Narrow::Find, Narrow::Words]
             .into_iter()
@@ -334,7 +351,7 @@ impl Toolbar {
             ..*state
         };
         let (left, right) = Toolbar::reach(measure, width, &open, Narrow::Panels);
-        self.least_width = left + 16.0 + (width - right);
+        self.least_width = left + AFTER_GROUP + (width - right);
 
         let ground = pic.plain(Look::solid(PANEL_GROUND));
         pic.fan(
@@ -363,7 +380,7 @@ impl Toolbar {
             .filter(|(b, _)| matches!(b, Button::UnderTheHood | Button::Inspector))
             .map(|(_, r)| r[0])
             .fold(width, f32::min);
-        self.find_room = panels - 16.0 - (self.find_at[0] + AROUND);
+        self.find_room = panels - AFTER_GROUP - (self.find_at[0] + AROUND);
     }
 
     /// Where the left part ends and the right part begins, laid out as `narrow` says.
@@ -391,42 +408,73 @@ impl Toolbar {
     }
 
     /// Everything along the strip; where the find field stands. `strip.x` ends past the left
-    /// part.
+    /// part, the find field included, for `reach` to read.
     fn lay(strip: &mut Strip, width: f32, state: &State, narrow: Narrow) -> [f32; 2] {
+        Toolbar::lay_left(strip, state, narrow);
+        let find_at = Toolbar::lay_find(strip, state, narrow);
+        let left_end = strip.x;
+        Toolbar::lay_panels(strip, width, state, narrow);
+        strip.x = left_end;
+        find_at
+    }
+
+    /// The view, undo and redo, arrange, fit and 1:1, the zoom (UI-ENGINE-TOOLBAR-01, 02).
+    fn lay_left(strip: &mut Strip, state: &State, narrow: Narrow) {
         // undo or redo with nothing to do, − or + at the zoom's end: in `area-line`
         let ink = |nothing_to_do: bool| if nothing_to_do { AREA_LINE } else { TEXT };
         // the view: Engine alone while Mixer and Rack aren't made
-        let view = TOOLBAR_ICON + 5.0 + strip.word_width("ENGINE");
+        let view = TOOLBAR_ICON + ICON_TO_WORD + strip.word_width("ENGINE");
         strip.ground(Some(Button::View), view);
-        strip.icon(Icon::Engine, SELECTED, 5.0, None);
-        strip.word("ENGINE", SELECTED, 18.0, None);
+        strip.icon(Icon::Engine, SELECTED, ICON_TO_WORD, None);
+        strip.word("ENGINE", SELECTED, AFTER_VIEW, None);
         strip.part();
         strip.icon(
             Icon::Undo,
             ink(state.undo.is_none()),
-            8.0,
+            BETWEEN_ICONS,
             Some(Button::Undo),
         );
         strip.icon(
             Icon::Redo,
             ink(state.redo.is_none()),
-            16.0,
+            AFTER_GROUP,
             Some(Button::Redo),
         );
         strip.part();
         if narrow >= Narrow::Words {
-            strip.icon(Icon::Arrange, TEXT, 8.0, Some(Button::Arrange));
-            strip.icon(Icon::Fit, TEXT, 8.0, Some(Button::Fit));
-            strip.icon(Icon::ActualSize, TEXT, 16.0, Some(Button::ActualSize));
+            strip.icon(Icon::Arrange, TEXT, BETWEEN_ICONS, Some(Button::Arrange));
+            strip.icon(Icon::Fit, TEXT, BETWEEN_ICONS, Some(Button::Fit));
+            strip.icon(
+                Icon::ActualSize,
+                TEXT,
+                AFTER_GROUP,
+                Some(Button::ActualSize),
+            );
         } else {
-            strip.word("ARRANGE", TEXT, 14.0, Some(Button::Arrange));
-            strip.word("FIT", TEXT, 14.0, Some(Button::Fit));
-            strip.word("1:1", TEXT, 16.0, Some(Button::ActualSize));
+            strip.word("ARRANGE", TEXT, BETWEEN_WORDS, Some(Button::Arrange));
+            strip.word("FIT", TEXT, BETWEEN_WORDS, Some(Button::Fit));
+            strip.word("1:1", TEXT, AFTER_GROUP, Some(Button::ActualSize));
         }
-        strip.icon(Icon::Minus, ink(state.zoom_min), 4.0, Some(Button::ZoomOut));
-        strip.zoom(state.zoom, 4.0);
-        strip.icon(Icon::Plus, ink(state.zoom_max), 16.0, Some(Button::ZoomIn));
+        strip.icon(
+            Icon::Minus,
+            ink(state.zoom_min),
+            BESIDE_ZOOM,
+            Some(Button::ZoomOut),
+        );
+        strip.zoom(state.zoom, BESIDE_ZOOM);
+        strip.icon(
+            Icon::Plus,
+            ink(state.zoom_max),
+            AFTER_GROUP,
+            Some(Button::ZoomIn),
+        );
         strip.part();
+    }
+
+    /// The find field: open, its room kept, drawn by itself; closed, a magnifier and «Find a
+    /// node», or the magnifier alone in a narrow window (UI-ENGINE-TOOLBAR-02, 04). Where the
+    /// field stands, open.
+    fn lay_find(strip: &mut Strip, state: &State, narrow: Narrow) -> [f32; 2] {
         let find_at = [strip.x - AROUND, 2.0];
         match state.find {
             Some(w) => strip.x += w,
@@ -434,30 +482,30 @@ impl Toolbar {
                 strip.icon(Icon::Find, TEXT_DIM, 0.0, Some(Button::Find))
             }
             None => {
-                let said = FIND_SAID;
-                let w = TOOLBAR_ICON + 6.0 + (strip.measure)(said, Face::Sans, 11.0);
+                let w = TOOLBAR_ICON
+                    + ICON_TO_FIND_SAID
+                    + (strip.measure)(FIND_SAID, Face::Sans, FIND_SAID_SIZE);
                 strip.ground(Some(Button::Find), w);
                 if let Some(pic) = &mut strip.pic {
-                    draw_icon(
-                        pic,
-                        Icon::Find,
-                        [strip.x, (TOOLBAR_HEIGHT - TOOLBAR_ICON) / 2.0],
-                        TEXT_DIM,
-                    );
+                    draw_icon(pic, Icon::Find, [strip.x, ICON_TOP], TEXT_DIM);
                     pic.labels.push(Label::new(
-                        said,
+                        FIND_SAID,
                         Face::Sans,
-                        11.0,
+                        FIND_SAID_SIZE,
                         TEXT_DIM,
-                        [strip.x + TOOLBAR_ICON + 6.0, 16.0],
+                        [strip.x + TOOLBAR_ICON + ICON_TO_FIND_SAID, BASELINE],
                         w,
                     ));
                 }
                 strip.x += w;
             }
         }
-        // the panels at the right, the inspector rightmost (UI-ENGINE-TOOLBAR-01)
-        let left_end = strip.x;
+        find_at
+    }
+
+    /// The panels at the right, the inspector rightmost; one on, in `selected`; in a narrow
+    /// window their icons alone (UI-ENGINE-TOOLBAR-01, 02, 04).
+    fn lay_panels(strip: &mut Strip, width: f32, state: &State, narrow: Narrow) {
         let mut right = width - LEFT;
         for (button, icon, word, on) in [
             (
@@ -477,33 +525,26 @@ impl Toolbar {
             let word_w = if narrow >= Narrow::Panels {
                 0.0
             } else {
-                strip.word_width(word) + 5.0
+                strip.word_width(word) + ICON_TO_WORD
             };
             let start = right - word_w - TOOLBAR_ICON;
             strip.x = start;
             strip.ground(Some(button), word_w + TOOLBAR_ICON);
             if let Some(pic) = &mut strip.pic {
-                draw_icon(
-                    pic,
-                    icon,
-                    [start, (TOOLBAR_HEIGHT - TOOLBAR_ICON) / 2.0],
-                    colour,
-                );
+                draw_icon(pic, icon, [start, ICON_TOP], colour);
                 if word_w > 0.0 {
                     pic.labels.push(Label::new(
                         word,
                         Face::MonoTracked,
                         SIZE_TOOLBAR,
                         colour,
-                        [start + TOOLBAR_ICON + 5.0, 16.0],
+                        [start + TOOLBAR_ICON + ICON_TO_WORD, BASELINE],
                         word_w,
                     ));
                 }
             }
-            right = start - 16.0;
+            right = start - AFTER_GROUP;
         }
-        strip.x = left_end;
-        find_at
     }
 }
 

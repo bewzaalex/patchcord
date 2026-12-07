@@ -10,7 +10,7 @@ const HEIGHT: f32 = 20.0;
 const PAD: f32 = 6.0;
 /// The magnifier's box, and the room after it.
 const ICON: f32 = 14.0;
-const TEXT_SIZE: f32 = 11.0;
+pub(super) const TEXT_SIZE: f32 = 11.0;
 const SAID_SIZE: f32 = 9.0;
 /// The field's ground (`field-ground`, spec/tokens.md).
 const GROUND: Colour = crate::tokens::FIELD_GROUND;
