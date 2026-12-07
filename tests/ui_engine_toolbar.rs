@@ -230,7 +230,7 @@ fn ui_engine_toolbar_03() {
     for (button, said) in [
         (Button::Arrange, "Arrange the graph afresh · A"),
         (Button::Fit, "Fit the whole graph in the window · F"),
-        (Button::ActualSize, "Zoom 100 % · Ctrl+0"),
+        (Button::ActualSize, "Zoom 100% · Ctrl+0"),
         (Button::ZoomOut, "Zoom out · Ctrl+-"),
         (Button::ZoomIn, "Zoom in · Ctrl+="),
         (Button::Find, "Find a node · Ctrl+F"),

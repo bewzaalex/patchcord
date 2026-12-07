@@ -50,7 +50,7 @@ impl Button {
             Button::Redo => "Redo",
             Button::Arrange => "Arrange the graph afresh",
             Button::Fit => "Fit the whole graph in the window",
-            Button::ActualSize => "Zoom 100 %",
+            Button::ActualSize => "Zoom 100%",
             Button::ZoomOut => "Zoom out",
             Button::ZoomIn => "Zoom in",
             Button::Find => "Find a node",

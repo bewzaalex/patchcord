@@ -914,6 +914,12 @@ fn behavior_engine_find_03() {
     r.send(Update::Remove(71));
     r.send(Update::Remove(70));
     assert_eq!(r.app.find_said().as_deref(), Some("1 found"));
+    // Esc: the field closed, the node Enter selected still selected
+    r.named(NamedKey::Enter);
+    assert_eq!(r.app.selection(), Some(Selection::Node(60)));
+    r.named(NamedKey::Escape);
+    assert_eq!(r.app.find_text(), None);
+    assert_eq!(r.app.selection(), Some(Selection::Node(60)));
 }
 
 #[test]
