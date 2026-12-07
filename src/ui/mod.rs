@@ -82,8 +82,9 @@ pub struct App {
     read_whole: bool,
     changed: bool,
     surface: Option<Surface>,
-    cursor: [f32; 2],
-    /// Whether the pointer is in the window: once it leaves, `cursor` is where it was last.
+    /// Where the pointer is in the window.
+    pointer_at: [f32; 2],
+    /// Whether the pointer is in the window: once it leaves, `pointer_at` is where it was last.
     pointer_in: bool,
     press: Option<[f32; 2]>,
     dragging: bool,
@@ -93,7 +94,7 @@ pub struct App {
     /// The toolbar as last drawn (UI-ENGINE-TOOLBAR-01).
     toolbar: Toolbar,
     /// The least width the window was last given, from the toolbar at its narrowest.
-    least_width: f32,
+    least_width_given: f32,
     /// The whole of a cut name under the pointer.
     tip: Option<String>,
     /// What the press was on, to tell a link carried from the graph moved.
@@ -102,7 +103,7 @@ pub struct App {
     /// Sends a command to PipeWire's thread; false when it is gone.
     to_pipewire: Box<dyn Fn(Command) -> bool>,
     /// The window's size in logical pixels, and how many of the screen's a logical pixel is.
-    window: [f32; 2],
+    window_size: [f32; 2],
     scale: f32,
     /// Something changed what is seen: a frame is to be drawn (UI-ENGINE-SHOWN-07).
     wants_frame: bool,
@@ -127,7 +128,7 @@ pub struct App {
     profile: under_the_hood::Profile,
     profiler_on: bool,
     /// The pointer shown now.
-    pointer: CursorIcon,
+    pointer_shape: CursorIcon,
     /// Why PipeWire's connection was lost, once it is.
     lost: Option<String>,
     /// `text.hinting` (INTEGRATION-DESKTOP-FONTS-02).
@@ -139,14 +140,10 @@ pub struct App {
 }
 
 impl App {
-    fn window_size(&self) -> [f32; 2] {
-        self.window
-    }
-
     /// The graph's room: the window less the toolbar and the panels, as x, y, width, height
     /// (UI-ENGINE-TOOLBAR-01).
-    fn graph_room(&self) -> Rect {
-        let [w, h] = self.window_size();
+    pub fn graph_room(&self) -> Rect {
+        let [w, h] = self.window_size;
         [
             0.0,
             TOOLBAR_HEIGHT,
@@ -199,7 +196,7 @@ impl App {
 
     /// The theme's resize cursor over an edge that drags, its default pointer elsewhere
     /// (INTEGRATION-DESKTOP-CURSOR-02); set only when it changes.
-    fn set_pointer(&mut self, at: [f32; 2]) {
+    fn set_pointer_shape(&mut self, at: [f32; 2]) {
         let icon = if self.inspector.frame.resizes(at) {
             CursorIcon::EwResize
         } else if self.under_the_hood.frame.resizes(at) {
@@ -207,8 +204,8 @@ impl App {
         } else {
             CursorIcon::Default
         };
-        if icon != self.pointer {
-            self.pointer = icon;
+        if icon != self.pointer_shape {
+            self.pointer_shape = icon;
             if let Some(s) = &self.surface {
                 s.window.set_cursor(icon);
             }
@@ -505,8 +502,8 @@ impl App {
         match action {
             Action::ClearSelection => self.select(None),
             Action::Delete => self.delete(),
-            Action::Undo => self.undo(false),
-            Action::Redo => self.undo(true),
+            Action::Undo => self.undo(),
+            Action::Redo => self.redo(),
             // laid out afresh, on the user's asking (BEHAVIOR-ENGINE-RELAYOUT-01)
             Action::Arrange => {
                 let layout = Layout::afresh(&self.graph);
@@ -620,7 +617,7 @@ impl App {
                 .fold(0.0, f32::max)
                 + 20.0;
             let height = 8.0 + TIP_LINE * lines.len() as f32;
-            let [x, y] = tip_place(self.cursor, [width, height], window);
+            let [x, y] = tip_place(self.pointer_at, [width, height], window);
             let ground = pic.plain(Look::solid(TIP_GROUND));
             let edge = pic.plain(Look::solid(AREA_LINE));
             pic.rounded_box([x, y, width, height], 4.0, ground, edge, 1.0);
@@ -698,7 +695,7 @@ impl App {
             read_whole: false,
             changed: false,
             surface: None,
-            cursor: [0.0, 0.0],
+            pointer_at: [0.0, 0.0],
             pointer_in: false,
             press: None,
             dragging: false,
@@ -706,12 +703,12 @@ impl App {
             selection: None,
             find: None,
             toolbar: Toolbar::default(),
-            least_width: 0.0,
+            least_width_given: 0.0,
             tip: None,
             press_on: None,
             carrying: None,
             to_pipewire,
-            window: [WINDOW_SIZE.0 as f32, WINDOW_SIZE.1 as f32],
+            window_size: [WINDOW_SIZE.0 as f32, WINDOW_SIZE.1 as f32],
             scale: 1.0,
             wants_frame: false,
             next_request: 0,
@@ -726,7 +723,7 @@ impl App {
             events: VecDeque::new(),
             profile: under_the_hood::Profile::new(),
             profiler_on: false,
-            pointer: CursorIcon::Default,
+            pointer_shape: CursorIcon::Default,
             lost: None,
             fonts: None,
             text_hinting: settings.text_hinting,
@@ -750,7 +747,7 @@ impl App {
         // a notice's time stands still only with the pointer on it, in the window
         // (BEHAVIOR-MESSAGES-LIFE-01)
         let pointer = if self.pointer_in {
-            self.cursor
+            self.pointer_at
         } else {
             [f32::NEG_INFINITY; 2]
         };
@@ -772,7 +769,7 @@ impl App {
 
     /// The window's size in logical pixels and its scale.
     pub fn resized(&mut self, window: [f32; 2], scale: f32) {
-        self.window = window;
+        self.window_size = window;
         self.scale = scale;
         self.redraw();
     }
@@ -783,11 +780,11 @@ impl App {
 
     /// The pointer moved to a point of the window, in logical pixels.
     pub fn pointer_moved(&mut self, at: [f32; 2]) {
-        let moved = [at[0] - self.cursor[0], at[1] - self.cursor[1]];
-        self.cursor = at;
+        let moved = [at[0] - self.pointer_at[0], at[1] - self.pointer_at[1]];
+        self.pointer_at = at;
         self.pointer_in = true;
-        self.set_pointer(at);
-        let window = self.window_size();
+        self.set_pointer_shape(at);
+        let window = self.window_size;
         if self.inspector.frame.drag_to(at, window) || self.under_the_hood.frame.drag_to(at, window)
         {
             self.redraw();
@@ -849,27 +846,27 @@ impl App {
     pub fn press(&mut self) {
         // a button of the toolbar: what its key does, whatever has the keyboard
         // (BEHAVIOR-ENGINE-TOOLBAR-01)
-        if let Some(button) = self.toolbar.button_at(self.cursor) {
+        if let Some(button) = self.toolbar.button_at(self.pointer_at) {
             if let Some(action) = button.action() {
                 self.act(action);
             }
             return;
         }
         // elsewhere on the strip: nothing, the graph under it isn't seen
-        if self.cursor[1] < TOOLBAR_HEIGHT
-            && self.find.as_ref().is_none_or(|f| !f.over(self.cursor))
+        if self.pointer_at[1] < TOOLBAR_HEIGHT
+            && self.find.as_ref().is_none_or(|f| !f.over(self.pointer_at))
         {
             return;
         }
-        if self.messages.click(self.cursor) || self.inspector.press(self.cursor) {
+        if self.messages.click(self.pointer_at) || self.inspector.press(self.pointer_at) {
             self.redraw();
             return;
         }
         // on the find field: the field's, nothing on the graph under it
-        if self.find.as_ref().is_some_and(|f| f.over(self.cursor)) {
+        if self.find.as_ref().is_some_and(|f| f.over(self.pointer_at)) {
             return;
         }
-        match self.under_the_hood.press(self.cursor) {
+        match self.under_the_hood.press(self.pointer_at) {
             under_the_hood::Press::Missed => {}
             under_the_hood::Press::Taken => {
                 self.redraw();
@@ -881,13 +878,13 @@ impl App {
                 return;
             }
         }
-        self.press = Some(self.cursor);
+        self.press = Some(self.pointer_at);
         self.dragging = false;
         self.press_on = self.layout.as_ref().and_then(|l| {
             hit(
                 &self.graph,
                 l,
-                self.view.to_scene(self.cursor),
+                self.view.to_scene(self.pointer_at),
                 self.selection,
             )
         });
@@ -896,13 +893,13 @@ impl App {
     /// The left button let go.
     pub fn release(&mut self) {
         if self.inspector.frame.release() | self.under_the_hood.frame.release() {
-            self.set_pointer(self.cursor);
+            self.set_pointer_shape(self.pointer_at);
             return;
         }
         if self.carrying.is_some() {
             self.let_go();
         } else if self.press.is_some() && !self.dragging {
-            self.click(self.cursor);
+            self.click(self.pointer_at);
         }
         self.press = None;
     }
@@ -911,8 +908,8 @@ impl App {
     /// touchpad's swipe moves the graph (BEHAVIOR-ENGINE-NAV-01, 02).
     pub fn wheel(&mut self, wheel: Wheel) {
         let (on_inspector, on_under) = (
-            self.inspector.frame.over(self.cursor),
-            self.under_the_hood.frame.over(self.cursor),
+            self.inspector.frame.over(self.pointer_at),
+            self.under_the_hood.frame.over(self.pointer_at),
         );
         if on_inspector || on_under {
             let (lines, pixels) = match wheel {
@@ -928,11 +925,11 @@ impl App {
             return;
         }
         // over the toolbar, nothing: it isn't the graph
-        if self.cursor[1] < TOOLBAR_HEIGHT {
+        if self.pointer_at[1] < TOOLBAR_HEIGHT {
             return;
         }
         match wheel {
-            Wheel::Lines(y) => self.view.zoom_at(self.cursor, WHEEL.powf(y * 120.0)),
+            Wheel::Lines(y) => self.view.zoom_at(self.pointer_at, WHEEL.powf(y * 120.0)),
             Wheel::Pixels(by) => self.view.move_by(by),
         }
         self.tip = None;
@@ -941,8 +938,8 @@ impl App {
 
     /// A touchpad's pinch, over the graph (BEHAVIOR-ENGINE-NAV-01).
     pub fn pinch(&mut self, delta: f32) {
-        if self.on_graph(self.cursor) {
-            self.view.zoom_at(self.cursor, 1.0 + delta);
+        if self.on_graph(self.pointer_at) {
+            self.view.zoom_at(self.pointer_at, 1.0 + delta);
             self.redraw();
         }
     }
@@ -1014,8 +1011,8 @@ impl App {
     }
 
     /// The pointer shown now (INTEGRATION-DESKTOP-CURSOR-02).
-    pub fn pointer(&self) -> CursorIcon {
-        self.pointer
+    pub fn pointer_shape(&self) -> CursorIcon {
+        self.pointer_shape
     }
 
     pub fn selection(&self) -> Option<Selection> {
@@ -1065,11 +1062,6 @@ impl App {
     /// The toolbar as last drawn.
     pub fn toolbar(&self) -> &Toolbar {
         &self.toolbar
-    }
-
-    /// The part of the window the graph is seen in: x, y, width, height.
-    pub fn graph_window(&self) -> Rect {
-        self.graph_room()
     }
 }
 
@@ -1183,7 +1175,7 @@ impl ApplicationHandler<PipeWireChanged> for App {
                 self.resized([logical.width, logical.height], scale as f32);
             }
             WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
-                let window = self.window;
+                let window = self.window_size;
                 self.resized(window, scale_factor as f32);
             }
             WindowEvent::ModifiersChanged(m) => self.set_modifiers(m.state()),
@@ -1223,16 +1215,16 @@ impl ApplicationHandler<PipeWireChanged> for App {
             }
             WindowEvent::RedrawRequested => {
                 // the surface taken out a moment, so the window's picture can measure its text
-                let window = self.window_size();
+                let window = self.window_size;
                 let Some(mut s) = self.surface.take() else {
                     return;
                 };
                 let picture = self.window_picture(&mut s.renderer, window);
                 // never narrower than the toolbar at its narrowest (UI-ENGINE-TOOLBAR-04)
-                if self.toolbar.least_width != self.least_width {
-                    self.least_width = self.toolbar.least_width;
+                if self.toolbar.least_width != self.least_width_given {
+                    self.least_width_given = self.toolbar.least_width;
                     s.window
-                        .set_min_inner_size(Some(LogicalSize::new(self.least_width, 200.0)));
+                        .set_min_inner_size(Some(LogicalSize::new(self.least_width_given, 200.0)));
                 }
                 if let wgpu::CurrentSurfaceTexture::Success(frame)
                 | wgpu::CurrentSurfaceTexture::Suboptimal(frame) =

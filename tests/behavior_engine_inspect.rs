@@ -78,9 +78,9 @@ fn behavior_engine_inspect_01() {
             )
             .audio(48, 47, "input", "playback_FL", "FL"),
     );
-    let wide = r.app.graph_window();
+    let wide = r.app.graph_room();
     r.key("i", false, false);
-    assert_eq!(r.app.graph_window()[2], wide[2] - 460.0);
+    assert_eq!(r.app.graph_room()[2], wide[2] - 460.0);
     let p = r.app.layout().unwrap().places[&47];
     r.click(r.in_window([p.x + 100.0, p.y + 20.0]));
     let shown = r.draw();
@@ -89,7 +89,7 @@ fn behavior_engine_inspect_01() {
         "it shows the selection"
     );
     r.key("i", false, false);
-    assert_eq!(r.app.graph_window(), wide);
+    assert_eq!(r.app.graph_room(), wide);
 }
 
 #[test]

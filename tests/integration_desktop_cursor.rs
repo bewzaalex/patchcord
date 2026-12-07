@@ -69,9 +69,9 @@ fn integration_desktop_cursor_02() {
     r.draw();
     let top = window[1] - 330.0;
     r.app.pointer_moved([300.0, top]);
-    assert_eq!(r.app.pointer(), CursorIcon::NsResize);
+    assert_eq!(r.app.pointer_shape(), CursorIcon::NsResize);
     r.app.pointer_moved([window[0] - 460.0, 200.0]);
-    assert_eq!(r.app.pointer(), CursorIcon::EwResize);
+    assert_eq!(r.app.pointer_shape(), CursorIcon::EwResize);
     r.app.pointer_moved([300.0, 200.0]);
-    assert_eq!(r.app.pointer(), CursorIcon::Default);
+    assert_eq!(r.app.pointer_shape(), CursorIcon::Default);
 }

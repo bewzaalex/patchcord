@@ -130,11 +130,11 @@ fn ui_engine_toolbar_01() {
         inspector[0] + inspector[2] <= WINDOW[0] && inspector[0] + inspector[2] > WINDOW[0] - 16.0
     );
     // the graph, the inspector and Under the hood under it
-    assert_eq!(r.app.graph_window()[1], TOOLBAR_HEIGHT);
+    assert_eq!(r.app.graph_room()[1], TOOLBAR_HEIGHT);
     r.key("i", false, false);
     r.key("u", false, false);
     let pic = r.draw();
-    let [_, y, _, h] = r.app.graph_window();
+    let [_, y, _, h] = r.app.graph_room();
     assert_eq!(y, TOOLBAR_HEIGHT, "the graph's room starts under the strip");
     assert!(
         h < WINDOW[1] - TOOLBAR_HEIGHT - 100.0,

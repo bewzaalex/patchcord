@@ -98,9 +98,9 @@ fn integration_pipewire_lost_02() {
     r.key("h", false, false);
     assert_eq!(r.app.find_text(), Some("h"));
     r.named(NamedKey::Escape);
-    let window = r.app.graph_window();
+    let window = r.app.graph_room();
     r.key("i", false, false);
-    assert!(r.app.graph_window()[2] < window[2]);
+    assert!(r.app.graph_room()[2] < window[2]);
     // connected again: the undo steps gone, nothing selected
     r.send(Update::Connected);
     assert_eq!(r.app.selection(), None);

@@ -460,7 +460,7 @@ fn behavior_engine_relayout_01() {
 fn behavior_engine_edge_01() {
     let mut r = running();
     let dot = r.dot(11);
-    let [x, _, w, _] = r.app.graph_window();
+    let [x, _, w, _] = r.app.graph_room();
     let right = x + w;
     r.press_and_move(dot, [right - 30.0, 400.0]);
     let before = r.app.view().pan;
@@ -519,7 +519,7 @@ fn behavior_engine_nav_01() {
     }
     assert_eq!(r.app.view().zoom, ZOOM_MIN);
     // Ctrl+= and Ctrl+-: about the middle of the graph's room, under the toolbar
-    let [x, y, w, h] = r.app.graph_window();
+    let [x, y, w, h] = r.app.graph_room();
     let middle = [x + w / 2.0, y + h / 2.0];
     let under = scene(r.app.view(), middle);
     r.key("=", true, false);
@@ -563,7 +563,7 @@ fn behavior_engine_nav_03() {
     // F: the whole graph in the window
     r.key("f", false, false);
     let size = r.app.layout().unwrap().size();
-    let [x, y, w, h] = r.app.graph_window();
+    let [x, y, w, h] = r.app.graph_room();
     let (top_left, bottom_right) = (r.in_window([0.0, 0.0]), r.in_window(size));
     assert!(top_left[0] >= x && top_left[1] >= y, "under the toolbar");
     assert!(bottom_right[0] <= x + w && bottom_right[1] <= y + h);
@@ -592,7 +592,7 @@ fn behavior_engine_nav_04() {
     let mut r = running();
     // the first time: laid out afresh and fit, as A then F
     let mut fit = View::default();
-    fit.fit(r.app.layout().unwrap().size(), r.app.graph_window());
+    fit.fit(r.app.layout().unwrap().size(), r.app.graph_room());
     assert_eq!(r.app.view(), fit);
     // then the zoom and the place stay as the user left them, as the graph changes
     r.app.pointer_moved([300.0, 300.0]);
@@ -778,9 +778,9 @@ fn behavior_keys_rules_04() {
     let mut r = running();
     let char_key = |c: &str| Key::Character(c.into());
     // I held: the inspector on, not on and off
-    let whole = r.app.graph_window();
+    let whole = r.app.graph_room();
     r.held(char_key("i"), false, 5);
-    assert!(r.app.graph_window()[2] < whole[2], "the inspector on");
+    assert!(r.app.graph_room()[2] < whole[2], "the inspector on");
     r.key("i", false, false);
     // Delete held, a link selected: that link taken away, nothing more
     let taken_away = |r: &mut Running, link: u32| {
@@ -841,12 +841,12 @@ fn behavior_keys_rules_02() {
         result: Ok(None),
     });
     // the find field open: A and I are typed, not answered by the graph
-    let window = r.app.graph_window();
+    let window = r.app.graph_room();
     r.key("f", true, false);
     r.key("a", false, false);
     r.key("i", false, false);
     assert_eq!(r.app.find_text(), Some("ai"));
-    assert_eq!(r.app.graph_window(), window, "the inspector not turned on");
+    assert_eq!(r.app.graph_room(), window, "the inspector not turned on");
     // Ctrl+Z: undoes typing in the field, not a link
     r.key("z", true, false);
     assert_eq!(r.app.find_text(), Some("a"));
@@ -892,7 +892,7 @@ fn behavior_engine_find_03() {
             r.in_window([p.x, p.y]),
             r.in_window([p.x + 230.0, p.y + p.height]),
         );
-        let [x, y, w, h] = r.app.graph_window();
+        let [x, y, w, h] = r.app.graph_room();
         a[0] >= x && a[1] >= y && b[0] <= x + w && b[1] <= y + h
     };
     assert!(!in_sight(&r, 60) && !in_sight(&r, 70), "Teams out of sight");
@@ -980,7 +980,7 @@ fn behavior_engine_toolbar_01() {
         r.draw();
     };
     // the view shown, and undo and redo with nothing to do: nothing
-    let (view, window) = (r.app.view(), r.app.graph_window());
+    let (view, window) = (r.app.view(), r.app.graph_room());
     // the graph moved up, a block under the strip: a click there never reaches it
     let p = r.app.layout().unwrap().places[&20];
     let block = r.in_window([p.x + 20.0, p.y + 20.0]);
@@ -998,7 +998,7 @@ fn behavior_engine_toolbar_01() {
     press(&mut r, Button::Undo);
     press(&mut r, Button::Redo);
     assert!(r.asked().is_empty());
-    assert_eq!((r.app.view(), r.app.graph_window()), (view, window));
+    assert_eq!((r.app.view(), r.app.graph_room()), (view, window));
     // −, + and 1:1: as Ctrl+-, Ctrl+= and Ctrl+0
     press(&mut r, Button::ZoomIn);
     let by_click = r.app.view();
@@ -1041,12 +1041,12 @@ fn behavior_engine_toolbar_01() {
     assert_eq!(r.app.view(), by_click, "fit as F");
     // the panels: as I and U
     press(&mut r, Button::Inspector);
-    assert!(r.app.graph_window()[2] < window[2], "the inspector on");
+    assert!(r.app.graph_room()[2] < window[2], "the inspector on");
     press(&mut r, Button::UnderTheHood);
-    assert!(r.app.graph_window()[3] < window[3], "Under the hood on");
+    assert!(r.app.graph_room()[3] < window[3], "Under the hood on");
     press(&mut r, Button::Inspector);
     press(&mut r, Button::UnderTheHood);
-    assert_eq!(r.app.graph_window(), window);
+    assert_eq!(r.app.graph_room(), window);
     // undo and redo: as Ctrl+Z and Ctrl+Shift+Z
     r.click(r.link_middle(51));
     r.named(NamedKey::Delete);
@@ -1086,7 +1086,7 @@ fn behavior_engine_toolbar_01() {
     let inspector = at(&r, Button::Inspector);
     r.click(inspector);
     assert_eq!(r.app.find_text(), Some("h"));
-    assert!(r.app.graph_window()[2] < window[2]);
+    assert!(r.app.graph_room()[2] < window[2]);
     r.key("d", false, false);
     assert_eq!(
         r.app.find_text(),

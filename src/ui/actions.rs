@@ -230,16 +230,6 @@ impl App {
         }
     }
 
-    /// UI-MESSAGES-TEXT-12, 13: the link a step takes away is gone already.
-    fn already_gone(&self, e: &Ends, again: bool) -> String {
-        let link = format!("the link from {} is already gone", link_words(e));
-        if again {
-            format!("Can't redo the change: {link}. The change is taken off the redo list.")
-        } else {
-            format!("Can't undo the last change: {link}. The change is taken off the undo list.")
-        }
-    }
-
     /// UI-MESSAGES-TEXT-03.
     fn make_failed(&self, e: &Ends, reason: &str) -> String {
         format!(
@@ -323,40 +313,35 @@ impl App {
         self.select(None);
     }
 
-    /// Ctrl+Z and Ctrl+Shift+Z (BEHAVIOR-ENGINE-UNDO-01, 02).
-    pub(super) fn undo(&mut self, again: bool) {
+    /// Ctrl+Z (BEHAVIOR-ENGINE-UNDO-01, 02).
+    pub(super) fn undo(&mut self) {
+        self.go(Way::Back);
+    }
+
+    /// Ctrl+Shift+Z (BEHAVIOR-ENGINE-UNDO-01, 02).
+    pub(super) fn redo(&mut self) {
+        self.go(Way::Again);
+    }
+
+    /// The next step undone or done again, as PipeWire still lets it be.
+    fn go(&mut self, way: Way) {
         // while the connection is lost nothing can be asked: the step stays where it is, to be
-        // undone once connected again (UI-MESSAGES-TEXT-10)
+        // undone once connected again (INTEGRATION-PIPEWIRE-LOST-02)
         if self.lost.is_some() {
             return;
         }
-        let kept = if again {
-            self.history.redo()
-        } else {
-            self.history.undo()
+        let kept = match way {
+            Way::Back => self.history.undo(),
+            Way::Again => self.history.redo(),
         };
         let Some(kept) = kept else { return };
-        // what is asked of PipeWire: the step itself, or what undoes it
-        let step = if again { kept.clone() } else { kept.reversed() };
-        let then = if again {
-            Then::Redoing(kept)
-        } else {
-            Then::Undoing(kept)
+        // what is asked of PipeWire: what undoes the step, or the step itself
+        let (step, then) = match way {
+            Way::Back => (kept.reversed(), Then::Undoing(kept)),
+            Way::Again => (kept.clone(), Then::Redoing(kept)),
         };
         // UI-MESSAGES-TEXT-01, 02
-        let gone = |name: &str| {
-            if again {
-                format!(
-                    "Can't redo the change: {name} is no longer in PipeWire. The change is \
-                     taken off the redo list."
-                )
-            } else {
-                format!(
-                    "Can't undo the last change: {name} is no longer in PipeWire. The change \
-                     is taken off the undo list."
-                )
-            }
-        };
+        let gone = |name: &str| way.cannot(&format!("{name} is no longer in PipeWire"));
         match step {
             Step::Made(ends) => match ends.gone_in(&self.graph) {
                 Some(name) => self.cannot(gone(&name), then),
@@ -366,20 +351,14 @@ impl App {
                 (Some(link), _) => self.unlink(link, then),
                 (None, Some(name)) => self.cannot(gone(&name), then),
                 // taken away by another program already (UI-MESSAGES-TEXT-12, 13)
-                (None, None) => {
-                    let text = self.already_gone(&ends, again);
-                    self.cannot(text, then)
-                }
+                (None, None) => self.cannot(way.already_gone(&ends), then),
             },
             Step::Moved { from, to } => {
                 match (from.link_in(&self.graph), to.gone_in(&self.graph)) {
                     (_, Some(name)) => self.cannot(gone(&name), then),
                     (Some(old), None) => self.move_link(old, to, then),
                     // the link it moves away from is gone already (UI-MESSAGES-TEXT-12, 13)
-                    (None, None) => {
-                        let text = self.already_gone(&from, again);
-                        self.cannot(text, then)
-                    }
+                    (None, None) => self.cannot(way.already_gone(&from), then),
                 }
             }
         }
@@ -420,7 +399,7 @@ impl App {
             Carry::New { from } => from,
             Carry::End { fixed, .. } => fixed,
         };
-        let at = self.view.to_scene(self.cursor);
+        let at = self.view.to_scene(self.pointer_at);
         self.carrying = Some(Carrying {
             carry,
             takers: takers(&self.graph, from),
@@ -434,8 +413,8 @@ impl App {
     /// `link-snap`, the pointer and the port's dot both in the graph's room, never to one
     /// hidden under the toolbar or a panel (BEHAVIOR-ENGINE-LINK-03).
     pub(super) fn carry_to(&mut self) {
-        let at = self.view.to_scene(self.cursor);
-        let pointer_on_graph = self.on_graph(self.cursor);
+        let at = self.view.to_scene(self.pointer_at);
+        let pointer_on_graph = self.on_graph(self.pointer_at);
         let ([x, y, w, h], view) = (self.graph_room(), self.view);
         let seen = |dot: [f32; 2]| {
             let [px, py] = view.to_window(dot);
@@ -526,7 +505,10 @@ impl App {
                 0.0
             }
         };
-        let by = [push(self.cursor[0] - x, w), push(self.cursor[1] - y, h)];
+        let by = [
+            push(self.pointer_at[0] - x, w),
+            push(self.pointer_at[1] - y, h),
+        ];
         if by == [0.0, 0.0] {
             return false;
         }
@@ -543,4 +525,30 @@ fn made_in_error(e: &Ends, reason: &str) -> String {
          error, until you take it away.",
         link_words(e)
     )
+}
+
+/// Which way through the steps: undone, or done again (BEHAVIOR-ENGINE-UNDO-01).
+#[derive(Clone, Copy)]
+enum Way {
+    Back,
+    Again,
+}
+
+impl Way {
+    /// A step that can't be taken this way, and why: UI-MESSAGES-TEXT-01, 02, 12, 13.
+    fn cannot(self, why: &str) -> String {
+        match self {
+            Way::Back => {
+                format!("Can't undo the last change: {why}. The change is taken off the undo list.")
+            }
+            Way::Again => {
+                format!("Can't redo the change: {why}. The change is taken off the redo list.")
+            }
+        }
+    }
+
+    /// The link a step takes away is gone already: UI-MESSAGES-TEXT-12, 13.
+    fn already_gone(self, e: &Ends) -> String {
+        self.cannot(&format!("the link from {} is already gone", link_words(e)))
+    }
 }

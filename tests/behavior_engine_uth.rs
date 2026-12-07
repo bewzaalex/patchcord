@@ -47,11 +47,11 @@ fn behavior_engine_uth_01() {
 
     // U, as the user presses it: the graph lower by Under the hood; U again, the room back
     let mut r = common::Running::new(Dump::new());
-    let tall = r.app.graph_window();
+    let tall = r.app.graph_room();
     r.key("u", false, false);
-    assert_eq!(r.app.graph_window()[3], tall[3] - 330.0);
+    assert_eq!(r.app.graph_room()[3], tall[3] - 330.0);
     r.key("u", false, false);
-    assert_eq!(r.app.graph_window(), tall);
+    assert_eq!(r.app.graph_room(), tall);
 }
 
 #[test]
