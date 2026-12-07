@@ -68,6 +68,9 @@ Patchcord's own terms are added here as the vision and the specification name th
   it, with no link between them; how sound goes inside is inferred (MODEL-GRAPH-REL-02).
 - **Block**: a node as Engine draws it.
 - **Pill**: the place on a block where a port's name stands and where the port is clicked.
+- **Port colour**: the colour a port, its dot and its links are drawn in, by its channel
+  position or its media type: front, center, LFE, rear, side, mono, MIDI, video, AUX / other
+  (UI-ENGINE-PORT-02).
 - **Passive link**: a link that doesn't keep what it joins running (`link.passive`, or a
   passive port at an end); drawn dashed.
 - **Inspector**: the panel at Engine's right that shows everything PipeWire gives for what is

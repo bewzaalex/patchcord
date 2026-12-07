@@ -257,13 +257,14 @@ Acceptance: test `ui_engine_block_07`; reference `design/ui/engine/layout.png`.
 ### UI-ENGINE-PORT-01 — A port's dot
 
 Each port MUST have a dot on its block's edge, where its row meets the frame: `port-dot`
-across, in its port group's colour (UI-ENGINE-PORT-02), ringed in `port-dot-ring`.
+across, in its port colour (UI-ENGINE-PORT-02), ringed in `port-dot-ring`.
 
 Acceptance: test `ui_engine_port_01`; reference `design/ui/engine/layout.png`.
 
-### UI-ENGINE-PORT-02 — Port groups and their colours
+### UI-ENGINE-PORT-02 — Port colours
 
-A port's colour MUST be its group's (`port-*`, tokens.md); left and right of a pair alike:
+A port MUST be drawn in its port colour (`port-*`, tokens.md), by its channel position or its
+media type; left and right of a pair alike:
 
 - front: `FL`, `FR`; center: `FC`; LFE: `LFE`; rear: `RL`, `RR`; side: `SL`, `SR`;
   mono: `MONO`;
