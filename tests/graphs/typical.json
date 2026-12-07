@@ -4032,6 +4032,52 @@
  },
  {
   "id": 247,
+  "type": "PipeWire:Interface:Port",
+  "info": {
+   "direction": "output",
+   "props": {
+    "port.name": "monitor_FL",
+    "port.id": 0,
+    "node.id": 243,
+    "audio.channel": "FL",
+    "format.dsp": "32 bit float mono audio",
+    "port.monitor": true
+   },
+   "params": {
+    "EnumFormat": [
+     {
+      "mediaType": "audio",
+      "mediaSubtype": "dsp"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": 248,
+  "type": "PipeWire:Interface:Port",
+  "info": {
+   "direction": "output",
+   "props": {
+    "port.name": "monitor_FR",
+    "port.id": 1,
+    "node.id": 243,
+    "audio.channel": "FR",
+    "format.dsp": "32 bit float mono audio",
+    "port.monitor": true
+   },
+   "params": {
+    "EnumFormat": [
+     {
+      "mediaType": "audio",
+      "mediaSubtype": "dsp"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": 249,
   "type": "PipeWire:Interface:Node",
   "info": {
    "state": "running",
@@ -4046,14 +4092,14 @@
   }
  },
  {
-  "id": 248,
+  "id": 250,
   "type": "PipeWire:Interface:Port",
   "info": {
    "direction": "output",
    "props": {
     "port.name": "output_FL",
     "port.id": 0,
-    "node.id": 247,
+    "node.id": 249,
     "audio.channel": "FL",
     "format.dsp": "32 bit float mono audio",
     "port.monitor": false
@@ -4065,43 +4111,6 @@
       "mediaSubtype": "dsp"
      }
     ]
-   }
-  }
- },
- {
-  "id": 249,
-  "type": "PipeWire:Interface:Port",
-  "info": {
-   "direction": "output",
-   "props": {
-    "port.name": "output_FR",
-    "port.id": 1,
-    "node.id": 247,
-    "audio.channel": "FR",
-    "format.dsp": "32 bit float mono audio",
-    "port.monitor": false
-   },
-   "params": {
-    "EnumFormat": [
-     {
-      "mediaType": "audio",
-      "mediaSubtype": "dsp"
-     }
-    ]
-   }
-  }
- },
- {
-  "id": 250,
-  "type": "PipeWire:Interface:Node",
-  "info": {
-   "state": "suspended",
-   "props": {
-    "node.name": "effect_input.eq1",
-    "node.description": "Equalizer 2",
-    "media.class": "Audio/Sink",
-    "client.id": 244,
-    "node.link-group": "filter-chain-1"
    }
   }
  },
@@ -4109,12 +4118,12 @@
   "id": 251,
   "type": "PipeWire:Interface:Port",
   "info": {
-   "direction": "input",
+   "direction": "output",
    "props": {
-    "port.name": "playback_FL",
-    "port.id": 0,
-    "node.id": 250,
-    "audio.channel": "FL",
+    "port.name": "output_FR",
+    "port.id": 1,
+    "node.id": 249,
+    "audio.channel": "FR",
     "format.dsp": "32 bit float mono audio",
     "port.monitor": false
    },
@@ -4130,14 +4139,28 @@
  },
  {
   "id": 252,
+  "type": "PipeWire:Interface:Node",
+  "info": {
+   "state": "suspended",
+   "props": {
+    "node.name": "effect_input.eq1",
+    "node.description": "Equalizer 2",
+    "media.class": "Audio/Sink",
+    "client.id": 244,
+    "node.link-group": "filter-chain-1"
+   }
+  }
+ },
+ {
+  "id": 253,
   "type": "PipeWire:Interface:Port",
   "info": {
    "direction": "input",
    "props": {
-    "port.name": "playback_FR",
-    "port.id": 1,
-    "node.id": 250,
-    "audio.channel": "FR",
+    "port.name": "playback_FL",
+    "port.id": 0,
+    "node.id": 252,
+    "audio.channel": "FL",
     "format.dsp": "32 bit float mono audio",
     "port.monitor": false
    },
@@ -4152,29 +4175,15 @@
   }
  },
  {
-  "id": 253,
-  "type": "PipeWire:Interface:Node",
-  "info": {
-   "state": "suspended",
-   "props": {
-    "node.name": "effect_output.eq1",
-    "node.description": "Equalizer 2 Out",
-    "media.class": "Stream/Output/Audio",
-    "client.id": 244,
-    "node.link-group": "filter-chain-1"
-   }
-  }
- },
- {
   "id": 254,
   "type": "PipeWire:Interface:Port",
   "info": {
-   "direction": "output",
+   "direction": "input",
    "props": {
-    "port.name": "output_FL",
-    "port.id": 0,
-    "node.id": 253,
-    "audio.channel": "FL",
+    "port.name": "playback_FR",
+    "port.id": 1,
+    "node.id": 252,
+    "audio.channel": "FR",
     "format.dsp": "32 bit float mono audio",
     "port.monitor": false
    },
@@ -4194,12 +4203,12 @@
   "info": {
    "direction": "output",
    "props": {
-    "port.name": "output_FR",
-    "port.id": 1,
-    "node.id": 253,
-    "audio.channel": "FR",
+    "port.name": "monitor_FL",
+    "port.id": 0,
+    "node.id": 252,
+    "audio.channel": "FL",
     "format.dsp": "32 bit float mono audio",
-    "port.monitor": false
+    "port.monitor": true
    },
    "params": {
     "EnumFormat": [
@@ -4213,30 +4222,16 @@
  },
  {
   "id": 256,
-  "type": "PipeWire:Interface:Node",
-  "info": {
-   "state": "suspended",
-   "props": {
-    "node.name": "effect_input.eq2",
-    "node.description": "Equalizer 3",
-    "media.class": "Audio/Sink",
-    "client.id": 244,
-    "node.link-group": "filter-chain-2"
-   }
-  }
- },
- {
-  "id": 257,
   "type": "PipeWire:Interface:Port",
   "info": {
-   "direction": "input",
+   "direction": "output",
    "props": {
-    "port.name": "playback_FL",
-    "port.id": 0,
-    "node.id": 256,
-    "audio.channel": "FL",
+    "port.name": "monitor_FR",
+    "port.id": 1,
+    "node.id": 252,
+    "audio.channel": "FR",
     "format.dsp": "32 bit float mono audio",
-    "port.monitor": false
+    "port.monitor": true
    },
    "params": {
     "EnumFormat": [
@@ -4249,15 +4244,29 @@
   }
  },
  {
+  "id": 257,
+  "type": "PipeWire:Interface:Node",
+  "info": {
+   "state": "suspended",
+   "props": {
+    "node.name": "effect_output.eq1",
+    "node.description": "Equalizer 2 Out",
+    "media.class": "Stream/Output/Audio",
+    "client.id": 244,
+    "node.link-group": "filter-chain-1"
+   }
+  }
+ },
+ {
   "id": 258,
   "type": "PipeWire:Interface:Port",
   "info": {
-   "direction": "input",
+   "direction": "output",
    "props": {
-    "port.name": "playback_FR",
-    "port.id": 1,
-    "node.id": 256,
-    "audio.channel": "FR",
+    "port.name": "output_FL",
+    "port.id": 0,
+    "node.id": 257,
+    "audio.channel": "FL",
     "format.dsp": "32 bit float mono audio",
     "port.monitor": false
    },
@@ -4273,28 +4282,14 @@
  },
  {
   "id": 259,
-  "type": "PipeWire:Interface:Node",
-  "info": {
-   "state": "suspended",
-   "props": {
-    "node.name": "effect_output.eq2",
-    "node.description": "Equalizer 3 Out",
-    "media.class": "Stream/Output/Audio",
-    "client.id": 244,
-    "node.link-group": "filter-chain-2"
-   }
-  }
- },
- {
-  "id": 260,
   "type": "PipeWire:Interface:Port",
   "info": {
    "direction": "output",
    "props": {
-    "port.name": "output_FL",
-    "port.id": 0,
-    "node.id": 259,
-    "audio.channel": "FL",
+    "port.name": "output_FR",
+    "port.id": 1,
+    "node.id": 257,
+    "audio.channel": "FR",
     "format.dsp": "32 bit float mono audio",
     "port.monitor": false
    },
@@ -4309,15 +4304,29 @@
   }
  },
  {
+  "id": 260,
+  "type": "PipeWire:Interface:Node",
+  "info": {
+   "state": "suspended",
+   "props": {
+    "node.name": "effect_input.eq2",
+    "node.description": "Equalizer 3",
+    "media.class": "Audio/Sink",
+    "client.id": 244,
+    "node.link-group": "filter-chain-2"
+   }
+  }
+ },
+ {
   "id": 261,
   "type": "PipeWire:Interface:Port",
   "info": {
-   "direction": "output",
+   "direction": "input",
    "props": {
-    "port.name": "output_FR",
-    "port.id": 1,
-    "node.id": 259,
-    "audio.channel": "FR",
+    "port.name": "playback_FL",
+    "port.id": 0,
+    "node.id": 260,
+    "audio.channel": "FL",
     "format.dsp": "32 bit float mono audio",
     "port.monitor": false
    },
@@ -4333,172 +4342,13 @@
  },
  {
   "id": 262,
-  "type": "PipeWire:Interface:Node",
-  "info": {
-   "state": "suspended",
-   "props": {
-    "node.name": "Dummy-Driver",
-    "node.description": "Dummy-Driver",
-    "media.class": null,
-    "client.id": 33,
-    "factory.name": "support.node.driver",
-    "node.driver": true
-   }
-  }
- },
- {
-  "id": 263,
-  "type": "PipeWire:Interface:Node",
-  "info": {
-   "state": "suspended",
-   "props": {
-    "node.name": "midi-bridge",
-    "node.description": "Midi-Bridge",
-    "media.class": "Midi/Bridge",
-    "client.id": 33,
-    "factory.name": "api.alsa.seq.bridge"
-   }
-  }
- },
- {
-  "id": 264,
   "type": "PipeWire:Interface:Port",
   "info": {
    "direction": "input",
    "props": {
-    "port.name": "Synth:in_1",
-    "port.id": 0,
-    "node.id": 263,
-    "audio.channel": "1",
-    "format.dsp": "8 bit raw midi",
-    "port.monitor": false
-   },
-   "params": {
-    "EnumFormat": [
-     {
-      "mediaType": "application",
-      "mediaSubtype": "control"
-     }
-    ]
-   }
-  }
- },
- {
-  "id": 265,
-  "type": "PipeWire:Interface:Port",
-  "info": {
-   "direction": "output",
-   "props": {
-    "port.name": "Keys:out_1",
-    "port.id": 0,
-    "node.id": 263,
-    "audio.channel": "1",
-    "format.dsp": "8 bit raw midi",
-    "port.monitor": false
-   },
-   "params": {
-    "EnumFormat": [
-     {
-      "mediaType": "application",
-      "mediaSubtype": "control"
-     }
-    ]
-   }
-  }
- },
- {
-  "id": 266,
-  "type": "PipeWire:Interface:Node",
-  "info": {
-   "state": "suspended",
-   "props": {
-    "node.name": "v4l2_input.camera",
-    "node.description": "Camera",
-    "media.class": "Video/Source",
-    "client.id": 33,
-    "factory.name": "api.v4l2.source"
-   }
-  }
- },
- {
-  "id": 267,
-  "type": "PipeWire:Interface:Port",
-  "info": {
-   "direction": "output",
-   "props": {
-    "port.name": "out_0",
-    "port.id": 0,
-    "node.id": 266,
-    "audio.channel": "0",
-    "format.dsp": "video",
-    "port.monitor": false
-   },
-   "params": {
-    "EnumFormat": [
-     {
-      "mediaType": "video",
-      "mediaSubtype": "raw"
-     }
-    ]
-   }
-  }
- },
- {
-  "id": 269,
-  "type": "PipeWire:Interface:Client",
-  "info": {
-   "props": {
-    "application.name": "Broken Player",
-    "application.process.binary": "broken-player"
-   }
-  }
- },
- {
-  "id": 268,
-  "type": "PipeWire:Interface:Node",
-  "info": {
-   "state": "error",
-   "props": {
-    "node.name": "broken.out",
-    "node.description": "Broken Player",
-    "media.class": "Stream/Output/Audio",
-    "client.id": 269
-   },
-   "error": "no matching format: S32LE at 192000 Hz"
-  }
- },
- {
-  "id": 270,
-  "type": "PipeWire:Interface:Port",
-  "info": {
-   "direction": "output",
-   "props": {
-    "port.name": "output_FL",
-    "port.id": 0,
-    "node.id": 268,
-    "audio.channel": "FL",
-    "format.dsp": "32 bit float mono audio",
-    "port.monitor": false
-   },
-   "params": {
-    "EnumFormat": [
-     {
-      "mediaType": "audio",
-      "mediaSubtype": "dsp"
-     }
-    ]
-   }
-  }
- },
- {
-  "id": 271,
-  "type": "PipeWire:Interface:Port",
-  "info": {
-   "direction": "output",
-   "props": {
-    "port.name": "output_FR",
+    "port.name": "playback_FR",
     "port.id": 1,
-    "node.id": 268,
+    "node.id": 260,
     "audio.channel": "FR",
     "format.dsp": "32 bit float mono audio",
     "port.monitor": false
@@ -4514,7 +4364,295 @@
   }
  },
  {
+  "id": 263,
+  "type": "PipeWire:Interface:Port",
+  "info": {
+   "direction": "output",
+   "props": {
+    "port.name": "monitor_FL",
+    "port.id": 0,
+    "node.id": 260,
+    "audio.channel": "FL",
+    "format.dsp": "32 bit float mono audio",
+    "port.monitor": true
+   },
+   "params": {
+    "EnumFormat": [
+     {
+      "mediaType": "audio",
+      "mediaSubtype": "dsp"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": 264,
+  "type": "PipeWire:Interface:Port",
+  "info": {
+   "direction": "output",
+   "props": {
+    "port.name": "monitor_FR",
+    "port.id": 1,
+    "node.id": 260,
+    "audio.channel": "FR",
+    "format.dsp": "32 bit float mono audio",
+    "port.monitor": true
+   },
+   "params": {
+    "EnumFormat": [
+     {
+      "mediaType": "audio",
+      "mediaSubtype": "dsp"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": 265,
+  "type": "PipeWire:Interface:Node",
+  "info": {
+   "state": "suspended",
+   "props": {
+    "node.name": "effect_output.eq2",
+    "node.description": "Equalizer 3 Out",
+    "media.class": "Stream/Output/Audio",
+    "client.id": 244,
+    "node.link-group": "filter-chain-2"
+   }
+  }
+ },
+ {
+  "id": 266,
+  "type": "PipeWire:Interface:Port",
+  "info": {
+   "direction": "output",
+   "props": {
+    "port.name": "output_FL",
+    "port.id": 0,
+    "node.id": 265,
+    "audio.channel": "FL",
+    "format.dsp": "32 bit float mono audio",
+    "port.monitor": false
+   },
+   "params": {
+    "EnumFormat": [
+     {
+      "mediaType": "audio",
+      "mediaSubtype": "dsp"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": 267,
+  "type": "PipeWire:Interface:Port",
+  "info": {
+   "direction": "output",
+   "props": {
+    "port.name": "output_FR",
+    "port.id": 1,
+    "node.id": 265,
+    "audio.channel": "FR",
+    "format.dsp": "32 bit float mono audio",
+    "port.monitor": false
+   },
+   "params": {
+    "EnumFormat": [
+     {
+      "mediaType": "audio",
+      "mediaSubtype": "dsp"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": 268,
+  "type": "PipeWire:Interface:Node",
+  "info": {
+   "state": "suspended",
+   "props": {
+    "node.name": "Dummy-Driver",
+    "node.description": "Dummy-Driver",
+    "media.class": null,
+    "client.id": 33,
+    "factory.name": "support.node.driver",
+    "node.driver": true
+   }
+  }
+ },
+ {
+  "id": 269,
+  "type": "PipeWire:Interface:Node",
+  "info": {
+   "state": "suspended",
+   "props": {
+    "node.name": "midi-bridge",
+    "node.description": "Midi-Bridge",
+    "media.class": "Midi/Bridge",
+    "client.id": 33,
+    "factory.name": "api.alsa.seq.bridge"
+   }
+  }
+ },
+ {
+  "id": 270,
+  "type": "PipeWire:Interface:Port",
+  "info": {
+   "direction": "input",
+   "props": {
+    "port.name": "Synth:in_1",
+    "port.id": 0,
+    "node.id": 269,
+    "audio.channel": "1",
+    "format.dsp": "8 bit raw midi",
+    "port.monitor": false
+   },
+   "params": {
+    "EnumFormat": [
+     {
+      "mediaType": "application",
+      "mediaSubtype": "control"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": 271,
+  "type": "PipeWire:Interface:Port",
+  "info": {
+   "direction": "output",
+   "props": {
+    "port.name": "Keys:out_1",
+    "port.id": 0,
+    "node.id": 269,
+    "audio.channel": "1",
+    "format.dsp": "8 bit raw midi",
+    "port.monitor": false
+   },
+   "params": {
+    "EnumFormat": [
+     {
+      "mediaType": "application",
+      "mediaSubtype": "control"
+     }
+    ]
+   }
+  }
+ },
+ {
   "id": 272,
+  "type": "PipeWire:Interface:Node",
+  "info": {
+   "state": "suspended",
+   "props": {
+    "node.name": "v4l2_input.camera",
+    "node.description": "Camera",
+    "media.class": "Video/Source",
+    "client.id": 33,
+    "factory.name": "api.v4l2.source"
+   }
+  }
+ },
+ {
+  "id": 273,
+  "type": "PipeWire:Interface:Port",
+  "info": {
+   "direction": "output",
+   "props": {
+    "port.name": "out_0",
+    "port.id": 0,
+    "node.id": 272,
+    "audio.channel": "0",
+    "format.dsp": "video",
+    "port.monitor": false
+   },
+   "params": {
+    "EnumFormat": [
+     {
+      "mediaType": "video",
+      "mediaSubtype": "raw"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": 275,
+  "type": "PipeWire:Interface:Client",
+  "info": {
+   "props": {
+    "application.name": "Broken Player",
+    "application.process.binary": "broken-player"
+   }
+  }
+ },
+ {
+  "id": 274,
+  "type": "PipeWire:Interface:Node",
+  "info": {
+   "state": "error",
+   "props": {
+    "node.name": "broken.out",
+    "node.description": "Broken Player",
+    "media.class": "Stream/Output/Audio",
+    "client.id": 275
+   },
+   "error": "no matching format: S32LE at 192000 Hz"
+  }
+ },
+ {
+  "id": 276,
+  "type": "PipeWire:Interface:Port",
+  "info": {
+   "direction": "output",
+   "props": {
+    "port.name": "output_FL",
+    "port.id": 0,
+    "node.id": 274,
+    "audio.channel": "FL",
+    "format.dsp": "32 bit float mono audio",
+    "port.monitor": false
+   },
+   "params": {
+    "EnumFormat": [
+     {
+      "mediaType": "audio",
+      "mediaSubtype": "dsp"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": 277,
+  "type": "PipeWire:Interface:Port",
+  "info": {
+   "direction": "output",
+   "props": {
+    "port.name": "output_FR",
+    "port.id": 1,
+    "node.id": 274,
+    "audio.channel": "FR",
+    "format.dsp": "32 bit float mono audio",
+    "port.monitor": false
+   },
+   "params": {
+    "EnumFormat": [
+     {
+      "mediaType": "audio",
+      "mediaSubtype": "dsp"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": 278,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 73,
@@ -4528,7 +4666,7 @@
   }
  },
  {
-  "id": 273,
+  "id": 279,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 73,
@@ -4542,7 +4680,7 @@
   }
  },
  {
-  "id": 274,
+  "id": 280,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 77,
@@ -4556,7 +4694,7 @@
   }
  },
  {
-  "id": 275,
+  "id": 281,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 77,
@@ -4570,13 +4708,13 @@
   }
  },
  {
-  "id": 276,
+  "id": 282,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 85,
    "output-port-id": 87,
-   "input-node-id": 250,
-   "input-port-id": 251,
+   "input-node-id": 252,
+   "input-port-id": 253,
    "state": "active"
   },
   "props": {
@@ -4584,13 +4722,13 @@
   }
  },
  {
-  "id": 277,
+  "id": 283,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 85,
    "output-port-id": 88,
-   "input-node-id": 250,
-   "input-port-id": 252,
+   "input-node-id": 252,
+   "input-port-id": 254,
    "state": "active"
   },
   "props": {
@@ -4598,13 +4736,13 @@
   }
  },
  {
-  "id": 278,
+  "id": 284,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 89,
    "output-port-id": 91,
-   "input-node-id": 256,
-   "input-port-id": 257,
+   "input-node-id": 260,
+   "input-port-id": 261,
    "state": "active"
   },
   "props": {
@@ -4612,13 +4750,13 @@
   }
  },
  {
-  "id": 279,
+  "id": 285,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 89,
    "output-port-id": 92,
-   "input-node-id": 256,
-   "input-port-id": 258,
+   "input-node-id": 260,
+   "input-port-id": 262,
    "state": "active"
   },
   "props": {
@@ -4626,7 +4764,7 @@
   }
  },
  {
-  "id": 280,
+  "id": 286,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 97,
@@ -4640,7 +4778,7 @@
   }
  },
  {
-  "id": 281,
+  "id": 287,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 97,
@@ -4654,7 +4792,7 @@
   }
  },
  {
-  "id": 282,
+  "id": 288,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 101,
@@ -4668,7 +4806,7 @@
   }
  },
  {
-  "id": 283,
+  "id": 289,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 101,
@@ -4682,13 +4820,13 @@
   }
  },
  {
-  "id": 284,
+  "id": 290,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 109,
    "output-port-id": 111,
-   "input-node-id": 256,
-   "input-port-id": 257,
+   "input-node-id": 260,
+   "input-port-id": 261,
    "state": "active"
   },
   "props": {
@@ -4696,13 +4834,13 @@
   }
  },
  {
-  "id": 285,
+  "id": 291,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 109,
    "output-port-id": 112,
-   "input-node-id": 256,
-   "input-port-id": 258,
+   "input-node-id": 260,
+   "input-port-id": 262,
    "state": "active"
   },
   "props": {
@@ -4710,7 +4848,7 @@
   }
  },
  {
-  "id": 286,
+  "id": 292,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 113,
@@ -4724,7 +4862,7 @@
   }
  },
  {
-  "id": 287,
+  "id": 293,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 113,
@@ -4738,7 +4876,7 @@
   }
  },
  {
-  "id": 288,
+  "id": 294,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 121,
@@ -4752,7 +4890,7 @@
   }
  },
  {
-  "id": 289,
+  "id": 295,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 121,
@@ -4766,13 +4904,13 @@
   }
  },
  {
-  "id": 290,
+  "id": 296,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 125,
    "output-port-id": 127,
-   "input-node-id": 250,
-   "input-port-id": 251,
+   "input-node-id": 252,
+   "input-port-id": 253,
    "state": "active"
   },
   "props": {
@@ -4780,13 +4918,13 @@
   }
  },
  {
-  "id": 291,
+  "id": 297,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 125,
    "output-port-id": 128,
-   "input-node-id": 250,
-   "input-port-id": 252,
+   "input-node-id": 252,
+   "input-port-id": 254,
    "state": "active"
   },
   "props": {
@@ -4794,7 +4932,7 @@
   }
  },
  {
-  "id": 292,
+  "id": 298,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 133,
@@ -4808,7 +4946,7 @@
   }
  },
  {
-  "id": 293,
+  "id": 299,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 133,
@@ -4822,7 +4960,7 @@
   }
  },
  {
-  "id": 294,
+  "id": 300,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 137,
@@ -4836,7 +4974,7 @@
   }
  },
  {
-  "id": 295,
+  "id": 301,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 137,
@@ -4850,13 +4988,13 @@
   }
  },
  {
-  "id": 296,
+  "id": 302,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 145,
    "output-port-id": 147,
-   "input-node-id": 250,
-   "input-port-id": 251,
+   "input-node-id": 252,
+   "input-port-id": 253,
    "state": "active"
   },
   "props": {
@@ -4864,13 +5002,13 @@
   }
  },
  {
-  "id": 297,
+  "id": 303,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 145,
    "output-port-id": 148,
-   "input-node-id": 250,
-   "input-port-id": 252,
+   "input-node-id": 252,
+   "input-port-id": 254,
    "state": "active"
   },
   "props": {
@@ -4878,13 +5016,13 @@
   }
  },
  {
-  "id": 298,
+  "id": 304,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 149,
    "output-port-id": 151,
-   "input-node-id": 256,
-   "input-port-id": 257,
+   "input-node-id": 260,
+   "input-port-id": 261,
    "state": "active"
   },
   "props": {
@@ -4892,13 +5030,13 @@
   }
  },
  {
-  "id": 299,
+  "id": 305,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 149,
    "output-port-id": 152,
-   "input-node-id": 256,
-   "input-port-id": 258,
+   "input-node-id": 260,
+   "input-port-id": 262,
    "state": "active"
   },
   "props": {
@@ -4906,7 +5044,7 @@
   }
  },
  {
-  "id": 300,
+  "id": 306,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 157,
@@ -4920,7 +5058,7 @@
   }
  },
  {
-  "id": 301,
+  "id": 307,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 157,
@@ -4934,7 +5072,7 @@
   }
  },
  {
-  "id": 302,
+  "id": 308,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 161,
@@ -4948,7 +5086,7 @@
   }
  },
  {
-  "id": 303,
+  "id": 309,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 161,
@@ -4962,13 +5100,13 @@
   }
  },
  {
-  "id": 304,
+  "id": 310,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 169,
    "output-port-id": 171,
-   "input-node-id": 256,
-   "input-port-id": 257,
+   "input-node-id": 260,
+   "input-port-id": 261,
    "state": "active"
   },
   "props": {
@@ -4976,13 +5114,13 @@
   }
  },
  {
-  "id": 305,
+  "id": 311,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 169,
    "output-port-id": 172,
-   "input-node-id": 256,
-   "input-port-id": 258,
+   "input-node-id": 260,
+   "input-port-id": 262,
    "state": "active"
   },
   "props": {
@@ -4990,7 +5128,7 @@
   }
  },
  {
-  "id": 306,
+  "id": 312,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 173,
@@ -5004,7 +5142,7 @@
   }
  },
  {
-  "id": 307,
+  "id": 313,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 173,
@@ -5018,7 +5156,7 @@
   }
  },
  {
-  "id": 308,
+  "id": 314,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 181,
@@ -5032,7 +5170,7 @@
   }
  },
  {
-  "id": 309,
+  "id": 315,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 181,
@@ -5046,13 +5184,13 @@
   }
  },
  {
-  "id": 310,
+  "id": 316,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 185,
    "output-port-id": 187,
-   "input-node-id": 250,
-   "input-port-id": 251,
+   "input-node-id": 252,
+   "input-port-id": 253,
    "state": "active"
   },
   "props": {
@@ -5060,13 +5198,13 @@
   }
  },
  {
-  "id": 311,
+  "id": 317,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 185,
    "output-port-id": 188,
-   "input-node-id": 250,
-   "input-port-id": 252,
+   "input-node-id": 252,
+   "input-port-id": 254,
    "state": "active"
   },
   "props": {
@@ -5074,7 +5212,7 @@
   }
  },
  {
-  "id": 312,
+  "id": 318,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 193,
@@ -5088,7 +5226,7 @@
   }
  },
  {
-  "id": 313,
+  "id": 319,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 193,
@@ -5102,7 +5240,7 @@
   }
  },
  {
-  "id": 314,
+  "id": 320,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 197,
@@ -5116,7 +5254,7 @@
   }
  },
  {
-  "id": 315,
+  "id": 321,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 197,
@@ -5130,97 +5268,13 @@
   }
  },
  {
-  "id": 316,
+  "id": 322,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 205,
    "output-port-id": 207,
-   "input-node-id": 250,
-   "input-port-id": 251,
-   "state": "active"
-  },
-  "props": {
-   "link.passive": false
-  }
- },
- {
-  "id": 317,
-  "type": "PipeWire:Interface:Link",
-  "info": {
-   "output-node-id": 205,
-   "output-port-id": 208,
-   "input-node-id": 250,
-   "input-port-id": 252,
-   "state": "active"
-  },
-  "props": {
-   "link.passive": false
-  }
- },
- {
-  "id": 318,
-  "type": "PipeWire:Interface:Link",
-  "info": {
-   "output-node-id": 247,
-   "output-port-id": 248,
-   "input-node-id": 32,
-   "input-port-id": 34,
-   "state": "active"
-  },
-  "props": {
-   "link.passive": false
-  }
- },
- {
-  "id": 319,
-  "type": "PipeWire:Interface:Link",
-  "info": {
-   "output-node-id": 247,
-   "output-port-id": 249,
-   "input-node-id": 32,
-   "input-port-id": 35,
-   "state": "active"
-  },
-  "props": {
-   "link.passive": false
-  }
- },
- {
-  "id": 320,
-  "type": "PipeWire:Interface:Link",
-  "info": {
-   "output-node-id": 253,
-   "output-port-id": 254,
-   "input-node-id": 42,
-   "input-port-id": 43,
-   "state": "active"
-  },
-  "props": {
-   "link.passive": false
-  }
- },
- {
-  "id": 321,
-  "type": "PipeWire:Interface:Link",
-  "info": {
-   "output-node-id": 253,
-   "output-port-id": 255,
-   "input-node-id": 42,
-   "input-port-id": 44,
-   "state": "active"
-  },
-  "props": {
-   "link.passive": false
-  }
- },
- {
-  "id": 322,
-  "type": "PipeWire:Interface:Link",
-  "info": {
-   "output-node-id": 259,
-   "output-port-id": 260,
-   "input-node-id": 51,
-   "input-port-id": 52,
+   "input-node-id": 252,
+   "input-port-id": 253,
    "state": "active"
   },
   "props": {
@@ -5231,8 +5285,92 @@
   "id": 323,
   "type": "PipeWire:Interface:Link",
   "info": {
-   "output-node-id": 259,
-   "output-port-id": 261,
+   "output-node-id": 205,
+   "output-port-id": 208,
+   "input-node-id": 252,
+   "input-port-id": 254,
+   "state": "active"
+  },
+  "props": {
+   "link.passive": false
+  }
+ },
+ {
+  "id": 324,
+  "type": "PipeWire:Interface:Link",
+  "info": {
+   "output-node-id": 249,
+   "output-port-id": 250,
+   "input-node-id": 32,
+   "input-port-id": 34,
+   "state": "active"
+  },
+  "props": {
+   "link.passive": false
+  }
+ },
+ {
+  "id": 325,
+  "type": "PipeWire:Interface:Link",
+  "info": {
+   "output-node-id": 249,
+   "output-port-id": 251,
+   "input-node-id": 32,
+   "input-port-id": 35,
+   "state": "active"
+  },
+  "props": {
+   "link.passive": false
+  }
+ },
+ {
+  "id": 326,
+  "type": "PipeWire:Interface:Link",
+  "info": {
+   "output-node-id": 257,
+   "output-port-id": 258,
+   "input-node-id": 42,
+   "input-port-id": 43,
+   "state": "active"
+  },
+  "props": {
+   "link.passive": false
+  }
+ },
+ {
+  "id": 327,
+  "type": "PipeWire:Interface:Link",
+  "info": {
+   "output-node-id": 257,
+   "output-port-id": 259,
+   "input-node-id": 42,
+   "input-port-id": 44,
+   "state": "active"
+  },
+  "props": {
+   "link.passive": false
+  }
+ },
+ {
+  "id": 328,
+  "type": "PipeWire:Interface:Link",
+  "info": {
+   "output-node-id": 265,
+   "output-port-id": 266,
+   "input-node-id": 51,
+   "input-port-id": 52,
+   "state": "active"
+  },
+  "props": {
+   "link.passive": false
+  }
+ },
+ {
+  "id": 329,
+  "type": "PipeWire:Interface:Link",
+  "info": {
+   "output-node-id": 265,
+   "output-port-id": 267,
    "input-node-id": 51,
    "input-port-id": 53,
    "state": "active"
@@ -5242,7 +5380,7 @@
   }
  },
  {
-  "id": 324,
+  "id": 330,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 38,
@@ -5256,7 +5394,7 @@
   }
  },
  {
-  "id": 325,
+  "id": 331,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 38,
@@ -5270,7 +5408,7 @@
   }
  },
  {
-  "id": 326,
+  "id": 332,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 47,
@@ -5284,7 +5422,7 @@
   }
  },
  {
-  "id": 327,
+  "id": 333,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 47,
@@ -5298,7 +5436,7 @@
   }
  },
  {
-  "id": 328,
+  "id": 334,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 68,
@@ -5312,7 +5450,7 @@
   }
  },
  {
-  "id": 329,
+  "id": 335,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 68,
@@ -5326,7 +5464,7 @@
   }
  },
  {
-  "id": 330,
+  "id": 336,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 47,
@@ -5340,7 +5478,7 @@
   }
  },
  {
-  "id": 331,
+  "id": 337,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 47,
@@ -5354,7 +5492,7 @@
   }
  },
  {
-  "id": 332,
+  "id": 338,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 68,
@@ -5368,7 +5506,7 @@
   }
  },
  {
-  "id": 333,
+  "id": 339,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 68,
@@ -5382,7 +5520,7 @@
   }
  },
  {
-  "id": 334,
+  "id": 340,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 38,
@@ -5396,7 +5534,7 @@
   }
  },
  {
-  "id": 335,
+  "id": 341,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 38,
@@ -5410,7 +5548,7 @@
   }
  },
  {
-  "id": 336,
+  "id": 342,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 233,
@@ -5424,7 +5562,7 @@
   }
  },
  {
-  "id": 337,
+  "id": 343,
   "type": "PipeWire:Interface:Link",
   "info": {
    "output-node-id": 233,

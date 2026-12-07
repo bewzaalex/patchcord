@@ -40,6 +40,21 @@ fn near_link(graph: &Graph, layout: &Layout, link: u32, p: [f32; 2], over_blocks
         .any(|w| distance_to_segment(p, w[0], w[1]) <= LINK_HIT)
 }
 
+/// The group's arrow within `link-hit` of a point of the scene, if one is (UI-ENGINE-AREA-03).
+pub fn arrow_at(layout: &Layout, p: [f32; 2]) -> Option<(u32, u32)> {
+    layout.arrows.iter().copied().find(|(from, to)| {
+        let Some(curve) = layout.arrow_curve(*from, *to) else {
+            return false;
+        };
+        let points: Vec<[f32; 2]> = (0..=SAMPLES)
+            .map(|k| on_curve(&curve, k as f32 / SAMPLES as f32))
+            .collect();
+        points
+            .windows(2)
+            .any(|w| distance_to_segment(p, w[0], w[1]) <= LINK_HIT)
+    })
+}
+
 fn under_a_block(layout: &Layout, p: [f32; 2]) -> bool {
     layout
         .places

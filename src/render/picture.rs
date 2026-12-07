@@ -8,7 +8,7 @@ use crate::engine::geometry::{
     BLOCK_WIDTH, PILL_TEXT, link_curve_of, on_curve, ordered_ports, pill_width, port_dot,
     port_row_y, widest_pill,
 };
-use crate::engine::layout::{ARROW_Y, FrameKind, Layout};
+use crate::engine::layout::{FrameKind, Layout};
 use crate::engine::select::Focus;
 use crate::model::{Graph, Media, Node, Origin, Port};
 use crate::tokens::*;
@@ -554,6 +554,32 @@ pub fn port_colour(p: &Port) -> Colour {
 }
 
 /// A group's kind: its `node.link-group` without its numbers (UI-ENGINE-AREA-03).
+/// A group's frame's title: what PipeWire tells, its maker first (UI-ENGINE-AREA-03).
+pub fn group_title(maker: Option<&str>, group: &str) -> String {
+    let kind = group_kind(group).to_uppercase();
+    match maker {
+        Some(m) => format!("{} · {kind} · INTERNALLY LINKED", m.to_uppercase()),
+        None => format!("{kind} · INTERNALLY LINKED"),
+    }
+}
+
+/// What the pointer over a group's arrow tells: that it is inferred, and from what
+/// (UI-ENGINE-AREA-03, SHOWN-08).
+pub fn arrow_tip(graph: &Graph, from: u32, to: u32) -> String {
+    let said = |id: u32| {
+        let class = graph.nodes.get(&id).and_then(|n| n.class.clone());
+        format!("{id} · {}", class.unwrap_or_default())
+    };
+    format!(
+        "inferred from their classes:\n{} takes the sound in,\n{} sends it on",
+        said(from),
+        said(to)
+    )
+}
+
+/// Where a group's frame's title begins on its top line, from the frame's left.
+const TITLE_INSET: f32 = 16.0;
+
 fn group_kind(group: &str) -> String {
     group
         .split('-')
@@ -807,42 +833,35 @@ impl Picture {
         for f in &layout.frames {
             let owner = Owner::Frame(f.members.clone());
             let FrameKind::Group(g) = &f.kind;
-            let (look, title, ink) = (
-                Look::of(GROUP_LINE, 1.0, GROUP_DASH),
-                format!(
-                    "GROUP · {} · SOUND PASSES INSIDE",
-                    group_kind(g).to_uppercase()
-                ),
-                TEXT_DIM,
-            );
-            let e = pic.element(&owner, Part::Line, look);
-            pic.line(
-                &closed(rounded_rect(f.x, f.y, f.width, f.height, 8.0)),
-                1.0,
-                e,
-            );
+            let title = group_title(f.maker.as_deref(), g);
+            // the title on the frame's top line, the line broken for it: JetBrains Mono's
+            // letters are each 0.6 of its size wide, so its width is known before it is shaped
+            let room = f.width - 2.0 * TITLE_INSET;
+            let wide = (title.chars().count() as f32 * SIZE_TITLE * 0.6).min(room);
+            let (gap_from, gap_to) = (f.x + TITLE_INSET - 6.0, f.x + TITLE_INSET + wide + 6.0);
+            let mut edge = vec![[gap_to, f.y]];
+            edge.extend(rounded_rect(f.x, f.y, f.width, f.height, 8.0));
+            edge.push([gap_from, f.y]);
+            let e = pic.element(&owner, Part::Line, Look::of(GROUP_LINE, 1.0, GROUP_DASH));
+            pic.line(&edge, 1.0, e);
             pic.label(
                 &title,
                 Face::Mono,
                 SIZE_TITLE,
-                ink,
-                [f.x + 10.0, f.y + 15.0],
-                f.width - 20.0,
+                TEXT_DIM,
+                [f.x + TITLE_INSET, f.y + SIZE_TITLE * 0.35],
+                room,
                 owner,
                 false,
             );
         }
         // inside a group, from what takes the sound in to what sends it on
         for (from, to) in &layout.arrows {
-            let (Some(a), Some(b)) = (layout.places.get(from), layout.places.get(to)) else {
+            let Some(curve) = layout.arrow_curve(*from, *to) else {
                 continue;
             };
             let owner = Owner::Arrow(*from, *to);
-            let (s, t) = (
-                [a.x + BLOCK_WIDTH + 4.0, a.y + ARROW_Y],
-                [b.x - 6.0, b.y + ARROW_Y],
-            );
-            let curve = [s, [s[0] + 26.0, s[1]], [t[0] - 24.0, t[1]], t];
+            let t = curve[3];
             let e = pic.element(&owner, Part::Line, Look::of(TEXT_DIM, 1.0, ARROW_DASH));
             let points: Vec<P> = (0..=16)
                 .map(|k| on_curve(&curve, k as f32 / 16.0))

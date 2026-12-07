@@ -16,6 +16,38 @@ pub enum Origin {
     Unknown,
 }
 
+/// What decided a node's origin, the first condition of MODEL-GRAPH-ORIGIN-01 that held; the
+/// inspector names it (UI-ENGINE-INSPECT-01, UI-ENGINE-SHOWN-08).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Told {
+    /// Patchcord's own client: a fact, not inferred.
+    OwnClient,
+    MediaClass,
+    DeviceId,
+    FactoryName,
+    NodeNetwork,
+    /// Made by the system (MODEL-GRAPH-ORIGIN-02).
+    SystemClient,
+    Client,
+    /// No condition held.
+    Nothing,
+}
+
+impl Origin {
+    /// The origin as the inspector says it: «hardware».
+    pub fn word(self) -> &'static str {
+        match self {
+            Origin::Patchcord => "Patchcord",
+            Origin::Internal => "internal",
+            Origin::Hardware => "hardware",
+            Origin::Network => "network",
+            Origin::Virtual => "virtual",
+            Origin::Program => "program",
+            Origin::Unknown => "unknown",
+        }
+    }
+}
+
 /// What a port or a link carries (MODEL-GRAPH-KIND-01, 02).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Media {
@@ -35,6 +67,8 @@ pub enum Direction {
 pub struct Node {
     pub id: u32,
     pub origin: Origin,
+    /// What decided its origin.
+    pub origin_told: Told,
     /// None: it has no name, and is known by its id (MODEL-GRAPH-NAME-01, 03).
     pub name: Option<String>,
     /// What it carries, shown below its name (MODEL-GRAPH-NAME-02).
@@ -43,8 +77,13 @@ pub struct Node {
     pub class: Option<String>,
     /// Its device (MODEL-GRAPH-REL-01).
     pub device: Option<u32>,
-    /// Its group, `node.link-group` (MODEL-GRAPH-REL-02).
+    /// Its group, `node.link-group`; none where that is a list (MODEL-GRAPH-REL-02).
     pub group: Option<String>,
+    /// The client that made it, any, and its `application.name`: a group's maker
+    /// (MODEL-GRAPH-REL-02).
+    pub maker: Option<(u32, Option<String>)>,
+    /// Its `factory.name` begins with `api.`: a device's own node (MODEL-GRAPH-REL-02).
+    pub device_made: bool,
     /// The client that made it, when that client is a program (MODEL-GRAPH-REL-03).
     pub program: Option<u32>,
     /// `running`, `idle`, `suspended`, `creating`, `error`; None until PipeWire says.
@@ -102,30 +141,50 @@ fn is_system(client: &Object) -> bool {
 
 /// Where a node comes from: the first rule that holds (MODEL-GRAPH-ORIGIN-01). `own_client`
 /// is Patchcord's own client, whose nodes are Patchcord's.
-fn origin(node: &Object, client: Option<&Object>, own_client: Option<u32>) -> Origin {
+fn origin(node: &Object, client: Option<&Object>, own_client: Option<u32>) -> (Origin, Told) {
     let class = node.prop("media.class").unwrap_or_default();
     let factory = node.prop("factory.name").unwrap_or_default();
-    let made_by_system = client.is_some_and(is_system);
     if own_client.is_some() && node.prop_u32("client.id") == own_client {
-        Origin::Patchcord
+        (Origin::Patchcord, Told::OwnClient)
     } else if class.ends_with("/Internal") {
-        Origin::Internal
-    } else if node.prop("device.id").is_some()
-        || factory.starts_with("api.")
-        || class == "Midi/Bridge"
-    {
-        Origin::Hardware
+        (Origin::Internal, Told::MediaClass)
+    } else if node.prop("device.id").is_some() {
+        (Origin::Hardware, Told::DeviceId)
+    } else if factory.starts_with("api.") {
+        (Origin::Hardware, Told::FactoryName)
+    } else if class == "Midi/Bridge" {
+        (Origin::Hardware, Told::MediaClass)
     } else if node.prop_true("node.network") {
-        Origin::Network
-    } else if factory == "support.null-audio-sink"
-        || (!class.is_empty() && !class.starts_with("Stream/"))
-        || made_by_system
-    {
-        Origin::Virtual
+        (Origin::Network, Told::NodeNetwork)
+    } else if factory == "support.null-audio-sink" {
+        (Origin::Virtual, Told::FactoryName)
+    } else if !class.is_empty() && !class.starts_with("Stream/") {
+        (Origin::Virtual, Told::MediaClass)
+    } else if client.is_some_and(is_system) {
+        (Origin::Virtual, Told::SystemClient)
     } else if client.is_some() {
-        Origin::Program
+        (Origin::Program, Told::Client)
     } else {
-        Origin::Unknown
+        (Origin::Unknown, Told::Nothing)
+    }
+}
+
+/// How a node stands to the sound by its class, for what a group infers (MODEL-GRAPH-REL-02).
+#[derive(Clone, Copy, PartialEq)]
+enum Role {
+    TakesIn,
+    SendsOn,
+}
+
+fn role(class: Option<&str>) -> Option<Role> {
+    let class = class?;
+    let part = |p: &str| class.split('/').any(|c| c == p);
+    let takes = class.starts_with("Stream/Input") || part("Sink");
+    let sends = class.starts_with("Stream/Output") || part("Source");
+    match (takes, sends) {
+        (true, false) => Some(Role::TakesIn),
+        (false, true) => Some(Role::SendsOn),
+        _ => None,
     }
 }
 
@@ -206,7 +265,7 @@ impl Graph {
                 .prop_u32("client.id")
                 .and_then(|c| objects.get(c))
                 .filter(|c| c.kind == Kind::Client);
-            let origin = origin(o, client, own_client);
+            let (origin, origin_told) = origin(o, client, own_client);
             let name = name(o, origin, client);
             let carries = carries(o, name.as_deref());
             graph.nodes.insert(
@@ -214,11 +273,17 @@ impl Graph {
                 Node {
                     id: o.id,
                     origin,
+                    origin_told,
                     carries,
                     name,
                     class: o.prop("media.class"),
                     device: o.prop_u32("device.id"),
-                    group: o.prop("node.link-group"),
+                    // a list, which PipeWire allows and no graph seen yet has: in no group
+                    group: o.prop("node.link-group").filter(|g| !g.starts_with('[')),
+                    maker: client.map(|c| (c.id, c.prop("application.name"))),
+                    device_made: o
+                        .prop("factory.name")
+                        .is_some_and(|f| f.starts_with("api.")),
                     program: client
                         .filter(|c| origin == Origin::Program && !is_system(c))
                         .map(|c| c.id),
@@ -318,6 +383,50 @@ impl Graph {
             }
         }
         out
+    }
+
+    /// How sound goes inside a group of these `members`, as inferred from them: from each that
+    /// takes it in to each that sends it on; none where it isn't known (MODEL-GRAPH-REL-02).
+    pub fn sound_inside(&self, members: &[u32]) -> Vec<(u32, u32)> {
+        let nodes: Vec<&Node> = members.iter().filter_map(|m| self.nodes.get(m)).collect();
+        if nodes.iter().any(|n| n.device_made) {
+            return Vec::new();
+        }
+        let roles: Option<Vec<Role>> = nodes.iter().map(|n| role(n.class.as_deref())).collect();
+        let Some(roles) = roles else {
+            return Vec::new();
+        };
+        let of = |r: Role| -> Vec<u32> {
+            nodes
+                .iter()
+                .zip(&roles)
+                .filter(|(_, role)| **role == r)
+                .map(|(n, _)| n.id)
+                .collect()
+        };
+        let (takers, senders) = (of(Role::TakesIn), of(Role::SendsOn));
+        if takers.is_empty() || senders.is_empty() || (takers.len() > 1 && senders.len() > 1) {
+            return Vec::new();
+        }
+        takers
+            .iter()
+            .flat_map(|t| senders.iter().map(move |s| (*t, *s)))
+            .collect()
+    }
+
+    /// The program that made a group of these `members`: their one client's
+    /// `application.name`; none where they were made by different clients, or it isn't told
+    /// (MODEL-GRAPH-REL-02).
+    pub fn group_maker(&self, members: &[u32]) -> Option<String> {
+        let mut makers = members
+            .iter()
+            .map(|m| self.nodes.get(m).and_then(|n| n.maker.as_ref()));
+        let first = makers.next()??;
+        if makers.all(|m| m.is_some_and(|m| m.0 == first.0)) {
+            first.1.clone()
+        } else {
+            None
+        }
     }
 
     /// Nodes of one program, by the client that made them (MODEL-GRAPH-REL-03).

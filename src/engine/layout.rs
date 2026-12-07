@@ -15,8 +15,11 @@ use std::time::{Duration, Instant};
 
 /// From the graph's left edge to the first column, as the approved mockup has it.
 const LEFT: f32 = 30.0;
-/// From the top of «not linked» to its first row: its title and line.
-const NOT_LINKED_TOP: f32 = SLOT / 2.0;
+/// From the top of «not linked» to its line, under its title.
+pub const NOT_LINKED_LINE: f32 = 20.0;
+/// From the top of «not linked» to its first row: its title, its line and `block-gap`
+/// (UI-ENGINE-AREA-01).
+const NOT_LINKED_TOP: f32 = NOT_LINKED_LINE + BLOCK_GAP;
 /// `layout-stop`: past it the search stops where it is, so a graph too big for it never holds
 /// the window up (UI-ENGINE-LAYOUT-03).
 const LAYOUT_STOP: Duration = Duration::from_secs(1);
@@ -45,6 +48,8 @@ pub enum FrameKind {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Frame {
     pub kind: FrameKind,
+    /// The program that made the group, as its client names itself (MODEL-GRAPH-REL-02).
+    pub maker: Option<String>,
     pub x: f32,
     pub y: f32,
     pub width: f32,
@@ -77,26 +82,6 @@ fn shown(graph: &Graph) -> impl Iterator<Item = &Node> {
         .nodes
         .values()
         .filter(|n| !n.inputs.is_empty() || !n.outputs.is_empty())
-}
-
-/// Inside a group, the node that takes the sound in (inputs only) to each that sends it on
-/// (outputs only); none where they don't tell (UI-ENGINE-AREA-03).
-fn group_arrows(graph: &Graph, members: &[u32]) -> Vec<(u32, u32)> {
-    let node = |id: &u32| &graph.nodes[id];
-    let takers: Vec<u32> = members
-        .iter()
-        .filter(|m| !node(m).inputs.is_empty() && node(m).outputs.is_empty())
-        .copied()
-        .collect();
-    let senders: Vec<u32> = members
-        .iter()
-        .filter(|m| node(m).inputs.is_empty() && !node(m).outputs.is_empty())
-        .copied()
-        .collect();
-    takers
-        .iter()
-        .flat_map(|t| senders.iter().map(move |s| (*t, *s)))
-        .collect()
 }
 
 /// The groups among these nodes, by `node.link-group`, those of two nodes or more.
@@ -669,7 +654,7 @@ fn chain_columns(
         .collect();
     let arrows: Vec<(u32, u32)> = groups_of(graph, members)
         .values()
-        .flat_map(|ms| group_arrows(graph, ms))
+        .flat_map(|ms| graph.sound_inside(ms))
         .collect();
     edges.extend(&arrows);
     let grouped: BTreeSet<u32> = arrows.iter().flat_map(|(a, b)| [*a, *b]).collect();
@@ -821,7 +806,9 @@ fn lay_chain(
         layout.places.insert(*id, place);
     }
     for (g, ms) in &groups {
-        layout.frames.extend(group_frame(g, ms, &layout.places));
+        layout
+            .frames
+            .extend(group_frame(graph, g, ms, &layout.places));
     }
     let key = members.first().copied().unwrap_or(0);
     layout.chains.extend(members.iter().map(|id| (*id, key)));
@@ -831,7 +818,12 @@ fn lay_chain(
 }
 
 /// A group's frame round its blocks as they stand (UI-ENGINE-AREA-03).
-fn group_frame(group: &str, members: &[u32], places: &BTreeMap<u32, Place>) -> Option<Frame> {
+fn group_frame(
+    graph: &Graph,
+    group: &str,
+    members: &[u32],
+    places: &BTreeMap<u32, Place>,
+) -> Option<Frame> {
     let ps: Vec<&Place> = members.iter().filter_map(|m| places.get(m)).collect();
     if ps.is_empty() {
         return None;
@@ -846,6 +838,7 @@ fn group_frame(group: &str, members: &[u32], places: &BTreeMap<u32, Place>) -> O
     let low = ps.iter().map(|p| p.y + p.height).fold(f32::MIN, f32::max) + GROUP_BOTTOM;
     Some(Frame {
         kind: FrameKind::Group(group.to_string()),
+        maker: graph.group_maker(members),
         x,
         y,
         width: right - x,
@@ -1058,7 +1051,8 @@ impl Layout {
             })
             .collect();
         let widest = parts.iter().map(|(_, _, w)| *w).max().unwrap_or(0);
-        let next_row = |y: f32, tall: f32| y + ((tall + BLOCK_GAP) / SLOT).ceil() * SLOT;
+        // the next row a whole position past this one's bottom, and a `slot` left empty
+        let next_row = |y: f32, tall: f32| y + ((tall + BLOCK_GAP) / SLOT).ceil() * SLOT + SLOT;
         let (mut y, mut used, mut tall) = (0.0, 0, 0.0_f32);
         for (part, bottom, width) in parts {
             if used > 0 && used + 1 + width > widest {
@@ -1068,9 +1062,10 @@ impl Layout {
             layout.take_in(part, left, y);
             (used, tall) = (left + width, tall.max(bottom));
         }
-        if used > 0 {
-            y = next_row(y, tall);
-        }
+        // «not linked» block-gap under the lowest block or frame
+        let y = layout
+            .rows_bottom()
+            .map_or(0.0, |bottom| bottom + BLOCK_GAP);
         layout.lay_not_linked(graph, &alone, y);
         layout.place_loops(graph);
         layout
@@ -1171,15 +1166,16 @@ impl Layout {
             let key = *members.first()?;
             next.chains.extend(members.iter().map(|m| (*m, key)));
             for (g, ms) in groups_of(graph, members) {
-                next.frames.extend(group_frame(&g, &ms, &next.places));
+                next.frames
+                    .extend(group_frame(graph, &g, &ms, &next.places));
             }
         }
         // a change no nearer to a group's frame than the graph stood before
         if next.near_frames() > self.near_frames() {
             return None;
         }
-        // «not linked» where it was, but under every chain
-        let below = next.rows_bottom().map_or(0.0, row_after);
+        // «not linked» where it was, but at least block-gap under every chain
+        let below = next.rows_bottom().map_or(0.0, |bottom| bottom + BLOCK_GAP);
         let y = next.not_linked.map_or(below, |y| y.max(below));
         next.keep_not_linked(graph, &alone, self, y);
         next.place_loops(graph);
@@ -1302,7 +1298,10 @@ impl Layout {
         let mut part = Layout::default();
         lay_chain(graph, members, room, &|| true, &mut part);
         part.frames.clear();
-        let top = self.rows_bottom().map_or(0.0, row_after);
+        // a `slot` left empty under the rows above (UI-ENGINE-AREA-01)
+        let top = self
+            .rows_bottom()
+            .map_or(0.0, |bottom| row_after(bottom) + SLOT);
         self.take_in(part, 0, top);
     }
 
@@ -1314,12 +1313,14 @@ impl Layout {
         })
     }
 
-    /// Where the rows under `row` begin, or «not linked»; none under it, none.
+    /// Where `row` must end: the `slot` left empty above the rows under it, or «not linked»;
+    /// none under it, nowhere.
     fn row_end(&self, row: f32) -> f32 {
         self.rows
             .values()
             .copied()
             .filter(|r| *r > row)
+            .map(|r| r - SLOT)
             .chain(self.not_linked)
             .fold(f32::INFINITY, f32::min)
     }
@@ -1410,6 +1411,17 @@ impl Layout {
     }
 
     /// The whole graph's size.
+    /// The arrow inside a group from `from` to `to`, as a curve, where both stand
+    /// (UI-ENGINE-AREA-03).
+    pub fn arrow_curve(&self, from: u32, to: u32) -> Option<[[f32; 2]; 4]> {
+        let (a, b) = (self.places.get(&from)?, self.places.get(&to)?);
+        let (s, t) = (
+            [a.x + BLOCK_WIDTH + 4.0, a.y + ARROW_Y],
+            [b.x - 6.0, b.y + ARROW_Y],
+        );
+        Some([s, [s[0] + 26.0, s[1]], [t[0] - 24.0, t[1]], t])
+    }
+
     pub fn size(&self) -> [f32; 2] {
         let right = self
             .places

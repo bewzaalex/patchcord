@@ -154,19 +154,52 @@ fn model_graph_rel_01() {
 #[test]
 fn model_graph_rel_02() {
     let g = clients()
-        .node(140, json!({ "node.link-group": "filter-chain-3", "media.class": "Audio/Sink" }))
-        .node(141, json!({ "node.link-group": "filter-chain-3", "media.class": "Stream/Output/Audio" }))
-        .node(142, json!({ "node.link-group": "pro-audio-2", "device.id": 72, "media.class": "Audio/Sink" }))
-        .node(143, json!({ "node.link-group": "pro-audio-2", "device.id": 72, "media.class": "Audio/Source" }))
+        // a filter-chain from PipeWire's configuration: sound goes on, made by «pipewire»
+        .node(140, json!({ "node.link-group": "filter-chain-3", "media.class": "Audio/Sink", "client.id": PIPEWIRE }))
+        .node(141, json!({ "node.link-group": "filter-chain-3", "media.class": "Stream/Output/Audio", "client.id": PIPEWIRE }))
+        // a pro-audio card, made by the card: one group, nothing known inside
+        .node(142, json!({ "node.link-group": "pro-audio-2", "device.id": 72, "factory.name": "api.alsa.pcm.sink", "media.class": "Audio/Sink" }))
+        .node(143, json!({ "node.link-group": "pro-audio-2", "device.id": 72, "factory.name": "api.alsa.pcm.source", "media.class": "Audio/Source" }))
+        // a Bluetooth headset's microphone: the source has device.id, yet sound goes on
+        .node(144, json!({ "node.link-group": "loopback-1-20", "media.class": "Stream/Input/Audio/Internal", "client.id": WIREPLUMBER }))
+        .node(145, json!({ "node.link-group": "loopback-1-20", "media.class": "Audio/Source", "device.id": 73, "client.id": WIREPLUMBER }))
+        // an echo canceller of four nodes: two take sound in, two send it on: not known
+        .node(146, json!({ "node.link-group": "echo-cancel-1", "media.class": "Stream/Input/Audio" }))
+        .node(147, json!({ "node.link-group": "echo-cancel-1", "media.class": "Audio/Sink" }))
+        .node(148, json!({ "node.link-group": "echo-cancel-1", "media.class": "Audio/Source" }))
+        .node(149, json!({ "node.link-group": "echo-cancel-1", "media.class": "Stream/Output/Audio" }))
+        // Easy Effects' sink and an effect with no media.class: not known
+        .node(150, json!({ "node.link-group": "ee_sink_group", "media.class": "Audio/Sink", "client.id": EASYEFFECTS }))
+        .node(151, json!({ "node.link-group": "ee_sink_group", "client.id": EASYEFFECTS }))
+        // a list: in no group until one is seen
+        .node(152, json!({ "node.link-group": ["a", "b"], "media.class": "Audio/Sink" }))
         .graph();
     let groups = g.groups();
     assert_eq!(groups["filter-chain-3"].len(), 2);
     assert_eq!(groups["pro-audio-2"].len(), 2);
-    assert_eq!(
-        g.devices()[&72].len(),
-        2,
-        "a pro-audio card: one group and one device"
+    assert_eq!(g.sound_inside(&[140, 141]), [(140, 141)]);
+    assert_eq!(g.group_maker(&[140, 141]).as_deref(), Some("pipewire"));
+    assert!(g.sound_inside(&[142, 143]).is_empty(), "made by a device");
+    assert_eq!(g.sound_inside(&[144, 145]), [(144, 145)]);
+    assert!(
+        g.sound_inside(&[146, 147, 148, 149]).is_empty(),
+        "two on each side"
     );
+    assert_eq!(
+        g.sound_inside(&[146, 147, 148]),
+        [(146, 148), (147, 148)],
+        "an echo canceller of three: from each stream to the source"
+    );
+    assert!(g.sound_inside(&[150, 151]).is_empty(), "no media.class");
+    assert_eq!(g.group_maker(&[144, 145]).as_deref(), Some("WirePlumber"));
+    assert_eq!(
+        g.group_maker(&[150, 151]),
+        None,
+        "its client tells no application.name"
+    );
+    assert_eq!(g.group_maker(&[142, 143]), None, "no client listed");
+    assert_eq!(g.group_maker(&[140, 150]), None, "two clients");
+    assert_eq!(g.nodes[&152].group, None);
 }
 
 #[test]

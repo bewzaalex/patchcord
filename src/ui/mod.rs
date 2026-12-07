@@ -9,7 +9,7 @@ pub mod under_the_hood;
 
 use crate::config::{self, Paths, Settings, State};
 use crate::engine::geometry::BLOCK_WIDTH;
-use crate::engine::hit::hit;
+use crate::engine::hit::{arrow_at, hit};
 use crate::engine::layout::Layout;
 use crate::engine::link::History;
 use crate::engine::select::{self, Focus, Selection};
@@ -18,7 +18,7 @@ use crate::model::{Graph, Kind, Objects};
 use crate::pipewire::events::Event;
 use crate::pipewire::{self, Command, Update};
 use crate::render::Renderer;
-use crate::render::picture::{Face, Look, Owner, Picture};
+use crate::render::picture::{Face, Look, Owner, Picture, arrow_tip};
 use crate::tokens::{AREA_LINE, EVENTS_KEPT, TEXT, TIP_GROUND};
 use actions::{Carrying, Pending};
 use find::Find;
@@ -48,6 +48,8 @@ const KEY_ZOOM: f32 = 1.197;
 const DRAG_FROM: f32 = 4.0;
 /// A tooltip: below and right of the pointer; its ground is `tip-ground`.
 const TIP_OFFSET: [f32; 2] = [14.0, 18.0];
+/// From one line of a tooltip to the next.
+const TIP_LINE: f32 = 14.0;
 
 /// The PipeWire thread has something.
 #[derive(Debug)]
@@ -542,24 +544,33 @@ impl App {
         self.messages
             .draw(&mut pic, &mut lines, [window[0], under[1]], Instant::now());
         if let Some(tip) = &self.tip {
-            let width = text.measure(tip, Face::Sans, 11.0) + 20.0;
+            // a line each, as the tip's text breaks them (UI-ENGINE-AREA-03)
+            let lines: Vec<&str> = tip.lines().collect();
+            let width = lines
+                .iter()
+                .map(|l| text.measure(l, Face::Sans, 11.0))
+                .fold(0.0, f32::max)
+                + 20.0;
+            let height = 8.0 + TIP_LINE * lines.len() as f32;
             let [x, y] = [
                 self.cursor[0] + TIP_OFFSET[0],
                 self.cursor[1] + TIP_OFFSET[1],
             ];
             let ground = pic.plain(Look::solid(TIP_GROUND));
             let edge = pic.plain(Look::solid(AREA_LINE));
-            pic.rounded_box([x, y, width, 22.0], 4.0, ground, edge, 1.0);
-            pic.label(
-                tip,
-                Face::Sans,
-                11.0,
-                TEXT,
-                [x + 10.0, y + 15.0],
-                width,
-                Owner::Nobody,
-                false,
-            );
+            pic.rounded_box([x, y, width, height], 4.0, ground, edge, 1.0);
+            for (k, line) in lines.iter().enumerate() {
+                pic.label(
+                    line,
+                    Face::Sans,
+                    11.0,
+                    TEXT,
+                    [x + 10.0, y + 15.0 + k as f32 * TIP_LINE],
+                    width,
+                    Owner::Nobody,
+                    false,
+                );
+            }
         }
         pic
     }
@@ -705,13 +716,20 @@ impl App {
                 self.redraw();
             }
         }
-        // the pointer changes nothing but the tooltips (UI-ENGINE-SELECT-04)
+        // the pointer changes nothing but the tooltips (UI-ENGINE-SELECT-04): a cut name's,
+        // or what a group's arrow is inferred from (UI-ENGINE-AREA-03)
         let tip = if self.press.is_some() || !self.on_graph(at) {
             None
         } else {
+            let arrow = || {
+                let layout = self.layout.as_ref()?;
+                let (from, to) = arrow_at(layout, self.view.to_scene(at))?;
+                Some(arrow_tip(&self.graph, from, to))
+            };
             self.surface
                 .as_ref()
                 .and_then(|s| s.renderer.tip_at(at, &self.view))
+                .or_else(arrow)
         };
         if tip.is_some() || self.tip.is_some() {
             self.tip = tip;
@@ -894,6 +912,11 @@ impl App {
     }
 
     /// What the messages say now.
+    /// The tooltip under the pointer, if one is shown.
+    pub fn tip(&self) -> Option<&str> {
+        self.tip.as_deref()
+    }
+
     pub fn said(&self) -> Vec<&str> {
         self.messages.texts()
     }

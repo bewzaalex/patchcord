@@ -4,7 +4,7 @@
 use super::sheet::{self, Line, PanelFrame, Sheet, Side};
 use crate::config::{INSPECTOR_TABS, Panel};
 use crate::engine::link::own_link;
-use crate::model::{Graph, Object, Objects, Origin};
+use crate::model::{Graph, Node, Object, Objects, Origin, Told};
 use crate::render::picture::{Face, Label, Look, Picture, Rect};
 use crate::render::text::WRAPPED_LINE;
 use crate::tokens::{SELECTED, TEXT, TEXT_DIM};
@@ -24,6 +24,24 @@ pub struct Header {
     pub what: String,
     /// Said first when Patchcord runs the object.
     pub own: Option<&'static str>,
+    /// A node's origin, and what decided it (UI-ENGINE-SHOWN-08).
+    pub origin: Option<String>,
+}
+
+/// A node's origin as the inspector says it: inferred, and from what; Patchcord's own, a fact
+/// (UI-ENGINE-INSPECT-01, SHOWN-08).
+pub fn origin_said(node: &Node) -> String {
+    let from = match node.origin_told {
+        Told::OwnClient => return format!("origin: {}", node.origin.word()),
+        Told::Nothing => return format!("origin: {} · nothing told it", node.origin.word()),
+        Told::MediaClass => "media.class",
+        Told::DeviceId => "device.id",
+        Told::FactoryName => "factory.name",
+        Told::NodeNetwork => "node.network",
+        Told::SystemClient => "its client, the system",
+        Told::Client => "its client",
+    };
+    format!("origin: {} · inferred from {from}", node.origin.word())
 }
 
 /// The header for an object, by the table of UI-ENGINE-INSPECT-01.
@@ -101,7 +119,15 @@ pub fn header(objects: &Objects, graph: &Graph, id: u32) -> Option<Header> {
         "Core" => (named("core.name"), format!("core {id}")),
         other => (other.to_string(), format!("{} {id}", other.to_lowercase())),
     };
-    Some(Header { title, what, own })
+    let origin = (kind == "Node")
+        .then(|| graph.nodes.get(&id).map(origin_said))
+        .flatten();
+    Some(Header {
+        title,
+        what,
+        own,
+        origin,
+    })
 }
 
 /// INFO: the object's own fields, in the order PipeWire gives them: its id, type, version and
@@ -335,6 +361,19 @@ impl Inspector {
             None,
         );
         let mut top = y + 82.0;
+        if let Some(origin) = &header.origin {
+            sheet::label(
+                pic,
+                origin,
+                Face::Mono,
+                sheet::SIZE,
+                TEXT_DIM,
+                [x + 14.0, top],
+                w - 28.0,
+                None,
+            );
+            top += 16.0;
+        }
         if let Some(note) = header.own {
             let lines = note_lines(note, w - 52.0) as f32;
             let height = 7.0 + lines * NOTE_SIZE * WRAPPED_LINE;

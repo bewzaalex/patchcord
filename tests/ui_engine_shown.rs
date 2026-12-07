@@ -312,3 +312,88 @@ fn ui_engine_shown_06() {
     assert!(!r.app.graph().links.contains_key(&50));
     assert!(r.app.take_frame(), "gone once PipeWire no longer lists it");
 }
+
+#[test]
+fn ui_engine_shown_08() {
+    use patchcord::ui::inspector::header;
+    // a node's origin: in the inspector, with what decided it; Patchcord's own, a fact
+    let d = Dump::new()
+        .client(5, json!({ "application.name": "Patchcord" }))
+        .client(6, json!({ "application.name": "Firefox" }))
+        .client(
+            7,
+            json!({ "application.name": "WirePlumber", "wireplumber.daemon": true }),
+        )
+        .node(10, json!({ "device.id": 1, "media.class": "Audio/Sink" }))
+        .node(
+            11,
+            json!({ "factory.name": "api.v4l2.source", "media.class": "Video/Source" }),
+        )
+        .node(12, json!({ "media.class": "Stream/Input/Audio/Internal" }))
+        .node(
+            13,
+            json!({ "node.network": true, "media.class": "Stream/Output/Audio" }),
+        )
+        .node(
+            14,
+            json!({ "factory.name": "support.null-audio-sink", "media.class": "Audio/Sink" }),
+        )
+        .node(
+            15,
+            json!({ "media.class": "Stream/Output/Audio", "client.id": 6 }),
+        )
+        .node(
+            16,
+            json!({ "media.class": "Stream/Output/Audio", "client.id": 7 }),
+        )
+        .node(17, json!({ "media.class": "Stream/Output/Audio" }))
+        .node(
+            18,
+            json!({ "media.class": "Stream/Input/Audio", "client.id": 5 }),
+        );
+    let objects = d.objects();
+    let g = Graph::from_objects(&objects, Some(5));
+    let origin = |id: u32| header(&objects, &g, id).and_then(|h| h.origin);
+    for (id, said) in [
+        (10, "origin: hardware · inferred from device.id"),
+        (11, "origin: hardware · inferred from factory.name"),
+        (12, "origin: internal · inferred from media.class"),
+        (13, "origin: network · inferred from node.network"),
+        (14, "origin: virtual · inferred from factory.name"),
+        (15, "origin: program · inferred from its client"),
+        (16, "origin: virtual · inferred from its client, the system"),
+        (17, "origin: unknown · nothing told it"),
+        (18, "origin: Patchcord"),
+    ] {
+        assert_eq!(origin(id).as_deref(), Some(said), "node {id}");
+    }
+
+    // a group's arrow: the pointer over it tells it is inferred, and from what
+    let d = Dump::new()
+        .node(
+            10,
+            json!({ "node.link-group": "filter-chain-1", "media.class": "Audio/Sink" }),
+        )
+        .audio(11, 10, "input", "playback_FL", "FL")
+        .audio(12, 10, "output", "monitor_FL", "FL")
+        .node(
+            20,
+            json!({ "node.link-group": "filter-chain-1", "media.class": "Stream/Output/Audio" }),
+        )
+        .audio(21, 20, "output", "output_FL", "FL");
+    let mut r = common::Running::new(d);
+    let curve = r
+        .app
+        .layout()
+        .and_then(|l| l.arrow_curve(10, 20))
+        .expect("an arrow");
+    let middle = patchcord::engine::geometry::on_curve(&curve, 0.5);
+    r.app.pointer_moved(r.in_window(middle));
+    assert_eq!(
+        r.app.tip(),
+        Some(
+            "inferred from their classes:\n10 · Audio/Sink takes the sound in,\n\
+             20 · Stream/Output/Audio sends it on"
+        )
+    );
+}

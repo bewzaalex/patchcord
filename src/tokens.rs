@@ -108,9 +108,9 @@ pub const ZOOM_MAX: f32 = 3.0;
 /// `group-bottom`, `loop-gap`, `slot`, `slot-up`, `frame-clear`
 pub const COLUMN_PITCH: f32 = 290.0;
 pub const BLOCK_GAP: f32 = 26.0;
-pub const GROUP_TOP: f32 = 24.0;
-pub const GROUP_MARGIN: f32 = 12.0;
-pub const GROUP_BOTTOM: f32 = 10.0;
+pub const GROUP_TOP: f32 = 12.0;
+pub const GROUP_MARGIN: f32 = 8.0;
+pub const GROUP_BOTTOM: f32 = 8.0;
 pub const LOOP_GAP: f32 = 13.0;
 pub const LOOP_REACH: f32 = 40.0;
 pub const SLOT: f32 = 112.0;

@@ -124,7 +124,7 @@ def build(g, cards, streams, extra_inputs, chains, nulls, fanout, widths):
     for k in range(chains):
         grp = f'filter-chain-{k}'
         a = g.node(f'effect_input.eq{k}', f'Equalizer {k + 1}', 'Audio/Sink', ins=[f'playback_{x}' for x in FRONT],
-                   app='Effects', group=grp)
+                   outs=[f'monitor_{x}' for x in FRONT], app='Effects', group=grp)  # a sink's monitor, as every real one
         b = g.node(f'effect_output.eq{k}', f'Equalizer {k + 1} Out', 'Stream/Output/Audio',
                    outs=[f'output_{x}' for x in FRONT], app='Effects', group=grp)
         groups.append((a, b))

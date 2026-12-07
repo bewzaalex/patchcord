@@ -5,10 +5,10 @@ mod common;
 
 use common::{Dump, test_graph};
 use patchcord::engine::geometry::{BLOCK_WIDTH, link_curve_of, on_curve};
-use patchcord::engine::layout::{FrameKind, Layout};
+use patchcord::engine::layout::{FrameKind, Layout, NOT_LINKED_LINE};
 use patchcord::model::Graph;
 use patchcord::render::picture::{Look, Owner, Part, Picture};
-use patchcord::tokens::{ERROR, FRAME_CLEAR, LOOP_GAP, SLOT};
+use patchcord::tokens::{BLOCK_GAP, ERROR, FRAME_CLEAR, GROUP_TOP, LOOP_GAP, SIZE_TITLE, SLOT};
 use serde_json::json;
 
 /// No two blocks overlap.
@@ -101,6 +101,18 @@ fn ui_engine_area_01() {
     assert!(top(30) < top(70), "the bigger chain first");
     let line = layout.not_linked.expect("a line over «not linked»");
     assert!(top(70) < line && line < top(80));
+    // a slot left empty between the rows of chains
+    let bottom = |id: u32| layout.places[&id].y + layout.places[&id].height;
+    let first_row_bottom = [10, 20, 30].map(bottom).into_iter().fold(0.0, f32::max);
+    assert!(
+        top(70) - first_row_bottom >= SLOT,
+        "the second row {} under the first's bottom {first_row_bottom}",
+        top(70)
+    );
+    // «not linked» block-gap under the lowest block, its first row block-gap under its line
+    let lowest = [60, 70].map(bottom).into_iter().fold(0.0, f32::max);
+    assert_eq!(line - lowest, BLOCK_GAP);
+    assert_eq!(top(80) - (line + NOT_LINKED_LINE), BLOCK_GAP);
 
     // a node linked only to itself has a link: not under «not linked»
     let g = Dump::new()
@@ -202,22 +214,21 @@ fn ui_engine_area_02() {
 
 #[test]
 fn ui_engine_area_03() {
-    // a filter-chain: its sink takes the sound in, its output stream sends it on
-    let g = Dump::new()
-        .node(
-            10,
-            json!({ "node.link-group": "filter-chain-12", "media.class": "Audio/Sink" }),
-        )
-        .audio(11, 10, "input", "playback_FL", "FL")
-        .node(
-            20,
-            json!({ "node.link-group": "filter-chain-12", "media.class": "Stream/Output/Audio" }),
-        )
-        .audio(21, 20, "output", "output_FL", "FL")
-        .node(30, json!({ "media.class": "Stream/Output/Audio" }))
-        .audio(31, 30, "output", "output_FL", "FL")
-        .link(40, (30, 31), (10, 11), "paused")
-        .graph();
+    // a filter-chain from PipeWire's configuration, its sink with monitor ports as a real one
+    // has: framed, titled by its maker, an arrow from its sink to its output stream
+    let filter_chain = || {
+        Dump::new()
+            .client(5, json!({ "application.name": "pipewire" }))
+            .node(10, json!({ "node.link-group": "filter-chain-12", "media.class": "Audio/Sink", "client.id": 5 }))
+            .audio(11, 10, "input", "playback_FL", "FL")
+            .audio(12, 10, "output", "monitor_FL", "FL")
+            .node(20, json!({ "node.link-group": "filter-chain-12", "media.class": "Stream/Output/Audio", "client.id": 5 }))
+            .audio(21, 20, "output", "output_FL", "FL")
+            .node(30, json!({ "media.class": "Stream/Output/Audio" }))
+            .audio(31, 30, "output", "output_FL", "FL")
+            .link(40, (30, 31), (10, 11), "paused")
+    };
+    let g = filter_chain().graph();
     let layout = Layout::afresh(&g);
     let group = layout
         .frames
@@ -225,18 +236,54 @@ fn ui_engine_area_03() {
         .find(|f| matches!(&f.kind, FrameKind::Group(k) if k == "filter-chain-12"))
         .expect("a group's frame");
     assert_eq!(group.members.len(), 2);
+    assert!(
+        group.y < layout.places[&10].y && layout.places[&10].y - group.y == GROUP_TOP,
+        "group-top above its blocks"
+    );
+    let pic = Picture::of(&g, &layout);
+    let title = pic
+        .labels
+        .iter()
+        .find(|l| l.text.ends_with("INTERNALLY LINKED"))
+        .expect("a title");
+    assert_eq!(title.text, "PIPEWIRE · FILTER-CHAIN · INTERNALLY LINKED");
+    assert!(
+        (title.baseline - group.y).abs() < SIZE_TITLE,
+        "on the frame's top line"
+    );
+    assert_eq!(layout.arrows, [(10, 20)], "its monitor ports don't count");
+    assert!(layout.places[&20].x > layout.places[&10].x, "right of it");
+
+    // made by a device, as a pro-audio card: framed, no arrow, no maker
+    let g = Dump::new()
+        .node(10, json!({ "node.link-group": "pro-audio-0", "factory.name": "api.alsa.pcm.sink", "media.class": "Audio/Sink", "device.id": 7 }))
+        .audio(11, 10, "input", "playback_AUX0", "AUX0")
+        .node(20, json!({ "node.link-group": "pro-audio-0", "factory.name": "api.alsa.pcm.source", "media.class": "Audio/Source", "device.id": 7 }))
+        .audio(21, 20, "output", "capture_AUX0", "AUX0")
+        .graph();
+    let layout = Layout::afresh(&g);
+    assert_eq!(layout.frames.len(), 1, "one frame");
+    assert!(layout.arrows.is_empty(), "nothing known inside");
     let pic = Picture::of(&g, &layout);
     assert!(
         pic.labels
             .iter()
-            .any(|l| l.text == "GROUP · FILTER-CHAIN · SOUND PASSES INSIDE"),
-        "titled by its kind without its numbers, in capitals"
+            .any(|l| l.text == "PRO-AUDIO · INTERNALLY LINKED")
     );
-    assert_eq!(
-        layout.arrows,
-        [(10, 20)],
-        "from the node that takes the sound in to the one that sends it on"
-    );
+
+    // a group of which one node has ports: no frame
+    let g = Dump::new()
+        .node(
+            10,
+            json!({ "node.link-group": "loopback-3-1", "media.class": "Audio/Sink" }),
+        )
+        .audio(11, 10, "input", "playback_FL", "FL")
+        .node(
+            20,
+            json!({ "node.link-group": "loopback-3-1", "media.class": "Stream/Output/Audio" }),
+        )
+        .graph();
+    assert!(Layout::afresh(&g).frames.is_empty());
 }
 
 #[test]
@@ -641,8 +688,10 @@ fn ui_engine_layout_06() {
         .values()
         .map(|p| p.y + p.height)
         .fold(0.0, f32::max);
+    // the row's whole positions begin where its blocks do: under a group's frame's room
+    let grid = before.places[&10].y.rem_euclid(SLOT);
     assert!(
-        after.places[&70].y <= ((reach + 26.0) / SLOT).ceil() * SLOT,
+        after.places[&70].y <= grid + ((reach - grid + 26.0) / SLOT).ceil() * SLOT,
         "fooyin at {} under a row reaching {reach}",
         after.places[&70].y
     );
