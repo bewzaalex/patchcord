@@ -51,6 +51,8 @@ linked to the carried port already, and isn't Patchcord's own.
 Cases:
 - from Firefox's `output_FL`: every audio input not linked to it, its own node's too;
 - from a MIDI output: MIDI inputs only;
+- from a port of unknown media type: only inputs of unknown media type; whether they carry the
+  same, PipeWire tells, making the link or refusing it (BEHAVIOR-ENGINE-LINK-03);
 - Patchcord's level meter: never takes it.
 
 Acceptance: test `behavior_engine_link_02` on the test graphs; reference

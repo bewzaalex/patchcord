@@ -272,12 +272,15 @@ media type; left and right of a pair alike:
   mono: `MONO`;
 - MIDI and video: by the port's media type (MODEL-GRAPH-KIND-01);
 - AUX / other: `AUX0`, `AUX1`, …, any other channel position, and an audio port with none.
+- a port of unknown media type: by its channel position as an audio port, AUX / other with
+  none; its channel position is PipeWire's `audio.channel`, so nothing is inferred.
 
 Cases:
 - a stereo output: both dots the front colour;
 - a pro-audio card's `capture_AUX0`…: AUX / other;
 - a JACK client's `in_1`: AUX / other; its `midi_in`: MIDI;
 - a program's own position, such as `PROBE_FL`: AUX / other.
+- a port whose formats aren't known yet, `audio.channel` `FL`: front, as it will be once known.
 
 Acceptance: test `ui_engine_port_02` on the test graphs; reference `design/tokens/palette.png`.
 
