@@ -226,7 +226,11 @@ fn model_graph_rel_03() {
     // EasyEffects' sink and source are virtual (a device's class), its effect a program's; all
     // three are the one program's only where the client is a program
     let programs = g.programs();
-    assert!(programs[&EASYEFFECTS].contains(&152));
+    assert_eq!(
+        programs[&EASYEFFECTS].iter().copied().collect::<Vec<_>>(),
+        [150, 151, 152],
+        "its sink, its source and its effect"
+    );
     assert!(
         !programs.contains_key(&WIREPLUMBER),
         "the system's nodes are not tied by this"
@@ -289,16 +293,23 @@ fn model_graph_name_03() {
             180,
             json!({ "media.class": "Stream/Output/Audio", "client.id": FIREFOX }),
         )
+        .audio(182, 180, "output", "output_FL", "FL")
         .node(
             181,
             json!({ "media.class": "Stream/Output/Audio", "client.id": FIREFOX }),
         )
+        .audio(183, 181, "output", "output_FL", "FL")
         .graph();
     assert_eq!(g.nodes[&180].name, g.nodes[&181].name);
-    assert_ne!(
-        g.nodes[&180].id, g.nodes[&181].id,
-        "the same name, told apart by id"
-    );
+    // the same name, told apart by the id each block shows
+    let (_, pic) = common::picture(&g);
+    for id in [180, 181] {
+        let shown = format!("{id} · Stream/Output/Audio");
+        assert!(
+            pic.labels.iter().any(|l| l.text == shown),
+            "«{shown}» on its block"
+        );
+    }
 }
 
 #[test]

@@ -284,9 +284,9 @@ impl Graph {
                     device_made: o
                         .prop("factory.name")
                         .is_some_and(|f| f.starts_with("api.")),
-                    program: client
-                        .filter(|c| origin == Origin::Program && !is_system(c))
-                        .map(|c| c.id),
+                    // whatever its own origin: Easy Effects' sink, virtual, is its program's
+                    // as its effects are (MODEL-GRAPH-REL-03)
+                    program: client.filter(|c| !is_system(c)).map(|c| c.id),
                     state: o.field("state"),
                     error: o.field("error"),
                     driver: o.prop_u32("node.driver-id"),
