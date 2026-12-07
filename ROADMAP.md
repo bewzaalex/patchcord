@@ -33,6 +33,8 @@ git keeps its history.
 
 - Long Easy Effects chains are drawn very wide.
 - Small chains could stand side by side instead of a row each.
-- An empty slot between rows where a group's frame (`group-top`) stands over a chain.
+- Two groups' frames in one column, one row apart, stand 6 px apart: `frame-clear` holds
+  only against blocks.
+- A node whose `node.link-group` is a list (in several groups): in no group until one is seen.
 
 ## Ideas
