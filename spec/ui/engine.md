@@ -169,6 +169,21 @@ its width. The window MUST NOT be made narrower than the toolbar at its narrowes
 
 Acceptance: test `ui_engine_toolbar_04`; reference `design/ui/engine/toolbar.png`, «7», «8», «9».
 
+## Tooltips
+
+### UI-ENGINE-TIP-01 — A tooltip in the window
+
+A tooltip MUST stand `tip-offset` right of and below the pointer, on `tip-ground`, and be seen
+whole: where it would cross the window's right edge, it MUST move left as far as it must;
+where it would cross the bottom edge, it MUST stand above the pointer instead.
+
+Cases:
+- the pointer over the inspector's button, at the window's right: the tooltip moved left;
+- a cut name on the lowest block, near the window's bottom: its tooltip above the pointer;
+- a tooltip wider than the window: from the window's left edge.
+
+Acceptance: test `ui_engine_tip_01`.
+
 ## The block
 
 ### UI-ENGINE-BLOCK-01 — One block a node

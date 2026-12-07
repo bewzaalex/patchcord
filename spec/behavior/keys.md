@@ -36,6 +36,20 @@ Cases:
 
 Acceptance: test `behavior_keys_rules_03`.
 
+### BEHAVIOR-KEYS-RULES-04 — A key held
+
+A key held MUST act once, as pressed once; but Ctrl+= and Ctrl+- go on zooming while held, and
+in a text field every key repeats as the desktop repeats it.
+
+Cases:
+- I held: the inspector turned on, not on and off;
+- Delete held, a link selected: that link taken away, nothing more;
+- Ctrl+Z held: one step undone;
+- Ctrl+= held: zoomed in step by step, to `zoom-max`;
+- Backspace held in the find field: its letters taken away one by one.
+
+Acceptance: test `behavior_keys_rules_04`.
+
 ## Patchcord / anywhere
 
 | Key | What it does | Requirement |
