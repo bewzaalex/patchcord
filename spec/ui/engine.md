@@ -731,6 +731,7 @@ Acceptance: test `ui_engine_uth_05`; reference `design/ui/engine/uth.png`, «4»
 
 PROBLEMS MUST list only what PipeWire itself calls one: a node or a link in `error`, with its
 reason, and a driver's errors from the profiler, while it is listened to (UI-ENGINE-UTH-04).
-Patchcord adds no judgement of its own.
+Patchcord adds no judgement of its own. Its tab says how many it lists: while the profiler isn't
+listened to, the nodes and links in `error` alone.
 
 Acceptance: test `ui_engine_uth_06`; reference `design/ui/engine/uth.png`, «5».

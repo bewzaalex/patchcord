@@ -136,10 +136,10 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `find-max` | 360 px | the find field at its widest |
 | `inspector-width` | 460 px | the inspector, the first time it opens |
 | `inspector-min` | 320 px | the inspector at its narrowest |
-| `inspector-max` | half the window | the inspector at its widest |
+| `inspector-max` | half the window's width | the inspector at its widest |
 | `uth-height` | 330 px | Under the hood, the first time it opens |
 | `uth-min` | 160 px | Under the hood at its lowest |
-| `uth-max` | half the window | Under the hood at its highest |
+| `uth-max` | half the window's height, the toolbar's included | Under the hood at its highest |
 | `toast-share` | 40 % of the window | a toast's width |
 | `toast-min` | 360 px | a toast at its narrowest |
 | `toast-max` | 640 px | a toast at its widest |

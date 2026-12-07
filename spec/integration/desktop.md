@@ -156,7 +156,7 @@ hinting as the setting says.
 Patchcord MUST have the application id `io.github.bewzaalex.Patchcord`, and a desktop entry
 and an icon of that name, so the desktop and the portals know it.
 
-Acceptance: test `integration_desktop_entry_01`.
+Acceptance: test `integration_desktop_entry_01`; reference `design/integration/desktop/icon.png`.
 
 ## Non-goals
 
