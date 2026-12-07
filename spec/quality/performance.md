@@ -57,8 +57,10 @@ Acceptance: test `quality_performance_frame_01`.
 ### QUALITY-PERFORMANCE-FRAME-02 — In time on the software renderer
 
 With no GPU, on the software renderer, every frame of FRAME-01 MUST be drawn within
-`frame-time-soft`, in a window of `soft-window`, with `render.smoothing` off: the user who
-has no GPU sets it so, and smoothed it may be slower (INTEGRATION-DESKTOP-RENDER-02).
+`frame-time-soft`, in a window of `soft-window`, with `render.smoothing` off. Smoothed, as
+Patchcord starts, its frames MAY take longer: measured on `stress`, up to 37.5 ms smoothed and
+22.6 ms not, on the reference machine's processor with llvmpipe. A user with no GPU whose frames
+are slow turns smoothing off (INTEGRATION-DESKTOP-RENDER-02).
 
 Acceptance: test `quality_performance_frame_02`, on the software renderer, not smoothed.
 

@@ -58,7 +58,9 @@ OpenGL 0.004 %, the software renderer 0.001 % of pixels more than 8 levels apart
 The edges of what is drawn MUST be smoothed, `smooth-samples` a pixel, unless the setting
 `render.smoothing` (`spec/behavior/config.md`) says not. Measured on `stress` on the reference
 machine, at 1920 × 1080 with the panels open: GPU memory 100 MB smoothed, 54 MB not; a zoom
-step's frame 7.2 ms and 6.2 ms. Text is smoothed by its own drawing either way.
+step's frame 7.2 ms and 6.2 ms. On the software renderer smoothing costs more: its frames up to
+37.5 ms smoothed and 22.6 ms not (QUALITY-PERFORMANCE-FRAME-02). Text is smoothed by its own
+drawing either way.
 
 Acceptance: test `integration_desktop_render_02`: the frame drawn with as many samples as the
 setting says.
