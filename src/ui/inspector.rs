@@ -14,6 +14,30 @@ use std::collections::BTreeSet;
 const OWN_GROUND: crate::tokens::Colour = crate::tokens::OWN_NOTE;
 /// The size of the note on what Patchcord runs.
 pub const NOTE_SIZE: f32 = 11.0;
+/// The inspector's room beside what it says; the object's name, the size of «Select a node…»,
+/// the baselines of the name, of what it is and of its origin from the panel's top, and the
+/// origin's line.
+const PAD: f32 = 14.0;
+const TITLE_SIZE: f32 = 14.0;
+const NOTHING_SIZE: f32 = 12.0;
+const TITLE_BASELINE: f32 = 48.0;
+const WHAT_BASELINE: f32 = 66.0;
+const ORIGIN_BASELINE: f32 = 82.0;
+const ORIGIN_LINE: f32 = 16.0;
+/// The note on what Patchcord runs: its text from the panel's sides, its first baseline from its
+/// top, the room above and below its lines together, and the room after it.
+const NOTE_PAD: f32 = 26.0;
+const NOTE_BASELINE: f32 = 17.0;
+const NOTE_ABOVE_BELOW: f32 = 7.0;
+const NOTE_AFTER: f32 = 12.0;
+
+/// What the inspector says first of a node or a link Patchcord runs (UI-ENGINE-INSPECT-04).
+fn own_note(what: &str) -> String {
+    format!(
+        "Patchcord runs this {what}: it makes it and takes it away itself, so it can't be \
+         changed by hand."
+    )
+}
 
 /// What the inspector says of an object above its tabs (UI-ENGINE-INSPECT-01, 04).
 #[derive(Clone, Debug, PartialEq)]
@@ -21,7 +45,7 @@ pub struct Header {
     pub title: String,
     pub what: String,
     /// Said first when Patchcord runs the object.
-    pub own: Option<&'static str>,
+    pub own: Option<String>,
     /// A node's origin, and what decided it (UI-ENGINE-SHOWN-08).
     pub origin: Option<String>,
 }
@@ -56,10 +80,7 @@ pub fn header(objects: &Objects, graph: &Graph, id: u32) -> Option<Header> {
                 .get(&id)
                 .is_some_and(|n| n.origin == Origin::Patchcord)
             {
-                own = Some(
-                    "Patchcord runs this node: it makes it and takes it away itself, so it \
-                     can't be changed by hand.",
-                );
+                own = Some(own_note("node"));
             }
             let class = object
                 .prop("media.class")
@@ -76,10 +97,7 @@ pub fn header(objects: &Objects, graph: &Graph, id: u32) -> Option<Header> {
         }
         "Link" => {
             if own_link(graph, id) {
-                own = Some(
-                    "Patchcord runs this link: it makes it and takes it away itself, so it \
-                     can't be changed by hand.",
-                );
+                own = Some(own_note("link"));
             }
             match graph.links.get(&id) {
                 Some(l) => {
@@ -329,7 +347,7 @@ impl Inspector {
                 Label::new(
                     "Select a node, a port or a link",
                     Face::Sans,
-                    12.0,
+                    NOTHING_SIZE,
                     TEXT_DIM,
                     [x + w / 2.0, y + h / 2.0],
                     w,
@@ -339,58 +357,9 @@ impl Inspector {
             return;
         };
         let object = objects.get(id).expect("the header found it");
-        sheet::label(
-            pic,
-            &header.title,
-            Face::SansBold,
-            14.0,
-            TEXT,
-            [x + 14.0, y + 48.0],
-            w - 28.0,
-            None,
-        );
-        sheet::label(
-            pic,
-            &header.what,
-            Face::Mono,
-            sheet::SIZE,
-            TEXT_DIM,
-            [x + 14.0, y + 66.0],
-            w - 28.0,
-            None,
-        );
-        let mut top = y + 82.0;
-        if let Some(origin) = &header.origin {
-            sheet::label(
-                pic,
-                origin,
-                Face::Mono,
-                sheet::SIZE,
-                TEXT_DIM,
-                [x + 14.0, top],
-                w - 28.0,
-                None,
-            );
-            top += 16.0;
-        }
-        if let Some(note) = header.own {
-            let lines = note_lines(note, w - 52.0) as f32;
-            let height = 7.0 + lines * NOTE_SIZE * WRAPPED_LINE;
-            let ground = pic.plain(Look::solid(OWN_GROUND));
-            let edge = pic.plain(Look::of(SELECTED, 0.6, [0.0, 0.0]));
-            pic.rounded_box([x + 14.0, top, w - 28.0, height], 5.0, ground, edge, 1.0);
-            pic.labels.push(
-                Label::new(
-                    note,
-                    Face::Sans,
-                    NOTE_SIZE,
-                    TEXT,
-                    [x + 26.0, top + 17.0],
-                    w - 52.0,
-                )
-                .wrapped(),
-            );
-            top += height + 12.0;
+        let mut top = draw_header(pic, &header, panel);
+        if let Some(note) = &header.own {
+            top = draw_own_note(pic, note_lines, note, panel, top);
         }
         let sheet = Sheet::of(panel, top);
         let counts = [
@@ -408,30 +377,11 @@ impl Inspector {
                 )
             })
             .collect();
-        let tab_places = sheet::tabs(pic, &sheet, [x + 14.0, top], sheet::TAB_HEIGHT, &tabs);
-        let width = sheet.content[2] - 28.0;
+        let tab_places = sheet::tabs(pic, &sheet, [x + PAD, top], sheet::TAB_HEIGHT, &tabs);
+        let width = sheet.content[2] - 2.0 * PAD;
         let lines = lines(object, &self.frame.panel.tab, width, &self.folded);
         self.frame.scroll.fit(sheet, sheet.lines_height(&lines));
-        // where each heading is, to fold it
-        let mut folds = Vec::new();
-        let mut baseline = sheet.first_baseline - self.frame.scroll.offset;
-        for line in &lines {
-            if let Some(name) = &line.fold {
-                folds.push((
-                    [
-                        sheet.content[0],
-                        baseline - sheet::LINE + 3.0,
-                        sheet.content[2],
-                        sheet::LINE,
-                    ],
-                    name.clone(),
-                ));
-            }
-            baseline += line.advance;
-        }
-        folds.retain(|(r, _)| {
-            r[1] + r[3] > sheet.content[1] && r[1] < sheet.content[1] + sheet.seen()
-        });
+        let folds = fold_places(&sheet, &lines, self.frame.scroll.offset);
         pic.clip(Some(sheet.content));
         sheet::content(pic, &sheet, &lines, self.frame.scroll.offset);
         self.frame.scroll.draw(pic);
@@ -441,4 +391,100 @@ impl Inspector {
             folds,
         };
     }
+}
+
+/// The object's name, what it is, and its origin, under the inspector's caption
+/// (UI-ENGINE-INSPECT-01); where what follows begins.
+fn draw_header(pic: &mut Picture, header: &Header, [x, y, w, _]: Rect) -> f32 {
+    let line = |pic: &mut Picture, text: &str, face, size, colour, baseline| {
+        sheet::label(
+            pic,
+            text,
+            face,
+            size,
+            colour,
+            [x + PAD, baseline],
+            w - 2.0 * PAD,
+            None,
+        );
+    };
+    line(
+        pic,
+        &header.title,
+        Face::SansBold,
+        TITLE_SIZE,
+        TEXT,
+        y + TITLE_BASELINE,
+    );
+    line(
+        pic,
+        &header.what,
+        Face::Mono,
+        sheet::SIZE,
+        TEXT_DIM,
+        y + WHAT_BASELINE,
+    );
+    let mut top = y + ORIGIN_BASELINE;
+    if let Some(origin) = &header.origin {
+        line(pic, origin, Face::Mono, sheet::SIZE, TEXT_DIM, top);
+        top += ORIGIN_LINE;
+    }
+    top
+}
+
+/// The note that Patchcord runs the object, on `own-note` (UI-ENGINE-INSPECT-04), from `top`;
+/// where what follows begins.
+fn draw_own_note(
+    pic: &mut Picture,
+    note_lines: &mut dyn FnMut(&str, f32) -> usize,
+    note: &str,
+    [x, _, w, _]: Rect,
+    top: f32,
+) -> f32 {
+    let text_width = w - 2.0 * NOTE_PAD;
+    let lines = note_lines(note, text_width) as f32;
+    let height = NOTE_ABOVE_BELOW + lines * NOTE_SIZE * WRAPPED_LINE;
+    let ground = pic.plain(Look::solid(OWN_GROUND));
+    let edge = pic.plain(Look::of(SELECTED, 0.6, [0.0, 0.0]));
+    pic.rounded_box(
+        [x + PAD, top, w - 2.0 * PAD, height],
+        5.0,
+        ground,
+        edge,
+        1.0,
+    );
+    pic.labels.push(
+        Label::new(
+            note,
+            Face::Sans,
+            NOTE_SIZE,
+            TEXT,
+            [x + NOTE_PAD, top + NOTE_BASELINE],
+            text_width,
+        )
+        .wrapped(),
+    );
+    top + height + NOTE_AFTER
+}
+
+/// Where each heading of PARAMS is in sight, to fold it with a click (UI-ENGINE-INSPECT-03).
+fn fold_places(sheet: &Sheet, lines: &[Line], offset: f32) -> Vec<(Rect, String)> {
+    let mut folds = Vec::new();
+    let mut baseline = sheet.first_baseline - offset;
+    for line in lines {
+        if let Some(name) = &line.fold {
+            folds.push((
+                [
+                    sheet.content[0],
+                    baseline - sheet::LINE + 3.0,
+                    sheet.content[2],
+                    sheet::LINE,
+                ],
+                name.clone(),
+            ));
+        }
+        baseline += line.advance;
+    }
+    folds.retain(|(r, _)| r[1] + r[3] > sheet.content[1] && r[1] < sheet.content[1] + sheet.seen());
+    folds
 }
