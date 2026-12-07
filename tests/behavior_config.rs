@@ -146,6 +146,20 @@ fn behavior_config_bad_01() {
     assert_eq!(read.values.message_time, patchcord::tokens::MESSAGE_TIME);
     assert_eq!(read.notices.len(), 1, "{:?}", read.notices);
 
+    // a section that isn't a table: its settings their defaults, the user told
+    std::fs::write(&settings, "undo = 5\n[messages]\ntime = 3\n").unwrap();
+    let read = read_settings(&settings);
+    assert_eq!(read.values.undo_steps, 100);
+    assert_eq!(read.values.message_time, Duration::from_secs(3));
+    assert_eq!(
+        read.notices,
+        [format!(
+            "In {}, undo = 5 can't be used: it must be a table, [undo]. Patchcord uses its \
+             defaults for undo until you change it.",
+            settings.display()
+        )]
+    );
+
     // text.hinting not a true or false
     std::fs::write(&settings, "[text]\nhinting = \"yes\"\n").unwrap();
     let read = read_settings(&settings);

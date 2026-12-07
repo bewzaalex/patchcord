@@ -703,8 +703,11 @@ impl Session {
     /// What outlives the connection kept for the next, and requests asked and never answered
     /// answered: they can't be now.
     fn hand_over(&self, connection: &Connection) {
-        *connection.known.borrow_mut() =
-            self.shared.store.borrow().objects.keys().copied().collect();
+        *connection.known.borrow_mut() = known_after(
+            self.read_whole.get().is_some(),
+            &self.known,
+            self.shared.store.borrow().objects.keys().copied(),
+        );
         connection.gone.set(self.gone.get());
         connection
             .profiler_wanted
@@ -786,4 +789,40 @@ fn listen_to_registry(session: &Rc<Session>) -> pw::registry::Listener {
 struct Making {
     _listener: pw::proxy::ProxyListener,
     _link: pw::link::Link,
+}
+
+/// What the window has, for the next connection to check against its listing
+/// (INTEGRATION-PIPEWIRE-LOST-01): what this one listed; and, where it was lost before its
+/// listing was whole, also what the window had before it, which this one never got to list, or
+/// to say was gone.
+fn known_after(
+    listed_whole: bool,
+    known: &HashSet<u32>,
+    listed: impl Iterator<Item = u32>,
+) -> HashSet<u32> {
+    let mut after: HashSet<u32> = listed.collect();
+    if !listed_whole {
+        after.extend(known);
+    }
+    after
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn known_after_a_connection_lost_while_listing() {
+        let known = HashSet::from([1, 2]);
+        // listed whole: what it listed, 2 told gone already
+        assert_eq!(
+            known_after(true, &known, [1, 3].into_iter()),
+            HashSet::from([1, 3])
+        );
+        // lost before it listed 2: 2 still known, so the next can say it is gone
+        assert_eq!(
+            known_after(false, &known, [1].into_iter()),
+            HashSet::from([1, 2])
+        );
+    }
 }

@@ -225,6 +225,21 @@ pub fn read_settings(path: &Path) -> Read<Settings> {
             };
         }
     };
+    // a section that isn't a table, as `undo = 5`: its settings can't be read from it
+    // (BEHAVIOR-CONFIG-BAD-01)
+    for section in ["undo", "messages", "text", "render"] {
+        if let Some(v) = table.get(section)
+            && !v.is_table()
+        {
+            notices.push(setting_set_aside(
+                path,
+                section,
+                v,
+                &format!("a table, [{section}]"),
+                &format!("its defaults for {section}"),
+            ));
+        }
+    }
     if let Some(v) = at(&table, "undo.steps") {
         match v.as_integer().and_then(|n| usize::try_from(n).ok()) {
             Some(n) if n >= 1 => settings.undo_steps = n,

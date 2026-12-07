@@ -21,6 +21,15 @@ libc = "0.2"
 pollster = "1"
 toml = "1"
 
+# A panic anywhere ends Patchcord whole. Most of the PipeWire thread runs in callbacks called from
+# C, where a panic aborts the process anyway; elsewhere it would end only that thread and leave
+# the window showing a graph that no longer changes, saying nothing.
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+panic = "abort"
+
 # old/ and research/ hold projects of their own, not part of this one
 [workspace]
 exclude = ["old", "research"]

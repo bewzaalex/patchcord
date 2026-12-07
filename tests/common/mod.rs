@@ -176,6 +176,16 @@ impl Running {
 
     /// Patchcord shown with the objects of `dump`, as `settings` say.
     pub fn with(dump: Dump, whole: bool, settings: &patchcord::config::Settings) -> Running {
+        Running::saying(dump, whole, settings, Vec::new())
+    }
+
+    /// Patchcord shown as `with` shows it, saying `notices` once it shows.
+    pub fn saying(
+        dump: Dump,
+        whole: bool,
+        settings: &patchcord::config::Settings,
+        notices: Vec<String>,
+    ) -> Running {
         use patchcord::config::State;
         let (updates, receiver) = std::sync::mpsc::channel();
         let asked = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
@@ -190,7 +200,7 @@ impl Running {
             settings,
             State::default(),
             None,
-            Vec::new(),
+            notices,
         );
         let mut running = Running {
             app,

@@ -167,9 +167,12 @@ impl Messages {
         }
     }
 
-    /// Any notice running, whose ring must be drawn again as its time goes.
+    /// Any notice whose time runs, so its ring must be drawn again as it goes; one standing
+    /// still, the pointer on it, needs no frame (QUALITY-PERFORMANCE-IDLE-01).
     pub fn running(&self) -> bool {
-        self.shown.iter().any(|t| !t.error)
+        self.shown
+            .iter()
+            .any(|t| !t.error && (t.since.is_some() || !t.drawn))
     }
 
     /// A click on a close cross closes its message at once (BEHAVIOR-MESSAGES-LIFE-03); true

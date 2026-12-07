@@ -82,6 +82,8 @@ pub struct App {
     changed: bool,
     surface: Option<Surface>,
     cursor: [f32; 2],
+    /// Whether the pointer is in the window: once it leaves, `cursor` is where it was last.
+    pointer_in: bool,
     press: Option<[f32; 2]>,
     dragging: bool,
     modifiers: ModifiersState,
@@ -521,7 +523,22 @@ impl App {
             Action::Inspector => self.inspector.toggle(),
             Action::UnderTheHood => self.under_the_hood.toggle(),
         }
+        self.tip_again();
         self.redraw();
+    }
+
+    /// The tooltip said again after an action, the pointer still: over undo or redo it names
+    /// the step there is now (UI-ENGINE-TOOLBAR-03); over the find field, now open, nothing; over
+    /// the graph, nothing until the pointer moves, as what was under it may have moved.
+    fn tip_again(&mut self) {
+        self.tip = match self.toolbar.hover {
+            Some(toolbar::Button::Find) if self.find.is_some() => {
+                self.toolbar.hover = None;
+                None
+            }
+            Some(button) => Some(toolbar::tooltip(button, &self.toolbar_state(None))),
+            None => None,
+        };
     }
 
     /// What the toolbar shows of Engine as it is now; `find` the find field's width, while open.
@@ -659,6 +676,7 @@ impl App {
             changed: false,
             surface: None,
             cursor: [0.0, 0.0],
+            pointer_in: false,
             press: None,
             dragging: false,
             modifiers: ModifiersState::empty(),
@@ -706,7 +724,14 @@ impl App {
         if self.edge_scroll() {
             next = Some(now + Duration::from_millis(16));
         }
-        if self.messages.tick(self.cursor, now) {
+        // a notice's time stands still only with the pointer on it, in the window
+        // (BEHAVIOR-MESSAGES-LIFE-01)
+        let pointer = if self.pointer_in {
+            self.cursor
+        } else {
+            [f32::NEG_INFINITY; 2]
+        };
+        if self.messages.tick(pointer, now) {
             self.redraw();
         }
         if self.messages.running() {
@@ -737,6 +762,7 @@ impl App {
     pub fn pointer_moved(&mut self, at: [f32; 2]) {
         let moved = [at[0] - self.cursor[0], at[1] - self.cursor[1]];
         self.cursor = at;
+        self.pointer_in = true;
         self.set_pointer(at);
         let window = self.window_size();
         if self.inspector.frame.drag_to(at, window) || self.under_the_hood.frame.drag_to(at, window)
@@ -790,6 +816,7 @@ impl App {
     }
 
     pub fn pointer_left(&mut self) {
+        self.pointer_in = false;
         if self.tip.take().is_some() | self.toolbar.hover.take().is_some() {
             self.redraw();
         }

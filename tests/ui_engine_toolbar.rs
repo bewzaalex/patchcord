@@ -268,18 +268,39 @@ fn ui_engine_toolbar_03() {
         format!("Undo · link {link} again · Ctrl+Z")
     );
     assert_eq!(over(&mut r, Button::Redo), "Nothing to redo · Ctrl+Shift+Z");
-    // undone: redo takes it away again, nothing left to undo
-    r.key("z", true, false);
+    // a click on undo, the pointer still: it says at once what there is to undo now
+    let undo = middle(&place(&r, Button::Undo));
+    r.app.pointer_moved(undo);
+    r.app.press();
+    r.app.release();
+    assert_eq!(r.app.tip(), Some("Nothing to undo · Ctrl+Z"));
     let asked = r.asked();
     r.send(Update::Done {
         request: request(&asked[0]),
         result: Ok(Some(60)),
     });
+    let made = Dump::new()
+        .link(60, (10, 12), (20, 22), "active")
+        .0
+        .remove(0);
+    r.send(Update::Put(made));
     r.draw();
     assert_eq!(over(&mut r, Button::Undo), "Nothing to undo · Ctrl+Z");
+    // Ctrl+Shift+Z, the pointer over redo: done again, it has nothing more to say it will do
+    r.app.pointer_moved(middle(&place(&r, Button::Redo)));
     assert_eq!(
-        over(&mut r, Button::Redo),
-        format!("Redo · take the link {link} away · Ctrl+Shift+Z")
+        r.app.tip().map(String::from),
+        Some(format!("Redo · take the link {link} away · Ctrl+Shift+Z"))
+    );
+    r.key("z", true, true);
+    assert_eq!(r.app.tip(), Some("Nothing to redo · Ctrl+Shift+Z"));
+    let asked = r.asked();
+    assert!(
+        matches!(
+            asked[..],
+            [patchcord::pipewire::Command::Unlink { link: 60, .. }]
+        ),
+        "{asked:?}"
     );
 }
 

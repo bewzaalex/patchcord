@@ -2,7 +2,7 @@
 
 mod common;
 
-use common::WINDOW;
+use common::{Dump, Running, WINDOW};
 use patchcord::render::picture::Picture;
 use patchcord::tokens::{MESSAGE_TIME, TOAST_COUNT};
 use patchcord::ui::messages::Messages;
@@ -56,6 +56,29 @@ fn behavior_messages_life_01() {
         m.tick([0.0, 0.0], left + MESSAGE_TIME),
         "the rest of its time, then gone"
     );
+    // its ring drawn again only while its time runs: none standing still
+    let mut m = Messages::default();
+    m.notice("a notice".into());
+    shown(&mut m, t0);
+    assert!(m.running());
+    m.tick(MIDDLE, t0 + Duration::from_secs(1));
+    assert!(!m.running(), "no frame while it stands still");
+    m.tick([0.0, 0.0], t0 + Duration::from_secs(2));
+    assert!(m.running());
+
+    // in the window: the pointer on it, no frame asked; the pointer gone out of the window
+    // from it, its time goes on, and frames with it
+    let mut r = Running::saying(
+        Dump::new(),
+        true,
+        &Default::default(),
+        vec!["a notice".into()],
+    );
+    r.draw();
+    r.app.pointer_moved(MIDDLE);
+    assert_eq!(r.app.settle(Instant::now()), None, "standing still");
+    r.app.pointer_left();
+    assert!(r.app.settle(Instant::now()).is_some(), "running again");
 }
 
 #[test]
