@@ -51,7 +51,7 @@ UI-MESSAGES-TEXT-06, 07, for the state UI-MESSAGES-TEXT-08, 09. The settings fil
 it was.
 
 Cases:
-- `undo.steps = -5`: 100 steps, the user told;
+- `undo.steps = -5`: `undo-steps` steps, the user told;
 - a state width wider than the window allows is no value that doesn't do: it is used, held
   within `inspector-min` and `inspector-max` as the window allows (BEHAVIOR-ENGINE-INSPECT-02),
   nothing said.

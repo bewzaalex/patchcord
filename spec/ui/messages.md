@@ -5,9 +5,9 @@ PipeWire's own errors have their places (a link or a node in error, PROBLEMS); t
 
 ### UI-MESSAGES-TOAST-01 — A toast
 
-A message MUST show as a toast at the window's bottom middle, over the graph and above Under the
-hood: `toast-share` of the window's width, within `toast-min` and `toast-max`, every toast that
-one width; its text left-aligned and wrapped, so a long one grows in height; a close cross at its
+A message MUST show as a toast on `field-ground` at the window's bottom middle, over the graph
+and above Under the hood: `toast-share` of the window's width, within `toast-min` and
+`toast-max`, every toast that one width; its text left-aligned and wrapped, so a long one grows in height; a close cross at its
 right; a spine `toast-spine` wide down its whole left edge in its severity's colour: `error` for
 an error, `text-dim` for a notice. No frame of colour.
 
@@ -33,7 +33,10 @@ Acceptance: the maintainer's review of every text below; a new text is reviewed 
 
 Each message Patchcord says, in one place; a requirement that needs one names it from here.
 `{reason}` is the words of whoever refused, as they give them: PipeWire's, the TOML reader's
-(with its line and column), the system's; `{file}` is the file's whole path.
+(with its line and column), the system's; `{file}` is the file's whole path; `{node}` a node's
+name, as its block names it; `{port}` a port's `port.name`; `{key}` and `{value}` a key and its
+value as the file has them; `{allowed}` what values the key takes; `{default}` what is used
+instead; `{reconnect-time}` that token.
 
 | ID | Severity | Text | Requirement |
 |---|---|---|---|

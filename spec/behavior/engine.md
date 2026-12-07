@@ -231,9 +231,9 @@ Acceptance: test `behavior_engine_nav_04`.
 ### BEHAVIOR-ENGINE-FIND-01 — Opening it
 
 The find field (its keys: `spec/behavior/keys.md`) MUST open in the toolbar, where «Find a node»
-stands (UI-ENGINE-TOOLBAR-01), ready to type: a magnifier, what is typed, and what is found. It
-is as wide as it needs, between `find-min` and `find-max`; what is typed and doesn't fit is cut
-at its start, so the shown text ends where it is being typed.
+stands (UI-ENGINE-TOOLBAR-02), on `field-ground`, ready to type: a magnifier, what is typed, and
+what is found. It is as wide as it needs, between `find-min` and `find-max`; what is typed and
+doesn't fit is cut at its start, so the shown text ends where it is being typed.
 
 Acceptance: test `behavior_engine_find_01`; reference `design/ui/engine/find.png`, «1», «3».
 
@@ -285,7 +285,7 @@ Acceptance: test `behavior_engine_inspect_03`.
 ### BEHAVIOR-ENGINE-INSPECT-04 — Its own scrolling
 
 What doesn't fit MUST scroll with the wheel over the inspector, apart from the graph, which
-doesn't zoom then; a scrollbar at its right.
+doesn't zoom then; a scrollbar at its right, its thumb in `scrollbar`.
 
 Acceptance: test `behavior_engine_inspect_04`.
 
@@ -328,7 +328,8 @@ Acceptance: test `behavior_engine_uth_03` on the test graphs.
 ### BEHAVIOR-ENGINE-UTH-04 — Tab, scrolling, live
 
 The tab shown MUST stay as it was when Under the hood is shown again; what doesn't fit MUST
-scroll on its own with a scrollbar; what PipeWire reports MUST appear within `graph-update`.
+scroll on its own with a scrollbar, as the inspector's (BEHAVIOR-ENGINE-INSPECT-04); what
+PipeWire reports MUST appear within `graph-update`.
 
 Acceptance: test `behavior_engine_uth_04`.
 

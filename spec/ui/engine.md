@@ -142,7 +142,7 @@ Acceptance: test `ui_engine_toolbar_02`; reference `design/ui/engine/toolbar.png
 The pointer over each button of the toolbar MUST show a tooltip of what it does and its key, and
 the ground under the button, icon or word, MUST turn `sheet`. The key is the one `spec/behavior/keys.md` gives
 that action, never written again here: «WHAT · KEY». What each does: «Arrange the graph afresh»,
-«Fit the whole graph in the window», «Zoom 100 %», «Zoom out», «Zoom in», «Find a node», «Under
+«Fit the whole graph in the window», «Zoom 100%», «Zoom out», «Zoom in», «Find a node», «Under
 the hood», «Inspector». Over undo and redo it MUST say exactly the step they undo or do again,
 its nodes named as their blocks name them and its ports by `port.name`:
 
@@ -188,8 +188,9 @@ Acceptance: test `ui_engine_tip_01`.
 
 ### UI-ENGINE-BLOCK-01 — One block a node
 
-Each node on the graph MUST be drawn as one block, `block-width` wide (tokens.md), as tall as
-its rows of ports need.
+Each node on the graph MUST be drawn as one block in `block`, on the graph's `background`,
+`block-width` wide (tokens.md): `block-head` for what it says (UI-ENGINE-BLOCK-03), then
+`port-row` a row of ports.
 
 Acceptance: test `ui_engine_block_01` on the test graphs.
 
@@ -206,9 +207,10 @@ Acceptance: test `ui_engine_block_02`; reference `design/ui/engine/layout.png`, 
 
 ### UI-ENGINE-BLOCK-03 — What a block says
 
-A block MUST show, top to bottom: the node's name (MODEL-GRAPH-NAME-01); its id and its
-`media.class` as PipeWire spells it, or `no media class`; and, where there is one, what it
-carries (MODEL-GRAPH-NAME-02).
+A block MUST show, top to bottom: the node's name (MODEL-GRAPH-NAME-01), in `font-sans`,
+`size-name`, `text`; its id and its `media.class` as PipeWire spells it, or `no media class`, in
+`font-mono`, `size-detail`, `text-dim`; and, where there is one, what it carries
+(MODEL-GRAPH-NAME-02), in `font-sans`, `size-carries`, `text-dim`.
 
 Cases:
 - OBS: «OBS Studio» / «120 · Stream/Input/Audio» / «OBS Audio Capture»;
@@ -289,9 +291,9 @@ Acceptance: test `ui_engine_port_03`; reference `design/ui/engine/layout.png`.
 
 ### UI-ENGINE-PORT-04 — A port's name
 
-A port's name (MODEL-GRAPH-NAME-04) MUST be in its pill, in the mono face. A pill MUST be no
-wider than half of the block less `pill-gap` when its node has ports on both sides, and than the
-block less `pill-far` when on one side only; a name that doesn't fit MUST be cut, ending in
+A port's name (MODEL-GRAPH-NAME-04) MUST be in its pill, in `font-mono`, `size-port`. A pill
+MUST be no wider than half of the block less `pill-gap` when its node has ports on both sides,
+and than the block less `pill-far` when on one side only; a name that doesn't fit MUST be cut, ending in
 `…`, and with the pointer over it, the whole name MUST be shown in a tooltip.
 
 Cases:
@@ -375,8 +377,9 @@ The graph MUST be laid out as chains, in rows: a chain is the nodes joined by li
 way. The chains of more nodes come first, then by the lowest id; each
 stands beside the one before it, a column left empty between, while the row stays as wide as
 the widest chain, else it begins the next row, `chain-gap` from the lowest block or frame of
-the row before to the highest of its own. Under them, under a
-line titled «not linked», its title at least `block-gap` under the lowest block or frame, MUST
+the row before to the highest of its own. Under them, under a line in `area-line` titled «not
+linked» in `font-mono`, `size-area`, `area-title`, its title at least `block-gap` under the lowest
+block or frame, MUST
 stand the nodes with no link, in rows as wide as the widest chain, by id, each row as many
 `slot`s under the one before as its tallest block takes; their first row `block-gap` under the
 line. Whether a node
@@ -407,11 +410,13 @@ Acceptance: test `ui_engine_area_02`: two drivers' nodes linked in one chain sta
 ### UI-ENGINE-AREA-03 — A group in a frame
 
 The nodes of one group (MODEL-GRAPH-REL-02) on the graph, two or more, MUST be put together in
-a dashed frame, `group-top` above its blocks, `group-margin` beside them and `group-bottom`
-under them, titled on its top line, the line broken for the title: «MAKER · KIND · INTERNALLY
+a frame in `group-line`, dashed `group-dash`, `group-top` above its blocks, `group-margin`
+beside them and `group-bottom` under them, titled on its top line in `font-mono`, `size-title`,
+`text-dim`, the line broken for the title: «MAKER · KIND · INTERNALLY
 LINKED», MAKER being the group's maker and KIND its `node.link-group` with the `-`-separated
 words that are only digits left out, both in capitals; «MAKER · » left out where there is none.
-Where sound goes on, a dashed arrow MUST go from each node that takes the sound in to each that
+Where sound goes on, an arrow dashed `arrow-dash` MUST go from each node that takes the sound in
+to each that
 sends it on, which stands right of it (UI-ENGINE-LAYOUT-01); the pointer over an arrow tells
 that it is inferred, naming its two ends: «inferred from their classes: ID · CLASS takes the
 sound in, ID · CLASS sends it on». Where it isn't known, the frame alone. A group's frame is
@@ -450,7 +455,7 @@ Acceptance: test `ui_engine_area_04` on the test graphs; reference `design/ui/en
 
 ### UI-ENGINE-LAYOUT-01 — Columns by the sound
 
-In each chain, a node MUST stand in a column by how
+In each chain, a node MUST stand in a column, columns `column-pitch` apart, by how
 far the sound has come: a node no link comes into is in the first column; any other is one
 column right of the furthest node linking into it. A link that closes a loop
 (UI-ENGINE-LINK-06) doesn't count. Where sound goes on inside a group (MODEL-GRAPH-REL-02), it
@@ -627,8 +632,8 @@ Acceptance: test `ui_engine_inspect_02` on the test graphs: every key of the obj
 
 ### UI-ENGINE-INSPECT-03 — Three tabs
 
-The inspector MUST show three classic tabs, each with how many it holds, the one shown joined to
-the sheet under it, the others behind: INFO (the object's own fields), PROPS (its properties),
+The inspector MUST show three classic tabs, each with how many it holds, the one shown in
+`sheet`, joined to the sheet under it, the others behind in `tab-behind`: INFO (the object's own fields), PROPS (its properties),
 PARAMS (its parameters). INFO and PROPS MUST be a line a key, the key then its value; PARAMS a
 folding heading a parameter («EnumFormat · 1»), its content as JSON, indented, as `pw-dump`
 gives it. A value too long for a line MUST go on to the next.
@@ -637,8 +642,8 @@ Acceptance: test `ui_engine_inspect_03`; reference `design/ui/engine/inspector.p
 
 ### UI-ENGINE-INSPECT-04 — Patchcord's own
 
-For a node or a link Patchcord runs, the inspector MUST say so first, above the tabs: that
-Patchcord makes and takes it away itself, so it can't be changed by hand.
+For a node or a link Patchcord runs, the inspector MUST say so first, above the tabs, on
+`own-note`: that Patchcord makes and takes it away itself, so it can't be changed by hand.
 
 Acceptance: test `ui_engine_inspect_04`; reference `design/ui/engine/inspector.png`, «4».
 
