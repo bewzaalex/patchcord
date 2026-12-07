@@ -64,6 +64,9 @@ Patchcord's own terms are added here as the vision and the specification name th
 - **Cue**: listening to a port.
 - **Origin**: where a node comes from: Patchcord, internal, hardware, network, virtual,
   program or unknown (MODEL-GRAPH-ORIGIN-01).
+- **Patchcord's own**: a node made by Patchcord's own client (MODEL-GRAPH-ORIGIN-01), and
+  its ports and links. Patchcord makes none yet; its first, the level meters, come with the
+  Rack.
 - **Group**: nodes with the same `node.link-group`: linked internally, as PipeWire documents
   it, with no link between them; how sound goes inside is inferred (MODEL-GRAPH-REL-02).
 - **Block**: a node as Engine draws it.

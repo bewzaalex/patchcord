@@ -11,7 +11,8 @@ happens when a property is missing.
 
 A node's origin MUST be the first of these that holds, checked in this order:
 
-1. **Patchcord**: the node is marked as Patchcord's own.
+1. **Patchcord**: the node is Patchcord's own: made by the client whose
+   `application.process.id` is Patchcord's own process.
 2. **Internal**: its `media.class` ends in `/Internal`.
 3. **Hardware**: it has `device.id`, or its `factory.name` begins with `api.`, or its
    `media.class` is `Midi/Bridge`.
