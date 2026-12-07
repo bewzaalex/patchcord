@@ -75,7 +75,7 @@ NODES = [
          outs=['output_FL', 'output_FR']),
     node('bt', 'WH-1000XM4', '', 90, 'Audio/Source', 'hardware', outs=['capture_MONO']),
     node('btint', 'Bluetooth internal capture stream for WH-1000XM4', '', 91,
-         'Stream/Input/Audio/Internal', 'internal', ins=['input_MONO']),
+         'Stream/Input/Audio/Internal', 'internal', ins=['input_MONO'], outs=['monitor_MONO']),
     node('midi', 'Midi-Bridge', '', 33, 'Midi/Bridge', 'hardware',
          outs=['Keystep 37: (capture) Keystep 37 MIDI'], media='midi'),
     node('cam', 'Integrated Camera (V4L2)', '', 60, 'Video/Source', 'hardware',
@@ -334,12 +334,31 @@ LOOP = [('bw', 'out_3', 'eq', 'playback_FL', 'audio'), ('bw', 'out_4', 'eq', 'pl
 BACK = [('eqout', 'output_FL', 'bw', 'in_3', 'audio'), ('eqout', 'output_FR', 'bw', 'in_4', 'audio')]
 
 
+GROUP_TOP, GROUP_MARGIN, GROUP_BOTTOM = 12, 8, 8  # group-top, group-margin, group-bottom
+
+
 def frame_box(x1, y1, x2, y2, title, out, dim=False):
-    """A group's frame, dashed, its title in its top left (UI-ENGINE-AREA-03)."""
+    """A group's frame, dashed, its title on its top line, the line broken for it
+    (UI-ENGINE-AREA-03)."""
     if dim: out.append(f'<g opacity="{DIM_ALPHA}">')
-    out.append(f'<rect x="{x1}" y="{y1}" width="{x2 - x1}" height="{y2 - y1}" rx="8" fill="none" stroke="{DIM}" stroke-dasharray="5 4"/>')
-    out.append(f'<text x="{x1 + 10}" y="{y1 + 15}" font-family="{MONO}" font-size="9" fill="{DIM}">{esc(title)}</text>')
+    r, tx = 8, x1 + 16
+    tw = mono_w(title, 9) + 12
+    d = (f'M{tx - 6},{y1} H{x1 + r} A{r},{r} 0 0 0 {x1},{y1 + r} V{y2 - r} A{r},{r} 0 0 0 {x1 + r},{y2} '
+         f'H{x2 - r} A{r},{r} 0 0 0 {x2},{y2 - r} V{y1 + r} A{r},{r} 0 0 0 {x2 - r},{y1} H{tx - 6 + tw}')
+    out.append(f'<path d="{d}" fill="none" stroke="{DIM}" stroke-dasharray="5 4"/>')
+    out.append(f'<text x="{tx}" y="{y1 + 3.2}" font-family="{MONO}" font-size="9" fill="{DIM}">{esc(title)}</text>')
     if dim: out.append('</g>')
+
+
+# the program whose client made a group's nodes, by its application.name (MODEL-GRAPH-REL-02)
+GROUP_PROGRAM = {'filter-chain': 'pipewire', 'loopback': 'WirePlumber', 'combine-sink': 'pipewire'}
+
+
+def group_title(kind):
+    """What a group's frame says: only what PipeWire tells, its program first
+    (UI-ENGINE-AREA-03)."""
+    prog = GROUP_PROGRAM.get(kind)
+    return (f'{prog.upper()} · ' if prog else '') + f'{kind.upper()} · INTERNALLY LINKED'
 
 
 LOOP_GAP = 13  # from the lower of a loop's two blocks to its lowest point
@@ -436,6 +455,8 @@ def main():
     y = 250
     y = panel(out, y, 'THE GRAPH · CHAINS, THEN NOT LINKED · THE POINTER OVER A NODE IN ERROR',
               lambda o, t: scene(40, t, o, hover=('error', 'usb'), **GRAPH))
+    y = panel(out, y, 'A GROUP · THE POINTER OVER ITS ARROW: IT TELLS THE ARROW IS INFERRED, AND FROM WHAT',
+              lambda o, t: scene(40, t, o, hover=('arrow', 'eq', 'eqout'), **GRAPH))
     y = panel(out, y, 'A GROUP OF SIX · A COMBINED SINK, FROM A REAL GRAPH · THE POINTER OVER A CUT NAME',
               lambda o, t: scene(40, t + 24, o, hover=('name', 'h3'), **combined_graph()))
     out.append(f'<rect x="20" y="{y}" width="1135" height="1010" rx="8" fill="{BG}" stroke="{LINE}"/>')
@@ -745,29 +766,38 @@ def lay_out(nodes, links, groups, running, x0, y0, width):
     laid = []
     for s in sets:
         p, bottom, b, ncol = lay_chain(nodes, s, links, [a for a in arrows if a[0] in s], [ks for _, ks, _ in groups])
-        # room above for a group's frame and its title, as Patchcord leaves it
-        room = 24 if any(set(ks) & set(s) for _, ks, _ in groups) else 0
-        laid.append((p, bottom + room, room, ncol))
+        # a frame's room above, only in the first row: under it, the empty row has it
+        framed = any(set(ks) & set(s) for _, ks, _ in groups)
+        laid.append((p, bottom, framed, ncol))
         back |= b
     # in rows: beside the one before, a column left empty between, while the row stays as wide
     # as the widest chain; else the next row
     widest = max((ncol for *_, ncol in laid), default=0)
-    used, row_h = 0, 0
-    for p, tall, room, ncol in laid:
+    used, row_h, first = 0, 0, True
+    first_room = GROUP_TOP if any(f for _, _, f, _ in laid[:1]) else 0
+    for p, tall, framed, ncol in laid:
         if used and used + 1 + ncol > widest:
-            y += -(-int(row_h + GAP) // SLOT) * SLOT
-            used, row_h = 0, 0
+            # the next row: a whole position past this one, and a row left empty
+            y += -(-int(row_h + GAP) // SLOT) * SLOT + SLOT
+            used, row_h, first = 0, 0, False
+        room = first_room if first else 0
         left = used + 1 if used else 0
         for k, (x, yy) in p.items():
             pos[k] = (x0 + x + left * COL_W, y + room + yy)
-        used, row_h = left + ncol, max(row_h, tall)
-    if used:
-        y += -(-int(row_h + GAP) // SLOT) * SLOT
+        used, row_h = left + ncol, max(row_h, tall + room)
     alone = [k for k in keys if k not in pos]
     lines = []
+    if used:
+        y += row_h  # the last row's bottom
     if alone:
+        # «not linked»: its title block-gap under the lowest block or frame, its first row
+        # block-gap under its line
+        lowest = max([pos[k][1] + height(nodes[k]) for k in pos] +
+                     [max(pos[k][1] + height(nodes[k]) for k in ks) + GROUP_BOTTOM for _, ks, _ in groups if set(ks) <= set(pos)],
+                     default=y)
+        y = lowest + GAP
         lines.append(y)
-        y += SLOT // 2
+        y += 20 + GAP
         cols = {int(round((pos[k][0] - x0 - LEFT) / COL_W)) for k in pos}
         per = max(cols) + 1 if cols else max(1, int((width - LEFT) // COL_W))
         row_h = 0
@@ -784,7 +814,7 @@ def lay_out(nodes, links, groups, running, x0, y0, width):
 def scene(x0, y0, out, nodes, links, groups, asleep=(), unlinked=(), back=(), sel=None,
           hover=None, width=1440):
     """sel: ('node', k) | ('port', k, p) | ('link', l) | ('carry', k, p, pointer, snap) |
-    ('move', l, pointer, snap); hover: ('error', k) | ('name', k). Returns the bottom."""
+    ('move', l, pointer, snap); hover: ('error', k) | ('name', k) | ('arrow', s, d). Returns the bottom."""
     running = {k for k in nodes if k not in set(asleep)}
     group_pairs = [(kind, keys, [(s_, d) for s_, ds in arr for d in ds]) for kind, keys, arr in groups]
     pos, found_back, lines, y = lay_out(nodes, links, group_pairs, running, x0, y0, width)
@@ -839,8 +869,9 @@ def scene(x0, y0, out, nodes, links, groups, asleep=(), unlinked=(), back=(), se
     for gk, keys, arrows in groups:
         xs = [pos[k][0] for k in keys]; ys = [pos[k][1] for k in keys]
         gd = sel is not None and not (set(keys) & keep)
-        frame_box(min(xs) - 12, min(ys) - 24, max(xs) + W + 12, max(pos[k][1] + height(nodes[k]) for k in keys) + 10,
-                  f'GROUP · {gk.upper()} · SOUND PASSES INSIDE', out, dim=gd)
+        frame_box(min(xs) - GROUP_MARGIN, min(ys) - GROUP_TOP, max(xs) + W + GROUP_MARGIN,
+                  max(pos[k][1] + height(nodes[k]) for k in keys) + GROUP_BOTTOM,
+                  group_title(gk), out, dim=gd)
         for s, ds in arrows:
             sx, sy = pos[s][0] + W, pos[s][1] + 24
             for d in ds:
@@ -907,6 +938,21 @@ def scene(x0, y0, out, nodes, links, groups, asleep=(), unlinked=(), back=(), se
             carried = f'M{sx},{sy} C{hx},{hy} {(hx + px) / 2},{(hy + py) / 2} {px},{py}'
             out.append(f'<path d="{carried}" stroke="{SELECTED}" stroke-width="{LINK_SEL_W}" fill="none"/>')
         cursor(px, py, out)
+
+    # the pointer over a group's arrow: it tells it is inferred, and from what (UI-ENGINE-SHOWN-08)
+    if hover and hover[0] == 'arrow':
+        s_, d = hover[1], hover[2]
+        mx = (pos[s_][0] + W + pos[d][0]) / 2
+        my = (pos[s_][1] + pos[d][1]) / 2 + 24
+        cursor(mx - 2, my - 2, out)
+        lines = ['inferred from their classes:',
+                 f'{nodes[s_]["id"]} · {nodes[s_]["cls"]} takes the sound in,',
+                 f'{nodes[d]["id"]} · {nodes[d]["cls"]} sends it on']
+        tw = max(text_w(t, 11) for t in lines) + 20
+        tx, ty = mx + 14, my + 22
+        out.append(f'<rect x="{tx}" y="{ty}" width="{tw}" height="{14 * len(lines) + 12}" rx="4" fill="#0f1013" stroke="{LINE}"/>')
+        for i, t in enumerate(lines):
+            out.append(f'<text x="{tx + 10}" y="{ty + 18 + i * 14}" font-family="{SANS}" font-size="11" fill="{TEXT}">{esc(t)}</text>')
 
     # a hovered name: the whole of it
     if hover and hover[0] == 'name':

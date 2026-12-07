@@ -9,6 +9,7 @@ import layout as L
 
 NODE = {
     'title': 'Scarlett 2i2 USB Analog Stereo', 'what': 'node 47 · Audio/Sink',
+    'origin': 'origin: hardware · inferred from device.id',
     'Info': {'id': 47, 'type': 'PipeWire:Interface:Node', 'version': 3, 'permissions': ['r', 'w', 'x', 'm'],
              'max-input-ports': 65, 'max-output-ports': 0,
              'change-mask': ['input-ports', 'output-ports', 'state', 'props', 'params'],
@@ -80,6 +81,9 @@ def inspector(out, x, y, w, h, obj, tab='Info', scroll=0):
     out.append(f'<text x="{x + 14}" y="{yy + 8}" font-family="{L.SANS}" font-size="14" font-weight="700" fill="{L.TEXT}">{L.esc(obj["title"])}</text>')
     out.append(f'<text x="{x + 14}" y="{yy + 26}" font-family="{L.MONO}" font-size="9.5" fill="{L.DIM}">{L.esc(obj["what"])}</text>')
     yy += 42
+    if obj.get('origin'):  # a node's origin is inferred: what it was told by (UI-ENGINE-SHOWN-08)
+        out.append(f'<text x="{x + 14}" y="{yy - 1}" font-family="{L.MONO}" font-size="9.5" fill="{L.DIM}">{L.esc(obj["origin"])}</text>')
+        yy += 16
     if obj.get('own'):
         out.append(f'<rect x="{x + 14}" y="{yy}" width="{w - 28}" height="40" rx="5" fill="#2a2618" stroke="{L.SELECTED}" stroke-opacity=".6"/>')
         for i, line in enumerate(('Patchcord runs this link: it makes it and takes it', 'away itself, so it can\'t be changed by hand.')):
