@@ -21,10 +21,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::mpsc::Sender;
-use std::time::{Duration, Instant};
-
-/// `reread-after`
-const READ_AGAIN_AFTER: Duration = Duration::from_secs(1);
+use std::time::Instant;
 
 /// A link asked to be taken away: the request, and the number of the message that asked it,
 /// which a refusal comes back with.
@@ -608,7 +605,7 @@ impl Session {
         let still = shared
             .changed_at
             .get()
-            .is_some_and(|at| at.elapsed() >= READ_AGAIN_AFTER);
+            .is_some_and(|at| at.elapsed() >= crate::tokens::REREAD_AFTER);
         if !still {
             return;
         }
@@ -770,7 +767,10 @@ fn read_again_when_still<'l>(
     let timer = main_loop
         .loop_()
         .add_timer(move |_| s.read_again_if_still());
-    let _ = timer.update_timer(Some(READ_AGAIN_AFTER), Some(READ_AGAIN_AFTER));
+    let _ = timer.update_timer(
+        Some(crate::tokens::REREAD_AFTER),
+        Some(crate::tokens::REREAD_AFTER),
+    );
     timer
 }
 

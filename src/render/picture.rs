@@ -467,11 +467,11 @@ pub fn rounded_rect(x: f32, y: f32, w: f32, h: f32, r: f32) -> Vec<P> {
 }
 
 /// A link carried free of any port: out of its port's side, then on to the pointer, the pull
-/// half the way there, at most `CARRY_PULL`; a short pull stays near straight, one behind the
+/// half the way there, at most `carry-pull`; a short pull stays near straight, one behind the
 /// port turns back in one smooth bend (BEHAVIOR-ENGINE-LINK-01).
 fn carried_curve(dot: P, to: P, side: f32) -> [P; 4] {
     let way = (to[0] - dot[0]).hypot(to[1] - dot[1]);
-    let pull = (way / 2.0).min(CARRY_PULL);
+    let pull = (way / 2.0).min(crate::tokens::CARRY_PULL);
     let handle = [dot[0] + side * pull, dot[1]];
     [
         dot,
@@ -480,9 +480,6 @@ fn carried_curve(dot: P, to: P, side: f32) -> [P; 4] {
         to,
     ]
 }
-
-/// The most a carried link's pull reaches out of its port's side.
-const CARRY_PULL: f32 = 80.0;
 
 /// A link's curve as points, about one every 12 px along it, 32 to 128: a long curve zoomed in
 /// stays smooth. Measured on the stress graph: one every 6 px, up to 512, took the zoom's frame
@@ -827,7 +824,8 @@ impl Picture {
                 false,
             );
             let line = pic.plain(Look::solid(AREA_LINE));
-            pic.segment([0.0, y + 20.0], [width, y + 20.0], 1.0, 0.0, line);
+            let under = y + crate::engine::layout::NOT_LINKED_LINE;
+            pic.segment([0.0, under], [width, under], 1.0, 0.0, line);
         }
         // groups' frames (UI-ENGINE-AREA-03)
         for f in &layout.frames {
@@ -837,7 +835,9 @@ impl Picture {
             // the title on the frame's top line, the line broken for it: JetBrains Mono's
             // letters are each 0.6 of its size wide, so its width is known before it is shaped
             let room = f.width - 2.0 * TITLE_INSET;
-            let wide = (title.chars().count() as f32 * SIZE_TITLE * 0.6).min(room);
+            let wide =
+                (title.chars().count() as f32 * SIZE_TITLE * crate::render::text::MONO_ADVANCE)
+                    .min(room);
             let (gap_from, gap_to) = (f.x + TITLE_INSET - 6.0, f.x + TITLE_INSET + wide + 6.0);
             let mut edge = vec![[gap_to, f.y]];
             edge.extend(rounded_rect(f.x, f.y, f.width, f.height, 8.0));

@@ -14,8 +14,6 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 use std::collections::VecDeque;
 
-/// `uth-min`; `uth-max` is half the window.
-const LOWEST: f32 = 160.0;
 /// SYSTEM's lines and the room under a section, as the approved mockup has them.
 const SYSTEM_LINE: f32 = 15.0;
 const SECTION_GAP: f32 = 12.0;
@@ -451,7 +449,7 @@ pub struct UnderTheHood {
 impl UnderTheHood {
     pub fn new(panel: Panel) -> UnderTheHood {
         UnderTheHood {
-            frame: PanelFrame::new(panel, Side::Bottom, LOWEST),
+            frame: PanelFrame::new(panel, Side::Bottom, crate::tokens::UTH_MIN),
             drawn: Drawn::default(),
         }
     }

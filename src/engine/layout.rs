@@ -11,7 +11,7 @@ use crate::tokens::{
     LOOP_GAP, SLOT, SLOT_UP,
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 /// From the graph's left edge to the first column, as the approved mockup has it.
 const LEFT: f32 = 30.0;
@@ -20,9 +20,6 @@ pub const NOT_LINKED_LINE: f32 = 20.0;
 /// From the top of «not linked» to its first row: its title, its line and `block-gap`
 /// (UI-ENGINE-AREA-01).
 const NOT_LINKED_TOP: f32 = NOT_LINKED_LINE + BLOCK_GAP;
-/// `layout-stop`: past it the search stops where it is, so a graph too big for it never holds
-/// the window up (UI-ENGINE-LAYOUT-03).
-const LAYOUT_STOP: Duration = Duration::from_secs(1);
 /// How many times each column is settled, left to right and back, and how many rounds blocks
 /// are then moved one by one: the same on any machine, so a graph is laid out the same
 /// everywhere.
@@ -1035,7 +1032,7 @@ impl Layout {
     /// The whole graph laid out afresh (UI-ENGINE-AREA-01..03, UI-ENGINE-LAYOUT-01..03, 05), its
     /// whole search, stopped only past `layout-stop`.
     pub fn afresh(graph: &Graph) -> Layout {
-        let stop = Instant::now() + LAYOUT_STOP;
+        let stop = Instant::now() + crate::tokens::LAYOUT_STOP;
         Layout::laid(graph, &move || Instant::now() < stop)
     }
 

@@ -11,8 +11,6 @@ use crate::tokens::{SELECTED, TEXT, TEXT_DIM};
 use serde_json::Value;
 use std::collections::BTreeSet;
 
-/// `inspector-min`; `inspector-max` is half the window.
-const NARROWEST: f32 = 320.0;
 const OWN_GROUND: crate::tokens::Colour = crate::tokens::OWN_NOTE;
 /// The size of the note on what Patchcord runs.
 pub const NOTE_SIZE: f32 = 11.0;
@@ -245,7 +243,7 @@ pub struct Inspector {
 impl Inspector {
     pub fn new(panel: Panel) -> Inspector {
         Inspector {
-            frame: PanelFrame::new(panel, Side::Right, NARROWEST),
+            frame: PanelFrame::new(panel, Side::Right, crate::tokens::INSPECTOR_MIN),
             shown: None,
             folded: BTreeSet::new(),
             drawn: Drawn::default(),

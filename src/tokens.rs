@@ -128,6 +128,24 @@ pub const FIND_MAX: f32 = 360.0;
 /// `inspector-width`, `uth-height`: the panels, the first time they open
 pub const INSPECTOR_WIDTH: f32 = 460.0;
 pub const UTH_HEIGHT: f32 = 330.0;
+/// `inspector-min`, `uth-min`: the panels at their least; at their most, half the window's
+/// width and height (`inspector-max`, `uth-max`)
+pub const INSPECTOR_MIN: f32 = 320.0;
+pub const UTH_MIN: f32 = 160.0;
+
+/// `block-width`; `block-head`: the name, the id and class, what it carries; `port-row`
+pub const BLOCK_WIDTH: f32 = 230.0;
+pub const BLOCK_HEAD: f32 = 46.0;
+pub const PORT_ROW: f32 = 17.0;
+
+/// `carry-pull`: the most a carried link held to no port reaches out of its port's side
+pub const CARRY_PULL: f32 = 80.0;
+
+/// `reread-after`: how long the graph is still before nodes are read again
+pub const REREAD_AFTER: std::time::Duration = std::time::Duration::from_secs(1);
+/// `layout-stop`: past it a layout's search stops where it is, so a graph too big for it never
+/// holds the window up (UI-ENGINE-LAYOUT-03)
+pub const LAYOUT_STOP: std::time::Duration = std::time::Duration::from_secs(1);
 
 /// `events-kept`: the most events Under the hood keeps
 pub const EVENTS_KEPT: usize = 1000;

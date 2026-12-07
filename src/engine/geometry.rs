@@ -3,13 +3,7 @@
 
 use crate::model::{Graph, Node, Port};
 use crate::tokens::LOOP_REACH;
-
-/// `block-width`
-pub const BLOCK_WIDTH: f32 = 230.0;
-/// `block-head`: the name, the id and class, what it carries
-pub const BLOCK_HEAD: f32 = 46.0;
-/// `port-row`
-pub const PORT_ROW: f32 = 17.0;
+pub use crate::tokens::{BLOCK_HEAD, BLOCK_WIDTH, PORT_ROW};
 /// Room under the last row of ports: `frame-radius` (UI-ENGINE-BLOCK-07).
 pub const BLOCK_FOOT: f32 = crate::tokens::FRAME_RADIUS;
 
@@ -134,7 +128,7 @@ pub const PILL_TEXT: f32 = 10.0;
 /// wider than `widest_pill` (UI-ENGINE-PORT-03, 04). JetBrains Mono's advance is 0.6 of its size.
 pub fn pill_width(name: &str, both_sides: bool) -> f32 {
     use crate::tokens::{PILL_PAD, SIZE_PORT};
-    let text = name.chars().count() as f32 * SIZE_PORT * 0.6;
+    let text = name.chars().count() as f32 * SIZE_PORT * crate::render::text::MONO_ADVANCE;
     (PILL_TEXT + text + PILL_PAD).min(widest_pill(both_sides))
 }
 
