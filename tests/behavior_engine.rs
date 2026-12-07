@@ -631,7 +631,12 @@ fn behavior_engine_find_01() {
     let mono_wide = |text: &str, _: Face, size: f32| text.chars().count() as f32 * size * 0.6;
     let width_of = |find: &mut Find| {
         let mut pic = Picture::default();
-        find.draw(&mut pic, &mut |t, f, s| mono_wide(t, f, s), [100.0, 2.0]);
+        find.draw(
+            &mut pic,
+            &mut |t, f, s| mono_wide(t, f, s),
+            [100.0, 2.0],
+            FIND_MAX,
+        );
         let ground = &pic.drawn()[0];
         let [l, t, r, _] = common::bounds(&ground.points);
         (l, t, r - l, pic)

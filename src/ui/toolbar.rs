@@ -7,8 +7,8 @@ use crate::engine::geometry::on_curve;
 use crate::engine::link::{Ends, Step};
 use crate::render::picture::{Face, Label, Look, Picture, Rect, circle, closed, rounded_rect};
 use crate::tokens::{
-    AREA_LINE, Colour, PANEL_GROUND, SELECTED, SHEET, SIZE_TOOLBAR, TEXT, TEXT_DIM, TOOLBAR_HEIGHT,
-    TOOLBAR_ICON, ZOOM_MAX,
+    AREA_LINE, Colour, FIND_MIN, PANEL_GROUND, SELECTED, SHEET, SIZE_TOOLBAR, TEXT, TEXT_DIM,
+    TOOLBAR_HEIGHT, TOOLBAR_ICON, ZOOM_MAX,
 };
 
 /// A button of the toolbar: what a click on it asks, and what its tooltip says it does.
@@ -174,8 +174,10 @@ const AROUND: f32 = 4.0;
 #[derive(Default)]
 pub struct Toolbar {
     buttons: Vec<(Button, Rect)>,
-    /// Where the find field is drawn, while it is open.
+    /// Where the find field is drawn, while it is open, and how wide it may be there: up to the
+    /// panels, less their gap (UI-ENGINE-TOOLBAR-04).
     pub find_at: [f32; 2],
+    pub find_room: f32,
     /// The least the window may be wide: the toolbar at its narrowest (UI-ENGINE-TOOLBAR-04).
     pub least_width: f32,
     /// The button under the pointer, its ground `sheet`.
@@ -319,7 +321,12 @@ impl Toolbar {
             .into_iter()
             .find(|n| fits(*n, measure))
             .unwrap_or(Narrow::Panels);
-        let (left, right) = Toolbar::reach(measure, width, state, Narrow::Panels);
+        // at its narrowest, the find field open at `find-min`, so it always has room to open
+        let open = State {
+            find: Some(FIND_MIN),
+            ..*state
+        };
+        let (left, right) = Toolbar::reach(measure, width, &open, Narrow::Panels);
         self.least_width = left + 16.0 + (width - right);
 
         let ground = pic.plain(Look::solid(PANEL_GROUND));
@@ -343,6 +350,13 @@ impl Toolbar {
         };
         self.find_at = Toolbar::lay(&mut strip, width, state, narrow);
         self.buttons = strip.buttons;
+        let panels = self
+            .buttons
+            .iter()
+            .filter(|(b, _)| matches!(b, Button::UnderTheHood | Button::Inspector))
+            .map(|(_, r)| r[0])
+            .fold(width, f32::min);
+        self.find_room = panels - 16.0 - (self.find_at[0] + AROUND);
     }
 
     /// Where the left part ends and the right part begins, laid out as `narrow` says.

@@ -599,7 +599,12 @@ impl App {
         );
         self.toolbar = toolbar;
         if let Some(f) = &mut self.find {
-            f.draw(&mut pic, &mut measure, self.toolbar.find_at);
+            f.draw(
+                &mut pic,
+                &mut measure,
+                self.toolbar.find_at,
+                self.toolbar.find_room,
+            );
         }
         // the messages above Under the hood (UI-MESSAGES-TOAST-01)
         let mut lines = |t: &str, width: f32| text.lines(t, Face::Sans, messages::SIZE, width);

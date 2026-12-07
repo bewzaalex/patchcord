@@ -86,10 +86,11 @@ impl Find {
 
     /// What is shown of what is typed, cut at its start when it doesn't fit, so its end stays
     /// in sight; and the field's width, between `find-min` and `find-max`.
-    fn shown(&self, measure: &mut dyn FnMut(&str, Face, f32) -> f32) -> (String, f32) {
+    /// What is shown of what is typed, and the field's width, no wider than `widest`.
+    fn shown(&self, measure: &mut dyn FnMut(&str, Face, f32) -> f32, widest: f32) -> (String, f32) {
         let said_w = measure(&self.said(), Face::Mono, SAID_SIZE);
         let text_x = PAD + ICON + 6.0;
-        let room = FIND_MAX - text_x - said_w - 14.0 - PAD;
+        let room = widest - text_x - said_w - 14.0 - PAD;
         let mut shown = format!("{}{}", self.text, self.preedit);
         while !shown.is_empty() && measure(&shown, Face::Sans, TEXT_SIZE) > room {
             let rest: String = shown.trim_start_matches('…').chars().skip(1).collect();
@@ -99,27 +100,30 @@ impl Find {
             }
         }
         let text_w = measure(&shown, Face::Sans, TEXT_SIZE);
-        let width = (text_x + text_w + 14.0 + said_w + PAD).clamp(FIND_MIN, FIND_MAX);
+        let width = (text_x + text_w + 14.0 + said_w + PAD).clamp(FIND_MIN, widest);
         (shown, width)
     }
 
-    /// How wide the field is now, for the toolbar to keep its room (UI-ENGINE-TOOLBAR-04).
+    /// How wide the field would be, room left aside, for the toolbar to find its room
+    /// (UI-ENGINE-TOOLBAR-04).
     pub fn width(&self, measure: &mut dyn FnMut(&str, Face, f32) -> f32) -> f32 {
-        self.shown(measure).1
+        self.shown(measure, FIND_MAX).1
     }
 
-    /// The field drawn into the window's picture with its top left at `at`, in the toolbar: a
-    /// magnifier, what is typed, a caret, what is found. `measure` says how wide a text is in a
-    /// face at a size.
+    /// The field drawn into the window's picture with its top left at `at`, in the toolbar, no
+    /// wider than `room` the toolbar leaves it nor narrower than `find-min`
+    /// (BEHAVIOR-ENGINE-FIND-01, UI-ENGINE-TOOLBAR-04): a magnifier, what is typed, a caret, what
+    /// is found. `measure` says how wide a text is in a face at a size.
     pub fn draw(
         &mut self,
         pic: &mut Picture,
         measure: &mut dyn FnMut(&str, Face, f32) -> f32,
         at: [f32; 2],
+        room: f32,
     ) {
         let said = self.said();
         let said_w = measure(&said, Face::Mono, SAID_SIZE);
-        let (shown, width) = self.shown(measure);
+        let (shown, width) = self.shown(measure, room.clamp(FIND_MIN, FIND_MAX));
         let text_x = PAD + ICON + 6.0;
         let text_w = measure(&shown, Face::Sans, TEXT_SIZE);
         let [x, y] = at;

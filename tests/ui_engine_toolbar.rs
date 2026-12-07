@@ -351,14 +351,46 @@ fn ui_engine_toolbar_04() {
     draw_at(&mut r, least);
     let (find, under) = (place(&r, Button::Find), place(&r, Button::UnderTheHood));
     assert!(find[0] + find[2] < under[0], "{find:?} {under:?}");
-    let pic = draw_at(&mut r, least);
-    assert!(label(&pic, "INSPECTOR").is_none());
-    // the find field, open, keeps its width: the least width grows by it
+    // the window at its narrowest, the find field opened and typed on far past its room: it
+    // stays clear of the panels' buttons, at least `find-min` wide, what is typed cut at its start
     r.key("f", true, false);
-    for c in "firefox".chars() {
+    for c in "a long name of a node typed on and on".chars() {
         r.key(&c.to_string(), false, false);
     }
-    draw_at(&mut r, 1280.0);
-    let open = r.app.toolbar().least_width;
-    assert!(open > least + 100.0, "{open} {least}");
+    let pic = draw_at(&mut r, least);
+    assert_eq!(r.app.toolbar().least_width, least, "the same, open or not");
+    assert!(
+        label(&pic, "INSPECTOR").is_none(),
+        "the panels their icons alone"
+    );
+    let drawn = pic.drawn();
+    let field = drawn
+        .iter()
+        .find(|d| d.look == Look::solid(FIELD_GROUND))
+        .unwrap();
+    let xs = field.points.iter().map(|p| p[0]);
+    let (left, right) = (
+        xs.clone().fold(f32::MAX, f32::min),
+        xs.fold(f32::MIN, f32::max),
+    );
+    assert!(right - left >= FIND_MIN - 0.5, "{left}..{right}");
+    let under = place(&r, Button::UnderTheHood);
+    assert!(right < under[0], "{right} under the panels at {}", under[0]);
+    assert!(
+        pic.labels.iter().any(|l| l.text.starts_with('…')),
+        "what is typed cut at its start"
+    );
+    // a wide window: as wide as it needs, up to `find-max`
+    let pic = draw_at(&mut r, 1280.0);
+    let drawn = pic.drawn();
+    let field = drawn
+        .iter()
+        .find(|d| d.look == Look::solid(FIELD_GROUND))
+        .unwrap();
+    let xs = field.points.iter().map(|p| p[0]);
+    let wide = xs.clone().fold(f32::MIN, f32::max) - xs.fold(f32::MAX, f32::min);
+    assert!(
+        wide > right - left + 50.0 && wide <= FIND_MAX + 0.5,
+        "{wide}"
+    );
 }
