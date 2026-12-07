@@ -62,20 +62,15 @@ pub fn compact(v: &Value) -> String {
     }
 }
 
-/// A text in lines of at most `columns` letters: broken after a `, ` or a space where one is
-/// in the line's second half, else where the line is full.
+/// A text in lines of at most `columns` letters: broken after a space where one is in the line's
+/// second half, else where the line is full.
 pub fn wrap(text: &str, columns: usize) -> Vec<String> {
     let columns = columns.max(1);
     let mut lines = Vec::new();
     let mut line: Vec<char> = Vec::new();
     for c in text.chars() {
         if line.len() == columns {
-            let s: String = line.iter().collect();
-            let cut = s
-                .rfind(", ")
-                .max(s.rfind(' '))
-                .map(|b| s[..b].chars().count());
-            match cut {
+            match line.iter().rposition(|c| *c == ' ') {
                 Some(cut) if cut > line.len() / 2 => {
                     let rest: String = line[cut + 1..].iter().collect();
                     lines.push(
@@ -175,7 +170,7 @@ pub struct Sheet {
 
 impl Sheet {
     /// Under the hood's sheet, in a panel `[x, y, w, h]` whose tabs stand at `tabs_top`.
-    pub fn under(panel: Rect, tabs_top: f32) -> Sheet {
+    pub fn under_the_hood(panel: Rect, tabs_top: f32) -> Sheet {
         let [x, y, w, h] = panel;
         let top = tabs_top + UTH_TAB_HEIGHT;
         Sheet {
@@ -187,7 +182,7 @@ impl Sheet {
     }
 
     /// The inspector's sheet, in a panel `[x, y, w, h]` whose tabs stand at `tabs_top`.
-    pub fn of(panel: Rect, tabs_top: f32) -> Sheet {
+    pub fn inspector(panel: Rect, tabs_top: f32) -> Sheet {
         let [x, y, w, h] = panel;
         let sheet_top = tabs_top + TAB_HEIGHT;
         let top = sheet_top + 2.0;
@@ -348,60 +343,45 @@ pub fn tabs(
         places.push([tx, top, w, height]);
         tx += w + 2.0;
     }
+    // the tabs behind, the sheet over them, the shown tab over the sheet's top line, so no line
+    // stands where it meets the sheet
     let line = pic.plain(Look::solid(AREA_LINE));
     let behind = pic.plain(Look::solid(TAB_BEHIND));
-    for ((text, shown), [tx, _, w, _]) in tabs.iter().zip(&places) {
+    for ((text, shown), place) in tabs.iter().zip(&places) {
         if !shown {
-            let edge = tab_edge(*tx, top, *w, bottom);
+            let [tx, _, w, _] = *place;
+            let edge = tab_edge(tx, top, w, bottom);
             pic.fan(&edge, behind);
             pic.line(&closed(edge), 1.0, line);
-            label(
-                pic,
-                text,
-                Face::MonoTracked,
-                TAB_SIZE,
-                TEXT_DIM,
-                [tx + 12.0, baseline],
-                *w,
-                None,
-            );
+            tab_label(pic, text, *place, baseline, TEXT_DIM);
         }
     }
-    let [sx, sy, sw, sh] = sheet.sheet;
     let ground = pic.plain(Look::solid(SHEET));
-    pic.fan(
-        &[[sx, sy], [sx + sw, sy], [sx + sw, sy + sh], [sx, sy + sh]],
-        ground,
-    );
-    pic.line(
-        &closed(vec![
-            [sx, sy],
-            [sx + sw, sy],
-            [sx + sw, sy + sh],
-            [sx, sy + sh],
-        ]),
-        1.0,
-        line,
-    );
-    for ((text, shown), [tx, _, w, _]) in tabs.iter().zip(&places) {
+    pic.fan(&corners(sheet.sheet), ground);
+    pic.line(&closed(corners(sheet.sheet).to_vec()), 1.0, line);
+    for ((text, shown), place) in tabs.iter().zip(&places) {
         if *shown {
-            // over the sheet's top line: no line where the tab meets the sheet
-            let edge = tab_edge(*tx, top, *w, bottom + 1.0);
-            pic.fan(&edge, ground);
-            pic.line(&tab_edge(*tx, top, *w, bottom), 1.0, line);
-            label(
-                pic,
-                text,
-                Face::MonoTracked,
-                TAB_SIZE,
-                TEXT,
-                [tx + 12.0, baseline],
-                *w,
-                None,
-            );
+            let [tx, _, w, _] = *place;
+            pic.fan(&tab_edge(tx, top, w, bottom + 1.0), ground);
+            pic.line(&tab_edge(tx, top, w, bottom), 1.0, line);
+            tab_label(pic, text, *place, baseline, TEXT);
         }
     }
     places
+}
+
+/// A tab's word, in `colour`: the shown tab's in `text`, the others' in `text-dim`.
+fn tab_label(pic: &mut Picture, text: &str, [x, _, w, _]: Rect, baseline: f32, colour: Colour) {
+    label(
+        pic,
+        text,
+        Face::MonoTracked,
+        TAB_SIZE,
+        colour,
+        [x + 12.0, baseline],
+        w,
+        None,
+    );
 }
 
 /// The content's lines from `scroll` down, held to the sheet; only those in sight are drawn.

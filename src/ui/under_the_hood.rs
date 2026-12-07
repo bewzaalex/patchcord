@@ -234,44 +234,54 @@ pub fn problem_rows(objects: &Objects, profile: &Profile) -> Vec<Vec<String>> {
     errors.chain(xruns).collect()
 }
 
+/// How long a node waited or was busy in a cycle, as the profiler tells it: so many
+/// nanoseconds, or over the cycle.
+#[derive(Clone, Copy)]
+enum Took {
+    Nanoseconds(i64),
+    Over,
+}
+
 /// A time as `pw-top` prints it: `63.6us`, `1.2ms`; `---` when it isn't known, `+++` when it
 /// went over the cycle.
-fn time(active: bool, ns: Option<i64>) -> String {
-    match ns {
+fn time_said(active: bool, took: Option<Took>) -> String {
+    match took {
         _ if !active => "---".into(),
         None => "---".into(),
-        Some(-2) => "+++".into(),
-        Some(v) if v < 1_000_000 => format!("{:.1}us", v as f32 / 1000.0),
-        Some(v) if v < 1_000_000_000 => format!("{:.1}ms", v as f32 / 1_000_000.0),
-        Some(v) => format!("{:.1}s", v as f32 / 1_000_000_000.0),
+        Some(Took::Over) => "+++".into(),
+        Some(Took::Nanoseconds(v)) if v < 1_000_000 => format!("{:.1}us", v as f32 / 1000.0),
+        Some(Took::Nanoseconds(v)) if v < 1_000_000_000 => {
+            format!("{:.1}ms", v as f32 / 1_000_000.0)
+        }
+        Some(Took::Nanoseconds(v)) => format!("{:.1}s", v as f32 / 1_000_000_000.0),
     }
 }
 
 /// A time as a part of the quantum, as `pw-top` prints it: `0.01`.
-fn part(active: bool, ns: Option<i64>, quantum: f32) -> String {
-    match ns {
+fn share_of_quantum(active: bool, took: Option<Took>, quantum: f32) -> String {
+    match took {
         _ if !active => "---".into(),
         None => "---".into(),
-        Some(-2) => "+++".into(),
+        Some(Took::Over) => "+++".into(),
         Some(_) if quantum == 0.0 => "???".into(),
-        Some(v) => format!("{:.2}", v as f32 / 1_000_000_000.0 / quantum),
+        Some(Took::Nanoseconds(v)) => format!("{:.2}", v as f32 / 1_000_000_000.0 / quantum),
     }
 }
 
 /// How long a node waited and was busy in its cycle, as `pw-top` works them out: -2 where it
 /// went over, None where nothing is known.
-fn waited_and_busy(b: &Block) -> (Option<i64>, Option<i64>) {
+fn waited_and_busy(b: &Block) -> (Option<Took>, Option<Took>) {
     let wait = if b.awake >= b.signal {
-        Some(b.awake - b.signal)
+        Some(Took::Nanoseconds(b.awake - b.signal))
     } else if b.signal > b.prev_signal {
-        Some(-2)
+        Some(Took::Over)
     } else {
         None
     };
     let busy = if b.finish >= b.awake {
-        Some(b.finish - b.awake)
+        Some(Took::Nanoseconds(b.finish - b.awake))
     } else if b.awake > b.prev_signal {
-        Some(-2)
+        Some(Took::Over)
     } else {
         None
     };
@@ -279,7 +289,7 @@ fn waited_and_busy(b: &Block) -> (Option<i64>, Option<i64>) {
 }
 
 /// A node's format as `pw-top` shows it: `S32P 2 48000`, `YUY2 1280x720`, `CONTROL`.
-pub fn format(object: &crate::model::Object) -> String {
+pub fn format_said(object: &crate::model::Object) -> String {
     let Some(f) = object.first_param("Format") else {
         return String::new();
     };
@@ -331,78 +341,109 @@ pub fn top_rows(objects: &Objects, profile: &Profile) -> Vec<Vec<String>> {
         .values()
         .flat_map(|p| p.followers.iter().map(move |f| (f.id, (p, f))))
         .collect();
-    let row =
-        |node: &crate::model::Object, point: Option<&Point>, block: Option<&Block>, lead: &str| {
-            let state = node.field("state").unwrap_or_default();
-            let active = state == "running" || state == "idle";
-            let transport = point.and_then(|p| p.clock.transport);
-            let s = match state.as_str() {
-                "error" => "E",
-                "creating" => "C",
-                "suspended" => "S",
-                "idle" => "I",
-                "running" => match transport {
-                    Some(1) => "t",
-                    Some(2) => "T",
-                    _ => "R",
-                },
-                _ => "!",
-            };
-            let clock = point.map(|p| &p.clock);
-            let (num, denom) = clock.map_or((0, 0), |c| c.rate);
-            let duration = clock.map_or(0, |c| c.duration);
-            let quantum = if denom == 0 {
-                0.0
-            } else {
-                duration as f32 * num as f32 / denom as f32
-            };
-            let is_driver = lead.is_empty();
-            let (q, r) = match block {
-                _ if !active => (0, 0),
-                Some(b) if !is_driver => (b.latency.0 as i64, b.latency.1),
-                _ => (duration * num as i64, denom),
-            };
-            let measured = block.cloned().unwrap_or_default();
-            let (wait, busy) = waited_and_busy(&measured);
-            let err = match (block.and_then(|b| b.xruns), point) {
-                (Some(x), _) => x,
-                (None, Some(p)) => p.info.xruns,
-                (None, None) => 0,
-            };
-            vec![
-                s.to_string(),
-                node.id.to_string(),
-                q.to_string(),
-                r.to_string(),
-                time(active, wait),
-                time(active, busy),
-                part(active, wait, quantum),
-                part(active, busy, quantum),
-                err.to_string(),
-                if active { format(node) } else { String::new() },
-                format!("{lead}{}", top_name(node)),
-            ]
-        };
     let mut rows = Vec::new();
     for node in objects.of(Kind::Node) {
         if followed.contains_key(&node.id) {
             continue;
         }
         let point = profile.get(&node.id);
-        rows.push(row(node, point, point.map(|p| &p.driver), ""));
+        let block = point.map(|p| &p.driver);
+        rows.push(top_row(node, point, block, Follows::Nothing));
         if let Some(p) = point {
             let mut followers: Vec<&Block> =
                 p.followers.iter().filter(|f| f.id != node.id).collect();
             followers.sort_by_key(|f| f.id);
             for f in followers {
                 if let Some(o) = objects.get(f.id) {
-                    let lead = if f.asynchronous { " = " } else { " + " };
-                    rows.push(row(o, Some(p), Some(f), lead));
+                    let follows = if f.asynchronous {
+                        Follows::OnItsOwn
+                    } else {
+                        Follows::InStep
+                    };
+                    rows.push(top_row(o, Some(p), Some(f), follows));
                 }
             }
         }
     }
     rows
+}
+
+/// How a row of PW-TOP follows its driver: a driver, or a node not run by one, follows
+/// nothing; a node runs in its driver's cycle, or asynchronously, `pw-top`'s «+» and «=».
+#[derive(Clone, Copy, PartialEq)]
+enum Follows {
+    Nothing,
+    InStep,
+    OnItsOwn,
+}
+
+/// A row of PW-TOP for a node, from its driver's latest cycle `point` and its own `block` in it.
+fn top_row(
+    node: &crate::model::Object,
+    point: Option<&Point>,
+    block: Option<&Block>,
+    follows: Follows,
+) -> Vec<String> {
+    let state = node.field("state").unwrap_or_default();
+    let active = state == "running" || state == "idle";
+    let clock = point.map(|p| &p.clock);
+    let (num, denom) = clock.map_or((0, 0), |c| c.rate);
+    let duration = clock.map_or(0, |c| c.duration);
+    let quantum = if denom == 0 {
+        0.0
+    } else {
+        duration as f32 * num as f32 / denom as f32
+    };
+    let (q, r) = match block {
+        _ if !active => (0, 0),
+        Some(b) if follows != Follows::Nothing => (b.latency.0 as i64, b.latency.1),
+        _ => (duration * num as i64, denom),
+    };
+    let measured = block.cloned().unwrap_or_default();
+    let (wait, busy) = waited_and_busy(&measured);
+    let err = match (block.and_then(|b| b.xruns), point) {
+        (Some(x), _) => x,
+        (None, Some(p)) => p.info.xruns,
+        (None, None) => 0,
+    };
+    let lead = match follows {
+        Follows::Nothing => "",
+        Follows::InStep => " + ",
+        Follows::OnItsOwn => " = ",
+    };
+    vec![
+        state_letter(&state, point.and_then(|p| p.clock.transport)).to_string(),
+        node.id.to_string(),
+        q.to_string(),
+        r.to_string(),
+        time_said(active, wait),
+        time_said(active, busy),
+        share_of_quantum(active, wait, quantum),
+        share_of_quantum(active, busy, quantum),
+        err.to_string(),
+        if active {
+            format_said(node)
+        } else {
+            String::new()
+        },
+        format!("{lead}{}", top_name(node)),
+    ]
+}
+
+/// A node's state as `pw-top`'s S column says it; a running driver's transport too.
+fn state_letter(state: &str, transport: Option<u32>) -> &'static str {
+    match state {
+        "error" => "E",
+        "creating" => "C",
+        "suspended" => "S",
+        "idle" => "I",
+        "running" => match transport {
+            Some(1) => "t",
+            Some(2) => "T",
+            _ => "R",
+        },
+        _ => "!",
+    }
 }
 
 /// EVENTS: what PipeWire reported, as it came (UI-ENGINE-UTH-05).
@@ -532,7 +573,7 @@ impl UnderTheHood {
             .map(|(n, t)| (n, t == shown))
             .collect();
         let top = y + 34.0;
-        let sheet = Sheet::under(panel, top);
+        let sheet = Sheet::under_the_hood(panel, top);
         let tab_places = sheet::tabs(pic, &sheet, [x + 12.0, top], sheet::UTH_TAB_HEIGHT, &tabs);
         let follow = self.frame.scroll.at_end();
         let mut rows_ids = Vec::new();

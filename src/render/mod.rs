@@ -186,7 +186,7 @@ fn graph_text_area<'a>(
     let (left, top) = (at[0] * scale, at[1] * scale);
     let reach = [
         shaped.width * view.zoom * scale,
-        label.size * 1.5 * view.zoom * scale,
+        label.size * text::REACH_DOWN * view.zoom * scale,
     ];
     if left > w as f32 || top > h as f32 || left + reach[0] < 0.0 || top + reach[1] < 0.0 {
         return None;
@@ -476,7 +476,7 @@ impl Renderer {
         lines.into_iter().find_map(|(label, shaped)| {
             let left = left_of(label, shaped);
             let top = label.baseline - shaped.above_baseline;
-            let area = [left, top, shaped.width, label.size * 1.3];
+            let area = [left, top, shaped.width, label.size * text::HOVER_LINE];
             (label.tip && shaped.cut && picture::inside(p, area)).then(|| label.text.clone())
         })
     }
@@ -628,38 +628,23 @@ impl Renderer {
                 custom_glyphs: &[],
             });
         }
-        if let Err(e) = self.text.prepare(
-            &self.device,
-            &self.queue,
-            &mut self.fonts,
-            &mut self.atlas,
-            &self.viewport,
-            areas,
-            &mut self.swash,
-        ) {
-            eprintln!("text: {e}");
-        }
-        if let Err(e) = self.over_text.prepare(
-            &self.device,
-            &self.queue,
-            &mut self.fonts,
-            &mut self.atlas,
-            &self.viewport,
-            over_areas,
-            &mut self.swash,
-        ) {
-            eprintln!("text: {e}");
-        }
-        if let Err(e) = self.window_text.prepare(
-            &self.device,
-            &self.queue,
-            &mut self.fonts,
-            &mut self.atlas,
-            &self.viewport,
-            window_areas,
-            &mut self.swash,
-        ) {
-            eprintln!("text: {e}");
+        // the graph's text, the marks' over it, the window's over all: each its own renderer
+        for (renderer, areas) in [
+            (&mut self.text, areas),
+            (&mut self.over_text, over_areas),
+            (&mut self.window_text, window_areas),
+        ] {
+            if let Err(e) = renderer.prepare(
+                &self.device,
+                &self.queue,
+                &mut self.fonts,
+                &mut self.atlas,
+                &self.viewport,
+                areas,
+                &mut self.swash,
+            ) {
+                eprintln!("text: {e}");
+            }
         }
     }
 

@@ -361,7 +361,7 @@ impl Inspector {
         if let Some(note) = &header.own {
             top = draw_own_note(pic, note_lines, note, panel, top);
         }
-        let sheet = Sheet::of(panel, top);
+        let sheet = Sheet::inspector(panel, top);
         let counts = [
             info(object).len(),
             props(object).len(),

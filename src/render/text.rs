@@ -112,9 +112,17 @@ pub struct Shaped {
 /// The height of a line of a wrapped text, for its size: 12 px text, lines 18 px apart, as the
 /// approved messages mockup has them.
 pub const WRAPPED_LINE: f32 = 1.5;
+/// The height of a line of text that isn't wrapped, for its size: room for its letters and
+/// their tails.
+const LINE: f32 = 1.25;
+/// How far below a line's top its text may reach, for its size: a line's height with room to
+/// spare, so text just out of the window is left out, never text just in it.
+pub const REACH_DOWN: f32 = 1.5;
+/// How tall a line counts under the pointer, for its size, for the tooltip of a cut text.
+pub const HOVER_LINE: f32 = 1.3;
 
 fn shape_line(fs: &mut FontSystem, text: &str, label: &Label, hinting: bool) -> Shaped {
-    let line = if label.wrap { WRAPPED_LINE } else { 1.25 };
+    let line = if label.wrap { WRAPPED_LINE } else { LINE };
     let mut buffer = Buffer::new(fs, Metrics::new(label.size, label.size * line));
     buffer.set_size(label.wrap.then_some(label.width), None);
     buffer.set_text(text, &attrs(label.face, hinting), Shaping::Advanced, None);

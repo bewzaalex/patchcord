@@ -8,12 +8,25 @@ use crate::tokens::{FIND_MAX, FIND_MIN, SELECTED, TEXT, TEXT_DIM};
 const HEIGHT: f32 = 20.0;
 /// Room round the magnifier and at the field's ends.
 const PAD: f32 = 6.0;
-/// The magnifier's box, and the room after it.
-const ICON: f32 = 14.0;
+/// The magnifier's box, `toolbar-icon`, as the toolbar's; what is typed starts `AFTER_ICON` past
+/// it, and what is found stands `BEFORE_SAID` past the text's room.
+const ICON: f32 = crate::tokens::TOOLBAR_ICON;
+const AFTER_ICON: f32 = 6.0;
+const TEXT_X: f32 = PAD + ICON + AFTER_ICON;
+const BEFORE_SAID: f32 = 14.0;
 pub(super) const TEXT_SIZE: f32 = 11.0;
 const SAID_SIZE: f32 = 9.0;
 /// The field's ground (`field-ground`, spec/tokens.md).
 const GROUND: Colour = crate::tokens::FIELD_GROUND;
+
+/// How the find field lays out, as it is now (BEHAVIOR-ENGINE-FIND-01).
+struct Laid {
+    shown: String,
+    text_w: f32,
+    said: String,
+    said_w: f32,
+    width: f32,
+}
 
 #[derive(Default)]
 pub struct Find {
@@ -83,13 +96,13 @@ impl Find {
         }
     }
 
-    /// What is shown of what is typed, cut at its start when it doesn't fit, so its end stays
-    /// in sight; and the field's width, between `find-min` and `find-max`.
-    /// What is shown of what is typed, and the field's width, no wider than `widest`.
-    fn shown(&self, measure: &mut dyn FnMut(&str, Face, f32) -> f32, widest: f32) -> (String, f32) {
-        let said_w = measure(&self.said(), Face::Mono, SAID_SIZE);
-        let text_x = PAD + ICON + 6.0;
-        let room = widest - text_x - said_w - 14.0 - PAD;
+    /// How the field lays out, no wider than `widest`: what is shown of what is typed, cut at
+    /// its start when it doesn't fit so its end stays in sight; what is found; their widths; and
+    /// the field's, between `find-min` and `widest`.
+    fn laid(&self, measure: &mut dyn FnMut(&str, Face, f32) -> f32, widest: f32) -> Laid {
+        let said = self.said();
+        let said_w = measure(&said, Face::Mono, SAID_SIZE);
+        let room = widest - TEXT_X - said_w - BEFORE_SAID - PAD;
         let mut shown = format!("{}{}", self.text, self.preedit);
         while !shown.is_empty() && measure(&shown, Face::Sans, TEXT_SIZE) > room {
             let rest: String = shown.trim_start_matches('…').chars().skip(1).collect();
@@ -99,14 +112,20 @@ impl Find {
             }
         }
         let text_w = measure(&shown, Face::Sans, TEXT_SIZE);
-        let width = (text_x + text_w + 14.0 + said_w + PAD).clamp(FIND_MIN, widest);
-        (shown, width)
+        let width = (TEXT_X + text_w + BEFORE_SAID + said_w + PAD).clamp(FIND_MIN, widest);
+        Laid {
+            shown,
+            text_w,
+            said,
+            said_w,
+            width,
+        }
     }
 
     /// How wide the field would be, room left aside, for the toolbar to find its room
     /// (UI-ENGINE-TOOLBAR-04).
     pub fn width(&self, measure: &mut dyn FnMut(&str, Face, f32) -> f32) -> f32 {
-        self.shown(measure, FIND_MAX).1
+        self.laid(measure, FIND_MAX).width
     }
 
     /// The field drawn into the window's picture with its top left at `at`, in the toolbar, no
@@ -120,11 +139,13 @@ impl Find {
         at: [f32; 2],
         room: f32,
     ) {
-        let said = self.said();
-        let said_w = measure(&said, Face::Mono, SAID_SIZE);
-        let (shown, width) = self.shown(measure, room.clamp(FIND_MIN, FIND_MAX));
-        let text_x = PAD + ICON + 6.0;
-        let text_w = measure(&shown, Face::Sans, TEXT_SIZE);
+        let Laid {
+            shown,
+            text_w,
+            said,
+            said_w,
+            width,
+        } = self.laid(measure, room.clamp(FIND_MIN, FIND_MAX));
         let [x, y] = at;
         self.drawn = Some([x, y, width, HEIGHT]);
 
@@ -153,11 +174,11 @@ impl Find {
             Face::Sans,
             TEXT_SIZE,
             TEXT,
-            [x + text_x, y + 14.5],
-            width - text_x,
+            [x + TEXT_X, y + 14.5],
+            width - TEXT_X,
         ));
         let caret = pic.plain(Look::solid(TEXT));
-        let cx = x + text_x + text_w + 2.0;
+        let cx = x + TEXT_X + text_w + 2.0;
         pic.line(&[[cx, y + 4.0], [cx, y + HEIGHT - 4.0]], 1.2, caret);
         pic.labels.push(Label::new(
             &said,
