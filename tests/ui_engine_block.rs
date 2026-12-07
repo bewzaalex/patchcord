@@ -220,6 +220,29 @@ fn ui_engine_block_06() {
         names,
         ["playback_FR", "aux", "in1", "in2", "in10", "MIDI Input 2"]
     );
+    // a 7.1 sink, its ports listed in no order: eight inputs by channel, its eight monitors in
+    // the same order on the right, MONO and AUX0 after them
+    let order = ["FL", "FR", "FC", "LFE", "RL", "RR", "SL", "SR"];
+    let mut d = Dump::new().node(2, json!({ "device.id": 1, "media.class": "Audio/Sink" }));
+    for (k, ch) in order.iter().enumerate().rev() {
+        d = d
+            .audio(20 + k as u32, 2, "input", &format!("playback_{ch}"), ch)
+            .audio(40 + k as u32, 2, "output", &format!("monitor_{ch}"), ch);
+    }
+    let g = d
+        .audio(60, 2, "input", "playback_AUX0", "AUX0")
+        .audio(61, 2, "input", "playback_MONO", "MONO")
+        .graph();
+    let (ins, outs) = ordered_ports(&g, &g.nodes[&2]);
+    let channels = |ids: &[u32]| -> Vec<String> {
+        ids.iter()
+            .map(|p| g.ports[p].channel.clone().unwrap_or_default())
+            .collect()
+    };
+    let mut wanted: Vec<String> = order.iter().map(|c| c.to_string()).collect();
+    assert_eq!(channels(&outs), wanted, "the monitors in the same order");
+    wanted.extend(["MONO".to_string(), "AUX0".to_string()]);
+    assert_eq!(channels(&ins), wanted);
 }
 
 #[test]

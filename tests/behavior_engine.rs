@@ -388,7 +388,14 @@ fn behavior_engine_unlink_01() {
         request: request(&asked[0]),
         result: Err("not allowed".into()),
     });
-    assert!(r.app.said().iter().any(|t| t.contains("not allowed")));
+    assert!(
+        r.app
+            .said()
+            .contains(&"PipeWire didn't take the link away: not allowed."),
+        "UI-MESSAGES-TEXT-05, word for word: {:?}",
+        r.app.said()
+    );
+    assert!(r.app.graph().links.contains_key(&51), "the link stays");
 
     // a link of Patchcord's own: nothing taken away
     let mut r = running();
@@ -999,7 +1006,31 @@ fn behavior_engine_toolbar_01() {
     r.key("=", true, false);
     assert_eq!(r.app.view(), by_click, "+ as Ctrl+=");
     press(&mut r, Button::ZoomOut);
-    assert!(r.app.view().zoom < by_click.zoom);
+    let by_click = r.app.view();
+    r.key("=", true, false);
+    r.key("-", true, false);
+    assert_eq!(r.app.view(), by_click, "− as Ctrl+-");
+    // arrange: as A, the graph laid out afresh once it changed
+    for p in [60u32, 70, 80] {
+        let d = Dump::new()
+            .node(p, json!({ "media.class": "Stream/Output/Audio", "node.name": format!("program {p}") }))
+            .audio(p + 1, p, "output", "output_FL", "FL")
+            .link(p + 2, (p, p + 1), (30, 31), "active");
+        for object in d.0 {
+            r.send(Update::Put(object));
+        }
+    }
+    let afresh = Layout::afresh(r.app.graph());
+    let same = |r: &Running| {
+        r.app.layout().unwrap().places.iter().all(|(id, p)| {
+            let q = afresh.places[id];
+            near_point([p.x, p.y], [q.x, q.y])
+        })
+    };
+    assert!(!same(&r), "kept as it stood while the graph changed");
+    r.draw();
+    press(&mut r, Button::Arrange);
+    assert!(same(&r), "laid out afresh");
     press(&mut r, Button::ActualSize);
     assert_eq!(r.app.view().zoom, 1.0);
     // fit: as F

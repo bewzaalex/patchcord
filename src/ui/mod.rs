@@ -992,6 +992,17 @@ impl App {
         false
     }
 
+    /// Patchcord quits: its state is written (BEHAVIOR-CONFIG-STATE-01,
+    /// INTEGRATION-DESKTOP-WINDOW-02).
+    pub fn quit(&mut self) {
+        self.state = self.kept_state();
+        if let Some(paths) = &self.paths
+            && let Err(e) = self.state.write(&paths.state)
+        {
+            eprintln!("Patchcord can't write {}: {e}", paths.state.display());
+        }
+    }
+
     /// What is kept of Patchcord for its next run, as it stands now: the panels on or off,
     /// their sizes and tabs (BEHAVIOR-ENGINE-INSPECT-06, BEHAVIOR-ENGINE-UTH-05).
     pub fn kept_state(&self) -> State {
@@ -1145,12 +1156,7 @@ impl ApplicationHandler<PipeWireChanged> for App {
     /// Patchcord quits, its window closed or Ctrl+Q pressed: its state is written
     /// (BEHAVIOR-CONFIG-STATE-01, INTEGRATION-DESKTOP-WINDOW-02).
     fn exiting(&mut self, _: &ActiveEventLoop) {
-        self.state = self.kept_state();
-        if let Some(paths) = &self.paths
-            && let Err(e) = self.state.write(&paths.state)
-        {
-            eprintln!("Patchcord can't write {}: {e}", paths.state.display());
-        }
+        self.quit();
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {

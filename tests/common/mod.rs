@@ -186,6 +186,21 @@ impl Running {
         settings: &patchcord::config::Settings,
         notices: Vec<String>,
     ) -> Running {
+        Running::started(dump, whole, settings, notices, None)
+    }
+
+    /// Patchcord shown with the objects of `dump`, its settings and state at `paths`.
+    pub fn keeping(dump: Dump, paths: patchcord::config::Paths) -> Running {
+        Running::started(dump, true, &Default::default(), Vec::new(), Some(paths))
+    }
+
+    fn started(
+        dump: Dump,
+        whole: bool,
+        settings: &patchcord::config::Settings,
+        notices: Vec<String>,
+        paths: Option<patchcord::config::Paths>,
+    ) -> Running {
         use patchcord::config::State;
         let (updates, receiver) = std::sync::mpsc::channel();
         let asked = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
@@ -199,7 +214,7 @@ impl Running {
             to_pipewire,
             settings,
             State::default(),
-            None,
+            paths,
             notices,
         );
         let mut running = Running {

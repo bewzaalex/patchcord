@@ -41,6 +41,24 @@ fn integration_desktop_window_02() {
     let mut r = common::Running::new(common::Dump::new());
     r.key("f", true, false);
     assert!(r.key("q", true, false), "quits with the find field open");
+
+    // as closing the window does: its state written, the inspector on as it was left
+    let dir = std::env::temp_dir().join(format!("patchcord-window-02-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let paths = patchcord::config::Paths {
+        settings: dir.join("config.toml"),
+        state: dir.join("state.toml"),
+    };
+    let state = paths.state.clone();
+    let mut r = common::Running::keeping(common::Dump::new(), paths);
+    r.key("i", false, false);
+    assert!(r.key("q", true, false));
+    // the window, told to quit, closes, and Patchcord quits as it does
+    r.app.quit();
+    let read = patchcord::config::read_state(&state);
+    assert!(read.values.inspector.on, "the inspector on, as left");
+    assert!(!read.values.under_the_hood.on);
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]

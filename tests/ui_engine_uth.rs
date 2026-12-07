@@ -89,22 +89,103 @@ fn ui_engine_uth_03() {
         let objects = common::test_objects(name);
         let rows = object_rows(&objects);
         assert_eq!(rows.len(), objects.all().count(), "every object a row");
+        let mut named = std::collections::BTreeSet::new();
         for (id, cells) in &rows {
             let o = objects.get(*id).unwrap();
-            let key = match o.kind {
-                patchcord::model::Kind::Node => Some("node.name"),
-                patchcord::model::Kind::Port => Some("port.name"),
-                patchcord::model::Kind::Client => Some("application.name"),
+            let kind = o.raw["type"].as_str().unwrap();
+            let short = patchcord::model::short_type(kind);
+            // its id, type, version and serial as PipeWire gives them
+            assert_eq!(cells[0], id.to_string());
+            assert_eq!(cells[1], kind);
+            let said = |v: Option<&serde_json::Value>| match v {
+                None | Some(serde_json::Value::Null) => String::new(),
+                Some(v) => v.to_string().trim_matches('"').to_string(),
+            };
+            assert_eq!(cells[2], said(o.raw.get("version")), "object {id}");
+            assert_eq!(
+                cells[3],
+                said(o.props().get("object.serial")),
+                "object {id}"
+            );
+            let key = match short {
+                "Node" => Some("node.name"),
+                "Port" => Some("port.name"),
+                "Module" => Some("module.name"),
+                "Factory" => Some("factory.name"),
+                "Client" => Some("application.name"),
+                "Metadata" => Some("metadata.name"),
+                "Device" => Some("device.name"),
                 _ => None,
             };
             if let Some(key) = key {
                 assert_eq!(cells[4], o.prop(key).unwrap_or_default(), "object {id}");
+                named.insert(short);
             }
-            if o.kind == patchcord::model::Kind::Link {
+            if short == "Link" {
                 assert_eq!(cells[4], "", "a link has no name");
             }
         }
+        for kind in ["Node", "Port", "Client", "Device"] {
+            assert!(named.contains(kind), "{name}: a {kind} named");
+        }
     }
+    // kinds the test graphs have none of
+    let objects = Dump::new()
+        .object(
+            1,
+            "Module",
+            json!({ "module.name": "libpipewire-module-rt" }),
+            json!({}),
+        )
+        .object(
+            2,
+            "Factory",
+            json!({ "factory.name": "support.node.driver" }),
+            json!({}),
+        )
+        .object(
+            3,
+            "Metadata",
+            json!({ "metadata.name": "default" }),
+            json!({}),
+        )
+        .objects();
+    let names: Vec<String> = object_rows(&objects)
+        .into_iter()
+        .map(|(_, cells)| cells[4].clone())
+        .collect();
+    assert_eq!(
+        names,
+        ["libpipewire-module-rt", "support.node.driver", "default"]
+    );
+    // the selected object's row marked in `selected`
+    let objects = common::test_objects("typical");
+    let mut uth = under_the_hood_on("objects");
+    let place = uth.place(WINDOW);
+    let draw_with = |uth: &mut patchcord::ui::under_the_hood::UnderTheHood, id| {
+        let mut pic = Picture::default();
+        uth.draw(
+            &mut pic,
+            place,
+            &objects,
+            &VecDeque::new(),
+            &Default::default(),
+            id,
+        );
+        pic
+    };
+    let selected = |pic: &Picture| {
+        pic.drawn().iter().any(|d| {
+            !d.points.is_empty()
+                && d.look == patchcord::render::picture::Look::solid(patchcord::tokens::SELECTED)
+        })
+    };
+    let first = objects.all().next().unwrap().id;
+    assert!(!selected(&draw_with(&mut uth, None)));
+    assert!(
+        selected(&draw_with(&mut uth, Some(first))),
+        "its row marked"
+    );
 }
 
 #[test]
@@ -126,6 +207,39 @@ fn ui_engine_uth_05() {
             "state → error, error → busy"
         ]]
     );
+
+    // the last `events-kept` kept: past them the oldest goes
+    let mut r = common::Running::new(Dump::new());
+    let total = patchcord::tokens::EVENTS_KEPT + 5;
+    for k in 0..total {
+        r.send(patchcord::pipewire::Update::Event(Event {
+            time: "12:00:00.000".into(),
+            kind: EventKind::Added,
+            type_name: "Node".into(),
+            id: k as u32,
+            what: format!("event {k}"),
+        }));
+    }
+    r.key("u", false, false);
+    let pic = r.draw();
+    let tab = pic
+        .labels
+        .iter()
+        .find(|l| l.text.starts_with("EVENTS "))
+        .unwrap();
+    assert_eq!(
+        tab.text,
+        format!("EVENTS {}", patchcord::tokens::EVENTS_KEPT)
+    );
+    // on EVENTS, scrolled to its top: the oldest kept first, the five before it gone
+    let at = [tab.x + 10.0, tab.baseline - 4.0];
+    r.click(at);
+    r.draw();
+    r.app.pointer_moved([640.0, WINDOW[1] - 100.0]);
+    r.app.wheel(patchcord::ui::Wheel::Lines(10_000.0));
+    let pic = r.draw();
+    let said = |t: &str| pic.labels.iter().any(|l| l.text == t);
+    assert!(said("event 5") && !said("event 4"), "the oldest five gone");
 }
 
 #[test]

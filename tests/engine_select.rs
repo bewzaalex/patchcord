@@ -3,12 +3,14 @@
 
 mod common;
 
-use common::{Dump, test_graph};
+use common::{Dump, near, test_graph};
 use patchcord::engine::geometry::{BLOCK_WIDTH, link_curve_of, on_curve, port_dot};
 use patchcord::engine::hit::hit;
 use patchcord::engine::layout::Layout;
 use patchcord::engine::select::{Focus, Selection, find};
 use patchcord::model::Graph;
+use patchcord::render::picture::{Face, Look, Owner, Part, Picture};
+use patchcord::tokens::*;
 use serde_json::json;
 
 /// A program playing into a sink, a recorder of the sink's monitor, a node linked to nothing.
@@ -45,12 +47,45 @@ fn ui_engine_select_01() {
     );
     assert!(f.dimmed(50), "everything else is dimmed");
     // its links under the blocks, as any link; a link selected itself over them
-    use patchcord::render::picture::Picture;
     let layout = Layout::afresh(&g);
     let node = Picture::chosen(&g, &layout, &f);
     assert!(node.under > 0, "the node's links drawn under the blocks");
     let link = Picture::chosen(&g, &layout, &Focus::of_selection(&g, Selection::Link(40)));
     assert_eq!(link.under, 0, "a selected link over them");
+    // drawn: its frame in `selected`, `frame-line-selected` thick, round its block
+    let place = layout.places[&10];
+    let drawn = node.drawn();
+    // the frame at its top left, above its first port, where no link comes
+    let side = place.y - 2.0..place.y + 20.0;
+    let left = drawn
+        .iter()
+        .filter(|d| d.look == Look::solid(SELECTED))
+        .flat_map(|d| d.points.iter())
+        .filter(|p| side.contains(&p[1]))
+        .map(|p| p[0])
+        .fold(f32::MAX, f32::min);
+    assert!(
+        near(left, place.x - FRAME_LINE_SELECTED / 2.0),
+        "{left} against {}: frame-line-selected thick",
+        place.x
+    );
+    // what is dimmed: faded, grey, dotted
+    let whole = Picture::of(&g, &layout);
+    let looks = whole.looks(&f);
+    let dimmed_lines: Vec<Look> = whole
+        .drawn()
+        .iter()
+        .zip(&looks)
+        .filter(|(d, _)| *d.owner == Owner::Node(50) && d.part == Part::Line)
+        .map(|(_, l)| *l)
+        .collect();
+    assert!(!dimmed_lines.is_empty());
+    assert!(
+        dimmed_lines
+            .iter()
+            .all(|l| *l == Look::of(TEXT_DIM, DIM, DIM_DASH)),
+        "the microphone's frame grey, faded, dotted"
+    );
 }
 
 #[test]
@@ -69,6 +104,19 @@ fn ui_engine_select_02() {
     );
     assert!(!f.link_dimmed(41), "its link stays as it is");
     assert!(f.dimmed(20) && f.link_dimmed(40), "the rest is dimmed");
+    // drawn: its pill and dot in `selected`, its name in `selected-ink`, bold
+    let layout = Layout::afresh(&g);
+    let pic = Picture::chosen(&g, &layout, &f);
+    let name = pic.labels.iter().find(|l| l.text == "monitor_FL").unwrap();
+    assert_eq!((name.face, name.colour), (Face::MonoBold, SELECTED_INK));
+    let dot = port_dot(&g, &layout, 12).unwrap();
+    assert!(
+        pic.drawn().iter().any(|d| d.look == Look::solid(SELECTED)
+            && d.points
+                .iter()
+                .any(|p| near(p[0], dot[0]) && near(p[1], dot[1]))),
+        "its dot in selected"
+    );
 }
 
 #[test]
@@ -82,6 +130,26 @@ fn ui_engine_select_03() {
         "the ports at both its ends as selected ports"
     );
     assert!(!f.dimmed(10) && !f.dimmed(20) && f.dimmed(30));
+    // drawn: in `selected`, `link-width-selected` thick, round its middle
+    let layout = Layout::afresh(&g);
+    let pic = Picture::chosen(&g, &layout, &f);
+    let curve = link_curve_of(&g, &layout, 40).unwrap();
+    let middle = on_curve(&curve, 0.5);
+    let drawn = pic.drawn();
+    let line = drawn
+        .iter()
+        .find(|d| d.look == Look::solid(SELECTED))
+        .unwrap();
+    let across = line
+        .points
+        .iter()
+        .filter(|p| (p[0] - middle[0]).abs() < 3.0)
+        .map(|p| (p[1] - middle[1]).abs())
+        .fold(0.0, f32::max);
+    assert!(
+        (across - LINK_WIDTH_SELECTED / 2.0).abs() < 0.5,
+        "{across}: link-width-selected thick"
+    );
 }
 
 #[test]

@@ -317,6 +317,54 @@ fn ui_engine_toolbar_03() {
     );
 }
 
+/// UI-ENGINE-TOOLBAR-03's table: what undo and redo say of each step.
+#[test]
+fn ui_engine_toolbar_03_steps() {
+    use patchcord::engine::link::{Ends, Step};
+    use patchcord::ui::toolbar::{State, tooltip};
+    let r = running();
+    let g = r.app.graph();
+    let (fl, fr) = (
+        Ends::between(g, 11, 21).unwrap(),
+        Ends::between(g, 11, 22).unwrap(),
+    );
+    let said = |undo: Option<&Step>, redo: Option<&Step>| {
+        let state = State {
+            undo,
+            redo,
+            zoom: 1.0,
+            zoom_min: false,
+            zoom_max: false,
+            inspector: false,
+            under_the_hood: false,
+            find: None,
+        };
+        (tooltip(Button::Undo, &state), tooltip(Button::Redo, &state))
+    };
+    let link = "Firefox output_FL → Speakers playback_FL";
+    let made = Step::Made(fl.clone());
+    assert_eq!(
+        said(Some(&made), Some(&made)),
+        (
+            format!("Undo · take the link {link} away · Ctrl+Z"),
+            format!("Redo · link {link} again · Ctrl+Shift+Z")
+        ),
+        "a link made"
+    );
+    let moved = Step::Moved {
+        from: fl.clone(),
+        to: fr.clone(),
+    };
+    assert_eq!(
+        said(Some(&moved), Some(&moved)),
+        (
+            "Undo · move the link back to Speakers playback_FL · Ctrl+Z".to_string(),
+            "Redo · move the link to Speakers playback_FR · Ctrl+Shift+Z".to_string()
+        ),
+        "a link's end moved"
+    );
+}
+
 #[test]
 fn ui_engine_toolbar_04() {
     let mut r = running();
