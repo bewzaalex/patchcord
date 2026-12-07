@@ -46,21 +46,21 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `block` | #2b2e34 | inside a block |
 | `text` | #e3e5e8 | names, port names |
 | `text-dim` | #8b9098 | id and class, what a node carries, a nameless node's id |
-| `selected` | #f5bf5b | what is selected |
+| `selected` | #f5bf5b | what is selected; in the toolbar, what is on |
 | `selected-ink` | #2a1d05 | text on `selected` |
 | `error` | #ff3b3b | a link or a node in error |
 | `pill` | #363a41 | a port's click area |
 | `tip-ground` | #0f1013 | under a tooltip, and under a reason in error |
 | `field-ground` | #16181b | under the find field and a toast |
-| `panel-ground` | #202226 | the inspector's and Under the hood's ground |
-| `sheet` | #2a2d33 | a panel's tab shown, and its heading |
+| `panel-ground` | #202226 | the inspector's, Under the hood's and the toolbar's ground |
+| `sheet` | #2a2d33 | a panel's tab shown, and its heading; under a toolbar button the pointer is over |
 | `tab-behind` | #1c1e22 | a panel's tab not shown |
 | `scrollbar` | #4a4e56 | a scrollbar's thumb |
 | `own-note` | #2a2618 | under the inspector's note that Patchcord runs what is selected |
 | `port-dot-ring` | #111215 | the ring round a port's dot |
 | `group-line` | #8b9098 | a group's dashed frame |
 | `area-title` | #d99a3c | an area's title |
-| `area-line` | #3a3e46 | the line under an area's title |
+| `area-line` | #3a3e46 | the line under an area's title; the toolbar's lines; undo or redo with nothing to do |
 | `origin-hardware` | #6ab1f3 | |
 | `origin-program` | #be95ec | |
 | `origin-virtual` | #4dcbc4 | |
@@ -97,6 +97,7 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `size-port` | 9.5 px | a port's name |
 | `size-title` | 9 px | a group's title |
 | `size-area` | 10 px | an area's title |
+| `size-toolbar` | 9.5 px | a word in the toolbar |
 
 ## Sizes
 
@@ -129,6 +130,8 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `slot` | 112 px | from one whole position in a column to the next: a two-row block and `block-gap` |
 | `slot-up` | 0.35 px | how much link one position up is worth: room used, not kept |
 | `frame-clear` | 12 px | the least room between a group's frame and a block outside it |
+| `toolbar-height` | 24 px | the toolbar |
+| `toolbar-icon` | 14 px | an icon in the toolbar, across |
 | `find-min` | 200 px | the find field, empty or short |
 | `find-max` | 360 px | the find field at its widest |
 | `inspector-width` | 460 px | the inspector, the first time it opens |

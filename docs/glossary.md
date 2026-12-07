@@ -72,7 +72,9 @@ Patchcord's own terms are added here as the vision and the specification name th
   passive port at an end); drawn dashed.
 - **Inspector**: the panel at Engine's right that shows everything PipeWire gives for what is
   selected, and what Patchcord infers of it, said to be inferred.
-- **Find field**: the field over the graph where nodes are found by what their blocks show.
+- **Toolbar**: the strip at the window's top: the view, undo and redo, arrange, fit, the zoom,
+  the find field, the panels.
+- **Find field**: the field in the toolbar where nodes are found by what their blocks show.
 - **Toast**: a message over the window's bottom: an error stays until closed, a notice goes by
   itself.
 - **Chain**: nodes joined by links, either way; Engine lays each out as one, left to right as

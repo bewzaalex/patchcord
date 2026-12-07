@@ -104,6 +104,71 @@ listed here, and where it is shown the user MUST be told that it is inferred and
 Acceptance: test `ui_engine_shown_08`: each place listed tells it; reference
 `design/ui/engine/layout.png`, «a group», and `design/ui/engine/inspector.png`, «1».
 
+## The toolbar
+
+### UI-ENGINE-TOOLBAR-01 — A strip over the window
+
+The toolbar MUST stand at the window's top, its whole width, `toolbar-height` high, with no box
+round anything in it; the graph, the inspector and Under the hood stand under it. From the
+left: the view; undo and redo; arrange, fit and 1:1; the zoom, − its number +; the find field;
+and at the right Under the hood, then the inspector, rightmost, as it stands at the window's
+right. A line in `area-line` parts each group from the next, and the strip from what is under
+it; its ground is `panel-ground`. The graph's room is the window less the toolbar and the panels:
+the graph fits that room, zooms about its middle, and is moved by a carried link near its edges
+(BEHAVIOR-ENGINE-NAV-01, NAV-03, EDGE-01).
+
+Cases:
+- Mixer and Rack not made yet: the view is Engine alone.
+
+Acceptance: test `ui_engine_toolbar_01`; reference `design/ui/engine/toolbar.png`, «1», «5»,
+«6».
+
+### UI-ENGINE-TOOLBAR-02 — Icons and words
+
+The view and each panel MUST show an icon, `toolbar-icon` across, and its word; undo, redo, −
+and + an icon alone; arrange, fit and 1:1 a word; the find field, closed, a magnifier and «Find a
+node». Words in `font-mono`, `size-toolbar`; «Find a node» and what is typed in `font-sans`, as the
+find field's. What is on, the view shown or a panel on, MUST be in `selected`, icon and word; a
+panel off, the zoom's number and «Find a node» in `text-dim`; undo with nothing to undo, redo
+with nothing to do again, − at `zoom-min` and + at `zoom-max`, in `area-line`, their tooltips as
+ever; the rest in `text`. The zoom is said as a whole
+percent, rounded, no space: «64%»; its number MUST end at one place, room for `zoom-max` left of
+it, so − and + never move.
+
+Acceptance: test `ui_engine_toolbar_02`; reference `design/ui/engine/toolbar.png`, «1», «4».
+
+### UI-ENGINE-TOOLBAR-03 — What each says
+
+The pointer over each button of the toolbar MUST show a tooltip of what it does and its key, and
+the ground under the button, icon or word, MUST turn `sheet`. The key is the one `spec/behavior/keys.md` gives
+that action, never written again here: «WHAT · KEY». What each does: «Arrange the graph afresh»,
+«Fit the whole graph in the window», «Zoom 100 %», «Zoom out», «Zoom in», «Find a node», «Under
+the hood», «Inspector». Over undo and redo it MUST say exactly the step they undo or do again,
+its nodes named as their blocks name them and its ports by `port.name`:
+
+| Step | Undo | Redo |
+|---|---|---|
+| a link made | «Undo · take the link Firefox output_FL → Speakers EQ playback_FL away» | «Redo · link Firefox output_FL → Speakers EQ playback_FL again» |
+| a link taken away | «Undo · link … again» | «Redo · take the link … away» |
+| a link's end moved | «Undo · move the link back to Speakers EQ playback_FL» | «Redo · move the link to Scarlett playback_FL» |
+| none | «Nothing to undo» | «Nothing to redo» |
+
+each followed by « · » and its key.
+
+Cases:
+- Arrange, its key A: «Arrange the graph afresh · A».
+
+Acceptance: test `ui_engine_toolbar_03`; reference `design/ui/engine/toolbar.png`, «2», «3», «4».
+
+### UI-ENGINE-TOOLBAR-04 — A narrow window
+
+Where all of the toolbar doesn't fit the window's width, its parts MUST give up room in this
+order, each only while it still doesn't fit: the find field, closed, its magnifier alone; then
+arrange, fit and 1:1 their icons; then the panels their icons alone. The find field, open, keeps
+its width. The window MUST NOT be made narrower than the toolbar at its narrowest.
+
+Acceptance: test `ui_engine_toolbar_04`; reference `design/ui/engine/toolbar.png`, «7», «8», «9».
+
 ## The block
 
 ### UI-ENGINE-BLOCK-01 — One block a node
@@ -496,7 +561,8 @@ come in later versions.
 ### UI-ENGINE-INSPECT-01 — Beside the graph
 
 The inspector, when on, MUST stand at the graph's right, `inspector-width` wide at first, the
-window's whole height; above Under the hood when that is on (UI-ENGINE-UTH-01). Under its
+window's whole height under the toolbar (UI-ENGINE-TOOLBAR-01); above Under the hood when that
+is on (UI-ENGINE-UTH-01). Under its
 header, the object's name, and under it what the object is: its type, its id, then what tells
 it apart; values as PipeWire spells them:
 

@@ -226,8 +226,8 @@ Acceptance: test `behavior_engine_nav_04`.
 
 ### BEHAVIOR-ENGINE-FIND-01 — Opening it
 
-The find field (its keys: `spec/behavior/keys.md`) MUST open over the graph's top left, ready to
-type: a magnifier, what is typed, and what is found. It
+The find field (its keys: `spec/behavior/keys.md`) MUST open in the toolbar, where «Find a node»
+stands (UI-ENGINE-TOOLBAR-01), ready to type: a magnifier, what is typed, and what is found. It
 is as wide as it needs, between `find-min` and `find-max`; what is typed and doesn't fit is cut
 at its start, so the shown text ends where it is being typed.
 
@@ -334,3 +334,16 @@ Whether it is on, its height and its tab MUST be kept as the inspector's are
 (BEHAVIOR-ENGINE-INSPECT-06).
 
 Acceptance: test `behavior_engine_uth_05`.
+
+## The toolbar
+
+### BEHAVIOR-ENGINE-TOOLBAR-01 — A click does what its key does
+
+A click on undo, redo, arrange, fit, 1:1, −, +, Under the hood or the inspector MUST do what
+its key does in Engine (`spec/behavior/keys.md`), whatever has the keyboard: the find field, open,
+stays as it is. A click on the find field MUST do what Ctrl+F does: open it, or put the keyboard
+in it (BEHAVIOR-ENGINE-FIND-01).
+Undo with nothing to undo, or redo with nothing to do again, does nothing; the view shown,
+clicked, does nothing.
+
+Acceptance: test `behavior_engine_toolbar_01`.
