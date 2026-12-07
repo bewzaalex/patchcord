@@ -476,11 +476,8 @@ impl Renderer {
         lines.into_iter().find_map(|(label, shaped)| {
             let left = left_of(label, shaped);
             let top = label.baseline - shaped.above_baseline;
-            let inside = p[0] >= left
-                && p[0] <= left + shaped.width
-                && p[1] >= top
-                && p[1] <= top + label.size * 1.3;
-            (label.tip && shaped.cut && inside).then(|| label.text.clone())
+            let area = [left, top, shaped.width, label.size * 1.3];
+            (label.tip && shaped.cut && picture::inside(p, area)).then(|| label.text.clone())
         })
     }
 

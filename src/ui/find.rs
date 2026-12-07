@@ -1,7 +1,7 @@
 //! The find field (BEHAVIOR-ENGINE-FIND-01..03): what is typed, what it matches, which match is
 //! selected, and how the field looks in the toolbar (design/ui/engine/find.png, toolbar.png «5»).
 
-use crate::render::picture::{Face, Label, Look, Picture, circle, closed};
+use crate::render::picture::{Face, Label, Look, Picture, circle, closed, inside};
 use crate::tokens::Colour;
 use crate::tokens::{FIND_MAX, FIND_MIN, SELECTED, TEXT, TEXT_DIM};
 
@@ -33,8 +33,7 @@ pub struct Find {
 impl Find {
     /// Whether a point of the window is on the field, as last drawn.
     pub fn over(&self, p: [f32; 2]) -> bool {
-        self.drawn
-            .is_some_and(|[x, y, w, h]| p[0] >= x && p[0] <= x + w && p[1] >= y && p[1] <= y + h)
+        self.drawn.is_some_and(|r| inside(p, r))
     }
 
     pub fn type_text(&mut self, s: &str) {

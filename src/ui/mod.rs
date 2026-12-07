@@ -166,8 +166,7 @@ impl App {
 
     /// Whether a point of the window is on the graph, not on the toolbar or a panel.
     fn on_graph(&self, p: [f32; 2]) -> bool {
-        let [x, y, w, h] = self.graph_room();
-        p[0] >= x && p[0] < x + w && p[1] >= y && p[1] < y + h
+        in_room(p, self.graph_room())
     }
 
     /// The object selected, by its id, for the inspector.
@@ -654,6 +653,12 @@ fn draw_tip(
             false,
         );
     }
+}
+
+/// Whether a point is in the graph's room: its left and top edges in, its right and bottom out,
+/// as they are the edges of the panels beside it.
+fn in_room(p: [f32; 2], [x, y, w, h]: Rect) -> bool {
+    p[0] >= x && p[0] < x + w && p[1] >= y && p[1] < y + h
 }
 
 /// Where a tooltip `size` big stands in a window: `tip-offset` right of and below the pointer;

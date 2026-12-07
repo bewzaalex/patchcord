@@ -404,11 +404,8 @@ impl App {
     pub(super) fn carry_to(&mut self) {
         let at = self.view.to_scene(self.pointer_at);
         let pointer_on_graph = self.on_graph(self.pointer_at);
-        let ([x, y, w, h], view) = (self.graph_room(), self.view);
-        let seen = |dot: [f32; 2]| {
-            let [px, py] = view.to_window(dot);
-            px >= x && px < x + w && py >= y && py < y + h
-        };
+        let (room, view) = (self.graph_room(), self.view);
+        let seen = |dot: [f32; 2]| super::in_room(view.to_window(dot), room);
         let Some(layout) = &self.layout else { return };
         let Some(c) = &mut self.carrying else { return };
         c.at = at;

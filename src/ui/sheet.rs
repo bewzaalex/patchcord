@@ -4,7 +4,10 @@
 //! colours as the approved mockups have them (`design/ui/engine/inspector.py`, `uth.py`).
 
 use crate::config::Panel;
-use crate::render::picture::{Face, Label, Look, Picture, Rect, circle, closed, rounded_rect};
+pub use crate::render::picture::inside;
+use crate::render::picture::{
+    Face, Label, Look, Picture, Rect, circle, closed, corners, rounded_rect,
+};
 use crate::render::text::{MONO_ADVANCE, TRACKING};
 use crate::tokens::{AREA_LINE, Colour, SCROLLBAR, SHEET, TAB_BEHIND, TEXT, TEXT_DIM};
 use serde_json::Value;
@@ -243,13 +246,9 @@ pub fn thumb(sheet: &Sheet, full: f32, scroll: f32) -> Option<Rect> {
 pub fn ground(pic: &mut Picture, panel: Rect, upright: bool) {
     let [x, y, w, h] = panel;
     let ground = pic.plain(Look::solid(GROUND));
-    pic.fan(&[[x, y], [x + w, y], [x + w, y + h], [x, y + h]], ground);
+    pic.fan(&corners(panel), ground);
     let line = pic.plain(Look::solid(AREA_LINE));
-    pic.line(
-        &closed(vec![[x, y], [x + w, y], [x + w, y + h], [x, y + h]]),
-        1.0,
-        line,
-    );
+    pic.line(&closed(corners(panel).to_vec()), 1.0, line);
     let strip = pic.plain(Look::solid(SHEET));
     let dot = pic.plain(Look::solid(TEXT_DIM));
     if upright {
@@ -740,10 +739,6 @@ pub fn table_row(sheet: &Sheet, scroll: f32, rows: usize, p: [f32; 2]) -> Option
     let first_top = sheet.first_baseline - scroll + TABLE_FIRST - 12.0;
     let r = ((p[1] - first_top) / TABLE_ROW).floor();
     (r >= 0.0 && (r as usize) < rows).then_some(r as usize)
-}
-
-pub fn inside(p: [f32; 2], [x, y, w, h]: Rect) -> bool {
-    p[0] >= x && p[0] <= x + w && p[1] >= y && p[1] <= y + h
 }
 
 #[cfg(test)]

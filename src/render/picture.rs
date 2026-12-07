@@ -190,6 +190,16 @@ impl Label {
 /// A rectangle: x, y, width, height.
 pub type Rect = [f32; 4];
 
+/// A rectangle's corners, clockwise from its top left.
+pub fn corners([x, y, w, h]: Rect) -> [P; 4] {
+    [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]
+}
+
+/// Whether a point is in a rectangle, its edges included.
+pub fn inside(p: P, [x, y, w, h]: Rect) -> bool {
+    p[0] >= x && p[0] <= x + w && p[1] >= y && p[1] <= y + h
+}
+
 #[derive(Default)]
 pub struct Picture {
     pub vertices: Vec<Vertex>,

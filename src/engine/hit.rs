@@ -8,6 +8,7 @@ use super::geometry::{
 use super::layout::Layout;
 use super::select::Selection;
 use crate::model::Graph;
+use crate::render::picture::inside;
 use crate::tokens::{LINK_HIT, PORT_DOT};
 
 /// Samples along a link's curve, to measure how near a point is to it.
@@ -59,7 +60,7 @@ fn under_a_block(layout: &Layout, p: [f32; 2]) -> bool {
     layout
         .places
         .values()
-        .any(|b| p[0] >= b.x && p[0] <= b.x + BLOCK_WIDTH && p[1] >= b.y && p[1] <= b.y + b.height)
+        .any(|b| inside(p, [b.x, b.y, BLOCK_WIDTH, b.height]))
 }
 
 /// The port whose pill or dot is under a point of the scene, if one is.
@@ -120,11 +121,7 @@ pub fn hit(
         return Some(Selection::Port(port));
     }
     for (id, place) in &layout.places {
-        if p[0] >= place.x
-            && p[0] <= place.x + BLOCK_WIDTH
-            && p[1] >= place.y
-            && p[1] <= place.y + place.height
-        {
+        if inside(p, [place.x, place.y, BLOCK_WIDTH, place.height]) {
             return Some(Selection::Node(*id));
         }
     }

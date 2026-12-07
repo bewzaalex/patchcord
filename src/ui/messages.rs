@@ -1,7 +1,7 @@
 //! What Patchcord says: toasts at the window's bottom middle (spec/ui/messages.md) that come and
 //! go as spec/behavior/messages.md says.
 
-use crate::render::picture::{Face, Label, Look, Picture, circle, closed, rounded_rect};
+use crate::render::picture::{Face, Label, Look, Picture, circle, closed, inside, rounded_rect};
 use crate::render::text::WRAPPED_LINE;
 use crate::tokens::{
     AREA_LINE, Colour, ERROR, MESSAGE_TIME, TEXT, TEXT_DIM, TOAST_COUNT, TOAST_MAX, TOAST_MIN,
@@ -76,10 +76,6 @@ impl Default for Messages {
     fn default() -> Messages {
         Messages::new(MESSAGE_TIME)
     }
-}
-
-fn inside(p: [f32; 2], [x, y, w, h]: [f32; 4]) -> bool {
-    p[0] >= x && p[0] <= x + w && p[1] >= y && p[1] <= y + h
 }
 
 impl Messages {

@@ -5,7 +5,9 @@
 use super::keys::{Action, key_of};
 use crate::engine::geometry::on_curve;
 use crate::engine::link::{Ends, Step};
-use crate::render::picture::{Face, Label, Look, Picture, Rect, circle, closed, rounded_rect};
+use crate::render::picture::{
+    Face, Label, Look, Picture, Rect, circle, closed, corners, inside, rounded_rect,
+};
 use crate::tokens::{
     AREA_LINE, Colour, FIND_MIN, PANEL_GROUND, SELECTED, SHEET, SIZE_TOOLBAR, TEXT, TEXT_DIM,
     TOOLBAR_HEIGHT, TOOLBAR_ICON, ZOOM_MAX,
@@ -323,7 +325,7 @@ impl Toolbar {
     pub fn button_at(&self, p: [f32; 2]) -> Option<Button> {
         self.buttons
             .iter()
-            .find(|(_, [x, y, w, h])| p[0] >= *x && p[0] <= x + w && p[1] >= *y && p[1] <= y + h)
+            .find(|(_, r)| inside(p, *r))
             .map(|(b, _)| *b)
     }
 
@@ -354,15 +356,7 @@ impl Toolbar {
         self.least_width = left + AFTER_GROUP + (width - right);
 
         let ground = pic.plain(Look::solid(PANEL_GROUND));
-        pic.fan(
-            &[
-                [0.0, 0.0],
-                [width, 0.0],
-                [width, TOOLBAR_HEIGHT],
-                [0.0, TOOLBAR_HEIGHT],
-            ],
-            ground,
-        );
+        pic.fan(&corners([0.0, 0.0, width, TOOLBAR_HEIGHT]), ground);
         let line = pic.plain(Look::solid(AREA_LINE));
         pic.line(&[[0.0, TOOLBAR_HEIGHT], [width, TOOLBAR_HEIGHT]], 1.0, line);
         let mut strip = Strip {
