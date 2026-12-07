@@ -234,8 +234,9 @@ Acceptance: test `behavior_engine_nav_04`.
 
 The find field (its keys: `spec/behavior/keys.md`) MUST open in the toolbar, where «Find a node»
 stands (UI-ENGINE-TOOLBAR-02), on `field-ground`, ready to type: a magnifier, what is typed, and
-what is found. It is as wide as it needs, between `find-min` and `find-max`; what is typed and
-doesn't fit is cut at its start, so the shown text ends where it is being typed.
+what is found. It is as wide as it needs, between `find-min` and `find-max`, and no wider than
+the toolbar has room for (UI-ENGINE-TOOLBAR-04); what is typed and doesn't fit is cut at its
+start, so the shown text ends where it is being typed.
 
 Acceptance: test `behavior_engine_find_01`; reference `design/ui/engine/find.png`, «1», «3».
 

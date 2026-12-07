@@ -167,8 +167,14 @@ Acceptance: test `ui_engine_toolbar_03`; reference `design/ui/engine/toolbar.png
 
 Where all of the toolbar doesn't fit the window's width, its parts MUST give up room in this
 order, each only while it still doesn't fit: the find field, closed, its magnifier alone; then
-arrange, fit and 1:1 their icons; then the panels their icons alone. The find field, open, keeps
-its width. The window MUST NOT be made narrower than the toolbar at its narrowest.
+arrange, fit and 1:1 their icons; then the panels their icons alone. The find field, open, is no
+wider than the room left to it, nor narrower than `find-min`. The window MUST NOT be made
+narrower than the toolbar at its narrowest with the find field open at `find-min`.
+
+Cases:
+- the window at its narrowest, the find field opened: it fits, `find-min` wide, nothing under
+  the panels' buttons;
+- typing on in it: it stays that wide, what is typed cut at its start (BEHAVIOR-ENGINE-FIND-01).
 
 Acceptance: test `ui_engine_toolbar_04`; reference `design/ui/engine/toolbar.png`, «7», «8», «9».
 
