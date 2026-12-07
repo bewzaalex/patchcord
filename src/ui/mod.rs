@@ -21,7 +21,9 @@ use crate::pipewire::events::Event;
 use crate::pipewire::{self, Command, Update};
 use crate::render::Renderer;
 use crate::render::picture::{Face, Look, Owner, Picture, Rect, arrow_tip};
-use crate::tokens::{AREA_LINE, EVENTS_KEPT, TEXT, TIP_GROUND, TOOLBAR_HEIGHT, ZOOM_MAX, ZOOM_MIN};
+use crate::tokens::{
+    AREA_LINE, EVENTS_KEPT, TEXT, TIP_GROUND, TIP_OFFSET, TOOLBAR_HEIGHT, ZOOM_MAX, ZOOM_MIN,
+};
 use actions::{Carrying, Pending};
 use find::Find;
 use inspector::Inspector;
@@ -50,8 +52,6 @@ const WHEEL: f32 = 1.0015;
 const KEY_ZOOM: f32 = 1.197;
 /// A press that moves less than this is a click, not a drag.
 const DRAG_FROM: f32 = 4.0;
-/// A tooltip: below and right of the pointer; its ground is `tip-ground`.
-const TIP_OFFSET: [f32; 2] = [14.0, 18.0];
 /// From one line of a tooltip to the next.
 const TIP_LINE: f32 = 14.0;
 
@@ -486,10 +486,14 @@ impl App {
         true
     }
 
-    /// A key in Engine's graph (spec/behavior/keys.md, «Engine / the graph»).
-    fn graph_key(&mut self, key: &Key) {
+    /// A key in Engine's graph (spec/behavior/keys.md, «Engine / the graph»). Held, it acts
+    /// once, but zooming goes on (BEHAVIOR-KEYS-RULES-04); the find field's keys repeat, as
+    /// `find_key` takes them before this.
+    fn graph_key(&mut self, key: &Key, repeat: bool) {
         let (ctrl, shift) = (self.modifiers.control_key(), self.modifiers.shift_key());
-        if let Some(action) = keys::action(key, ctrl, shift) {
+        if let Some(action) = keys::action(key, ctrl, shift)
+            && (!repeat || matches!(action, Action::ZoomIn | Action::ZoomOut))
+        {
             self.act(action);
         }
     }
@@ -610,10 +614,7 @@ impl App {
                 .fold(0.0, f32::max)
                 + 20.0;
             let height = 8.0 + TIP_LINE * lines.len() as f32;
-            let [x, y] = [
-                self.cursor[0] + TIP_OFFSET[0],
-                self.cursor[1] + TIP_OFFSET[1],
-            ];
+            let [x, y] = tip_place(self.cursor, [width, height], window);
             let ground = pic.plain(Look::solid(TIP_GROUND));
             let edge = pic.plain(Look::solid(AREA_LINE));
             pic.rounded_box([x, y, width, height], 4.0, ground, edge, 1.0);
@@ -624,7 +625,7 @@ impl App {
                     11.0,
                     TEXT,
                     [x + 10.0, y + 15.0 + k as f32 * TIP_LINE],
-                    width,
+                    width - 20.0,
                     Owner::Nobody,
                     false,
                 );
@@ -632,6 +633,22 @@ impl App {
         }
         pic
     }
+}
+
+/// Where a tooltip `size` big stands in a window: `tip-offset` right of and below the pointer;
+/// moved left as far as it must at the window's right edge, above the pointer at its bottom
+/// edge, from its left edge when wider than the window (UI-ENGINE-TIP-01).
+pub fn tip_place(pointer: [f32; 2], size: [f32; 2], window: [f32; 2]) -> [f32; 2] {
+    let x = (pointer[0] + TIP_OFFSET[0])
+        .min(window[0] - size[0])
+        .max(0.0);
+    let below = pointer[1] + TIP_OFFSET[1];
+    let y = if below + size[1] > window[1] {
+        (pointer[1] - size[1]).max(0.0)
+    } else {
+        below
+    };
+    [x, y]
 }
 
 /// The wheel or a touchpad's swipe: a wheel's steps, or a distance in logical pixels.
@@ -940,9 +957,15 @@ impl App {
         }
     }
 
-    /// A key pressed, where it is on the keyboard, and the text it types; true when Patchcord
-    /// is to quit.
-    pub fn key(&mut self, key: &Key, physical: PhysicalKey, text: Option<&str>) -> bool {
+    /// A key pressed, where it is on the keyboard, the text it types, and whether it is a
+    /// repeat of a key held; true when Patchcord is to quit.
+    pub fn key(
+        &mut self,
+        key: &Key,
+        physical: PhysicalKey,
+        text: Option<&str>,
+        repeat: bool,
+    ) -> bool {
         // answered as the layout names it, or where it gives no Latin character, by the key's
         // place on a US layout (BEHAVIOR-KEYS-RULES-03); what it types stays as typed
         let key = &keys::in_any_layout(key, physical);
@@ -957,7 +980,7 @@ impl App {
                 self.drop_carry();
             }
         } else if !self.find_key(key, text) {
-            self.graph_key(key);
+            self.graph_key(key, repeat);
         }
         false
     }
@@ -1179,6 +1202,7 @@ impl ApplicationHandler<PipeWireChanged> for App {
                     &event.logical_key,
                     event.physical_key,
                     event.text.as_deref(),
+                    event.repeat,
                 ) {
                     event_loop.exit();
                 }

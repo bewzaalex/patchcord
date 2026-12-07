@@ -738,6 +738,63 @@ fn behavior_keys_rules_03() {
 }
 
 #[test]
+fn behavior_keys_rules_04() {
+    use winit::keyboard::Key;
+    let mut r = running();
+    let char_key = |c: &str| Key::Character(c.into());
+    // I held: the inspector on, not on and off
+    let whole = r.app.graph_window();
+    r.held(char_key("i"), false, 5);
+    assert!(r.app.graph_window()[2] < whole[2], "the inspector on");
+    r.key("i", false, false);
+    // Delete held, a link selected: that link taken away, nothing more
+    let taken_away = |r: &mut Running, link: u32| {
+        r.click(r.link_middle(link));
+        r.held(Key::Named(NamedKey::Delete), false, 5);
+        let asked = r.asked();
+        assert_eq!(asked.len(), 1, "{asked:?}");
+        r.send(Update::Done {
+            request: request(&asked[0]),
+            result: Ok(None),
+        });
+        r.send(Update::Remove(link));
+    };
+    taken_away(&mut r, 51);
+    taken_away(&mut r, 50);
+    // Ctrl+Z held: one step undone of the two
+    r.held(char_key("z"), true, 5);
+    let asked = r.asked();
+    assert!(
+        matches!(
+            asked[..],
+            [Command::Link {
+                output_port: 11,
+                input_port: 21,
+                ..
+            }]
+        ),
+        "{asked:?}"
+    );
+    // Ctrl+= held: zoomed in step by step, to zoom-max
+    r.key("0", true, false);
+    r.held(char_key("="), true, 3);
+    let zoom = r.app.view().zoom;
+    assert!(
+        zoom > 1.197_f32.powi(3) && zoom < 1.197_f32.powi(5),
+        "{zoom}"
+    );
+    r.held(char_key("="), true, 40);
+    assert_eq!(r.app.view().zoom, ZOOM_MAX);
+    // Backspace held in the find field: its letters taken away one by one
+    r.key("f", true, false);
+    for c in "teams".chars() {
+        r.key(&c.to_string(), false, false);
+    }
+    r.held(Key::Named(NamedKey::Backspace), false, 2);
+    assert_eq!(r.app.find_text(), Some("te"));
+}
+
+#[test]
 fn behavior_keys_rules_02() {
     let mut r = running();
     // a change to links, so Ctrl+Z has one to undo

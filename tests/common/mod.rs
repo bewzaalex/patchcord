@@ -310,7 +310,7 @@ impl Running {
         let typed = (!ctrl).then_some(text);
         let quits = self
             .app
-            .key(&Key::Character(text.into()), unidentified(), typed);
+            .key(&Key::Character(text.into()), unidentified(), typed, false);
         self.app.set_modifiers(ModifiersState::empty());
         quits
     }
@@ -330,17 +330,40 @@ impl Running {
         m.set(ModifiersState::SHIFT, shift);
         self.app.set_modifiers(m);
         let typed = (!ctrl).then_some(text);
-        let quits = self
-            .app
-            .key(&Key::Character(text.into()), PhysicalKey::Code(at), typed);
+        let quits = self.app.key(
+            &Key::Character(text.into()),
+            PhysicalKey::Code(at),
+            typed,
+            false,
+        );
         self.app.set_modifiers(ModifiersState::empty());
         quits
     }
 
+    /// A key held: pressed, then repeated `times` as the desktop repeats it.
+    pub fn held(&mut self, key: winit::keyboard::Key, ctrl: bool, times: usize) {
+        use winit::keyboard::ModifiersState;
+        let mut m = ModifiersState::empty();
+        m.set(ModifiersState::CONTROL, ctrl);
+        self.app.set_modifiers(m);
+        let typed = match (&key, ctrl) {
+            (winit::keyboard::Key::Character(c), false) => Some(c.to_string()),
+            _ => None,
+        };
+        for k in 0..=times {
+            self.app.key(&key, unidentified(), typed.as_deref(), k > 0);
+        }
+        self.app.set_modifiers(ModifiersState::empty());
+    }
+
     /// A key with a name: Escape, Delete, Enter, Backspace.
     pub fn named(&mut self, key: winit::keyboard::NamedKey) {
-        self.app
-            .key(&winit::keyboard::Key::Named(key), unidentified(), None);
+        self.app.key(
+            &winit::keyboard::Key::Named(key),
+            unidentified(),
+            None,
+            false,
+        );
     }
 }
 

@@ -142,6 +142,8 @@ pub const TOAST_SPINE: f32 = 9.0;
 /// `link-snap`, `edge-zone`
 pub const LINK_SNAP: f32 = 14.0;
 pub const EDGE_ZONE: f32 = 40.0;
+/// `tip-offset`: a tooltip right of and below the pointer (UI-ENGINE-TIP-01).
+pub const TIP_OFFSET: [f32; 2] = [14.0, 18.0];
 /// `reconnect-time`: between tries to connect to PipeWire again (INTEGRATION-PIPEWIRE-LOST-01)
 pub const RECONNECT_TIME: std::time::Duration = std::time::Duration::from_secs(3);
 /// `graph-update`: the longest a change in the graph may take to appear (UI-ENGINE-SHOWN-05)
