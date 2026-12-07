@@ -50,3 +50,4 @@ Each message Patchcord says, in one place; a requirement that needs one names it
 | UI-MESSAGES-TEXT-11 | notice | Patchcord is connected to PipeWire again. The graph is read afresh, and changes can be made. | INTEGRATION-PIPEWIRE-LOST-01 |
 | UI-MESSAGES-TEXT-12 | error | Can't undo the last change: the link from {node} {port} to {node} {port} is already gone. The change is taken off the undo list. | BEHAVIOR-ENGINE-UNDO-02 |
 | UI-MESSAGES-TEXT-13 | error | Can't redo the change: the link from {node} {port} to {node} {port} is already gone. The change is taken off the redo list. | BEHAVIOR-ENGINE-UNDO-02 |
+| UI-MESSAGES-TEXT-14 | error | PipeWire made the link from {node} {port} to {node} {port}, but put it in error: {reason}. It stays, drawn in error, until you take it away. | BEHAVIOR-ENGINE-LINK-03 |

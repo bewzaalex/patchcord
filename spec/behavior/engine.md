@@ -69,7 +69,7 @@ Cases:
 - PipeWire refuses to make it: there is no link to show; Patchcord says so, with PipeWire's
   reason (UI-MESSAGES-TEXT-03);
 - PipeWire makes it, then puts it in error, as for no common format: it shows in error, with
-  PipeWire's reason (UI-ENGINE-LINK-03), and Patchcord says so (UI-MESSAGES-TEXT-03). A link
+  PipeWire's reason (UI-ENGINE-LINK-03), and Patchcord says so (UI-MESSAGES-TEXT-14). A link
   moved is the other way: the new one, in error, is taken away (BEHAVIOR-ENGINE-LINK-04).
 
 Acceptance: test `behavior_engine_link_03`; reference `design/ui/engine/drag.png`, «2».
