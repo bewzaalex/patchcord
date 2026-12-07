@@ -6,6 +6,7 @@ import json, os, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import layout as L
+import toolbar as TB
 
 SHEET, BACKTAB = '#2a2d33', '#1c1e22'
 SIZE = 9.5
@@ -183,7 +184,7 @@ def draw_tab(out, x, w, cx, cy, active):
 
 def viewport(out, x, y, w, h, sel):
     out.append(f'<defs><clipPath id="vp{y}"><rect x="{x}" y="{y}" width="{w}" height="{h}"/></clipPath></defs>')
-    out.append(f'<g clip-path="url(#vp{y})"><rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{L.BG}"/><g transform="translate(0,-10)">')
+    out.append(f'<g clip-path="url(#vp{y})"><rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{L.BG}"/><g transform="translate(0,4)">')
     L.scene(x, y + 10, out, sel=sel, **L.GRAPH)
     out.append('</g></g>')
 
@@ -202,8 +203,9 @@ for title, tab, sel in (
         ('6 · PW-TOP WITH NO PROFILER: SAID SO', 'PW-TOP-NONE', None)):
     out.append(f'<rect x="20" y="{y}" width="1480" height="{GH + UH + 60}" rx="8" fill="{L.BG}" stroke="{L.LINE}"/>')
     out.append(f'<text x="36" y="{y + 22}" font-family="{L.MONO}" font-size="10.5" fill="#d99a3c" letter-spacing="1">{L.esc(title)}</text>')
-    viewport(out, 36, y + 36, 1448, GH, sel)
+    viewport(out, 36, y + 36 + TB.H, 1448, GH - TB.H, sel)
     under_the_hood(out, 36, y + 36 + GH, 1448, UH, tab)
+    TB.strip(out, 36, y + 36, 1448, uth=True)
     y += GH + UH + 80
 width = 1520
 out.append('</svg>')

@@ -6,6 +6,7 @@ import json, os, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import layout as L
+import toolbar as TB
 
 NODE = {
     'title': 'Scarlett 2i2 USB Analog Stereo', 'what': 'node 47 · Audio/Sink',
@@ -175,8 +176,9 @@ for title, sel, obj, iw, tab, scroll in (
     out.append(f'<rect x="20" y="{y}" width="1480" height="{H + 50}" rx="8" fill="{L.BG}" stroke="{L.LINE}"/>')
     out.append(f'<text x="36" y="{y + 22}" font-family="{L.MONO}" font-size="11" fill="#d99a3c" letter-spacing="1">{L.esc(title)}</text>')
     gx, gw = 36, 1448 - iw
-    viewport(out, gx, y + 36, gw, H, sel, -560 if obj is NODE else -200)
-    inspector(out, gx + gw, y + 36, iw, H, obj, tab, scroll)
+    viewport(out, gx, y + 36 + TB.H, gw, H - TB.H, sel, -560 if obj is NODE else -200)
+    inspector(out, gx + gw, y + 36 + TB.H, iw, H - TB.H, obj, tab, scroll)
+    TB.strip(out, gx, y + 36, 1448, inspector=True)
     y += H + 70
 width = 1520
 out.append('</svg>')

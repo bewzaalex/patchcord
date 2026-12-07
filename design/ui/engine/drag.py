@@ -8,6 +8,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import layout as L
+import toolbar as TB
 
 EQ_FL = ('ff', 'output_FL', 'eq', 'playback_FL', 'audio')
 PANELS = [
@@ -35,7 +36,9 @@ def main():
             if s[0] == 'carry' and s[3] is None and s[4] is None:
                 # the pointer on its way to the Scarlett, clear of other links, short of holding
                 s = ('carry', 'ff', 'output_FL', (40 + 30 + L.COL_W * 4 - 70, t + 190), None)
-            return L.scene(40, t, o, sel=s, **L.GRAPH)
+            bottom = L.scene(40, t + TB.H + 20, o, sel=s, **L.GRAPH)
+            TB.strip(o, 40, t, 1440)
+            return bottom
         y = L.panel(out, y, title, draw)
     width = 1520
     out.append('</svg>')

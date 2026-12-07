@@ -454,8 +454,15 @@ def main():
     out.append(f'<text x="30" y="58" font-family="{SANS}" font-size="12" fill="{DIM}">A node\'s block; the graph as chains in rows, columns as the sound goes, blocks at whole positions, a group in a frame, not linked under a line; links; what is selected.</text>')
     anatomy(30, 90, out)
     y = 250
-    y = panel(out, y, 'THE GRAPH · CHAINS, THEN NOT LINKED · THE POINTER OVER A NODE IN ERROR',
-              lambda o, t: scene(40, t, o, hover=('error', 'usb'), **GRAPH))
+    import sys
+    sys.path.insert(0, HERE)
+    import toolbar as TB  # it draws with this file's blocks: taken in here, not at its top
+
+    def window(o, t):
+        bottom = scene(40, t + TB.H + 20, o, hover=('error', 'usb'), **GRAPH)
+        TB.strip(o, 40, t, 1440)
+        return bottom
+    y = panel(out, y, 'THE GRAPH · CHAINS, THEN NOT LINKED · THE TOOLBAR OVER IT · THE POINTER OVER A NODE IN ERROR', window)
     y = panel(out, y, 'A GROUP · THE POINTER OVER ITS ARROW: IT TELLS THE ARROW IS INFERRED, AND FROM WHAT',
               lambda o, t: scene(40, t, o, hover=('arrow', 'eq', 'eqout'), **GRAPH))
     y = panel(out, y, 'A GROUP OF SIX · A COMBINED SINK, FROM A REAL GRAPH · THE POINTER OVER A CUT NAME',

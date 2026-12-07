@@ -329,12 +329,47 @@
 <circle cx="360" cy="1006.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
 <text x="370" y="1010.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
 </g>
-<rect x="60" y="104" width="200" height="30" rx="6" fill="#16181b" stroke="#f5bf5b" stroke-width="1.4"/>
-<circle cx="73.9" cy="117.9" r="3.6" fill="none" stroke="#8b9098" stroke-width="1.4"/>
-<line x1="76.7" y1="120.7" x2="79.8" y2="123.8" stroke="#8b9098" stroke-width="1.6" stroke-linecap="round"/>
-<text x="88.5" y="123.5" font-family="Inter, sans-serif" font-size="12" fill="#e3e5e8">firefox</text>
-<line x1="124.0" y1="112" x2="124.0" y2="126" stroke="#e3e5e8" stroke-width="1.2"/>
-<text x="250.5" y="123" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" text-anchor="end">2 found</text>
+<rect x="40" y="104" width="1440" height="24" fill="#202226"/>
+<line x1="40" y1="128" x2="1480" y2="128" stroke="#3a3e46"/>
+<g transform="translate(52,109.0) scale(0.875)">
+<rect x="1" y="3" width="5" height="4" rx="1" fill="none" stroke="#f5bf5b" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/><rect x="10" y="9" width="5" height="4" rx="1" fill="none" stroke="#f5bf5b" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M6,5 C9,5 7,11 10,11" fill="none" stroke="#f5bf5b" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="71" y="120" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#f5bf5b" text-anchor="start" letter-spacing="0.8">ENGINE</text>
+<line x1="125.30000000000001" y1="110" x2="125.30000000000001" y2="122" stroke="#3a3e46"/>
+<g transform="translate(136.3,109.0) scale(0.875)">
+<path d="M4,6 h6 a4,4 0 0 1 0,8 h-4" fill="none" stroke="#e3e5e8" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5,3 l-3,3 l3,3" fill="none" stroke="#e3e5e8" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g transform="translate(158.3,109.0) scale(0.875)">
+<path d="M12,6 h-6 a4,4 0 0 0 0,8 h4" fill="none" stroke="#3a3e46" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5,3 l3,3 l-3,3" fill="none" stroke="#3a3e46" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<line x1="185.3" y1="110" x2="185.3" y2="122" stroke="#3a3e46"/>
+<text x="196.3" y="120" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" text-anchor="start" letter-spacing="0.8">ARRANGE</text>
+<text x="256.15000000000003" y="120" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" text-anchor="start" letter-spacing="0.8">FIT</text>
+<text x="289.8" y="120" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" text-anchor="start" letter-spacing="0.8">1:1</text>
+<g transform="translate(325.45,109.0) scale(0.875)">
+<path d="M3,8 h10" fill="none" stroke="#e3e5e8" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="369.65" y="120" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098" text-anchor="end" letter-spacing="0.8">64%</text>
+<g transform="translate(373.65,109.0) scale(0.875)">
+<path d="M3,8 h10 M8,3 v10" fill="none" stroke="#e3e5e8" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<line x1="400.65" y1="110" x2="400.65" y2="122" stroke="#3a3e46"/>
+<rect x="407.65" y="106" width="200" height="20" rx="5" fill="#16181b" stroke="#f5bf5b" stroke-width="1.2"/>
+<circle cx="420.65" cy="116" r="4.6" fill="none" stroke="#8b9098" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M424.15,119.5 l3.5,3.5" fill="none" stroke="#8b9098" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="433.65" y="120.5" font-family="Inter, sans-serif" font-size="11" fill="#e3e5e8" text-anchor="start">firefox</text>
+<line x1="466.4" y1="110" x2="466.4" y2="122" stroke="#e3e5e8" stroke-width="1.2"/>
+<text x="601.65" y="120" font-family="JetBrains Mono, monospace" font-size="9" fill="#e3e5e8" text-anchor="end">2 found</text>
+<text x="1409.05" y="120" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098" text-anchor="start" letter-spacing="0.8">INSPECTOR</text>
+<g transform="translate(1390.05,109.0) scale(0.875)">
+<rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="#8b9098" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5,2.5 v11" fill="none" stroke="#8b9098" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M11.2,5.5 h1.8 M11.2,8 h1.8" fill="none" stroke="#8b9098" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="1282.35" y="120" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098" text-anchor="start" letter-spacing="0.8">UNDER THE HOOD</text>
+<g transform="translate(1263.35,109.0) scale(0.875)">
+<rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="#8b9098" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/><path d="M1.5,9.5 h13" fill="none" stroke="#8b9098" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M4,11.5 h3 M8.5,11.5 h3" fill="none" stroke="#8b9098" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
 <rect x="20" y="1081" width="1480" height="1001" rx="8" fill="#1d1f23" stroke="#3a3e46"/>
 <text x="36" y="1103" font-family="JetBrains Mono, monospace" font-size="11" fill="#d99a3c" letter-spacing="1">2 · ENTER: THE FIRST IS SELECTED, THE GRAPH MOVED TO SHOW IT</text>
 <text x="40" y="1938" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
@@ -657,12 +692,47 @@
 <circle cx="360" cy="2027.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
 <text x="370" y="2031.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
 </g>
-<rect x="60" y="1125" width="200" height="30" rx="6" fill="#16181b" stroke="#f5bf5b" stroke-width="1.4"/>
-<circle cx="73.9" cy="1138.9" r="3.6" fill="none" stroke="#8b9098" stroke-width="1.4"/>
-<line x1="76.7" y1="1141.7" x2="79.8" y2="1144.8" stroke="#8b9098" stroke-width="1.6" stroke-linecap="round"/>
-<text x="88.5" y="1144.5" font-family="Inter, sans-serif" font-size="12" fill="#e3e5e8">firefox</text>
-<line x1="124.0" y1="1133" x2="124.0" y2="1147" stroke="#e3e5e8" stroke-width="1.2"/>
-<text x="250.5" y="1144" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" text-anchor="end">1 of 2</text>
+<rect x="40" y="1125" width="1440" height="24" fill="#202226"/>
+<line x1="40" y1="1149" x2="1480" y2="1149" stroke="#3a3e46"/>
+<g transform="translate(52,1130.0) scale(0.875)">
+<rect x="1" y="3" width="5" height="4" rx="1" fill="none" stroke="#f5bf5b" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/><rect x="10" y="9" width="5" height="4" rx="1" fill="none" stroke="#f5bf5b" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M6,5 C9,5 7,11 10,11" fill="none" stroke="#f5bf5b" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="71" y="1141" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#f5bf5b" text-anchor="start" letter-spacing="0.8">ENGINE</text>
+<line x1="125.30000000000001" y1="1131" x2="125.30000000000001" y2="1143" stroke="#3a3e46"/>
+<g transform="translate(136.3,1130.0) scale(0.875)">
+<path d="M4,6 h6 a4,4 0 0 1 0,8 h-4" fill="none" stroke="#e3e5e8" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5,3 l-3,3 l3,3" fill="none" stroke="#e3e5e8" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g transform="translate(158.3,1130.0) scale(0.875)">
+<path d="M12,6 h-6 a4,4 0 0 0 0,8 h4" fill="none" stroke="#3a3e46" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5,3 l3,3 l-3,3" fill="none" stroke="#3a3e46" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<line x1="185.3" y1="1131" x2="185.3" y2="1143" stroke="#3a3e46"/>
+<text x="196.3" y="1141" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" text-anchor="start" letter-spacing="0.8">ARRANGE</text>
+<text x="256.15000000000003" y="1141" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" text-anchor="start" letter-spacing="0.8">FIT</text>
+<text x="289.8" y="1141" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" text-anchor="start" letter-spacing="0.8">1:1</text>
+<g transform="translate(325.45,1130.0) scale(0.875)">
+<path d="M3,8 h10" fill="none" stroke="#e3e5e8" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="369.65" y="1141" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098" text-anchor="end" letter-spacing="0.8">64%</text>
+<g transform="translate(373.65,1130.0) scale(0.875)">
+<path d="M3,8 h10 M8,3 v10" fill="none" stroke="#e3e5e8" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<line x1="400.65" y1="1131" x2="400.65" y2="1143" stroke="#3a3e46"/>
+<rect x="407.65" y="1127" width="200" height="20" rx="5" fill="#16181b" stroke="#f5bf5b" stroke-width="1.2"/>
+<circle cx="420.65" cy="1137" r="4.6" fill="none" stroke="#8b9098" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M424.15,1140.5 l3.5,3.5" fill="none" stroke="#8b9098" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="433.65" y="1141.5" font-family="Inter, sans-serif" font-size="11" fill="#e3e5e8" text-anchor="start">firefox</text>
+<line x1="466.4" y1="1131" x2="466.4" y2="1143" stroke="#e3e5e8" stroke-width="1.2"/>
+<text x="601.65" y="1141" font-family="JetBrains Mono, monospace" font-size="9" fill="#e3e5e8" text-anchor="end">1 of 2</text>
+<text x="1409.05" y="1141" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098" text-anchor="start" letter-spacing="0.8">INSPECTOR</text>
+<g transform="translate(1390.05,1130.0) scale(0.875)">
+<rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="#8b9098" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5,2.5 v11" fill="none" stroke="#8b9098" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M11.2,5.5 h1.8 M11.2,8 h1.8" fill="none" stroke="#8b9098" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="1282.35" y="1141" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098" text-anchor="start" letter-spacing="0.8">UNDER THE HOOD</text>
+<g transform="translate(1263.35,1130.0) scale(0.875)">
+<rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="#8b9098" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/><path d="M1.5,9.5 h13" fill="none" stroke="#8b9098" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M4,11.5 h3 M8.5,11.5 h3" fill="none" stroke="#8b9098" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
 <rect x="20" y="2102" width="1480" height="1001" rx="8" fill="#1d1f23" stroke="#3a3e46"/>
 <text x="36" y="2124" font-family="JetBrains Mono, monospace" font-size="11" fill="#d99a3c" letter-spacing="1">3 · A LONG SEARCH: THE FIELD AT ITS WIDEST, THE TEXT CUT AT ITS START</text>
 <text x="40" y="2959" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
@@ -999,10 +1069,45 @@
 <circle cx="360" cy="3048.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
 <text x="370" y="3052.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
 </g>
-<rect x="60" y="2146" width="357.5" height="30" rx="6" fill="#16181b" stroke="#f5bf5b" stroke-width="1.4"/>
-<circle cx="73.9" cy="2159.9" r="3.6" fill="none" stroke="#8b9098" stroke-width="1.4"/>
-<line x1="76.7" y1="2162.7" x2="79.8" y2="2165.8" stroke="#8b9098" stroke-width="1.6" stroke-linecap="round"/>
-<text x="88.5" y="2165.5" font-family="Inter, sans-serif" font-size="12" fill="#e3e5e8">…LP Smart Sound Technology Audio Controller HDMI</text>
-<line x1="371.0" y1="2154" x2="371.0" y2="2168" stroke="#e3e5e8" stroke-width="1.2"/>
-<text x="408.0" y="2165" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" text-anchor="end">none</text>
+<rect x="40" y="2146" width="1440" height="24" fill="#202226"/>
+<line x1="40" y1="2170" x2="1480" y2="2170" stroke="#3a3e46"/>
+<g transform="translate(52,2151.0) scale(0.875)">
+<rect x="1" y="3" width="5" height="4" rx="1" fill="none" stroke="#f5bf5b" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/><rect x="10" y="9" width="5" height="4" rx="1" fill="none" stroke="#f5bf5b" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M6,5 C9,5 7,11 10,11" fill="none" stroke="#f5bf5b" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="71" y="2162" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#f5bf5b" text-anchor="start" letter-spacing="0.8">ENGINE</text>
+<line x1="125.30000000000001" y1="2152" x2="125.30000000000001" y2="2164" stroke="#3a3e46"/>
+<g transform="translate(136.3,2151.0) scale(0.875)">
+<path d="M4,6 h6 a4,4 0 0 1 0,8 h-4" fill="none" stroke="#e3e5e8" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5,3 l-3,3 l3,3" fill="none" stroke="#e3e5e8" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g transform="translate(158.3,2151.0) scale(0.875)">
+<path d="M12,6 h-6 a4,4 0 0 0 0,8 h4" fill="none" stroke="#3a3e46" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5,3 l3,3 l-3,3" fill="none" stroke="#3a3e46" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<line x1="185.3" y1="2152" x2="185.3" y2="2164" stroke="#3a3e46"/>
+<text x="196.3" y="2162" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" text-anchor="start" letter-spacing="0.8">ARRANGE</text>
+<text x="256.15000000000003" y="2162" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" text-anchor="start" letter-spacing="0.8">FIT</text>
+<text x="289.8" y="2162" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" text-anchor="start" letter-spacing="0.8">1:1</text>
+<g transform="translate(325.45,2151.0) scale(0.875)">
+<path d="M3,8 h10" fill="none" stroke="#e3e5e8" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="369.65" y="2162" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098" text-anchor="end" letter-spacing="0.8">64%</text>
+<g transform="translate(373.65,2151.0) scale(0.875)">
+<path d="M3,8 h10 M8,3 v10" fill="none" stroke="#e3e5e8" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<line x1="400.65" y1="2152" x2="400.65" y2="2164" stroke="#3a3e46"/>
+<rect x="407.65" y="2148" width="355.5" height="20" rx="5" fill="#16181b" stroke="#f5bf5b" stroke-width="1.2"/>
+<circle cx="420.65" cy="2158" r="4.6" fill="none" stroke="#8b9098" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M424.15,2161.5 l3.5,3.5" fill="none" stroke="#8b9098" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="433.65" y="2162.5" font-family="Inter, sans-serif" font-size="11" fill="#e3e5e8" text-anchor="start">… Lake-LP Smart Sound Technology Audio Controller HDMI</text>
+<line x1="723.15" y1="2152" x2="723.15" y2="2164" stroke="#e3e5e8" stroke-width="1.2"/>
+<text x="757.15" y="2162" font-family="JetBrains Mono, monospace" font-size="9" fill="#e3e5e8" text-anchor="end">none</text>
+<text x="1409.05" y="2162" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098" text-anchor="start" letter-spacing="0.8">INSPECTOR</text>
+<g transform="translate(1390.05,2151.0) scale(0.875)">
+<rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="#8b9098" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5,2.5 v11" fill="none" stroke="#8b9098" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M11.2,5.5 h1.8 M11.2,8 h1.8" fill="none" stroke="#8b9098" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="1282.35" y="2162" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098" text-anchor="start" letter-spacing="0.8">UNDER THE HOOD</text>
+<g transform="translate(1263.35,2151.0) scale(0.875)">
+<rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="#8b9098" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/><path d="M1.5,9.5 h13" fill="none" stroke="#8b9098" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M4,11.5 h3 M8.5,11.5 h3" fill="none" stroke="#8b9098" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
 </svg>
