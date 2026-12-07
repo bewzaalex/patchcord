@@ -43,8 +43,9 @@ is kept for it and is never a layer.
   is never reused: a requirement removed keeps its number, marked *Removed* with the reason.
   When a file is renamed or moved, its IDs change with it, as a change to rules.
 - **Title**: the rule in a few words.
-- **Statement**: one rule that can be checked, with MUST, MUST NOT, SHOULD or MAY as in
-  RFC 2119. Two rules are two requirements.
+- **Statement**: what is required of one thing, checked as one, with MUST, MUST NOT, SHOULD or
+  MAY as in RFC 2119. Several MUSTs about one thing, such as how one part of the screen looks,
+  MAY stand in one requirement; rules about two things are two requirements.
 - **Cases**: examples of what it means, the edge cases first.
 - **Acceptance**: how it is checked: a test, a reference image, or both. A requirement no
   one can check is not finished. A reference image is an approved mockup at
