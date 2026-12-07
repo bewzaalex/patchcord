@@ -345,8 +345,8 @@ Acceptance: test `behavior_engine_uth_05`.
 
 A click on undo, redo, arrange, fit, 1:1, −, +, Under the hood or the inspector MUST do what
 its key does in Engine (`spec/behavior/keys.md`), whatever has the keyboard: the find field, open,
-stays as it is. A click on the find field MUST do what Ctrl+F does: open it, or put the keyboard
-in it (BEHAVIOR-ENGINE-FIND-01).
+stays as it is, the keyboard in it. A click on the find field MUST do what Ctrl+F does: open it;
+open, nothing (BEHAVIOR-ENGINE-FIND-01).
 Undo with nothing to undo, or redo with nothing to do again, does nothing; the view shown,
 clicked, does nothing.
 

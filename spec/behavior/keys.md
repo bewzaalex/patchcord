@@ -68,7 +68,7 @@ Acceptance: test `behavior_keys_rules_04`.
 | F | fits the whole graph in the graph's room | BEHAVIOR-ENGINE-NAV-03 |
 | Ctrl+0 | zoom 100 % | BEHAVIOR-ENGINE-NAV-03 |
 | Ctrl+= / Ctrl+- | zoom in / out, about the middle | BEHAVIOR-ENGINE-NAV-01 |
-| Ctrl+F | opens the find field, or puts the keyboard in it | BEHAVIOR-ENGINE-FIND-01 |
+| Ctrl+F | opens the find field, the keyboard in it | BEHAVIOR-ENGINE-FIND-01 |
 | I | turns the inspector on and off | BEHAVIOR-ENGINE-INSPECT-01 |
 | U | turns Under the hood on and off | BEHAVIOR-ENGINE-UTH-01 |
 
@@ -80,9 +80,14 @@ Acceptance: test `behavior_keys_rules_04`.
 
 ## Engine / the find field
 
+While open, the find field has the keyboard (BEHAVIOR-KEYS-RULES-02).
+
 | Key | What it does | Requirement |
 |---|---|---|
 | Enter | selects the next match | BEHAVIOR-ENGINE-FIND-03 |
 | Shift+Enter | selects the one before | BEHAVIOR-ENGINE-FIND-03 |
+| Backspace | takes away the letter before the caret | BEHAVIOR-KEYS-RULES-02 |
 | Delete | takes away the letter after the caret; the caret stands at the end of what is typed, so nothing; never a link | BEHAVIOR-KEYS-RULES-02 |
-| Esc | closes the field, the graph as it was | BEHAVIOR-ENGINE-FIND-01 |
+| Ctrl+Z | undoes the last typing in the field, never a link | BEHAVIOR-KEYS-RULES-02 |
+| Ctrl+F | nothing: the keyboard is in the field already | BEHAVIOR-ENGINE-FIND-01 |
+| Esc | closes the field: nothing dimmed by it any more; a node Enter selected stays selected | BEHAVIOR-ENGINE-FIND-01 |
