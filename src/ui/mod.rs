@@ -306,7 +306,8 @@ impl App {
     /// forgotten when it is no longer listened to.
     fn listen_to_profiler(&mut self) {
         let uth = self.under_the_hood.frame.panel();
-        let wanted = uth.on && (uth.tab == "pw-top" || uth.tab == "problems");
+        let wanted = uth.on
+            && (uth.tab == crate::config::tab::PW_TOP || uth.tab == crate::config::tab::PROBLEMS);
         if wanted == self.profiler_on {
             return;
         }

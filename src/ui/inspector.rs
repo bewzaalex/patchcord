@@ -2,7 +2,7 @@
 //! right (spec/ui/engine.md «Inspector», spec/behavior/engine.md «The inspector»).
 
 use super::sheet::{self, Line, PanelFrame, Sheet, Side};
-use crate::config::{INSPECTOR_TABS, Panel};
+use crate::config::{INSPECTOR_TABS, Panel, tab};
 use crate::engine::link::own_link;
 use crate::model::{Graph, Node, Object, Objects, Origin, Told};
 use crate::render::picture::{Face, Label, Look, Picture, Rect};
@@ -216,8 +216,8 @@ pub fn param_lines(
 /// The lines of a tab for an object, for text `width` wide.
 pub fn lines(object: &Object, tab: &str, width: f32, folded: &BTreeSet<String>) -> Vec<Line> {
     match tab {
-        "props" => sheet::pairs(&props(object), width),
-        "params" => param_lines(&params(object), width, folded),
+        tab::PROPS => sheet::pairs(&props(object), width),
+        tab::PARAMS => param_lines(&params(object), width, folded),
         _ => sheet::pairs(&info(object), width),
     }
 }

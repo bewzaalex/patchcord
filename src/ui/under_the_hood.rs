@@ -4,7 +4,7 @@
 
 use super::inspector;
 use super::sheet::{self, Column, Line, PanelFrame, Sheet, Side};
-use crate::config::{Panel, UTH_TABS};
+use crate::config::{Panel, UTH_TABS, tab};
 use crate::model::{Kind, Objects};
 use crate::pipewire::events::Event;
 use crate::pipewire::profiler::{Block, Point};
@@ -518,7 +518,7 @@ impl UnderTheHood {
         sheet::caption(pic, panel, "UNDER THE HOOD");
         let objects_rows = object_rows(objects);
         let problems = problem_rows(objects, profile);
-        let tab = self.frame.panel.tab.as_str();
+        let shown = self.frame.panel.tab.as_str();
         let names = [
             "SYSTEM".to_string(),
             format!("OBJECTS {}", objects_rows.len()),
@@ -529,7 +529,7 @@ impl UnderTheHood {
         let tabs: Vec<(String, bool)> = names
             .into_iter()
             .zip(UTH_TABS)
-            .map(|(n, t)| (n, t == tab))
+            .map(|(n, t)| (n, t == shown))
             .collect();
         let top = y + 34.0;
         let sheet = Sheet::under(panel, top);
@@ -537,8 +537,8 @@ impl UnderTheHood {
         let follow = self.frame.scroll.at_end();
         let mut rows_ids = Vec::new();
         pic.clip(Some(sheet.content));
-        match tab {
-            "objects" => {
+        match shown {
+            tab::OBJECTS => {
                 let selected_row =
                     selected.and_then(|s| objects_rows.iter().position(|(id, _)| *id == s));
                 let (ids, rows): (Vec<u32>, Vec<Vec<String>>) = objects_rows.into_iter().unzip();
@@ -553,7 +553,7 @@ impl UnderTheHood {
                 );
                 rows_ids = ids;
             }
-            "events" => {
+            tab::EVENTS => {
                 let rows = event_rows(events);
                 self.frame.scroll.fit(sheet, sheet.table_height(rows.len()));
                 // at the end, it stays at the end as events come
@@ -562,7 +562,7 @@ impl UnderTheHood {
                 }
                 sheet::table(pic, &sheet, &EVENTS, &rows, None, self.frame.scroll.offset);
             }
-            "problems" => {
+            tab::PROBLEMS => {
                 self.frame
                     .scroll
                     .fit(sheet, sheet.table_height(problems.len()));
@@ -575,7 +575,7 @@ impl UnderTheHood {
                     self.frame.scroll.offset,
                 );
             }
-            "pw-top" if objects.of(Kind::Profiler).next().is_none() => {
+            tab::PW_TOP if objects.of(Kind::Profiler).next().is_none() => {
                 self.frame.scroll.fit(sheet, 0.0);
                 sheet::label(
                     pic,
@@ -589,7 +589,7 @@ impl UnderTheHood {
                     Some(sheet.content),
                 );
             }
-            "pw-top" => {
+            tab::PW_TOP => {
                 let rows = top_rows(objects, profile);
                 self.frame.scroll.fit(sheet, sheet.table_height(rows.len()));
                 sheet::table(pic, &sheet, &TOP, &rows, None, self.frame.scroll.offset);

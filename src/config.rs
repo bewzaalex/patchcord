@@ -322,8 +322,27 @@ pub struct Panel {
 
 /// The inspector's tabs, then Under the hood's, as the state names them; the first is the one
 /// shown the first time.
-pub const INSPECTOR_TABS: [&str; 3] = ["info", "props", "params"];
-pub const UTH_TABS: [&str; 5] = ["system", "objects", "pw-top", "events", "problems"];
+pub const INSPECTOR_TABS: [&str; 3] = [tab::INFO, tab::PROPS, tab::PARAMS];
+pub const UTH_TABS: [&str; 5] = [
+    tab::SYSTEM,
+    tab::OBJECTS,
+    tab::PW_TOP,
+    tab::EVENTS,
+    tab::PROBLEMS,
+];
+
+/// Each tab as the state names it, so a tab is only ever named here (UI-ENGINE-INSPECT-03,
+/// UI-ENGINE-UTH-01).
+pub mod tab {
+    pub const INFO: &str = "info";
+    pub const PROPS: &str = "props";
+    pub const PARAMS: &str = "params";
+    pub const SYSTEM: &str = "system";
+    pub const OBJECTS: &str = "objects";
+    pub const PW_TOP: &str = "pw-top";
+    pub const EVENTS: &str = "events";
+    pub const PROBLEMS: &str = "problems";
+}
 
 /// What Patchcord keeps of itself (BEHAVIOR-CONFIG-STATE-01).
 #[derive(Clone, Debug, PartialEq)]
