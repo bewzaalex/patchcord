@@ -13,11 +13,13 @@ to be so, found in PipeWire's source:
 |---|---|---|
 | a node's `node.driver-id` | the node moves to another driver | 1.6.9 |
 | a node's `n-input-ports`, `n-output-ports` | a port is added or removed | 1.6.9 |
-| an object's `permissions` | they change but leave it seen, as when a client's are set after it comes | 1.6.9 |
 
-A field found so later is added here. Permissions are shown only, in the inspector, and come
-with the registry, not with an object's info: they are not read again, and may be shown as
-they were.
+A field found so later is added here.
+
+An object's `permissions` change without telling too, where they change but leave it seen, as
+when a client's are set after it comes (PipeWire 1.6.9). They are the one exception: they come
+with the registry, not with the object's info, and only the registry listing all objects again
+could read them, so Patchcord doesn't, and the inspector MAY show them as they were.
 
 Cases:
 - nodes 201 and 202 move from driver 91, which goes away, to driver 374: PipeWire tells no
