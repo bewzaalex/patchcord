@@ -483,9 +483,11 @@ Acceptance: test `ui_engine_layout_02` on the test graphs.
 ### UI-ENGINE-LAYOUT-03 — Places
 
 In each column of the chains, a block MUST stand at a whole position, `slot` below the last; a taller block
-takes as many as it needs. Each MUST stand where its links are shortest and its chain highest,
-a position up worth `slot-up` of link; no block where a link it doesn't end at passes under
-it. Found within its whole search, the same on any machine, so one graph is laid out alike
+takes as many as it needs. Each MUST stand where its links are shortest, a link's length being
+how far apart up and down its two ports' dots are, and its chain highest, a position up worth
+`slot-up` of that length; no block where a link it doesn't end at, and that isn't a loop
+(UI-ENGINE-LINK-06), passes under it: a loop may pass across blocks. Found within its whole
+search, the same on any machine, so one graph is laid out alike
 everywhere; only past `layout-stop` does the search stop where it is
 (QUALITY-PERFORMANCE-LAYOUT-01), and then a slower machine may stop it sooner.
 
@@ -493,9 +495,10 @@ Cases:
 - the Scarlett, Bitwig recording it, Bitwig playing to the speakers: one row, straight links;
 - sixteen recorders on one chain: each in the free place nearest what it records, none where
   another's link passes under it.
+- Bitwig's return from an EQ, a loop: it may pass across a block on its way back.
 
 Acceptance: test `ui_engine_layout_03` on the test graphs: every block at a whole position,
-no link under a block it doesn't end at.
+no link that isn't a loop under a block it doesn't end at.
 
 ### UI-ENGINE-LAYOUT-04 — Clear of other ports
 
