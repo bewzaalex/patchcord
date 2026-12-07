@@ -647,8 +647,8 @@ def compact(nodes, keys, col, top, pairs, drawn, groups):
         return any(r[0] + 2 < px < r[2] - 2 and r[1] - 4 < py < r[3] + 4 for px, py in curve_points(x1, y1, x2, y2))
     def frame(ks, at):
         xs = [x[m] for m in ks]
-        return (min(xs) - 12, min(at(m) for m in ks) * SLOT - 24,
-                max(xs) + W + 12, max(at(m) * SLOT + height(nodes[m]) for m in ks) + 10)
+        return (min(xs) - GROUP_MARGIN, min(at(m) for m in ks) * SLOT - GROUP_TOP,
+                max(xs) + W + GROUP_MARGIN, max(at(m) * SLOT + height(nodes[m]) for m in ks) + GROUP_BOTTOM)
     def wrong(k, s_):
         at = lambda m: s_ if m == k else slot[m]
         n = 0
