@@ -104,10 +104,11 @@ pub const DIM_DASH: [f32; 2] = [2.0, 3.0];
 pub const ZOOM_MIN: f32 = 0.25;
 pub const ZOOM_MAX: f32 = 3.0;
 
-/// `column-pitch`, `block-gap`, `group-top`, `group-margin`,
+/// `column-pitch`, `block-gap`, `chain-gap`, `group-top`, `group-margin`,
 /// `group-bottom`, `loop-gap`, `slot`, `slot-up`, `frame-clear`
 pub const COLUMN_PITCH: f32 = 290.0;
 pub const BLOCK_GAP: f32 = 26.0;
+pub const CHAIN_GAP: f32 = 52.0;
 pub const GROUP_TOP: f32 = 12.0;
 pub const GROUP_MARGIN: f32 = 8.0;
 pub const GROUP_BOTTOM: f32 = 8.0;

@@ -7,8 +7,8 @@ use super::geometry::{
 };
 use crate::model::{Graph, Node};
 use crate::tokens::{
-    BLOCK_GAP, COLUMN_PITCH, FRAME_CLEAR, GROUP_BOTTOM, GROUP_MARGIN, GROUP_TOP, LOOP_GAP, SLOT,
-    SLOT_UP,
+    BLOCK_GAP, CHAIN_GAP, COLUMN_PITCH, FRAME_CLEAR, GROUP_BOTTOM, GROUP_MARGIN, GROUP_TOP,
+    LOOP_GAP, SLOT, SLOT_UP,
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::time::{Duration, Instant};
@@ -783,10 +783,11 @@ impl Chain {
 
 /// One chain laid out from `top`: its places, its columns, its groups' frames and arrows; its
 /// bottom returned (UI-ENGINE-LAYOUT-01..03).
+/// One chain laid out on its own, its highest block or frame at the top; how low it reaches,
+/// its frames' room under it counted.
 fn lay_chain(
     graph: &Graph,
     members: &BTreeSet<u32>,
-    top: f32,
     in_time: &dyn Fn() -> bool,
     layout: &mut Layout,
 ) -> f32 {
@@ -795,14 +796,23 @@ fn lay_chain(
     let mut chain = Chain::new(graph, members, &column, &arrows, &groups);
     chain.search(in_time);
 
-    let mut bottom = top;
+    // a frame over the chain's highest blocks reaches above them: all moved down by as much
+    let highest = chain.slot.iter().copied().min().unwrap_or(0);
+    let at_top = |m: &u32| {
+        let i = chain.ids.iter().position(|id| id == m);
+        i.is_some_and(|i| chain.slot[i] == highest)
+    };
+    let frame_room = if groups.values().any(|ms| ms.iter().any(at_top)) {
+        GROUP_TOP
+    } else {
+        0.0
+    };
     for (i, id) in chain.ids.iter().enumerate() {
         let place = Place {
             x: LEFT + chain.column[i] as f32 * COLUMN_PITCH,
-            y: top + top_of(chain.slot[i]),
+            y: frame_room + top_of(chain.slot[i] - highest),
             height: chain.height[i],
         };
-        bottom = bottom.max(place.y + place.height);
         layout.places.insert(*id, place);
     }
     for (g, ms) in &groups {
@@ -810,6 +820,12 @@ fn lay_chain(
             .frames
             .extend(group_frame(graph, g, ms, &layout.places));
     }
+    let bottom = layout
+        .places
+        .values()
+        .map(|p| p.y + p.height)
+        .chain(layout.frames.iter().map(|f| f.y + f.height))
+        .fold(0.0, f32::max);
     let key = members.first().copied().unwrap_or(0);
     layout.chains.extend(members.iter().map(|id| (*id, key)));
     layout.columns.extend(column);
@@ -1038,21 +1054,15 @@ impl Layout {
         let parts: Vec<(Layout, f32, usize)> = chains
             .iter()
             .map(|members| {
-                // room above for a group's frame and its title
-                let room = if groups_of(graph, members).is_empty() {
-                    0.0
-                } else {
-                    GROUP_TOP
-                };
                 let mut part = Layout::default();
-                let bottom = lay_chain(graph, members, room, in_time, &mut part);
+                let bottom = lay_chain(graph, members, in_time, &mut part);
                 let width = part.columns.values().copied().max().unwrap_or(0) + 1;
                 (part, bottom, width)
             })
             .collect();
         let widest = parts.iter().map(|(_, _, w)| *w).max().unwrap_or(0);
-        // the next row a whole position past this one's bottom, and a `slot` left empty
-        let next_row = |y: f32, tall: f32| y + ((tall + BLOCK_GAP) / SLOT).ceil() * SLOT + SLOT;
+        // the next row chain-gap under this one's lowest block or frame
+        let next_row = |y: f32, tall: f32| y + tall + CHAIN_GAP;
         let (mut y, mut used, mut tall) = (0.0, 0, 0.0_f32);
         for (part, bottom, width) in parts {
             if used > 0 && used + 1 + width > widest {
@@ -1288,20 +1298,13 @@ impl Layout {
             .reduce(f32::max)
     }
 
-    /// A chain all new: laid out on its own, as a row of its own under the others.
+    /// A chain all new: laid out on its own, as a row of its own under the others, chain-gap
+    /// under their lowest block or frame (UI-ENGINE-AREA-01).
     fn new_row(&mut self, graph: &Graph, members: &BTreeSet<u32>) {
-        let room = if groups_of(graph, members).is_empty() {
-            0.0
-        } else {
-            GROUP_TOP
-        };
         let mut part = Layout::default();
-        lay_chain(graph, members, room, &|| true, &mut part);
+        lay_chain(graph, members, &|| true, &mut part);
         part.frames.clear();
-        // a `slot` left empty under the rows above (UI-ENGINE-AREA-01)
-        let top = self
-            .rows_bottom()
-            .map_or(0.0, |bottom| row_after(bottom) + SLOT);
+        let top = self.rows_bottom().map_or(0.0, |bottom| bottom + CHAIN_GAP);
         self.take_in(part, 0, top);
     }
 
@@ -1313,14 +1316,14 @@ impl Layout {
         })
     }
 
-    /// Where `row` must end: the `slot` left empty above the rows under it, or «not linked»;
-    /// none under it, nowhere.
+    /// Where `row` must end, for a block in it to keep `block-gap` under it: chain-gap above
+    /// the rows under it, or «not linked»; none under it, nowhere.
     fn row_end(&self, row: f32) -> f32 {
         self.rows
             .values()
             .copied()
             .filter(|r| *r > row)
-            .map(|r| r - SLOT)
+            .map(|r| r - (CHAIN_GAP - BLOCK_GAP))
             .chain(self.not_linked)
             .fold(f32::INFINITY, f32::min)
     }

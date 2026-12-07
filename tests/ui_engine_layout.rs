@@ -8,7 +8,9 @@ use patchcord::engine::geometry::{BLOCK_WIDTH, link_curve_of, on_curve};
 use patchcord::engine::layout::{FrameKind, Layout, NOT_LINKED_LINE};
 use patchcord::model::Graph;
 use patchcord::render::picture::{Look, Owner, Part, Picture};
-use patchcord::tokens::{BLOCK_GAP, ERROR, FRAME_CLEAR, GROUP_TOP, LOOP_GAP, SIZE_TITLE, SLOT};
+use patchcord::tokens::{
+    BLOCK_GAP, CHAIN_GAP, ERROR, FRAME_CLEAR, GROUP_TOP, LOOP_GAP, SIZE_TITLE, SLOT,
+};
 use serde_json::json;
 
 /// No two blocks overlap.
@@ -101,14 +103,10 @@ fn ui_engine_area_01() {
     assert!(top(30) < top(70), "the bigger chain first");
     let line = layout.not_linked.expect("a line over «not linked»");
     assert!(top(70) < line && line < top(80));
-    // a slot left empty between the rows of chains
+    // chain-gap between the rows of chains
     let bottom = |id: u32| layout.places[&id].y + layout.places[&id].height;
     let first_row_bottom = [10, 20, 30].map(bottom).into_iter().fold(0.0, f32::max);
-    assert!(
-        top(70) - first_row_bottom >= SLOT,
-        "the second row {} under the first's bottom {first_row_bottom}",
-        top(70)
-    );
+    assert_eq!(top(70) - first_row_bottom, CHAIN_GAP);
     // «not linked» block-gap under the lowest block, its first row block-gap under its line
     let lowest = [60, 70].map(bottom).into_iter().fold(0.0, f32::max);
     assert_eq!(line - lowest, BLOCK_GAP);
