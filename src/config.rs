@@ -469,8 +469,12 @@ impl State {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;
         }
+        // written whole beside it, on the disk, then put in its place: a crash or a power cut
+        // leaves the old state or the new, never an empty one
         let new = path.with_extension("toml.new");
-        std::fs::write(&new, self.to_toml())?;
+        let mut file = std::fs::File::create(&new)?;
+        std::io::Write::write_all(&mut file, self.to_toml().as_bytes())?;
+        file.sync_all()?;
         std::fs::rename(&new, path)
     }
 }

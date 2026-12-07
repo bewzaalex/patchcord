@@ -8,6 +8,10 @@ on:
   pull_request:
     branches: [main]
 
+# it reads the code and writes nothing
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-24.04
@@ -16,7 +20,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # pipewire-sys and libspa-sys build their bindings with bindgen, which needs libclang
+      # pipewire-sys and libspa-sys build their bindings with bindgen, which needs libclang.
+      # Ubuntu 24.04 has PipeWire 1.0, older than the one Patchcord is made against (1.6.9):
+      # enough to build and run the tests, none of which talks to a live PipeWire
       - name: PipeWire headers
         run: |
           sudo apt-get update
