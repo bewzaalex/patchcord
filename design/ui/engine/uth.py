@@ -1,4 +1,4 @@
-"""Under the hood, under Engine's graph: five classic tabs, all PipeWire has, as it has it. On the
+"""Under the hood, under Engine's graph: six classic tabs: all PipeWire has, as it has it, and what Patchcord said. On the
 same graph and rules as layout.py; needs what layout.py needs. Writes uth.svg and uth.png; run:
 python3 -I uth.py.
 Values shaped on a real graph; its user and host names and MACs replaced (P-6)."""
@@ -58,6 +58,12 @@ EVENTS = [
     ('12:03:44.501', 'changed', 'Node', 140, 'state → idle'),
     ('12:03:52.009', 'changed', 'Node', 66, 'state → error, error → "error changing node state: Device or resource busy"'),
     ('12:04:02.330', 'removed', 'Link', 93, ''),
+]
+MESSAGES = [  # time, error or notice, what Patchcord said, word for word
+    ('12:01:07.412', 'notice', "In ~/.config/patchcord/config.toml, undo.steps = -5 can't be used: it must be a whole number from 1. Patchcord uses 100 until you change it."),
+    ('12:03:58.230', 'error', "PipeWire didn't make the link from Firefox output_FL to HDMI playback_FL: no common format."),
+    ('12:05:12.901', 'error', "Patchcord lost its connection to PipeWire: connection error. What is shown is as it was then, and changes can't be made until it connects again; it tries every 3 s."),
+    ('12:05:16.022', 'notice', 'Patchcord is connected to PipeWire again. The graph is read afresh, and changes can be made.'),
 ]
 PROBLEMS = [
     ('Node', 66, 'error', 'error changing node state: Device or resource busy'),
@@ -128,7 +134,7 @@ def under_the_hood(out, x, y, w, h, active):
     for i in range(3):
         out.append(f'<circle cx="{x + w / 2 - 8 + i * 8}" cy="{y}" r="1.6" fill="{L.DIM}"/>')
     out.append(f'<text x="{x + 14}" y="{y + 22}" font-family="{L.MONO}" font-size="9" fill="{L.DIM}" letter-spacing="1">UNDER THE HOOD</text>')
-    names = ['SYSTEM', f'OBJECTS {len(OBJECTS)}', 'PW-TOP', f'EVENTS {len(EVENTS)}', f'PROBLEMS {len(PROBLEMS)}']
+    names = ['SYSTEM', f'OBJECTS {len(OBJECTS)}', 'PW-TOP', f'EVENTS {len(EVENTS)}', f'PROBLEMS {len(PROBLEMS)}', f'MESSAGES {len(MESSAGES)}']
     act = next(n for n in names if n.startswith(active.split('-NONE')[0]))
     top = tabs(out, x, y + 34, w, names, act)
     out.append(f'<rect x="{x + 10}" y="{top}" width="{w - 20}" height="{y + h - top - 10}" fill="{SHEET}" stroke="{L.LINE}"/>')
@@ -180,6 +186,8 @@ def draw_tab(out, x, w, cx, cy, active):
         return table(out, cx, cy, w - 48, ['TIME', 'EVENT', 'TYPE', 'ID', 'WHAT'], EVENTS, widths=[130, 90, 80, 60, 600])
     elif active == 'PROBLEMS':
         return table(out, cx, cy, w - 48, ['TYPE', 'ID', 'STATE', 'PIPEWIRE SAYS'], PROBLEMS, widths=[90, 60, 80, 700])
+    elif active == 'MESSAGES':
+        return table(out, cx, cy, w - 48, ['TIME', 'SEVERITY', 'MESSAGE'], MESSAGES, widths=[130, 100, 1130])
 
 
 def viewport(out, x, y, w, h, sel):
@@ -200,7 +208,8 @@ for title, tab, sel in (
         ('3 · PW-TOP: EACH DRIVER AND THE NODES IT RUNS, AS PW-TOP SHOWS THEM', 'PW-TOP', None),
         ('4 · EVENTS: WHAT PIPEWIRE REPORTED, AS IT CAME', 'EVENTS', None),
         ('5 · PROBLEMS: ONLY WHAT PIPEWIRE ITSELF CALLS ONE: ERRORS, XRUNS', 'PROBLEMS', None),
-        ('6 · PW-TOP WITH NO PROFILER: SAID SO', 'PW-TOP-NONE', None)):
+        ('6 · PW-TOP WITH NO PROFILER: SAID SO', 'PW-TOP-NONE', None),
+        ('7 · MESSAGES: WHAT PATCHCORD SAID WHILE IT RUNS, WORD FOR WORD, ERRORS AND NOTICES, AFTER THEIR TOASTS ARE GONE', 'MESSAGES', None)):
     out.append(f'<rect x="20" y="{y}" width="1480" height="{GH + UH + 60}" rx="8" fill="{L.BG}" stroke="{L.LINE}"/>')
     out.append(f'<text x="36" y="{y + 22}" font-family="{L.MONO}" font-size="10.5" fill="#d99a3c" letter-spacing="1">{L.esc(title)}</text>')
     viewport(out, 36, y + 36 + TB.H, 1448, GH - TB.H, sel)
