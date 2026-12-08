@@ -148,5 +148,6 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `link-hit` | 6 px | how far from a link's line a click still selects it |
 | `link-snap` | 14 px | how near a port a carried link holds to it |
 | `carry-pull` | 80 px | the most a carried link held to no port reaches out of its port's side |
+| `grip-inset` | 5 px | how far inside a panel from its edge the three dots that say it drags stand |
 | `edge-zone` | 40 px | how near the edge of the graph's room a carried link moves the graph |
 | `tip-offset` | 14 px, 18 px | a tooltip right of and below the pointer |

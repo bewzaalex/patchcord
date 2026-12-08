@@ -193,6 +193,18 @@ Cases:
 
 Acceptance: test `ui_engine_tip_01`.
 
+## Lines
+
+### UI-ENGINE-LINE-01 — One kind of line between Engine's parts
+
+Every line parting Engine's parts MUST be one line, `area-line`, 1 thick: under the toolbar and
+between its groups, under «not linked», and between the graph and a panel. A panel's edge that
+drags (BEHAVIOR-ENGINE-INSPECT-02, UTH-02) MUST be that line too, with three dots in its middle,
+`grip-inset` inside the panel from it, in `text-dim`; with the pointer over it, the dots in
+`text`; while it is dragged, the line in `selected`.
+
+Acceptance: test `ui_engine_line_01`; reference `design/ui/engine/edges.png`, «1», «2», «3».
+
 ## The block
 
 ### UI-ENGINE-BLOCK-01 — One block a node
