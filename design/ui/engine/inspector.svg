@@ -1801,7 +1801,7 @@
 <circle cx="1029" cy="2902.0" r="1.4" fill="#8b9098"/>
 <circle cx="1029" cy="2908.0" r="1.4" fill="#8b9098"/>
 <circle cx="1029" cy="2914.0" r="1.4" fill="#8b9098"/>
-<text x="1254.0" y="2880.0" font-family="JetBrains Mono, monospace" font-size="14" fill="#8b9098" letter-spacing="1.6" text-anchor="middle">INSPECTOR</text>
+<text x="1254.0" y="2890.0" font-family="JetBrains Mono, monospace" font-size="14" fill="#8b9098" letter-spacing="1.6" text-anchor="middle">INSPECTOR</text>
 <text x="1254.0" y="2908.0" font-family="Inter, sans-serif" font-size="12" fill="#8b9098" text-anchor="middle">Select a node, a port or a link</text>
 <rect x="36" y="2616" width="1448" height="24" fill="#202226"/>
 <line x1="36" y1="2640" x2="1484" y2="2640" stroke="#3a3e46"/>

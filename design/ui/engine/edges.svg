@@ -238,9 +238,8 @@
 <text x="366" y="988.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
 <rect x="1184" y="120" width="300" height="246" fill="#202226"/>
 <rect x="36" y="366" width="1448" height="150" fill="#202226"/>
-<text x="1334.0" y="215.0" font-family="JetBrains Mono, monospace" font-size="14" fill="#8b9098" letter-spacing="1.6" text-anchor="middle">INSPECTOR</text>
+<text x="1334.0" y="225.0" font-family="JetBrains Mono, monospace" font-size="14" fill="#8b9098" letter-spacing="1.6" text-anchor="middle">INSPECTOR</text>
 <text x="1334.0" y="243.0" font-family="Inter, sans-serif" font-size="12" fill="#8b9098" text-anchor="middle">Select a node, a port or a link</text>
-<text x="48" y="388" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">UNDER THE HOOD</text>
 <rect x="36" y="96" width="1448" height="24" fill="#202226"/>
 <line x1="36" y1="120" x2="1484" y2="120" stroke="#3a3e46"/>
 <g transform="translate(48,101.0) scale(0.875)">
@@ -525,9 +524,8 @@
 <text x="366" y="1488.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
 <rect x="1184" y="620" width="300" height="246" fill="#202226"/>
 <rect x="36" y="866" width="1448" height="150" fill="#202226"/>
-<text x="1334.0" y="715.0" font-family="JetBrains Mono, monospace" font-size="14" fill="#8b9098" letter-spacing="1.6" text-anchor="middle">INSPECTOR</text>
+<text x="1334.0" y="725.0" font-family="JetBrains Mono, monospace" font-size="14" fill="#8b9098" letter-spacing="1.6" text-anchor="middle">INSPECTOR</text>
 <text x="1334.0" y="743.0" font-family="Inter, sans-serif" font-size="12" fill="#8b9098" text-anchor="middle">Select a node, a port or a link</text>
-<text x="48" y="888" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">UNDER THE HOOD</text>
 <rect x="36" y="596" width="1448" height="24" fill="#202226"/>
 <line x1="36" y1="620" x2="1484" y2="620" stroke="#3a3e46"/>
 <g transform="translate(48,601.0) scale(0.875)">

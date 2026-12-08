@@ -186,7 +186,6 @@ def window(out, y, title, w, state, inspector=False, uth=False, hover_tip=None):
         if uth:
             uy = t + H + GRAPH_H - uh
             o.append(f'<rect x="{x0}" y="{uy}" width="{w}" height="{uh}" fill="{GROUND}" stroke="{L.LINE}"/>')
-            text(o, x0 + 14, uy + 20, 'UNDER THE HOOD', L.DIM, 9, L.MONO, ls=1)
         if inspector:
             iw = 300
             ix = x0 + w - iw

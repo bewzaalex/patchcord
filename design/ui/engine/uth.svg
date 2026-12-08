@@ -241,110 +241,109 @@
 <circle cx="754.0" cy="401" r="1.4" fill="#8b9098"/>
 <circle cx="760.0" cy="401" r="1.4" fill="#8b9098"/>
 <circle cx="766.0" cy="401" r="1.4" fill="#8b9098"/>
-<text x="50" y="418" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">UNDER THE HOOD</text>
-<path d="M110.0,454 V435 Q110.0,430 115.0,430 H189.0 Q194.0,430 194.0,435 V454 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="122.0" y="446" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">OBJECTS 14</text>
-<path d="M196.0,454 V435 Q196.0,430 201.0,430 H251.0 Q256.0,430 256.0,435 V454 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="208.0" y="446" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PW-TOP</text>
-<path d="M258.0,454 V435 Q258.0,430 263.0,430 H325.0 Q330.0,430 330.0,435 V454 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="270.0" y="446" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">EVENTS 7</text>
-<path d="M332.0,454 V435 Q332.0,430 337.0,430 H411.0 Q416.0,430 416.0,435 V454 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="344.0" y="446" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PROBLEMS 3</text>
-<path d="M418.0,454 V435 Q418.0,430 423.0,430 H497.0 Q502.0,430 502.0,435 V454 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="430.0" y="446" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">MESSAGES 4</text>
-<path d="M48,454 V435 Q48,430 53,430 H103.0 Q108.0,430 108.0,435 V454 Z" fill="#2a2d33"/>
-<path d="M48,454 V435 Q48,430 53,430 H103.0 Q108.0,430 108.0,435 V454" fill="none" stroke="#3a3e46"/>
-<line x1="48.5" y1="454" x2="107.5" y2="454" stroke="#2a2d33" stroke-width="2"/>
-<text x="60" y="446" font-family="JetBrains Mono, monospace" font-size="10" fill="#e3e5e8" letter-spacing="1">SYSTEM</text>
-<rect x="46" y="454" width="1428" height="262" fill="#2a2d33" stroke="#3a3e46"/>
-<path d="M110.0,454 V435 Q110.0,430 115.0,430 H189.0 Q194.0,430 194.0,435 V454 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="122.0" y="446" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">OBJECTS 14</text>
-<path d="M196.0,454 V435 Q196.0,430 201.0,430 H251.0 Q256.0,430 256.0,435 V454 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="208.0" y="446" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PW-TOP</text>
-<path d="M258.0,454 V435 Q258.0,430 263.0,430 H325.0 Q330.0,430 330.0,435 V454 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="270.0" y="446" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">EVENTS 7</text>
-<path d="M332.0,454 V435 Q332.0,430 337.0,430 H411.0 Q416.0,430 416.0,435 V454 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="344.0" y="446" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PROBLEMS 3</text>
-<path d="M418.0,454 V435 Q418.0,430 423.0,430 H497.0 Q502.0,430 502.0,435 V454 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="430.0" y="446" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">MESSAGES 4</text>
-<path d="M48,454 V435 Q48,430 53,430 H103.0 Q108.0,430 108.0,435 V454 Z" fill="#2a2d33"/>
-<path d="M48,454 V435 Q48,430 53,430 H103.0 Q108.0,430 108.0,435 V454" fill="none" stroke="#3a3e46"/>
-<line x1="48.5" y1="454" x2="107.5" y2="454" stroke="#2a2d33" stroke-width="2"/>
-<text x="60" y="446" font-family="JetBrains Mono, monospace" font-size="10" fill="#e3e5e8" letter-spacing="1">SYSTEM</text>
-<defs><clipPath id="uth396"><rect x="47" y="455" width="1426" height="260"/></clipPath></defs>
+<path d="M110.0,432 V413 Q110.0,408 115.0,408 H189.0 Q194.0,408 194.0,413 V432 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="122.0" y="424" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">OBJECTS 14</text>
+<path d="M196.0,432 V413 Q196.0,408 201.0,408 H251.0 Q256.0,408 256.0,413 V432 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="208.0" y="424" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PW-TOP</text>
+<path d="M258.0,432 V413 Q258.0,408 263.0,408 H325.0 Q330.0,408 330.0,413 V432 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="270.0" y="424" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">EVENTS 7</text>
+<path d="M332.0,432 V413 Q332.0,408 337.0,408 H411.0 Q416.0,408 416.0,413 V432 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="344.0" y="424" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PROBLEMS 3</text>
+<path d="M418.0,432 V413 Q418.0,408 423.0,408 H497.0 Q502.0,408 502.0,413 V432 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="430.0" y="424" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">MESSAGES 4</text>
+<path d="M48,432 V413 Q48,408 53,408 H103.0 Q108.0,408 108.0,413 V432 Z" fill="#2a2d33"/>
+<path d="M48,432 V413 Q48,408 53,408 H103.0 Q108.0,408 108.0,413 V432" fill="none" stroke="#3a3e46"/>
+<line x1="48.5" y1="432" x2="107.5" y2="432" stroke="#2a2d33" stroke-width="2"/>
+<text x="60" y="424" font-family="JetBrains Mono, monospace" font-size="10" fill="#e3e5e8" letter-spacing="1">SYSTEM</text>
+<rect x="46" y="432" width="1428" height="284" fill="#2a2d33" stroke="#3a3e46"/>
+<path d="M110.0,432 V413 Q110.0,408 115.0,408 H189.0 Q194.0,408 194.0,413 V432 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="122.0" y="424" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">OBJECTS 14</text>
+<path d="M196.0,432 V413 Q196.0,408 201.0,408 H251.0 Q256.0,408 256.0,413 V432 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="208.0" y="424" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PW-TOP</text>
+<path d="M258.0,432 V413 Q258.0,408 263.0,408 H325.0 Q330.0,408 330.0,413 V432 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="270.0" y="424" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">EVENTS 7</text>
+<path d="M332.0,432 V413 Q332.0,408 337.0,408 H411.0 Q416.0,408 416.0,413 V432 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="344.0" y="424" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PROBLEMS 3</text>
+<path d="M418.0,432 V413 Q418.0,408 423.0,408 H497.0 Q502.0,408 502.0,413 V432 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="430.0" y="424" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">MESSAGES 4</text>
+<path d="M48,432 V413 Q48,408 53,408 H103.0 Q108.0,408 108.0,413 V432 Z" fill="#2a2d33"/>
+<path d="M48,432 V413 Q48,408 53,408 H103.0 Q108.0,408 108.0,413 V432" fill="none" stroke="#3a3e46"/>
+<line x1="48.5" y1="432" x2="107.5" y2="432" stroke="#2a2d33" stroke-width="2"/>
+<text x="60" y="424" font-family="JetBrains Mono, monospace" font-size="10" fill="#e3e5e8" letter-spacing="1">SYSTEM</text>
+<defs><clipPath id="uth396"><rect x="47" y="433" width="1426" height="282"/></clipPath></defs>
 <g clip-path="url(#uth396)">
-<text x="60.0" y="476" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">CORE</text>
-<text x="60.0" y="494" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">id</text>
-<text x="81.5" y="494" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">0</text>
-<text x="60.0" y="509" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">name</text>
-<text x="93.0" y="509" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">pipewire-0</text>
-<text x="60.0" y="524" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">version</text>
-<text x="110.25" y="524" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">1.6.9</text>
-<text x="60.0" y="539" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">cookie</text>
-<text x="104.5" y="539" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">306079354</text>
-<text x="60.0" y="554" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">user-name</text>
-<text x="121.75" y="554" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">user</text>
-<text x="60.0" y="569" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">host-name</text>
-<text x="121.75" y="569" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">host</text>
-<text x="60.0" y="596" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">SESSION MANAGER (CLIENT 33)</text>
-<text x="60.0" y="614" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">application.name</text>
-<text x="162.0" y="614" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">WirePlumber</text>
-<text x="60.0" y="629" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">application.version</text>
-<text x="179.25" y="629" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">0.5.15</text>
-<text x="60.0" y="644" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">core.version</text>
-<text x="139.0" y="644" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">1.6.9</text>
-<text x="526.6666666666667" y="476" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">CORE PROPS</text>
-<text x="526.6666666666667" y="494" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">application.name</text>
-<text x="628.6666666666667" y="494" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">pipewire</text>
-<text x="526.6666666666667" y="509" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">config.name</text>
-<text x="599.9166666666667" y="509" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">pipewire.conf</text>
-<text x="526.6666666666667" y="524" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">core.daemon</text>
-<text x="599.9166666666667" y="524" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">true</text>
-<text x="526.6666666666667" y="539" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">default.clock.rate</text>
-<text x="640.1666666666667" y="539" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">48000</text>
-<text x="526.6666666666667" y="554" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">default.clock.quantum</text>
-<text x="657.4166666666667" y="554" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">1024</text>
-<text x="526.6666666666667" y="569" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">default.clock.min-quantum</text>
-<text x="680.4166666666667" y="569" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">32</text>
-<text x="526.6666666666667" y="584" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">default.clock.max-quantum</text>
-<text x="680.4166666666667" y="584" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">2048</text>
-<text x="526.6666666666667" y="599" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">default.clock.quantum-limit</text>
-<text x="691.9166666666667" y="599" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">8192</text>
-<text x="526.6666666666667" y="614" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">link.max-buffers</text>
-<text x="628.6666666666667" y="614" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">16</text>
-<text x="526.6666666666667" y="629" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">log.level</text>
-<text x="588.4166666666667" y="629" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">2</text>
-<text x="526.6666666666667" y="644" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">mem.allow-mlock</text>
-<text x="622.9166666666667" y="644" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">true</text>
-<text x="993.3333333333334" y="476" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">METADATA SETTINGS</text>
-<text x="993.3333333333334" y="494" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">clock.rate</text>
-<text x="1060.8333333333335" y="494" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">48000</text>
-<text x="993.3333333333334" y="509" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">clock.allowed-rates</text>
-<text x="1112.5833333333335" y="509" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">[ 48000 ]</text>
-<text x="993.3333333333334" y="524" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">clock.quantum</text>
-<text x="1078.0833333333335" y="524" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">1024</text>
-<text x="993.3333333333334" y="539" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">clock.min-quantum</text>
-<text x="1101.0833333333335" y="539" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">32</text>
-<text x="993.3333333333334" y="554" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">clock.max-quantum</text>
-<text x="1101.0833333333335" y="554" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">2048</text>
-<text x="993.3333333333334" y="569" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">clock.force-quantum</text>
-<text x="1112.5833333333335" y="569" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">0</text>
-<text x="993.3333333333334" y="584" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">clock.force-rate</text>
-<text x="1095.3333333333335" y="584" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">0</text>
-<text x="993.3333333333334" y="599" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">log.level</text>
-<text x="1055.0833333333335" y="599" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">2</text>
-<text x="993.3333333333334" y="626" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">METADATA DEFAULT</text>
-<text x="993.3333333333334" y="644" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">default.audio.sink</text>
-<text x="1106.8333333333335" y="644" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">{"name": "alsa_output.usb-Focusrite_Scarlett_2i2-00.analo</text>
-<text x="1106.8333333333335" y="659" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">g-stereo"}</text>
-<text x="993.3333333333334" y="674" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">default.audio.source</text>
-<text x="1118.3333333333335" y="674" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">{"name": "alsa_input.usb-Focusrite_Scarlett_2i2-00.anal</text>
-<text x="1118.3333333333335" y="689" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">og-stereo"}</text>
-<text x="993.3333333333334" y="704" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">default.configured.audio.sink</text>
-<text x="1170.0833333333335" y="704" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">{"name": "alsa_output.usb-Focusrite_Scarlett_2</text>
-<text x="1170.0833333333335" y="719" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">i2-00.analog-stereo"}</text>
+<text x="60.0" y="454" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">CORE</text>
+<text x="60.0" y="472" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">id</text>
+<text x="81.5" y="472" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">0</text>
+<text x="60.0" y="487" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">name</text>
+<text x="93.0" y="487" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">pipewire-0</text>
+<text x="60.0" y="502" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">version</text>
+<text x="110.25" y="502" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">1.6.9</text>
+<text x="60.0" y="517" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">cookie</text>
+<text x="104.5" y="517" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">306079354</text>
+<text x="60.0" y="532" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">user-name</text>
+<text x="121.75" y="532" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">user</text>
+<text x="60.0" y="547" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">host-name</text>
+<text x="121.75" y="547" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">host</text>
+<text x="60.0" y="574" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">SESSION MANAGER (CLIENT 33)</text>
+<text x="60.0" y="592" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">application.name</text>
+<text x="162.0" y="592" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">WirePlumber</text>
+<text x="60.0" y="607" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">application.version</text>
+<text x="179.25" y="607" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">0.5.15</text>
+<text x="60.0" y="622" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">core.version</text>
+<text x="139.0" y="622" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">1.6.9</text>
+<text x="526.6666666666667" y="454" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">CORE PROPS</text>
+<text x="526.6666666666667" y="472" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">application.name</text>
+<text x="628.6666666666667" y="472" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">pipewire</text>
+<text x="526.6666666666667" y="487" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">config.name</text>
+<text x="599.9166666666667" y="487" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">pipewire.conf</text>
+<text x="526.6666666666667" y="502" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">core.daemon</text>
+<text x="599.9166666666667" y="502" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">true</text>
+<text x="526.6666666666667" y="517" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">default.clock.rate</text>
+<text x="640.1666666666667" y="517" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">48000</text>
+<text x="526.6666666666667" y="532" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">default.clock.quantum</text>
+<text x="657.4166666666667" y="532" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">1024</text>
+<text x="526.6666666666667" y="547" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">default.clock.min-quantum</text>
+<text x="680.4166666666667" y="547" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">32</text>
+<text x="526.6666666666667" y="562" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">default.clock.max-quantum</text>
+<text x="680.4166666666667" y="562" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">2048</text>
+<text x="526.6666666666667" y="577" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">default.clock.quantum-limit</text>
+<text x="691.9166666666667" y="577" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">8192</text>
+<text x="526.6666666666667" y="592" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">link.max-buffers</text>
+<text x="628.6666666666667" y="592" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">16</text>
+<text x="526.6666666666667" y="607" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">log.level</text>
+<text x="588.4166666666667" y="607" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">2</text>
+<text x="526.6666666666667" y="622" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">mem.allow-mlock</text>
+<text x="622.9166666666667" y="622" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">true</text>
+<text x="993.3333333333334" y="454" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">METADATA SETTINGS</text>
+<text x="993.3333333333334" y="472" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">clock.rate</text>
+<text x="1060.8333333333335" y="472" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">48000</text>
+<text x="993.3333333333334" y="487" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">clock.allowed-rates</text>
+<text x="1112.5833333333335" y="487" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">[ 48000 ]</text>
+<text x="993.3333333333334" y="502" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">clock.quantum</text>
+<text x="1078.0833333333335" y="502" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">1024</text>
+<text x="993.3333333333334" y="517" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">clock.min-quantum</text>
+<text x="1101.0833333333335" y="517" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">32</text>
+<text x="993.3333333333334" y="532" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">clock.max-quantum</text>
+<text x="1101.0833333333335" y="532" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">2048</text>
+<text x="993.3333333333334" y="547" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">clock.force-quantum</text>
+<text x="1112.5833333333335" y="547" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">0</text>
+<text x="993.3333333333334" y="562" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">clock.force-rate</text>
+<text x="1095.3333333333335" y="562" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">0</text>
+<text x="993.3333333333334" y="577" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">log.level</text>
+<text x="1055.0833333333335" y="577" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">2</text>
+<text x="993.3333333333334" y="604" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">METADATA DEFAULT</text>
+<text x="993.3333333333334" y="622" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">default.audio.sink</text>
+<text x="1106.8333333333335" y="622" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">{"name": "alsa_output.usb-Focusrite_Scarlett_2i2-00.analo</text>
+<text x="1106.8333333333335" y="637" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">g-stereo"}</text>
+<text x="993.3333333333334" y="652" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">default.audio.source</text>
+<text x="1118.3333333333335" y="652" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">{"name": "alsa_input.usb-Focusrite_Scarlett_2i2-00.anal</text>
+<text x="1118.3333333333335" y="667" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">og-stereo"}</text>
+<text x="993.3333333333334" y="682" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">default.configured.audio.sink</text>
+<text x="1170.0833333333335" y="682" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">{"name": "alsa_output.usb-Focusrite_Scarlett_2</text>
+<text x="1170.0833333333335" y="697" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">i2-00.analog-stereo"}</text>
 </g>
-<rect x="1466" y="458" width="4" height="231.5068493150685" rx="2" fill="#4a4e56"/>
+<rect x="1466" y="436" width="4" height="272.3424657534247" rx="2" fill="#4a4e56"/>
 <rect x="36" y="96" width="1448" height="24" fill="#202226"/>
 <line x1="36" y1="120" x2="1484" y2="120" stroke="#3a3e46"/>
 <g transform="translate(48,101.0) scale(0.875)">
@@ -700,118 +699,116 @@
 <circle cx="754.0" cy="1111" r="1.4" fill="#8b9098"/>
 <circle cx="760.0" cy="1111" r="1.4" fill="#8b9098"/>
 <circle cx="766.0" cy="1111" r="1.4" fill="#8b9098"/>
-<text x="50" y="1128" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">UNDER THE HOOD</text>
-<path d="M48,1164 V1145 Q48,1140 53,1140 H103.0 Q108.0,1140 108.0,1145 V1164 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="60" y="1156" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">SYSTEM</text>
-<path d="M196.0,1164 V1145 Q196.0,1140 201.0,1140 H251.0 Q256.0,1140 256.0,1145 V1164 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="208.0" y="1156" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PW-TOP</text>
-<path d="M258.0,1164 V1145 Q258.0,1140 263.0,1140 H325.0 Q330.0,1140 330.0,1145 V1164 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="270.0" y="1156" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">EVENTS 7</text>
-<path d="M332.0,1164 V1145 Q332.0,1140 337.0,1140 H411.0 Q416.0,1140 416.0,1145 V1164 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="344.0" y="1156" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PROBLEMS 3</text>
-<path d="M418.0,1164 V1145 Q418.0,1140 423.0,1140 H497.0 Q502.0,1140 502.0,1145 V1164 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="430.0" y="1156" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">MESSAGES 4</text>
-<path d="M110.0,1164 V1145 Q110.0,1140 115.0,1140 H189.0 Q194.0,1140 194.0,1145 V1164 Z" fill="#2a2d33"/>
-<path d="M110.0,1164 V1145 Q110.0,1140 115.0,1140 H189.0 Q194.0,1140 194.0,1145 V1164" fill="none" stroke="#3a3e46"/>
-<line x1="110.5" y1="1164" x2="193.5" y2="1164" stroke="#2a2d33" stroke-width="2"/>
-<text x="122.0" y="1156" font-family="JetBrains Mono, monospace" font-size="10" fill="#e3e5e8" letter-spacing="1">OBJECTS 14</text>
-<rect x="46" y="1164" width="1428" height="262" fill="#2a2d33" stroke="#3a3e46"/>
-<path d="M48,1164 V1145 Q48,1140 53,1140 H103.0 Q108.0,1140 108.0,1145 V1164 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="60" y="1156" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">SYSTEM</text>
-<path d="M196.0,1164 V1145 Q196.0,1140 201.0,1140 H251.0 Q256.0,1140 256.0,1145 V1164 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="208.0" y="1156" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PW-TOP</text>
-<path d="M258.0,1164 V1145 Q258.0,1140 263.0,1140 H325.0 Q330.0,1140 330.0,1145 V1164 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="270.0" y="1156" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">EVENTS 7</text>
-<path d="M332.0,1164 V1145 Q332.0,1140 337.0,1140 H411.0 Q416.0,1140 416.0,1145 V1164 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="344.0" y="1156" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PROBLEMS 3</text>
-<path d="M418.0,1164 V1145 Q418.0,1140 423.0,1140 H497.0 Q502.0,1140 502.0,1145 V1164 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="430.0" y="1156" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">MESSAGES 4</text>
-<path d="M110.0,1164 V1145 Q110.0,1140 115.0,1140 H189.0 Q194.0,1140 194.0,1145 V1164 Z" fill="#2a2d33"/>
-<path d="M110.0,1164 V1145 Q110.0,1140 115.0,1140 H189.0 Q194.0,1140 194.0,1145 V1164" fill="none" stroke="#3a3e46"/>
-<line x1="110.5" y1="1164" x2="193.5" y2="1164" stroke="#2a2d33" stroke-width="2"/>
-<text x="122.0" y="1156" font-family="JetBrains Mono, monospace" font-size="10" fill="#e3e5e8" letter-spacing="1">OBJECTS 14</text>
-<defs><clipPath id="uth1106"><rect x="47" y="1165" width="1426" height="260"/></clipPath></defs>
+<path d="M48,1142 V1123 Q48,1118 53,1118 H103.0 Q108.0,1118 108.0,1123 V1142 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="60" y="1134" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">SYSTEM</text>
+<path d="M196.0,1142 V1123 Q196.0,1118 201.0,1118 H251.0 Q256.0,1118 256.0,1123 V1142 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="208.0" y="1134" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PW-TOP</text>
+<path d="M258.0,1142 V1123 Q258.0,1118 263.0,1118 H325.0 Q330.0,1118 330.0,1123 V1142 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="270.0" y="1134" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">EVENTS 7</text>
+<path d="M332.0,1142 V1123 Q332.0,1118 337.0,1118 H411.0 Q416.0,1118 416.0,1123 V1142 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="344.0" y="1134" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PROBLEMS 3</text>
+<path d="M418.0,1142 V1123 Q418.0,1118 423.0,1118 H497.0 Q502.0,1118 502.0,1123 V1142 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="430.0" y="1134" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">MESSAGES 4</text>
+<path d="M110.0,1142 V1123 Q110.0,1118 115.0,1118 H189.0 Q194.0,1118 194.0,1123 V1142 Z" fill="#2a2d33"/>
+<path d="M110.0,1142 V1123 Q110.0,1118 115.0,1118 H189.0 Q194.0,1118 194.0,1123 V1142" fill="none" stroke="#3a3e46"/>
+<line x1="110.5" y1="1142" x2="193.5" y2="1142" stroke="#2a2d33" stroke-width="2"/>
+<text x="122.0" y="1134" font-family="JetBrains Mono, monospace" font-size="10" fill="#e3e5e8" letter-spacing="1">OBJECTS 14</text>
+<rect x="46" y="1142" width="1428" height="284" fill="#2a2d33" stroke="#3a3e46"/>
+<path d="M48,1142 V1123 Q48,1118 53,1118 H103.0 Q108.0,1118 108.0,1123 V1142 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="60" y="1134" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">SYSTEM</text>
+<path d="M196.0,1142 V1123 Q196.0,1118 201.0,1118 H251.0 Q256.0,1118 256.0,1123 V1142 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="208.0" y="1134" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PW-TOP</text>
+<path d="M258.0,1142 V1123 Q258.0,1118 263.0,1118 H325.0 Q330.0,1118 330.0,1123 V1142 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="270.0" y="1134" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">EVENTS 7</text>
+<path d="M332.0,1142 V1123 Q332.0,1118 337.0,1118 H411.0 Q416.0,1118 416.0,1123 V1142 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="344.0" y="1134" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PROBLEMS 3</text>
+<path d="M418.0,1142 V1123 Q418.0,1118 423.0,1118 H497.0 Q502.0,1118 502.0,1123 V1142 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="430.0" y="1134" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">MESSAGES 4</text>
+<path d="M110.0,1142 V1123 Q110.0,1118 115.0,1118 H189.0 Q194.0,1118 194.0,1123 V1142 Z" fill="#2a2d33"/>
+<path d="M110.0,1142 V1123 Q110.0,1118 115.0,1118 H189.0 Q194.0,1118 194.0,1123 V1142" fill="none" stroke="#3a3e46"/>
+<line x1="110.5" y1="1142" x2="193.5" y2="1142" stroke="#2a2d33" stroke-width="2"/>
+<text x="122.0" y="1134" font-family="JetBrains Mono, monospace" font-size="10" fill="#e3e5e8" letter-spacing="1">OBJECTS 14</text>
+<defs><clipPath id="uth1106"><rect x="47" y="1143" width="1426" height="282"/></clipPath></defs>
 <g clip-path="url(#uth1106)">
-<text x="60" y="1186" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">ID</text>
-<text x="120" y="1186" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">TYPE</text>
-<text x="370" y="1186" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">VERSION</text>
-<text x="450" y="1186" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">SERIAL</text>
-<text x="530" y="1186" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">NAME</text>
-<line x1="60" y1="1192" x2="1460" y2="1192" stroke="#3a3e46"/>
-<text x="60" y="1208" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0</text>
-<text x="120" y="1208" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">PipeWire:Interface:Core</text>
-<text x="370" y="1208" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">4</text>
-<text x="450" y="1208" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0</text>
-<text x="530" y="1208" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">pipewire-0</text>
-<text x="60" y="1225" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">1</text>
-<text x="120" y="1225" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">PipeWire:Interface:Module</text>
-<text x="370" y="1225" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">3</text>
-<text x="450" y="1225" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">1</text>
-<text x="530" y="1225" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">libpipewire-module-rt</text>
-<text x="60" y="1242" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">14</text>
-<text x="120" y="1242" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">PipeWire:Interface:Factory</text>
-<text x="370" y="1242" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">3</text>
-<text x="450" y="1242" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">14</text>
-<text x="530" y="1242" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">support.node.driver</text>
-<text x="60" y="1259" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">29</text>
-<text x="120" y="1259" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">PipeWire:Interface:Node</text>
-<text x="370" y="1259" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">3</text>
-<text x="450" y="1259" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">29</text>
-<text x="530" y="1259" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">Dummy-Driver</text>
-<text x="60" y="1276" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">30</text>
-<text x="120" y="1276" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">PipeWire:Interface:Node</text>
-<text x="370" y="1276" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">3</text>
-<text x="450" y="1276" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">30</text>
-<text x="530" y="1276" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">Freewheel-Driver</text>
-<text x="60" y="1293" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">33</text>
-<text x="120" y="1293" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">PipeWire:Interface:Client</text>
-<text x="370" y="1293" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">3</text>
-<text x="450" y="1293" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">33</text>
-<text x="530" y="1293" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">WirePlumber</text>
-<text x="60" y="1310" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">38</text>
-<text x="120" y="1310" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">PipeWire:Interface:Metadata</text>
-<text x="370" y="1310" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">3</text>
-<text x="450" y="1310" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">38</text>
-<text x="530" y="1310" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">default</text>
-<text x="60" y="1327" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">39</text>
-<text x="120" y="1327" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">PipeWire:Interface:Metadata</text>
-<text x="370" y="1327" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">3</text>
-<text x="450" y="1327" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">39</text>
-<text x="530" y="1327" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">settings</text>
-<rect x="52" y="1332" width="1416" height="17" fill="#f5bf5b" opacity=".18"/>
-<rect x="52" y="1332" width="3" height="17" fill="#f5bf5b"/>
-<text x="60" y="1344" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">47</text>
-<text x="120" y="1344" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">PipeWire:Interface:Node</text>
-<text x="370" y="1344" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">3</text>
-<text x="450" y="1344" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">4994</text>
-<text x="530" y="1344" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">alsa_output.usb-Focusrite_Scarlett_2i2-00.analog-stereo</text>
-<text x="60" y="1361" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">48</text>
-<text x="120" y="1361" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">PipeWire:Interface:Node</text>
-<text x="370" y="1361" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">3</text>
-<text x="450" y="1361" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">4995</text>
-<text x="530" y="1361" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">alsa_input.usb-Focusrite_Scarlett_2i2-00.analog-stereo</text>
-<text x="60" y="1378" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">52</text>
-<text x="120" y="1378" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">PipeWire:Interface:Port</text>
-<text x="370" y="1378" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">3</text>
-<text x="450" y="1378" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">5003</text>
-<text x="530" y="1378" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">playback_FL</text>
-<text x="60" y="1395" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">71</text>
-<text x="120" y="1395" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">PipeWire:Interface:Node</text>
-<text x="370" y="1395" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">3</text>
-<text x="450" y="1395" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">6011</text>
-<text x="530" y="1395" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">Firefox</text>
-<text x="60" y="1412" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">85</text>
-<text x="120" y="1412" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">PipeWire:Interface:Link</text>
-<text x="370" y="1412" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">3</text>
-<text x="450" y="1412" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">7636</text>
-<text x="530" y="1412" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve"></text>
-<text x="60" y="1429" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">238</text>
-<text x="120" y="1429" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">PipeWire:Interface:Device</text>
-<text x="370" y="1429" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">3</text>
-<text x="450" y="1429" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">238</text>
-<text x="530" y="1429" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">alsa_card.usb-Focusrite_Scarlett_2i2-00</text>
+<text x="60" y="1164" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">ID</text>
+<text x="120" y="1164" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">TYPE</text>
+<text x="370" y="1164" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">VERSION</text>
+<text x="450" y="1164" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">SERIAL</text>
+<text x="530" y="1164" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">NAME</text>
+<line x1="60" y1="1170" x2="1460" y2="1170" stroke="#3a3e46"/>
+<text x="60" y="1186" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0</text>
+<text x="120" y="1186" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">PipeWire:Interface:Core</text>
+<text x="370" y="1186" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">4</text>
+<text x="450" y="1186" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0</text>
+<text x="530" y="1186" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">pipewire-0</text>
+<text x="60" y="1203" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">1</text>
+<text x="120" y="1203" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">PipeWire:Interface:Module</text>
+<text x="370" y="1203" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">3</text>
+<text x="450" y="1203" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">1</text>
+<text x="530" y="1203" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">libpipewire-module-rt</text>
+<text x="60" y="1220" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">14</text>
+<text x="120" y="1220" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">PipeWire:Interface:Factory</text>
+<text x="370" y="1220" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">3</text>
+<text x="450" y="1220" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">14</text>
+<text x="530" y="1220" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">support.node.driver</text>
+<text x="60" y="1237" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">29</text>
+<text x="120" y="1237" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">PipeWire:Interface:Node</text>
+<text x="370" y="1237" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">3</text>
+<text x="450" y="1237" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">29</text>
+<text x="530" y="1237" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">Dummy-Driver</text>
+<text x="60" y="1254" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">30</text>
+<text x="120" y="1254" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">PipeWire:Interface:Node</text>
+<text x="370" y="1254" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">3</text>
+<text x="450" y="1254" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">30</text>
+<text x="530" y="1254" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">Freewheel-Driver</text>
+<text x="60" y="1271" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">33</text>
+<text x="120" y="1271" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">PipeWire:Interface:Client</text>
+<text x="370" y="1271" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">3</text>
+<text x="450" y="1271" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">33</text>
+<text x="530" y="1271" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">WirePlumber</text>
+<text x="60" y="1288" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">38</text>
+<text x="120" y="1288" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">PipeWire:Interface:Metadata</text>
+<text x="370" y="1288" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">3</text>
+<text x="450" y="1288" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">38</text>
+<text x="530" y="1288" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">default</text>
+<text x="60" y="1305" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">39</text>
+<text x="120" y="1305" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">PipeWire:Interface:Metadata</text>
+<text x="370" y="1305" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">3</text>
+<text x="450" y="1305" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">39</text>
+<text x="530" y="1305" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">settings</text>
+<rect x="52" y="1310" width="1416" height="17" fill="#f5bf5b" opacity=".18"/>
+<rect x="52" y="1310" width="3" height="17" fill="#f5bf5b"/>
+<text x="60" y="1322" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">47</text>
+<text x="120" y="1322" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">PipeWire:Interface:Node</text>
+<text x="370" y="1322" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">3</text>
+<text x="450" y="1322" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">4994</text>
+<text x="530" y="1322" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">alsa_output.usb-Focusrite_Scarlett_2i2-00.analog-stereo</text>
+<text x="60" y="1339" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">48</text>
+<text x="120" y="1339" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">PipeWire:Interface:Node</text>
+<text x="370" y="1339" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">3</text>
+<text x="450" y="1339" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">4995</text>
+<text x="530" y="1339" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">alsa_input.usb-Focusrite_Scarlett_2i2-00.analog-stereo</text>
+<text x="60" y="1356" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">52</text>
+<text x="120" y="1356" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">PipeWire:Interface:Port</text>
+<text x="370" y="1356" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">3</text>
+<text x="450" y="1356" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">5003</text>
+<text x="530" y="1356" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">playback_FL</text>
+<text x="60" y="1373" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">71</text>
+<text x="120" y="1373" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">PipeWire:Interface:Node</text>
+<text x="370" y="1373" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">3</text>
+<text x="450" y="1373" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">6011</text>
+<text x="530" y="1373" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">Firefox</text>
+<text x="60" y="1390" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">85</text>
+<text x="120" y="1390" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">PipeWire:Interface:Link</text>
+<text x="370" y="1390" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">3</text>
+<text x="450" y="1390" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">7636</text>
+<text x="530" y="1390" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve"></text>
+<text x="60" y="1407" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">238</text>
+<text x="120" y="1407" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">PipeWire:Interface:Device</text>
+<text x="370" y="1407" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">3</text>
+<text x="450" y="1407" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">238</text>
+<text x="530" y="1407" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">alsa_card.usb-Focusrite_Scarlett_2i2-00</text>
 </g>
-<rect x="1466" y="1168" width="4" height="239.7163120567376" rx="2" fill="#4a4e56"/>
 <rect x="36" y="806" width="1448" height="24" fill="#202226"/>
 <line x1="36" y1="830" x2="1484" y2="830" stroke="#3a3e46"/>
 <g transform="translate(48,811.0) scale(0.875)">
@@ -1089,127 +1086,126 @@
 <circle cx="754.0" cy="1821" r="1.4" fill="#8b9098"/>
 <circle cx="760.0" cy="1821" r="1.4" fill="#8b9098"/>
 <circle cx="766.0" cy="1821" r="1.4" fill="#8b9098"/>
-<text x="50" y="1838" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">UNDER THE HOOD</text>
-<path d="M48,1874 V1855 Q48,1850 53,1850 H103.0 Q108.0,1850 108.0,1855 V1874 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="60" y="1866" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">SYSTEM</text>
-<path d="M110.0,1874 V1855 Q110.0,1850 115.0,1850 H189.0 Q194.0,1850 194.0,1855 V1874 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="122.0" y="1866" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">OBJECTS 14</text>
-<path d="M258.0,1874 V1855 Q258.0,1850 263.0,1850 H325.0 Q330.0,1850 330.0,1855 V1874 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="270.0" y="1866" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">EVENTS 7</text>
-<path d="M332.0,1874 V1855 Q332.0,1850 337.0,1850 H411.0 Q416.0,1850 416.0,1855 V1874 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="344.0" y="1866" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PROBLEMS 3</text>
-<path d="M418.0,1874 V1855 Q418.0,1850 423.0,1850 H497.0 Q502.0,1850 502.0,1855 V1874 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="430.0" y="1866" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">MESSAGES 4</text>
-<path d="M196.0,1874 V1855 Q196.0,1850 201.0,1850 H251.0 Q256.0,1850 256.0,1855 V1874 Z" fill="#2a2d33"/>
-<path d="M196.0,1874 V1855 Q196.0,1850 201.0,1850 H251.0 Q256.0,1850 256.0,1855 V1874" fill="none" stroke="#3a3e46"/>
-<line x1="196.5" y1="1874" x2="255.5" y2="1874" stroke="#2a2d33" stroke-width="2"/>
-<text x="208.0" y="1866" font-family="JetBrains Mono, monospace" font-size="10" fill="#e3e5e8" letter-spacing="1">PW-TOP</text>
-<rect x="46" y="1874" width="1428" height="262" fill="#2a2d33" stroke="#3a3e46"/>
-<path d="M48,1874 V1855 Q48,1850 53,1850 H103.0 Q108.0,1850 108.0,1855 V1874 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="60" y="1866" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">SYSTEM</text>
-<path d="M110.0,1874 V1855 Q110.0,1850 115.0,1850 H189.0 Q194.0,1850 194.0,1855 V1874 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="122.0" y="1866" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">OBJECTS 14</text>
-<path d="M258.0,1874 V1855 Q258.0,1850 263.0,1850 H325.0 Q330.0,1850 330.0,1855 V1874 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="270.0" y="1866" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">EVENTS 7</text>
-<path d="M332.0,1874 V1855 Q332.0,1850 337.0,1850 H411.0 Q416.0,1850 416.0,1855 V1874 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="344.0" y="1866" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PROBLEMS 3</text>
-<path d="M418.0,1874 V1855 Q418.0,1850 423.0,1850 H497.0 Q502.0,1850 502.0,1855 V1874 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="430.0" y="1866" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">MESSAGES 4</text>
-<path d="M196.0,1874 V1855 Q196.0,1850 201.0,1850 H251.0 Q256.0,1850 256.0,1855 V1874 Z" fill="#2a2d33"/>
-<path d="M196.0,1874 V1855 Q196.0,1850 201.0,1850 H251.0 Q256.0,1850 256.0,1855 V1874" fill="none" stroke="#3a3e46"/>
-<line x1="196.5" y1="1874" x2="255.5" y2="1874" stroke="#2a2d33" stroke-width="2"/>
-<text x="208.0" y="1866" font-family="JetBrains Mono, monospace" font-size="10" fill="#e3e5e8" letter-spacing="1">PW-TOP</text>
-<defs><clipPath id="uth1816"><rect x="47" y="1875" width="1426" height="260"/></clipPath></defs>
+<path d="M48,1852 V1833 Q48,1828 53,1828 H103.0 Q108.0,1828 108.0,1833 V1852 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="60" y="1844" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">SYSTEM</text>
+<path d="M110.0,1852 V1833 Q110.0,1828 115.0,1828 H189.0 Q194.0,1828 194.0,1833 V1852 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="122.0" y="1844" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">OBJECTS 14</text>
+<path d="M258.0,1852 V1833 Q258.0,1828 263.0,1828 H325.0 Q330.0,1828 330.0,1833 V1852 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="270.0" y="1844" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">EVENTS 7</text>
+<path d="M332.0,1852 V1833 Q332.0,1828 337.0,1828 H411.0 Q416.0,1828 416.0,1833 V1852 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="344.0" y="1844" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PROBLEMS 3</text>
+<path d="M418.0,1852 V1833 Q418.0,1828 423.0,1828 H497.0 Q502.0,1828 502.0,1833 V1852 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="430.0" y="1844" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">MESSAGES 4</text>
+<path d="M196.0,1852 V1833 Q196.0,1828 201.0,1828 H251.0 Q256.0,1828 256.0,1833 V1852 Z" fill="#2a2d33"/>
+<path d="M196.0,1852 V1833 Q196.0,1828 201.0,1828 H251.0 Q256.0,1828 256.0,1833 V1852" fill="none" stroke="#3a3e46"/>
+<line x1="196.5" y1="1852" x2="255.5" y2="1852" stroke="#2a2d33" stroke-width="2"/>
+<text x="208.0" y="1844" font-family="JetBrains Mono, monospace" font-size="10" fill="#e3e5e8" letter-spacing="1">PW-TOP</text>
+<rect x="46" y="1852" width="1428" height="284" fill="#2a2d33" stroke="#3a3e46"/>
+<path d="M48,1852 V1833 Q48,1828 53,1828 H103.0 Q108.0,1828 108.0,1833 V1852 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="60" y="1844" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">SYSTEM</text>
+<path d="M110.0,1852 V1833 Q110.0,1828 115.0,1828 H189.0 Q194.0,1828 194.0,1833 V1852 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="122.0" y="1844" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">OBJECTS 14</text>
+<path d="M258.0,1852 V1833 Q258.0,1828 263.0,1828 H325.0 Q330.0,1828 330.0,1833 V1852 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="270.0" y="1844" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">EVENTS 7</text>
+<path d="M332.0,1852 V1833 Q332.0,1828 337.0,1828 H411.0 Q416.0,1828 416.0,1833 V1852 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="344.0" y="1844" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PROBLEMS 3</text>
+<path d="M418.0,1852 V1833 Q418.0,1828 423.0,1828 H497.0 Q502.0,1828 502.0,1833 V1852 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="430.0" y="1844" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">MESSAGES 4</text>
+<path d="M196.0,1852 V1833 Q196.0,1828 201.0,1828 H251.0 Q256.0,1828 256.0,1833 V1852 Z" fill="#2a2d33"/>
+<path d="M196.0,1852 V1833 Q196.0,1828 201.0,1828 H251.0 Q256.0,1828 256.0,1833 V1852" fill="none" stroke="#3a3e46"/>
+<line x1="196.5" y1="1852" x2="255.5" y2="1852" stroke="#2a2d33" stroke-width="2"/>
+<text x="208.0" y="1844" font-family="JetBrains Mono, monospace" font-size="10" fill="#e3e5e8" letter-spacing="1">PW-TOP</text>
+<defs><clipPath id="uth1816"><rect x="47" y="1853" width="1426" height="282"/></clipPath></defs>
 <g clip-path="url(#uth1816)">
-<text x="60" y="1896" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">S</text>
-<text x="90" y="1896" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">ID</text>
-<text x="140" y="1896" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">QUANT</text>
-<text x="210" y="1896" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">RATE</text>
-<text x="280" y="1896" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">WAIT</text>
-<text x="360" y="1896" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">BUSY</text>
-<text x="440" y="1896" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">W/Q</text>
-<text x="500" y="1896" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">B/Q</text>
-<text x="560" y="1896" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">ERR</text>
-<text x="610" y="1896" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">FORMAT</text>
-<text x="750" y="1896" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">NAME</text>
-<line x1="60" y1="1902" x2="1460" y2="1902" stroke="#3a3e46"/>
-<text x="60" y="1918" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">R</text>
-<text x="90" y="1918" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">47</text>
-<text x="140" y="1918" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">1024</text>
-<text x="210" y="1918" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">48000</text>
-<text x="280" y="1918" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">63.6us</text>
-<text x="360" y="1918" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">11.2us</text>
-<text x="440" y="1918" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0.0</text>
-<text x="500" y="1918" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0.0</text>
-<text x="560" y="1918" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0</text>
-<text x="610" y="1918" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">S32P 2 48000</text>
-<text x="750" y="1918" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">alsa_output.usb-Focusrite_Scarlett_2i2-00.analog-stereo</text>
-<text x="60" y="1935" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">R</text>
-<text x="90" y="1935" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">48</text>
-<text x="140" y="1935" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">1024</text>
-<text x="210" y="1935" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">48000</text>
-<text x="280" y="1935" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">25.3us</text>
-<text x="360" y="1935" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">8.9us</text>
-<text x="440" y="1935" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0.0</text>
-<text x="500" y="1935" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0.0</text>
-<text x="560" y="1935" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0</text>
-<text x="610" y="1935" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">S32P 2 48000</text>
-<text x="750" y="1935" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve"> + alsa_input.usb-Focusrite_Scarlett_2i2-00.analog-stereo</text>
-<text x="60" y="1952" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">R</text>
-<text x="90" y="1952" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">71</text>
-<text x="140" y="1952" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">1024</text>
-<text x="210" y="1952" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">48000</text>
-<text x="280" y="1952" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">35.8us</text>
-<text x="360" y="1952" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">4.2us</text>
-<text x="440" y="1952" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0.0</text>
-<text x="500" y="1952" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0.0</text>
-<text x="560" y="1952" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0</text>
-<text x="610" y="1952" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">F32P 2 48000</text>
-<text x="750" y="1952" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve"> + Firefox</text>
-<text x="60" y="1969" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">R</text>
-<text x="90" y="1969" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">130</text>
-<text x="140" y="1969" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">1024</text>
-<text x="210" y="1969" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">48000</text>
-<text x="280" y="1969" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">41.2us</text>
-<text x="360" y="1969" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">93.9us</text>
-<text x="440" y="1969" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0.0</text>
-<text x="500" y="1969" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0.01</text>
-<text x="560" y="1969" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0</text>
-<text x="610" y="1969" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">F32P 4 48000</text>
-<text x="750" y="1969" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve"> + Bitwig Studio</text>
-<text x="60" y="1986" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">R</text>
-<text x="90" y="1986" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">102</text>
-<text x="140" y="1986" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">1024</text>
-<text x="210" y="1986" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">48000</text>
-<text x="280" y="1986" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">46.2us</text>
-<text x="360" y="1986" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">12.0us</text>
-<text x="440" y="1986" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0.0</text>
-<text x="500" y="1986" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0.0</text>
-<text x="560" y="1986" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0</text>
-<text x="610" y="1986" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">F32P 2 48000</text>
-<text x="750" y="1986" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve"> + Speakers EQ</text>
-<text x="60" y="2003" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">R</text>
-<text x="90" y="2003" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">90</text>
-<text x="140" y="2003" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">512</text>
-<text x="210" y="2003" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">16000</text>
-<text x="280" y="2003" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">51.4us</text>
-<text x="360" y="2003" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">14.0us</text>
-<text x="440" y="2003" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0.0</text>
-<text x="500" y="2003" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0.0</text>
-<text x="560" y="2003" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">3</text>
-<text x="610" y="2003" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">S16LE 1 16000</text>
-<text x="750" y="2003" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">bluez_input.XX</text>
-<text x="60" y="2020" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">R</text>
-<text x="90" y="2020" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">120</text>
-<text x="140" y="2020" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">512</text>
-<text x="210" y="2020" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">16000</text>
-<text x="280" y="2020" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">56.9us</text>
-<text x="360" y="2020" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">4.0us</text>
-<text x="440" y="2020" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0.0</text>
-<text x="500" y="2020" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0.0</text>
-<text x="560" y="2020" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0</text>
-<text x="610" y="2020" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">F32P 2 48000</text>
-<text x="750" y="2020" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve"> + OBS Studio</text>
+<text x="60" y="1874" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">S</text>
+<text x="90" y="1874" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">ID</text>
+<text x="140" y="1874" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">QUANT</text>
+<text x="210" y="1874" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">RATE</text>
+<text x="280" y="1874" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">WAIT</text>
+<text x="360" y="1874" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">BUSY</text>
+<text x="440" y="1874" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">W/Q</text>
+<text x="500" y="1874" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">B/Q</text>
+<text x="560" y="1874" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">ERR</text>
+<text x="610" y="1874" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">FORMAT</text>
+<text x="750" y="1874" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">NAME</text>
+<line x1="60" y1="1880" x2="1460" y2="1880" stroke="#3a3e46"/>
+<text x="60" y="1896" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">R</text>
+<text x="90" y="1896" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">47</text>
+<text x="140" y="1896" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">1024</text>
+<text x="210" y="1896" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">48000</text>
+<text x="280" y="1896" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">63.6us</text>
+<text x="360" y="1896" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">11.2us</text>
+<text x="440" y="1896" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0.0</text>
+<text x="500" y="1896" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0.0</text>
+<text x="560" y="1896" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0</text>
+<text x="610" y="1896" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">S32P 2 48000</text>
+<text x="750" y="1896" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">alsa_output.usb-Focusrite_Scarlett_2i2-00.analog-stereo</text>
+<text x="60" y="1913" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">R</text>
+<text x="90" y="1913" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">48</text>
+<text x="140" y="1913" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">1024</text>
+<text x="210" y="1913" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">48000</text>
+<text x="280" y="1913" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">25.3us</text>
+<text x="360" y="1913" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">8.9us</text>
+<text x="440" y="1913" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0.0</text>
+<text x="500" y="1913" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0.0</text>
+<text x="560" y="1913" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0</text>
+<text x="610" y="1913" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">S32P 2 48000</text>
+<text x="750" y="1913" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve"> + alsa_input.usb-Focusrite_Scarlett_2i2-00.analog-stereo</text>
+<text x="60" y="1930" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">R</text>
+<text x="90" y="1930" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">71</text>
+<text x="140" y="1930" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">1024</text>
+<text x="210" y="1930" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">48000</text>
+<text x="280" y="1930" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">35.8us</text>
+<text x="360" y="1930" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">4.2us</text>
+<text x="440" y="1930" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0.0</text>
+<text x="500" y="1930" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0.0</text>
+<text x="560" y="1930" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0</text>
+<text x="610" y="1930" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">F32P 2 48000</text>
+<text x="750" y="1930" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve"> + Firefox</text>
+<text x="60" y="1947" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">R</text>
+<text x="90" y="1947" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">130</text>
+<text x="140" y="1947" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">1024</text>
+<text x="210" y="1947" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">48000</text>
+<text x="280" y="1947" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">41.2us</text>
+<text x="360" y="1947" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">93.9us</text>
+<text x="440" y="1947" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0.0</text>
+<text x="500" y="1947" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0.01</text>
+<text x="560" y="1947" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0</text>
+<text x="610" y="1947" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">F32P 4 48000</text>
+<text x="750" y="1947" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve"> + Bitwig Studio</text>
+<text x="60" y="1964" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">R</text>
+<text x="90" y="1964" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">102</text>
+<text x="140" y="1964" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">1024</text>
+<text x="210" y="1964" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">48000</text>
+<text x="280" y="1964" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">46.2us</text>
+<text x="360" y="1964" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">12.0us</text>
+<text x="440" y="1964" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0.0</text>
+<text x="500" y="1964" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0.0</text>
+<text x="560" y="1964" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0</text>
+<text x="610" y="1964" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">F32P 2 48000</text>
+<text x="750" y="1964" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve"> + Speakers EQ</text>
+<text x="60" y="1981" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">R</text>
+<text x="90" y="1981" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">90</text>
+<text x="140" y="1981" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">512</text>
+<text x="210" y="1981" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">16000</text>
+<text x="280" y="1981" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">51.4us</text>
+<text x="360" y="1981" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">14.0us</text>
+<text x="440" y="1981" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0.0</text>
+<text x="500" y="1981" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0.0</text>
+<text x="560" y="1981" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">3</text>
+<text x="610" y="1981" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">S16LE 1 16000</text>
+<text x="750" y="1981" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">bluez_input.XX</text>
+<text x="60" y="1998" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">R</text>
+<text x="90" y="1998" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">120</text>
+<text x="140" y="1998" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">512</text>
+<text x="210" y="1998" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">16000</text>
+<text x="280" y="1998" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">56.9us</text>
+<text x="360" y="1998" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">4.0us</text>
+<text x="440" y="1998" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0.0</text>
+<text x="500" y="1998" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0.0</text>
+<text x="560" y="1998" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">0</text>
+<text x="610" y="1998" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">F32P 2 48000</text>
+<text x="750" y="1998" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve"> + OBS Studio</text>
 </g>
 <rect x="36" y="1516" width="1448" height="24" fill="#202226"/>
 <line x1="36" y1="1540" x2="1484" y2="1540" stroke="#3a3e46"/>
@@ -1488,79 +1484,78 @@
 <circle cx="754.0" cy="2531" r="1.4" fill="#8b9098"/>
 <circle cx="760.0" cy="2531" r="1.4" fill="#8b9098"/>
 <circle cx="766.0" cy="2531" r="1.4" fill="#8b9098"/>
-<text x="50" y="2548" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">UNDER THE HOOD</text>
-<path d="M48,2584 V2565 Q48,2560 53,2560 H103.0 Q108.0,2560 108.0,2565 V2584 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="60" y="2576" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">SYSTEM</text>
-<path d="M110.0,2584 V2565 Q110.0,2560 115.0,2560 H189.0 Q194.0,2560 194.0,2565 V2584 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="122.0" y="2576" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">OBJECTS 14</text>
-<path d="M196.0,2584 V2565 Q196.0,2560 201.0,2560 H251.0 Q256.0,2560 256.0,2565 V2584 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="208.0" y="2576" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PW-TOP</text>
-<path d="M332.0,2584 V2565 Q332.0,2560 337.0,2560 H411.0 Q416.0,2560 416.0,2565 V2584 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="344.0" y="2576" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PROBLEMS 3</text>
-<path d="M418.0,2584 V2565 Q418.0,2560 423.0,2560 H497.0 Q502.0,2560 502.0,2565 V2584 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="430.0" y="2576" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">MESSAGES 4</text>
-<path d="M258.0,2584 V2565 Q258.0,2560 263.0,2560 H325.0 Q330.0,2560 330.0,2565 V2584 Z" fill="#2a2d33"/>
-<path d="M258.0,2584 V2565 Q258.0,2560 263.0,2560 H325.0 Q330.0,2560 330.0,2565 V2584" fill="none" stroke="#3a3e46"/>
-<line x1="258.5" y1="2584" x2="329.5" y2="2584" stroke="#2a2d33" stroke-width="2"/>
-<text x="270.0" y="2576" font-family="JetBrains Mono, monospace" font-size="10" fill="#e3e5e8" letter-spacing="1">EVENTS 7</text>
-<rect x="46" y="2584" width="1428" height="262" fill="#2a2d33" stroke="#3a3e46"/>
-<path d="M48,2584 V2565 Q48,2560 53,2560 H103.0 Q108.0,2560 108.0,2565 V2584 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="60" y="2576" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">SYSTEM</text>
-<path d="M110.0,2584 V2565 Q110.0,2560 115.0,2560 H189.0 Q194.0,2560 194.0,2565 V2584 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="122.0" y="2576" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">OBJECTS 14</text>
-<path d="M196.0,2584 V2565 Q196.0,2560 201.0,2560 H251.0 Q256.0,2560 256.0,2565 V2584 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="208.0" y="2576" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PW-TOP</text>
-<path d="M332.0,2584 V2565 Q332.0,2560 337.0,2560 H411.0 Q416.0,2560 416.0,2565 V2584 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="344.0" y="2576" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PROBLEMS 3</text>
-<path d="M418.0,2584 V2565 Q418.0,2560 423.0,2560 H497.0 Q502.0,2560 502.0,2565 V2584 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="430.0" y="2576" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">MESSAGES 4</text>
-<path d="M258.0,2584 V2565 Q258.0,2560 263.0,2560 H325.0 Q330.0,2560 330.0,2565 V2584 Z" fill="#2a2d33"/>
-<path d="M258.0,2584 V2565 Q258.0,2560 263.0,2560 H325.0 Q330.0,2560 330.0,2565 V2584" fill="none" stroke="#3a3e46"/>
-<line x1="258.5" y1="2584" x2="329.5" y2="2584" stroke="#2a2d33" stroke-width="2"/>
-<text x="270.0" y="2576" font-family="JetBrains Mono, monospace" font-size="10" fill="#e3e5e8" letter-spacing="1">EVENTS 7</text>
-<defs><clipPath id="uth2526"><rect x="47" y="2585" width="1426" height="260"/></clipPath></defs>
+<path d="M48,2562 V2543 Q48,2538 53,2538 H103.0 Q108.0,2538 108.0,2543 V2562 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="60" y="2554" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">SYSTEM</text>
+<path d="M110.0,2562 V2543 Q110.0,2538 115.0,2538 H189.0 Q194.0,2538 194.0,2543 V2562 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="122.0" y="2554" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">OBJECTS 14</text>
+<path d="M196.0,2562 V2543 Q196.0,2538 201.0,2538 H251.0 Q256.0,2538 256.0,2543 V2562 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="208.0" y="2554" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PW-TOP</text>
+<path d="M332.0,2562 V2543 Q332.0,2538 337.0,2538 H411.0 Q416.0,2538 416.0,2543 V2562 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="344.0" y="2554" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PROBLEMS 3</text>
+<path d="M418.0,2562 V2543 Q418.0,2538 423.0,2538 H497.0 Q502.0,2538 502.0,2543 V2562 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="430.0" y="2554" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">MESSAGES 4</text>
+<path d="M258.0,2562 V2543 Q258.0,2538 263.0,2538 H325.0 Q330.0,2538 330.0,2543 V2562 Z" fill="#2a2d33"/>
+<path d="M258.0,2562 V2543 Q258.0,2538 263.0,2538 H325.0 Q330.0,2538 330.0,2543 V2562" fill="none" stroke="#3a3e46"/>
+<line x1="258.5" y1="2562" x2="329.5" y2="2562" stroke="#2a2d33" stroke-width="2"/>
+<text x="270.0" y="2554" font-family="JetBrains Mono, monospace" font-size="10" fill="#e3e5e8" letter-spacing="1">EVENTS 7</text>
+<rect x="46" y="2562" width="1428" height="284" fill="#2a2d33" stroke="#3a3e46"/>
+<path d="M48,2562 V2543 Q48,2538 53,2538 H103.0 Q108.0,2538 108.0,2543 V2562 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="60" y="2554" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">SYSTEM</text>
+<path d="M110.0,2562 V2543 Q110.0,2538 115.0,2538 H189.0 Q194.0,2538 194.0,2543 V2562 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="122.0" y="2554" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">OBJECTS 14</text>
+<path d="M196.0,2562 V2543 Q196.0,2538 201.0,2538 H251.0 Q256.0,2538 256.0,2543 V2562 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="208.0" y="2554" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PW-TOP</text>
+<path d="M332.0,2562 V2543 Q332.0,2538 337.0,2538 H411.0 Q416.0,2538 416.0,2543 V2562 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="344.0" y="2554" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PROBLEMS 3</text>
+<path d="M418.0,2562 V2543 Q418.0,2538 423.0,2538 H497.0 Q502.0,2538 502.0,2543 V2562 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="430.0" y="2554" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">MESSAGES 4</text>
+<path d="M258.0,2562 V2543 Q258.0,2538 263.0,2538 H325.0 Q330.0,2538 330.0,2543 V2562 Z" fill="#2a2d33"/>
+<path d="M258.0,2562 V2543 Q258.0,2538 263.0,2538 H325.0 Q330.0,2538 330.0,2543 V2562" fill="none" stroke="#3a3e46"/>
+<line x1="258.5" y1="2562" x2="329.5" y2="2562" stroke="#2a2d33" stroke-width="2"/>
+<text x="270.0" y="2554" font-family="JetBrains Mono, monospace" font-size="10" fill="#e3e5e8" letter-spacing="1">EVENTS 7</text>
+<defs><clipPath id="uth2526"><rect x="47" y="2563" width="1426" height="282"/></clipPath></defs>
 <g clip-path="url(#uth2526)">
-<text x="60" y="2606" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">TIME</text>
-<text x="190" y="2606" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">EVENT</text>
-<text x="280" y="2606" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">TYPE</text>
-<text x="360" y="2606" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">ID</text>
-<text x="420" y="2606" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">WHAT</text>
-<line x1="60" y1="2612" x2="1460" y2="2612" stroke="#3a3e46"/>
-<text x="60" y="2628" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">12:03:41.120</text>
-<text x="190" y="2628" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">added</text>
-<text x="280" y="2628" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">Node</text>
-<text x="360" y="2628" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">140</text>
-<text x="420" y="2628" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">Spotify</text>
-<text x="60" y="2645" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">12:03:41.122</text>
-<text x="190" y="2645" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">added</text>
-<text x="280" y="2645" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">Port</text>
-<text x="360" y="2645" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">141</text>
-<text x="420" y="2645" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">output_FL</text>
-<text x="60" y="2662" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">12:03:41.122</text>
-<text x="190" y="2662" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">added</text>
-<text x="280" y="2662" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">Port</text>
-<text x="360" y="2662" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">142</text>
-<text x="420" y="2662" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">output_FR</text>
-<text x="60" y="2679" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">12:03:41.180</text>
-<text x="190" y="2679" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">added</text>
-<text x="280" y="2679" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">Link</text>
-<text x="360" y="2679" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">143</text>
-<text x="420" y="2679" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">140:141 → 61:62</text>
-<text x="60" y="2696" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">12:03:44.501</text>
-<text x="190" y="2696" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">changed</text>
-<text x="280" y="2696" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">Node</text>
-<text x="360" y="2696" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">140</text>
-<text x="420" y="2696" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">state → idle</text>
-<text x="60" y="2713" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">12:03:52.009</text>
-<text x="190" y="2713" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">changed</text>
-<text x="280" y="2713" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">Node</text>
-<text x="360" y="2713" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">66</text>
-<text x="420" y="2713" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">state → error, error → "error changing node state: Device or resource busy"</text>
-<text x="60" y="2730" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">12:04:02.330</text>
-<text x="190" y="2730" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">removed</text>
-<text x="280" y="2730" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">Link</text>
-<text x="360" y="2730" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">93</text>
-<text x="420" y="2730" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve"></text>
+<text x="60" y="2584" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">TIME</text>
+<text x="190" y="2584" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">EVENT</text>
+<text x="280" y="2584" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">TYPE</text>
+<text x="360" y="2584" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">ID</text>
+<text x="420" y="2584" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">WHAT</text>
+<line x1="60" y1="2590" x2="1460" y2="2590" stroke="#3a3e46"/>
+<text x="60" y="2606" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">12:03:41.120</text>
+<text x="190" y="2606" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">added</text>
+<text x="280" y="2606" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">Node</text>
+<text x="360" y="2606" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">140</text>
+<text x="420" y="2606" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">Spotify</text>
+<text x="60" y="2623" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">12:03:41.122</text>
+<text x="190" y="2623" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">added</text>
+<text x="280" y="2623" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">Port</text>
+<text x="360" y="2623" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">141</text>
+<text x="420" y="2623" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">output_FL</text>
+<text x="60" y="2640" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">12:03:41.122</text>
+<text x="190" y="2640" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">added</text>
+<text x="280" y="2640" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">Port</text>
+<text x="360" y="2640" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">142</text>
+<text x="420" y="2640" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">output_FR</text>
+<text x="60" y="2657" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">12:03:41.180</text>
+<text x="190" y="2657" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">added</text>
+<text x="280" y="2657" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">Link</text>
+<text x="360" y="2657" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">143</text>
+<text x="420" y="2657" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">140:141 → 61:62</text>
+<text x="60" y="2674" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">12:03:44.501</text>
+<text x="190" y="2674" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">changed</text>
+<text x="280" y="2674" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">Node</text>
+<text x="360" y="2674" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">140</text>
+<text x="420" y="2674" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">state → idle</text>
+<text x="60" y="2691" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">12:03:52.009</text>
+<text x="190" y="2691" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">changed</text>
+<text x="280" y="2691" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">Node</text>
+<text x="360" y="2691" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">66</text>
+<text x="420" y="2691" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">state → error, error → "error changing node state: Device or resource busy"</text>
+<text x="60" y="2708" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">12:04:02.330</text>
+<text x="190" y="2708" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">removed</text>
+<text x="280" y="2708" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">Link</text>
+<text x="360" y="2708" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">93</text>
+<text x="420" y="2708" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve"></text>
 </g>
 <rect x="36" y="2226" width="1448" height="24" fill="#202226"/>
 <line x1="36" y1="2250" x2="1484" y2="2250" stroke="#3a3e46"/>
@@ -1839,55 +1834,54 @@
 <circle cx="754.0" cy="3241" r="1.4" fill="#8b9098"/>
 <circle cx="760.0" cy="3241" r="1.4" fill="#8b9098"/>
 <circle cx="766.0" cy="3241" r="1.4" fill="#8b9098"/>
-<text x="50" y="3258" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">UNDER THE HOOD</text>
-<path d="M48,3294 V3275 Q48,3270 53,3270 H103.0 Q108.0,3270 108.0,3275 V3294 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="60" y="3286" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">SYSTEM</text>
-<path d="M110.0,3294 V3275 Q110.0,3270 115.0,3270 H189.0 Q194.0,3270 194.0,3275 V3294 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="122.0" y="3286" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">OBJECTS 14</text>
-<path d="M196.0,3294 V3275 Q196.0,3270 201.0,3270 H251.0 Q256.0,3270 256.0,3275 V3294 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="208.0" y="3286" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PW-TOP</text>
-<path d="M258.0,3294 V3275 Q258.0,3270 263.0,3270 H325.0 Q330.0,3270 330.0,3275 V3294 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="270.0" y="3286" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">EVENTS 7</text>
-<path d="M418.0,3294 V3275 Q418.0,3270 423.0,3270 H497.0 Q502.0,3270 502.0,3275 V3294 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="430.0" y="3286" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">MESSAGES 4</text>
-<path d="M332.0,3294 V3275 Q332.0,3270 337.0,3270 H411.0 Q416.0,3270 416.0,3275 V3294 Z" fill="#2a2d33"/>
-<path d="M332.0,3294 V3275 Q332.0,3270 337.0,3270 H411.0 Q416.0,3270 416.0,3275 V3294" fill="none" stroke="#3a3e46"/>
-<line x1="332.5" y1="3294" x2="415.5" y2="3294" stroke="#2a2d33" stroke-width="2"/>
-<text x="344.0" y="3286" font-family="JetBrains Mono, monospace" font-size="10" fill="#e3e5e8" letter-spacing="1">PROBLEMS 3</text>
-<rect x="46" y="3294" width="1428" height="262" fill="#2a2d33" stroke="#3a3e46"/>
-<path d="M48,3294 V3275 Q48,3270 53,3270 H103.0 Q108.0,3270 108.0,3275 V3294 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="60" y="3286" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">SYSTEM</text>
-<path d="M110.0,3294 V3275 Q110.0,3270 115.0,3270 H189.0 Q194.0,3270 194.0,3275 V3294 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="122.0" y="3286" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">OBJECTS 14</text>
-<path d="M196.0,3294 V3275 Q196.0,3270 201.0,3270 H251.0 Q256.0,3270 256.0,3275 V3294 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="208.0" y="3286" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PW-TOP</text>
-<path d="M258.0,3294 V3275 Q258.0,3270 263.0,3270 H325.0 Q330.0,3270 330.0,3275 V3294 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="270.0" y="3286" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">EVENTS 7</text>
-<path d="M418.0,3294 V3275 Q418.0,3270 423.0,3270 H497.0 Q502.0,3270 502.0,3275 V3294 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="430.0" y="3286" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">MESSAGES 4</text>
-<path d="M332.0,3294 V3275 Q332.0,3270 337.0,3270 H411.0 Q416.0,3270 416.0,3275 V3294 Z" fill="#2a2d33"/>
-<path d="M332.0,3294 V3275 Q332.0,3270 337.0,3270 H411.0 Q416.0,3270 416.0,3275 V3294" fill="none" stroke="#3a3e46"/>
-<line x1="332.5" y1="3294" x2="415.5" y2="3294" stroke="#2a2d33" stroke-width="2"/>
-<text x="344.0" y="3286" font-family="JetBrains Mono, monospace" font-size="10" fill="#e3e5e8" letter-spacing="1">PROBLEMS 3</text>
-<defs><clipPath id="uth3236"><rect x="47" y="3295" width="1426" height="260"/></clipPath></defs>
+<path d="M48,3272 V3253 Q48,3248 53,3248 H103.0 Q108.0,3248 108.0,3253 V3272 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="60" y="3264" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">SYSTEM</text>
+<path d="M110.0,3272 V3253 Q110.0,3248 115.0,3248 H189.0 Q194.0,3248 194.0,3253 V3272 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="122.0" y="3264" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">OBJECTS 14</text>
+<path d="M196.0,3272 V3253 Q196.0,3248 201.0,3248 H251.0 Q256.0,3248 256.0,3253 V3272 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="208.0" y="3264" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PW-TOP</text>
+<path d="M258.0,3272 V3253 Q258.0,3248 263.0,3248 H325.0 Q330.0,3248 330.0,3253 V3272 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="270.0" y="3264" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">EVENTS 7</text>
+<path d="M418.0,3272 V3253 Q418.0,3248 423.0,3248 H497.0 Q502.0,3248 502.0,3253 V3272 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="430.0" y="3264" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">MESSAGES 4</text>
+<path d="M332.0,3272 V3253 Q332.0,3248 337.0,3248 H411.0 Q416.0,3248 416.0,3253 V3272 Z" fill="#2a2d33"/>
+<path d="M332.0,3272 V3253 Q332.0,3248 337.0,3248 H411.0 Q416.0,3248 416.0,3253 V3272" fill="none" stroke="#3a3e46"/>
+<line x1="332.5" y1="3272" x2="415.5" y2="3272" stroke="#2a2d33" stroke-width="2"/>
+<text x="344.0" y="3264" font-family="JetBrains Mono, monospace" font-size="10" fill="#e3e5e8" letter-spacing="1">PROBLEMS 3</text>
+<rect x="46" y="3272" width="1428" height="284" fill="#2a2d33" stroke="#3a3e46"/>
+<path d="M48,3272 V3253 Q48,3248 53,3248 H103.0 Q108.0,3248 108.0,3253 V3272 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="60" y="3264" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">SYSTEM</text>
+<path d="M110.0,3272 V3253 Q110.0,3248 115.0,3248 H189.0 Q194.0,3248 194.0,3253 V3272 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="122.0" y="3264" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">OBJECTS 14</text>
+<path d="M196.0,3272 V3253 Q196.0,3248 201.0,3248 H251.0 Q256.0,3248 256.0,3253 V3272 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="208.0" y="3264" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PW-TOP</text>
+<path d="M258.0,3272 V3253 Q258.0,3248 263.0,3248 H325.0 Q330.0,3248 330.0,3253 V3272 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="270.0" y="3264" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">EVENTS 7</text>
+<path d="M418.0,3272 V3253 Q418.0,3248 423.0,3248 H497.0 Q502.0,3248 502.0,3253 V3272 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="430.0" y="3264" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">MESSAGES 4</text>
+<path d="M332.0,3272 V3253 Q332.0,3248 337.0,3248 H411.0 Q416.0,3248 416.0,3253 V3272 Z" fill="#2a2d33"/>
+<path d="M332.0,3272 V3253 Q332.0,3248 337.0,3248 H411.0 Q416.0,3248 416.0,3253 V3272" fill="none" stroke="#3a3e46"/>
+<line x1="332.5" y1="3272" x2="415.5" y2="3272" stroke="#2a2d33" stroke-width="2"/>
+<text x="344.0" y="3264" font-family="JetBrains Mono, monospace" font-size="10" fill="#e3e5e8" letter-spacing="1">PROBLEMS 3</text>
+<defs><clipPath id="uth3236"><rect x="47" y="3273" width="1426" height="282"/></clipPath></defs>
 <g clip-path="url(#uth3236)">
-<text x="60" y="3316" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">TYPE</text>
-<text x="150" y="3316" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">ID</text>
-<text x="210" y="3316" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">STATE</text>
-<text x="290" y="3316" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">PIPEWIRE SAYS</text>
-<line x1="60" y1="3322" x2="1460" y2="3322" stroke="#3a3e46"/>
-<text x="60" y="3338" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">Node</text>
-<text x="150" y="3338" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">66</text>
-<text x="210" y="3338" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">error</text>
-<text x="290" y="3338" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">error changing node state: Device or resource busy</text>
-<text x="60" y="3355" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">Link</text>
-<text x="150" y="3355" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">97</text>
-<text x="210" y="3355" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">error</text>
-<text x="290" y="3355" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">no common format</text>
-<text x="60" y="3372" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">Driver</text>
-<text x="150" y="3372" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">90</text>
-<text x="210" y="3372" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">xruns</text>
-<text x="290" y="3372" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">3 (from the profiler, ERR)</text>
+<text x="60" y="3294" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">TYPE</text>
+<text x="150" y="3294" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">ID</text>
+<text x="210" y="3294" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">STATE</text>
+<text x="290" y="3294" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">PIPEWIRE SAYS</text>
+<line x1="60" y1="3300" x2="1460" y2="3300" stroke="#3a3e46"/>
+<text x="60" y="3316" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">Node</text>
+<text x="150" y="3316" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">66</text>
+<text x="210" y="3316" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">error</text>
+<text x="290" y="3316" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">error changing node state: Device or resource busy</text>
+<text x="60" y="3333" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">Link</text>
+<text x="150" y="3333" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">97</text>
+<text x="210" y="3333" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">error</text>
+<text x="290" y="3333" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">no common format</text>
+<text x="60" y="3350" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">Driver</text>
+<text x="150" y="3350" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">90</text>
+<text x="210" y="3350" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">xruns</text>
+<text x="290" y="3350" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">3 (from the profiler, ERR)</text>
 </g>
 <rect x="36" y="2936" width="1448" height="24" fill="#202226"/>
 <line x1="36" y1="2960" x2="1484" y2="2960" stroke="#3a3e46"/>
@@ -2166,39 +2160,38 @@
 <circle cx="754.0" cy="3951" r="1.4" fill="#8b9098"/>
 <circle cx="760.0" cy="3951" r="1.4" fill="#8b9098"/>
 <circle cx="766.0" cy="3951" r="1.4" fill="#8b9098"/>
-<text x="50" y="3968" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">UNDER THE HOOD</text>
-<path d="M48,4004 V3985 Q48,3980 53,3980 H103.0 Q108.0,3980 108.0,3985 V4004 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="60" y="3996" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">SYSTEM</text>
-<path d="M110.0,4004 V3985 Q110.0,3980 115.0,3980 H189.0 Q194.0,3980 194.0,3985 V4004 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="122.0" y="3996" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">OBJECTS 14</text>
-<path d="M258.0,4004 V3985 Q258.0,3980 263.0,3980 H325.0 Q330.0,3980 330.0,3985 V4004 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="270.0" y="3996" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">EVENTS 7</text>
-<path d="M332.0,4004 V3985 Q332.0,3980 337.0,3980 H411.0 Q416.0,3980 416.0,3985 V4004 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="344.0" y="3996" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PROBLEMS 3</text>
-<path d="M418.0,4004 V3985 Q418.0,3980 423.0,3980 H497.0 Q502.0,3980 502.0,3985 V4004 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="430.0" y="3996" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">MESSAGES 4</text>
-<path d="M196.0,4004 V3985 Q196.0,3980 201.0,3980 H251.0 Q256.0,3980 256.0,3985 V4004 Z" fill="#2a2d33"/>
-<path d="M196.0,4004 V3985 Q196.0,3980 201.0,3980 H251.0 Q256.0,3980 256.0,3985 V4004" fill="none" stroke="#3a3e46"/>
-<line x1="196.5" y1="4004" x2="255.5" y2="4004" stroke="#2a2d33" stroke-width="2"/>
-<text x="208.0" y="3996" font-family="JetBrains Mono, monospace" font-size="10" fill="#e3e5e8" letter-spacing="1">PW-TOP</text>
-<rect x="46" y="4004" width="1428" height="262" fill="#2a2d33" stroke="#3a3e46"/>
-<path d="M48,4004 V3985 Q48,3980 53,3980 H103.0 Q108.0,3980 108.0,3985 V4004 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="60" y="3996" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">SYSTEM</text>
-<path d="M110.0,4004 V3985 Q110.0,3980 115.0,3980 H189.0 Q194.0,3980 194.0,3985 V4004 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="122.0" y="3996" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">OBJECTS 14</text>
-<path d="M258.0,4004 V3985 Q258.0,3980 263.0,3980 H325.0 Q330.0,3980 330.0,3985 V4004 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="270.0" y="3996" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">EVENTS 7</text>
-<path d="M332.0,4004 V3985 Q332.0,3980 337.0,3980 H411.0 Q416.0,3980 416.0,3985 V4004 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="344.0" y="3996" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PROBLEMS 3</text>
-<path d="M418.0,4004 V3985 Q418.0,3980 423.0,3980 H497.0 Q502.0,3980 502.0,3985 V4004 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="430.0" y="3996" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">MESSAGES 4</text>
-<path d="M196.0,4004 V3985 Q196.0,3980 201.0,3980 H251.0 Q256.0,3980 256.0,3985 V4004 Z" fill="#2a2d33"/>
-<path d="M196.0,4004 V3985 Q196.0,3980 201.0,3980 H251.0 Q256.0,3980 256.0,3985 V4004" fill="none" stroke="#3a3e46"/>
-<line x1="196.5" y1="4004" x2="255.5" y2="4004" stroke="#2a2d33" stroke-width="2"/>
-<text x="208.0" y="3996" font-family="JetBrains Mono, monospace" font-size="10" fill="#e3e5e8" letter-spacing="1">PW-TOP</text>
-<defs><clipPath id="uth3946"><rect x="47" y="4005" width="1426" height="260"/></clipPath></defs>
+<path d="M48,3982 V3963 Q48,3958 53,3958 H103.0 Q108.0,3958 108.0,3963 V3982 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="60" y="3974" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">SYSTEM</text>
+<path d="M110.0,3982 V3963 Q110.0,3958 115.0,3958 H189.0 Q194.0,3958 194.0,3963 V3982 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="122.0" y="3974" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">OBJECTS 14</text>
+<path d="M258.0,3982 V3963 Q258.0,3958 263.0,3958 H325.0 Q330.0,3958 330.0,3963 V3982 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="270.0" y="3974" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">EVENTS 7</text>
+<path d="M332.0,3982 V3963 Q332.0,3958 337.0,3958 H411.0 Q416.0,3958 416.0,3963 V3982 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="344.0" y="3974" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PROBLEMS 3</text>
+<path d="M418.0,3982 V3963 Q418.0,3958 423.0,3958 H497.0 Q502.0,3958 502.0,3963 V3982 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="430.0" y="3974" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">MESSAGES 4</text>
+<path d="M196.0,3982 V3963 Q196.0,3958 201.0,3958 H251.0 Q256.0,3958 256.0,3963 V3982 Z" fill="#2a2d33"/>
+<path d="M196.0,3982 V3963 Q196.0,3958 201.0,3958 H251.0 Q256.0,3958 256.0,3963 V3982" fill="none" stroke="#3a3e46"/>
+<line x1="196.5" y1="3982" x2="255.5" y2="3982" stroke="#2a2d33" stroke-width="2"/>
+<text x="208.0" y="3974" font-family="JetBrains Mono, monospace" font-size="10" fill="#e3e5e8" letter-spacing="1">PW-TOP</text>
+<rect x="46" y="3982" width="1428" height="284" fill="#2a2d33" stroke="#3a3e46"/>
+<path d="M48,3982 V3963 Q48,3958 53,3958 H103.0 Q108.0,3958 108.0,3963 V3982 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="60" y="3974" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">SYSTEM</text>
+<path d="M110.0,3982 V3963 Q110.0,3958 115.0,3958 H189.0 Q194.0,3958 194.0,3963 V3982 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="122.0" y="3974" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">OBJECTS 14</text>
+<path d="M258.0,3982 V3963 Q258.0,3958 263.0,3958 H325.0 Q330.0,3958 330.0,3963 V3982 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="270.0" y="3974" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">EVENTS 7</text>
+<path d="M332.0,3982 V3963 Q332.0,3958 337.0,3958 H411.0 Q416.0,3958 416.0,3963 V3982 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="344.0" y="3974" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PROBLEMS 3</text>
+<path d="M418.0,3982 V3963 Q418.0,3958 423.0,3958 H497.0 Q502.0,3958 502.0,3963 V3982 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="430.0" y="3974" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">MESSAGES 4</text>
+<path d="M196.0,3982 V3963 Q196.0,3958 201.0,3958 H251.0 Q256.0,3958 256.0,3963 V3982 Z" fill="#2a2d33"/>
+<path d="M196.0,3982 V3963 Q196.0,3958 201.0,3958 H251.0 Q256.0,3958 256.0,3963 V3982" fill="none" stroke="#3a3e46"/>
+<line x1="196.5" y1="3982" x2="255.5" y2="3982" stroke="#2a2d33" stroke-width="2"/>
+<text x="208.0" y="3974" font-family="JetBrains Mono, monospace" font-size="10" fill="#e3e5e8" letter-spacing="1">PW-TOP</text>
+<defs><clipPath id="uth3946"><rect x="47" y="3983" width="1426" height="282"/></clipPath></defs>
 <g clip-path="url(#uth3946)">
-<text x="60" y="4036" font-family="Inter, sans-serif" font-size="12" fill="#8b9098">PipeWire's profiler module isn't loaded, so there are no figures. Patchcord doesn't load it.</text>
+<text x="60" y="4014" font-family="Inter, sans-serif" font-size="12" fill="#8b9098">PipeWire's profiler module isn't loaded, so there are no figures. Patchcord doesn't load it.</text>
 </g>
 <rect x="36" y="3646" width="1448" height="24" fill="#202226"/>
 <line x1="36" y1="3670" x2="1484" y2="3670" stroke="#3a3e46"/>
@@ -2477,54 +2470,53 @@
 <circle cx="754.0" cy="4661" r="1.4" fill="#8b9098"/>
 <circle cx="760.0" cy="4661" r="1.4" fill="#8b9098"/>
 <circle cx="766.0" cy="4661" r="1.4" fill="#8b9098"/>
-<text x="50" y="4678" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">UNDER THE HOOD</text>
-<path d="M48,4714 V4695 Q48,4690 53,4690 H103.0 Q108.0,4690 108.0,4695 V4714 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="60" y="4706" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">SYSTEM</text>
-<path d="M110.0,4714 V4695 Q110.0,4690 115.0,4690 H189.0 Q194.0,4690 194.0,4695 V4714 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="122.0" y="4706" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">OBJECTS 14</text>
-<path d="M196.0,4714 V4695 Q196.0,4690 201.0,4690 H251.0 Q256.0,4690 256.0,4695 V4714 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="208.0" y="4706" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PW-TOP</text>
-<path d="M258.0,4714 V4695 Q258.0,4690 263.0,4690 H325.0 Q330.0,4690 330.0,4695 V4714 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="270.0" y="4706" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">EVENTS 7</text>
-<path d="M332.0,4714 V4695 Q332.0,4690 337.0,4690 H411.0 Q416.0,4690 416.0,4695 V4714 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="344.0" y="4706" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PROBLEMS 3</text>
-<path d="M418.0,4714 V4695 Q418.0,4690 423.0,4690 H497.0 Q502.0,4690 502.0,4695 V4714 Z" fill="#2a2d33"/>
-<path d="M418.0,4714 V4695 Q418.0,4690 423.0,4690 H497.0 Q502.0,4690 502.0,4695 V4714" fill="none" stroke="#3a3e46"/>
-<line x1="418.5" y1="4714" x2="501.5" y2="4714" stroke="#2a2d33" stroke-width="2"/>
-<text x="430.0" y="4706" font-family="JetBrains Mono, monospace" font-size="10" fill="#e3e5e8" letter-spacing="1">MESSAGES 4</text>
-<rect x="46" y="4714" width="1428" height="262" fill="#2a2d33" stroke="#3a3e46"/>
-<path d="M48,4714 V4695 Q48,4690 53,4690 H103.0 Q108.0,4690 108.0,4695 V4714 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="60" y="4706" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">SYSTEM</text>
-<path d="M110.0,4714 V4695 Q110.0,4690 115.0,4690 H189.0 Q194.0,4690 194.0,4695 V4714 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="122.0" y="4706" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">OBJECTS 14</text>
-<path d="M196.0,4714 V4695 Q196.0,4690 201.0,4690 H251.0 Q256.0,4690 256.0,4695 V4714 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="208.0" y="4706" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PW-TOP</text>
-<path d="M258.0,4714 V4695 Q258.0,4690 263.0,4690 H325.0 Q330.0,4690 330.0,4695 V4714 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="270.0" y="4706" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">EVENTS 7</text>
-<path d="M332.0,4714 V4695 Q332.0,4690 337.0,4690 H411.0 Q416.0,4690 416.0,4695 V4714 Z" fill="#1c1e22" stroke="#3a3e46"/>
-<text x="344.0" y="4706" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PROBLEMS 3</text>
-<path d="M418.0,4714 V4695 Q418.0,4690 423.0,4690 H497.0 Q502.0,4690 502.0,4695 V4714 Z" fill="#2a2d33"/>
-<path d="M418.0,4714 V4695 Q418.0,4690 423.0,4690 H497.0 Q502.0,4690 502.0,4695 V4714" fill="none" stroke="#3a3e46"/>
-<line x1="418.5" y1="4714" x2="501.5" y2="4714" stroke="#2a2d33" stroke-width="2"/>
-<text x="430.0" y="4706" font-family="JetBrains Mono, monospace" font-size="10" fill="#e3e5e8" letter-spacing="1">MESSAGES 4</text>
-<defs><clipPath id="uth4656"><rect x="47" y="4715" width="1426" height="260"/></clipPath></defs>
+<path d="M48,4692 V4673 Q48,4668 53,4668 H103.0 Q108.0,4668 108.0,4673 V4692 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="60" y="4684" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">SYSTEM</text>
+<path d="M110.0,4692 V4673 Q110.0,4668 115.0,4668 H189.0 Q194.0,4668 194.0,4673 V4692 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="122.0" y="4684" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">OBJECTS 14</text>
+<path d="M196.0,4692 V4673 Q196.0,4668 201.0,4668 H251.0 Q256.0,4668 256.0,4673 V4692 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="208.0" y="4684" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PW-TOP</text>
+<path d="M258.0,4692 V4673 Q258.0,4668 263.0,4668 H325.0 Q330.0,4668 330.0,4673 V4692 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="270.0" y="4684" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">EVENTS 7</text>
+<path d="M332.0,4692 V4673 Q332.0,4668 337.0,4668 H411.0 Q416.0,4668 416.0,4673 V4692 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="344.0" y="4684" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PROBLEMS 3</text>
+<path d="M418.0,4692 V4673 Q418.0,4668 423.0,4668 H497.0 Q502.0,4668 502.0,4673 V4692 Z" fill="#2a2d33"/>
+<path d="M418.0,4692 V4673 Q418.0,4668 423.0,4668 H497.0 Q502.0,4668 502.0,4673 V4692" fill="none" stroke="#3a3e46"/>
+<line x1="418.5" y1="4692" x2="501.5" y2="4692" stroke="#2a2d33" stroke-width="2"/>
+<text x="430.0" y="4684" font-family="JetBrains Mono, monospace" font-size="10" fill="#e3e5e8" letter-spacing="1">MESSAGES 4</text>
+<rect x="46" y="4692" width="1428" height="284" fill="#2a2d33" stroke="#3a3e46"/>
+<path d="M48,4692 V4673 Q48,4668 53,4668 H103.0 Q108.0,4668 108.0,4673 V4692 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="60" y="4684" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">SYSTEM</text>
+<path d="M110.0,4692 V4673 Q110.0,4668 115.0,4668 H189.0 Q194.0,4668 194.0,4673 V4692 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="122.0" y="4684" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">OBJECTS 14</text>
+<path d="M196.0,4692 V4673 Q196.0,4668 201.0,4668 H251.0 Q256.0,4668 256.0,4673 V4692 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="208.0" y="4684" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PW-TOP</text>
+<path d="M258.0,4692 V4673 Q258.0,4668 263.0,4668 H325.0 Q330.0,4668 330.0,4673 V4692 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="270.0" y="4684" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">EVENTS 7</text>
+<path d="M332.0,4692 V4673 Q332.0,4668 337.0,4668 H411.0 Q416.0,4668 416.0,4673 V4692 Z" fill="#1c1e22" stroke="#3a3e46"/>
+<text x="344.0" y="4684" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">PROBLEMS 3</text>
+<path d="M418.0,4692 V4673 Q418.0,4668 423.0,4668 H497.0 Q502.0,4668 502.0,4673 V4692 Z" fill="#2a2d33"/>
+<path d="M418.0,4692 V4673 Q418.0,4668 423.0,4668 H497.0 Q502.0,4668 502.0,4673 V4692" fill="none" stroke="#3a3e46"/>
+<line x1="418.5" y1="4692" x2="501.5" y2="4692" stroke="#2a2d33" stroke-width="2"/>
+<text x="430.0" y="4684" font-family="JetBrains Mono, monospace" font-size="10" fill="#e3e5e8" letter-spacing="1">MESSAGES 4</text>
+<defs><clipPath id="uth4656"><rect x="47" y="4693" width="1426" height="282"/></clipPath></defs>
 <g clip-path="url(#uth4656)">
-<text x="60" y="4736" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">TIME</text>
-<text x="190" y="4736" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">SEVERITY</text>
-<text x="290" y="4736" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">MESSAGE</text>
-<line x1="60" y1="4742" x2="1460" y2="4742" stroke="#3a3e46"/>
-<text x="60" y="4758" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">12:01:07.412</text>
-<text x="190" y="4758" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">notice</text>
-<text x="290" y="4758" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">In ~/.config/patchcord/config.toml, undo.steps = -5 can't be used: it must be a whole number from 1. Patchcord uses 100 until you change it.</text>
-<text x="60" y="4775" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">12:03:58.230</text>
-<text x="190" y="4775" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">error</text>
-<text x="290" y="4775" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">PipeWire didn't make the link from Firefox output_FL to HDMI playback_FL: no common format.</text>
-<text x="60" y="4792" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">12:05:12.901</text>
-<text x="190" y="4792" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">error</text>
-<text x="290" y="4792" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">Patchcord lost its connection to PipeWire: connection error. What is shown is as it was then, and changes can't be made until it connects again; it tries every 3 s.</text>
-<text x="60" y="4809" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">12:05:16.022</text>
-<text x="190" y="4809" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">notice</text>
-<text x="290" y="4809" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">Patchcord is connected to PipeWire again. The graph is read afresh, and changes can be made.</text>
+<text x="60" y="4714" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">TIME</text>
+<text x="190" y="4714" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">SEVERITY</text>
+<text x="290" y="4714" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">MESSAGE</text>
+<line x1="60" y1="4720" x2="1460" y2="4720" stroke="#3a3e46"/>
+<text x="60" y="4736" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">12:01:07.412</text>
+<text x="190" y="4736" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">notice</text>
+<text x="290" y="4736" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">In ~/.config/patchcord/config.toml, undo.steps = -5 can't be used: it must be a whole number from 1. Patchcord uses 100 until you change it.</text>
+<text x="60" y="4753" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">12:03:58.230</text>
+<text x="190" y="4753" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">error</text>
+<text x="290" y="4753" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">PipeWire didn't make the link from Firefox output_FL to HDMI playback_FL: no common format.</text>
+<text x="60" y="4770" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">12:05:12.901</text>
+<text x="190" y="4770" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">error</text>
+<text x="290" y="4770" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">Patchcord lost its connection to PipeWire: connection error. What is shown is as it was then, and changes can't be made until it connects again; it tries every 3 s.</text>
+<text x="60" y="4787" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">12:05:16.022</text>
+<text x="190" y="4787" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">notice</text>
+<text x="290" y="4787" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" xml:space="preserve">Patchcord is connected to PipeWire again. The graph is read afresh, and changes can be made.</text>
 </g>
 <rect x="36" y="4356" width="1448" height="24" fill="#202226"/>
 <line x1="36" y1="4380" x2="1484" y2="4380" stroke="#3a3e46"/>

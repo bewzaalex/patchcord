@@ -1622,7 +1622,6 @@
 <circle cx="360" cy="2676.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
 <text x="370" y="2680.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
 <rect x="40" y="1978" width="1280" height="90" fill="#202226" stroke="#3a3e46"/>
-<text x="54" y="1998" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" text-anchor="start" letter-spacing="1">UNDER THE HOOD</text>
 <rect x="1020" y="1838" width="300" height="140" fill="#202226" stroke="#3a3e46"/>
 <text x="1034" y="1864" font-family="Inter, sans-serif" font-size="14" font-weight="700" fill="#e3e5e8">Scarlett 2i2 USB Analog Stereo</text>
 <rect x="40" y="1814" width="1280" height="24" fill="#202226"/>
@@ -1667,8 +1666,8 @@
 <rect x="40" y="1814" width="1280" height="254" rx="6" fill="none" stroke="#3a3e46"/>
 <rect x="20" y="2112" width="1040" height="322" rx="8" fill="#1d1f23" stroke="#3a3e46"/>
 <text x="36" y="2134" font-family="JetBrains Mono, monospace" font-size="11" fill="#d99a3c" letter-spacing="1">7 · A WINDOW 1000 WIDE, WHERE ALL OF IT NO LONGER FITS: THE FIND FIELD A MAGNIFIER FIRST</text>
-<clipPath id="c1667"><rect x="40" y="2156" width="1000" height="254" rx="6"/></clipPath>
-<g clip-path="url(#c1667)"><rect x="40" y="2156" width="1000" height="254" fill="#1d1f23"/>
+<clipPath id="c1666"><rect x="40" y="2156" width="1000" height="254" rx="6"/></clipPath>
+<g clip-path="url(#c1666)"><rect x="40" y="2156" width="1000" height="254" fill="#1d1f23"/>
 <text x="40" y="2929" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
 <line x1="40" y1="2937" x2="1460" y2="2937" stroke="#3a3e46"/>
 <path d="M652,2160 H650 A8,8 0 0 0 642,2168 V2258 A8,8 0 0 0 650,2266 H1170 A8,8 0 0 0 1178,2258 V2168 A8,8 0 0 0 1170,2160 H900.5" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
@@ -1942,8 +1941,8 @@
 <rect x="40" y="2156" width="1000" height="254" rx="6" fill="none" stroke="#3a3e46"/>
 <rect x="20" y="2454" width="920" height="322" rx="8" fill="#1d1f23" stroke="#3a3e46"/>
 <text x="36" y="2476" font-family="JetBrains Mono, monospace" font-size="11" fill="#d99a3c" letter-spacing="1">8 · 880 WIDE: THEN ARRANGE, FIT AND 1:1 ICONS</text>
-<clipPath id="c1942"><rect x="40" y="2498" width="880" height="254" rx="6"/></clipPath>
-<g clip-path="url(#c1942)"><rect x="40" y="2498" width="880" height="254" fill="#1d1f23"/>
+<clipPath id="c1941"><rect x="40" y="2498" width="880" height="254" rx="6"/></clipPath>
+<g clip-path="url(#c1941)"><rect x="40" y="2498" width="880" height="254" fill="#1d1f23"/>
 <text x="40" y="3271" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
 <line x1="40" y1="3279" x2="1460" y2="3279" stroke="#3a3e46"/>
 <path d="M652,2502 H650 A8,8 0 0 0 642,2510 V2600 A8,8 0 0 0 650,2608 H1170 A8,8 0 0 0 1178,2600 V2510 A8,8 0 0 0 1170,2502 H900.5" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
@@ -2231,8 +2230,8 @@
 <rect x="40" y="2498" width="880" height="254" rx="6" fill="none" stroke="#3a3e46"/>
 <rect x="20" y="2796" width="760" height="322" rx="8" fill="#1d1f23" stroke="#3a3e46"/>
 <text x="36" y="2818" font-family="JetBrains Mono, monospace" font-size="11" fill="#d99a3c" letter-spacing="1">9 · 720 WIDE: THEN THE PANELS THEIR ICONS ALONE</text>
-<clipPath id="c2231"><rect x="40" y="2840" width="720" height="254" rx="6"/></clipPath>
-<g clip-path="url(#c2231)"><rect x="40" y="2840" width="720" height="254" fill="#1d1f23"/>
+<clipPath id="c2230"><rect x="40" y="2840" width="720" height="254" rx="6"/></clipPath>
+<g clip-path="url(#c2230)"><rect x="40" y="2840" width="720" height="254" fill="#1d1f23"/>
 <text x="40" y="3613" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
 <line x1="40" y1="3621" x2="1460" y2="3621" stroke="#3a3e46"/>
 <path d="M652,2844 H650 A8,8 0 0 0 642,2852 V2942 A8,8 0 0 0 650,2950 H1170 A8,8 0 0 0 1178,2942 V2852 A8,8 0 0 0 1170,2844 H900.5" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>

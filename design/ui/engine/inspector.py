@@ -75,7 +75,7 @@ def inspector(out, x, y, w, h, obj, tab='Info', scroll=0):
     for i in (-1, 0, 1):
         out.append(f'<circle cx="{x + 5}" cy="{y + h / 2 + i * 6}" r="1.4" fill="{L.DIM}"/>')
     if obj is None:  # the caption only when the panel is empty: a title over what to do
-        out.append(f'<text x="{x + w / 2}" y="{y + h / 2 - 28}" font-family="{L.MONO}" font-size="14" fill="{L.DIM}" letter-spacing="1.6" text-anchor="middle">INSPECTOR</text>')
+        out.append(f'<text x="{x + w / 2}" y="{y + h / 2 - 18}" font-family="{L.MONO}" font-size="14" fill="{L.DIM}" letter-spacing="1.6" text-anchor="middle">INSPECTOR</text>')
         out.append(f'<text x="{x + w / 2}" y="{y + h / 2}" font-family="{L.SANS}" font-size="12" fill="{L.DIM}" text-anchor="middle">Select a node, a port or a link</text>')
         return
     yy = y + 18  # no caption: the name at the panel's top, 14 from it as from its side

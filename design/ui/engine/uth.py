@@ -133,12 +133,11 @@ def under_the_hood(out, x, y, w, h, active):
     # the edge that drags: the panel's own thin line, three dots 5 inside it (edges.py)
     for i in (-1, 0, 1):
         out.append(f'<circle cx="{x + w / 2 + i * 6}" cy="{y + 5}" r="1.4" fill="{L.DIM}"/>')
-    out.append(f'<text x="{x + 14}" y="{y + 22}" font-family="{L.MONO}" font-size="9" fill="{L.DIM}" letter-spacing="1">UNDER THE HOOD</text>')
     names = ['SYSTEM', f'OBJECTS {len(OBJECTS)}', 'PW-TOP', f'EVENTS {len(EVENTS)}', f'PROBLEMS {len(PROBLEMS)}', f'MESSAGES {len(MESSAGES)}']
     act = next(n for n in names if n.startswith(active.split('-NONE')[0]))
-    top = tabs(out, x, y + 34, w, names, act)
+    top = tabs(out, x, y + 12, w, names, act)
     out.append(f'<rect x="{x + 10}" y="{top}" width="{w - 20}" height="{y + h - top - 10}" fill="{SHEET}" stroke="{L.LINE}"/>')
-    tabs(out, x, y + 34, w, names, act)  # again over the sheet, so the shown one joins it
+    tabs(out, x, y + 12, w, names, act)  # again over the sheet, so the shown one joins it
     cy, cx = top + 22, x + 24
     cid = f'uth{y}'
     out.append(f'<defs><clipPath id="{cid}"><rect x="{x + 11}" y="{top + 1}" width="{w - 22}" height="{y + h - top - 12}"/></clipPath></defs>')
