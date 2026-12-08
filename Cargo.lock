@@ -1443,7 +1443,6 @@ dependencies = [
  "libc",
  "pipewire",
  "pollster",
- "serde",
  "serde_json",
  "toml",
  "wgpu",

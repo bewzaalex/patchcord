@@ -2,13 +2,12 @@
 name = "patchcord"
 version = "0.0.0"
 edition = "2024"
-rust-version = "1.98"
+rust-version = "1.93"
 description = "A PipeWire patchbay for Linux"
 license = "MIT"
 publish = false
 
 [dependencies]
-serde = { version = "1", features = ["derive"] }
 # keys kept in the order PipeWire gives them, as pw-dump writes them (UI-ENGINE-INSPECT-02)
 serde_json = { version = "1", features = ["preserve_order"] }
 pipewire = "0.10"
