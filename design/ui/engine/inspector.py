@@ -74,11 +74,11 @@ def inspector(out, x, y, w, h, obj, tab='Info', scroll=0):
     # the edge that drags: the panel's own thin line, three dots 5 inside it (edges.py)
     for i in (-1, 0, 1):
         out.append(f'<circle cx="{x + 5}" cy="{y + h / 2 + i * 6}" r="1.4" fill="{L.DIM}"/>')
-    out.append(f'<text x="{x + 14}" y="{y + 22}" font-family="{L.MONO}" font-size="9" fill="{L.DIM}" letter-spacing="1">INSPECTOR</text>')
-    if obj is None:
+    if obj is None:  # the caption only when the panel is empty: a title over what to do
+        out.append(f'<text x="{x + w / 2}" y="{y + h / 2 - 28}" font-family="{L.MONO}" font-size="14" fill="{L.DIM}" letter-spacing="1.6" text-anchor="middle">INSPECTOR</text>')
         out.append(f'<text x="{x + w / 2}" y="{y + h / 2}" font-family="{L.SANS}" font-size="12" fill="{L.DIM}" text-anchor="middle">Select a node, a port or a link</text>')
         return
-    yy = y + 40
+    yy = y + 18  # no caption: the name at the panel's top, 14 from it as from its side
     out.append(f'<text x="{x + 14}" y="{yy + 8}" font-family="{L.SANS}" font-size="14" font-weight="700" fill="{L.TEXT}">{L.esc(obj["title"])}</text>')
     out.append(f'<text x="{x + 14}" y="{yy + 26}" font-family="{L.MONO}" font-size="9.5" fill="{L.DIM}">{L.esc(obj["what"])}</text>')
     yy += 42

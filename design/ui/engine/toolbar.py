@@ -191,8 +191,7 @@ def window(out, y, title, w, state, inspector=False, uth=False, hover_tip=None):
             iw = 300
             ix = x0 + w - iw
             o.append(f'<rect x="{ix}" y="{t + H}" width="{iw}" height="{GRAPH_H - uh}" fill="{GROUND}" stroke="{L.LINE}"/>')
-            text(o, ix + 14, t + H + 22, 'INSPECTOR', L.DIM, 9, L.MONO, ls=1)
-            o.append(f'<text x="{ix + 14}" y="{t + H + 48}" font-family="{L.SANS}" font-size="14" font-weight="700" fill="{L.TEXT}">Scarlett 2i2 USB Analog Stereo</text>')
+            o.append(f'<text x="{ix + 14}" y="{t + H + 26}" font-family="{L.SANS}" font-size="14" font-weight="700" fill="{L.TEXT}">Scarlett 2i2 USB Analog Stereo</text>')
         b = strip(o, x0, t, w, inspector=inspector, uth=uth, **state)
         if hover_tip:
             name, said = hover_tip

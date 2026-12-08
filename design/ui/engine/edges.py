@@ -26,7 +26,9 @@ def window(o, x, y, edge, inspector_state, uth_state):
     # the panels' grounds
     o.append(f'<rect x="{gx}" y="{y + TB.H}" width="{IW}" height="{uy - y - TB.H}" fill="{PANEL_G}"/>')
     o.append(f'<rect x="{x}" y="{uy}" width="{W}" height="{UH}" fill="{PANEL_G}"/>')
-    o.append(f'<text x="{gx + 12}" y="{y + TB.H + 22}" font-family="{L.MONO}" font-size="9" fill="{L.DIM}" letter-spacing="1">INSPECTOR</text>')
+    mid = (y + TB.H + uy) / 2      # the inspector empty: its caption over what to do (inspector.py)
+    o.append(f'<text x="{gx + IW / 2}" y="{mid - 28}" font-family="{L.MONO}" font-size="14" fill="{L.DIM}" letter-spacing="1.6" text-anchor="middle">INSPECTOR</text>')
+    o.append(f'<text x="{gx + IW / 2}" y="{mid}" font-family="{L.SANS}" font-size="12" fill="{L.DIM}" text-anchor="middle">Select a node, a port or a link</text>')
     o.append(f'<text x="{x + 12}" y="{uy + 22}" font-family="{L.MONO}" font-size="9" fill="{L.DIM}" letter-spacing="1">UNDER THE HOOD</text>')
     TB.strip(o, x, y, W, inspector=True, uth=True)
     edge(o, gx, y + TB.H, uy, 'up', inspector_state)     # the inspector's left edge
