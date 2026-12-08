@@ -17,7 +17,6 @@ git keeps its history.
 - Rack, with meters: Patchcord's own meters, the links to them passive (`link.passive`);
   other programs' meters (`stream.monitor`). Until then a meter is laid out as any node.
 - Mixer.
-- Non-goals: what Patchcord doesn't do, and ideas weighed and turned down, with why.
 - AppStream metainfo.
 - Packaging.
 
@@ -41,5 +40,19 @@ git keeps its history.
   most each frame: Under the hood's OBJECTS rows built again (about 5.6 % of the time) and
   whether each element is dimmed (about 4 %). The looks table written again, the window
   picture's buffer made again and text measured without a cache cost under 1 % each.
+
+## Put off from the review (2026-12)
+
+- A test of INTEGRATION-PIPEWIRE-READ-02 as it happens: it needs a live PipeWire whose node
+  moves to another driver without telling; only the reading's diff is tested now.
+- A value nested very deep in what a client gives PipeWire (metadata, a parameter) is read by
+  recursion with no limit, and could overflow the PipeWire thread's stack.
+- The channel from the PipeWire thread to the window has no bound: a window that stalls while
+  the graph keeps changing lets it grow.
+- 1:1 (`View::actual_size`) sometimes gives a zoom of 0.99999994, not exactly 1.
+- Fit on a graph too wide even at `zoom-min` keeps it centred, cutting its left: its first
+  column and «not linked» out of sight. A graph too tall keeps its top.
+- The find field draws its magnifier itself, its line 1.3 wide where the toolbar's icons have
+  1.4: one drawing for both would change its look a little.
 
 ## Ideas
