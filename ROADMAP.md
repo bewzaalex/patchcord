@@ -17,7 +17,6 @@ git keeps its history.
 - Rack, with meters: Patchcord's own meters, the links to them passive (`link.passive`);
   other programs' meters (`stream.monitor`). Until then a meter is laid out as any node.
 - Mixer.
-- The MESSAGES tab.
 - Non-goals: what Patchcord doesn't do, and ideas weighed and turned down, with why.
 - AppStream metainfo.
 - Packaging.
