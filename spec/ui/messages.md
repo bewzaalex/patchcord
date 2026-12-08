@@ -2,6 +2,7 @@
 
 What Patchcord says itself: that something it was asked didn't happen, or happened otherwise.
 PipeWire's own errors have their places (a link or a node in error, PROBLEMS); these are ours.
+Each is also listed in Under the hood's MESSAGES, after its toast is gone (UI-ENGINE-UTH-07).
 
 ### UI-MESSAGES-TOAST-01 — A toast
 

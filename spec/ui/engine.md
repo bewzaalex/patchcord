@@ -678,8 +678,8 @@ form; more will come.
 
 Under the hood, when on, MUST stand at the window's bottom, its whole width, under the graph and
 under the inspector, which are made shorter by it; `uth-height` high at first, with classic
-tabs as the inspector's (UI-ENGINE-INSPECT-03): SYSTEM, OBJECTS, PW-TOP, EVENTS, PROBLEMS, each
-but SYSTEM and PW-TOP with how many it holds. Keys and values MUST be as PipeWire spells them
+tabs as the inspector's (UI-ENGINE-INSPECT-03): SYSTEM, OBJECTS, PW-TOP, EVENTS, PROBLEMS,
+MESSAGES, each but SYSTEM and PW-TOP with how many it holds. Keys and values MUST be as PipeWire spells them
 (UI-ENGINE-INSPECT-02); a value too long MUST go on to the next line.
 
 Acceptance: test `ui_engine_uth_01`; reference `design/ui/engine/uth.png`.
@@ -735,3 +735,13 @@ Patchcord adds no judgement of its own. Its tab says how many it lists: while th
 listened to, the nodes and links in `error` alone.
 
 Acceptance: test `ui_engine_uth_06`; reference `design/ui/engine/uth.png`, «5».
+
+### UI-ENGINE-UTH-07 — MESSAGES
+
+MESSAGES MUST list what Patchcord said (`spec/ui/messages.md`), as it said it: the time, its
+severity, the message word for word; the oldest first. Every message is listed, the notices said
+before the window showed and the toasts closed or gone included. It MUST keep the last
+`messages-kept`; past them the oldest goes, so its memory doesn't grow while Patchcord runs
+(QUALITY-PERFORMANCE-MEMORY-02). Nothing of it is kept between runs.
+
+Acceptance: test `ui_engine_uth_07`; reference `design/ui/engine/uth.png`, «7».

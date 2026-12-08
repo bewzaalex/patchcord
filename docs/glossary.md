@@ -57,7 +57,7 @@ Patchcord's own terms are added here as the vision and the specification name th
   ports and links as PipeWire has them, linked by hand.
 - **Under the hood**: the panel under Engine's graph, shown or hidden, with everything
   PipeWire knows, as tables: every object, its properties and parameters, the processing
-  load (as `pw-top`), problems and events.
+  load (as `pw-top`), problems and events; and what Patchcord said.
 - **Rackmount**: one piece of equipment in the rack. What it stands for in the graph is set
   by the specification.
 - **Patch cord**: a link drawn in the rack.

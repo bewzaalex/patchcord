@@ -12,6 +12,7 @@ screen they are multiplied by the window's scale and by the zoom.
 | `smooth-samples` | 4 | samples a pixel when edges are smoothed |
 | `toast-count` | 3 | the most messages at once, errors aside |
 | `events-kept` | 1000 | the most events Under the hood keeps |
+| `messages-kept` | 1000 | the most messages Under the hood keeps |
 | `reread-after` | 1 s | how long the graph is still before nodes are read again |
 | `reconnect-time` | 3 s | between tries to connect to PipeWire again |
 | `zoom-min` | 25 % | the least Engine zooms out |
