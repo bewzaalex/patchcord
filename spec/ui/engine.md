@@ -692,7 +692,8 @@ form; more will come.
 Under the hood, when on, MUST stand at the window's bottom, its whole width, under the graph and
 under the inspector, which are made shorter by it; `uth-height` high at first, with classic
 tabs as the inspector's (UI-ENGINE-INSPECT-03): SYSTEM, OBJECTS, PW-TOP, EVENTS, PROBLEMS,
-MESSAGES, each but SYSTEM and PW-TOP with how many it holds. Keys and values MUST be as PipeWire spells them
+MESSAGES, each but SYSTEM and PW-TOP with how many it holds, at its top with no caption over
+them: the toolbar's button names the panel, and it is never empty. Keys and values MUST be as PipeWire spells them
 (UI-ENGINE-INSPECT-02); a value too long MUST go on to the next line.
 
 Acceptance: test `ui_engine_uth_01`; reference `design/ui/engine/uth.png`.
