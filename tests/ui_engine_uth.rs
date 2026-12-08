@@ -39,9 +39,12 @@ fn ui_engine_uth_01() {
     uth.draw(
         &mut pic,
         place,
-        &objects,
-        &events,
-        &Default::default(),
+        &patchcord::ui::under_the_hood::Contents {
+            objects: &objects,
+            events: &events,
+            said: &std::collections::VecDeque::new(),
+            profile: &Default::default(),
+        },
         None,
     );
     let texts: Vec<&str> = pic.labels.iter().map(|l| l.text.as_str()).collect();
@@ -167,9 +170,12 @@ fn ui_engine_uth_03() {
         uth.draw(
             &mut pic,
             place,
-            &objects,
-            &VecDeque::new(),
-            &Default::default(),
+            &patchcord::ui::under_the_hood::Contents {
+                objects: &objects,
+                events: &VecDeque::new(),
+                said: &std::collections::VecDeque::new(),
+                profile: &Default::default(),
+            },
             id,
         );
         pic
@@ -365,9 +371,12 @@ fn ui_engine_uth_04() {
     uth.draw(
         &mut pic,
         place,
-        &bare,
-        &VecDeque::new(),
-        &Default::default(),
+        &patchcord::ui::under_the_hood::Contents {
+            objects: &bare,
+            events: &VecDeque::new(),
+            said: &std::collections::VecDeque::new(),
+            profile: &Default::default(),
+        },
         None,
     );
     assert!(pic.labels.iter().any(|l| {
@@ -384,4 +393,61 @@ fn ui_engine_uth_06_driver_errors() {
         [["Driver", "47", "xruns", "3 (from the profiler, ERR)"]],
         "a driver's errors from the profiler"
     );
+}
+
+#[test]
+fn ui_engine_uth_07() {
+    use patchcord::pipewire::Update;
+    use patchcord::ui::messages::lost_text;
+    // a notice said before the window shows, then the connection lost and found again: the lost
+    // connection's toast is gone, and both are still listed, oldest first, word for word
+    let mut r = common::Running::saying(
+        Dump::new(),
+        true,
+        &Default::default(),
+        vec!["a notice from the start".into()],
+    );
+    r.send(Update::Gone("connection error".into()));
+    r.send(Update::Connected);
+    assert!(
+        !r.app
+            .said()
+            .contains(&lost_text("connection error").as_str()),
+        "its toast gone"
+    );
+    r.key("u", false, false);
+    let pic = r.draw();
+    let tab = pic
+        .labels
+        .iter()
+        .find(|l| l.text.starts_with("MESSAGES "))
+        .unwrap();
+    assert_eq!(tab.text, "MESSAGES 3");
+    let at = [tab.x + 10.0, tab.baseline - 4.0];
+    r.click(at);
+    let pic = r.draw();
+    let texts: Vec<&str> = pic.labels.iter().map(|l| l.text.as_str()).collect();
+    let row = |text: &str| texts.iter().position(|t| *t == text);
+    let lost = lost_text("connection error");
+    let (first, second) = (row("a notice from the start"), row(&lost));
+    assert!(first.is_some() && second.is_some(), "{texts:?}");
+    assert!(first < second, "the oldest first");
+    assert!(
+        texts.contains(&"error") && texts.contains(&"notice"),
+        "the severity said"
+    );
+    assert!(
+        texts.contains(&"Patchcord is connected to PipeWire again. The graph is read afresh, and changes can be made."),
+        "the newest last"
+    );
+
+    // the last `messages-kept`: past them the oldest goes
+    let mut m = patchcord::ui::messages::Messages::default();
+    for k in 0..patchcord::tokens::MESSAGES_KEPT + 5 {
+        m.notice(format!("notice {k}"));
+    }
+    let said = m.said();
+    assert_eq!(said.len(), patchcord::tokens::MESSAGES_KEPT);
+    assert_eq!(said[0].text, "notice 5", "the five oldest gone");
+    assert!(!said[0].error);
 }

@@ -571,14 +571,13 @@ impl App {
         let mut pic = Picture::default();
         let under = self.under_the_hood.place(window);
         let id = self.selected_id();
-        self.under_the_hood.draw(
-            &mut pic,
-            under,
-            &self.objects,
-            &self.events,
-            &self.profile,
-            id,
-        );
+        let contents = under_the_hood::Contents {
+            objects: &self.objects,
+            events: &self.events,
+            said: self.messages.said(),
+            profile: &self.profile,
+        };
+        self.under_the_hood.draw(&mut pic, under, &contents, id);
         let place = self.inspector.place(window, TOOLBAR_HEIGHT, under[1]);
         let mut note_lines =
             |t: &str, width: f32| text.lines(t, Face::Sans, inspector::NOTE_SIZE, width);

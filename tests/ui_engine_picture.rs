@@ -136,9 +136,12 @@ fn ui_engine_picture() {
         uth.draw(
             &mut Picture::default(),
             under,
-            &objects,
-            &events,
-            &profile,
+            &patchcord::ui::under_the_hood::Contents {
+                objects: &objects,
+                events: &events,
+                said: &std::collections::VecDeque::new(),
+                profile: &profile,
+            },
             selected,
         );
         let scroll: f32 = std::env::var("PICTURE_UTH_SCROLL")
@@ -146,7 +149,17 @@ fn ui_engine_picture() {
             .and_then(|s| s.parse().ok())
             .unwrap_or(0.0);
         uth.frame.wheel(-scroll / 3.0, 0.0);
-        uth.draw(&mut window, under, &objects, &events, &profile, selected);
+        uth.draw(
+            &mut window,
+            under,
+            &patchcord::ui::under_the_hood::Contents {
+                objects: &objects,
+                events: &events,
+                said: &std::collections::VecDeque::new(),
+                profile: &profile,
+            },
+            selected,
+        );
     }
     let mut inspector_width = 0.0;
     if let Ok(tab) = std::env::var("PICTURE_INSPECT") {

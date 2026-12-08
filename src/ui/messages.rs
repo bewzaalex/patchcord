@@ -4,9 +4,10 @@
 use crate::render::picture::{Face, Label, Look, Picture, circle, closed, inside, rounded_rect};
 use crate::render::text::WRAPPED_LINE;
 use crate::tokens::{
-    AREA_LINE, Colour, ERROR, MESSAGE_TIME, TEXT, TEXT_DIM, TOAST_COUNT, TOAST_MAX, TOAST_MIN,
-    TOAST_SHARE, TOAST_SPINE,
+    AREA_LINE, Colour, ERROR, MESSAGE_TIME, MESSAGES_KEPT, TEXT, TEXT_DIM, TOAST_COUNT, TOAST_MAX,
+    TOAST_MIN, TOAST_SHARE, TOAST_SPINE,
 };
+use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
 /// Inside a toast, round its text; the room for its close cross; as the approved mockup has them.
@@ -63,8 +64,19 @@ struct Drawn {
     close: Option<[f32; 2]>,
 }
 
+/// A message as Patchcord said it, kept after its toast is gone (UI-ENGINE-UTH-07).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Said {
+    /// The local time it was said, to the millisecond.
+    pub time: String,
+    pub error: bool,
+    pub text: String,
+}
+
 pub struct Messages {
     shown: Vec<Toast>,
+    /// Every message said while Patchcord runs, the last `messages-kept`.
+    said: VecDeque<Said>,
     /// The id the next toast takes.
     next: u64,
     drawn: Vec<Drawn>,
@@ -83,6 +95,7 @@ impl Messages {
     pub fn new(time: Duration) -> Messages {
         Messages {
             shown: Vec::new(),
+            said: VecDeque::new(),
             next: 0,
             drawn: Vec::new(),
             time,
@@ -101,6 +114,14 @@ impl Messages {
     }
 
     fn put(&mut self, text: String, error: bool, closable: bool) {
+        if self.said.len() == MESSAGES_KEPT {
+            self.said.pop_front();
+        }
+        self.said.push_back(Said {
+            time: crate::pipewire::events::clock(),
+            error,
+            text: text.clone(),
+        });
         self.next += 1;
         self.shown.push(Toast {
             id: self.next,
@@ -119,6 +140,11 @@ impl Messages {
                 None => break,
             }
         }
+    }
+
+    /// Every message said while Patchcord runs, the last `messages-kept`, oldest first.
+    pub fn said(&self) -> &VecDeque<Said> {
+        &self.said
     }
 
     /// What is said now, oldest first.

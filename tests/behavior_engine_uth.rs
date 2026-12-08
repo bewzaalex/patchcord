@@ -16,9 +16,12 @@ fn draw(uth: &mut UnderTheHood, objects: &Objects) -> Picture {
     uth.draw(
         &mut pic,
         place,
-        objects,
-        &VecDeque::new(),
-        &Default::default(),
+        &patchcord::ui::under_the_hood::Contents {
+            objects,
+            events: &VecDeque::new(),
+            said: &std::collections::VecDeque::new(),
+            profile: &Default::default(),
+        },
         None,
     );
     pic

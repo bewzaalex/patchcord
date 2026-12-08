@@ -149,6 +149,8 @@ pub const LAYOUT_STOP: std::time::Duration = std::time::Duration::from_secs(1);
 
 /// `events-kept`: the most events Under the hood keeps
 pub const EVENTS_KEPT: usize = 1000;
+/// `messages-kept`: the most messages Under the hood keeps (UI-ENGINE-UTH-07)
+pub const MESSAGES_KEPT: usize = 1000;
 
 /// `message-time`, `toast-count`, `toast-share`, `toast-min`, `toast-max`, `toast-spine`
 pub const MESSAGE_TIME: std::time::Duration = std::time::Duration::from_secs(6);

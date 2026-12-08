@@ -10,6 +10,7 @@ use crate::pipewire::events::Event;
 use crate::pipewire::profiler::{Block, Point};
 use crate::render::picture::{Picture, Rect};
 use crate::tokens::{AREA_TITLE, TEXT, TEXT_DIM};
+use crate::ui::messages::Said;
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::collections::VecDeque;
@@ -45,6 +46,7 @@ const TOP: [Column; 11] = [
     ("FORMAT", 140.0),
     ("NAME", 0.0),
 ];
+const MESSAGES: [Column; 3] = [("TIME", 130.0), ("SEVERITY", 100.0), ("MESSAGE", 0.0)];
 const PROBLEMS: [Column; 4] = [
     ("TYPE", 90.0),
     ("ID", 60.0),
@@ -446,6 +448,26 @@ fn state_letter(state: &str, transport: Option<u32>) -> &'static str {
     }
 }
 
+/// What Under the hood shows: PipeWire's objects, the events it reported, its profiler's
+/// figures, and what Patchcord said.
+#[derive(Clone, Copy)]
+pub struct Contents<'a> {
+    pub objects: &'a Objects,
+    pub events: &'a VecDeque<Event>,
+    pub said: &'a VecDeque<Said>,
+    pub profile: &'a Profile,
+}
+
+/// MESSAGES: what Patchcord said, as it said it, oldest first (UI-ENGINE-UTH-07).
+pub fn message_rows(said: &VecDeque<Said>) -> Vec<Vec<String>> {
+    said.iter()
+        .map(|s| {
+            let severity = if s.error { "error" } else { "notice" };
+            vec![s.time.clone(), severity.into(), s.text.clone()]
+        })
+        .collect()
+}
+
 /// EVENTS: what PipeWire reported, as it came (UI-ENGINE-UTH-05).
 pub fn event_rows(events: &VecDeque<Event>) -> Vec<Vec<String>> {
     events
@@ -538,17 +560,21 @@ impl UnderTheHood {
         Press::Taken
     }
 
-    /// Draws it at `panel`, from the objects and events as they are now
-    /// (BEHAVIOR-ENGINE-UTH-04); the row of the `selected` object marked.
+    /// Draws it at `panel`, from what it shows as it is now (BEHAVIOR-ENGINE-UTH-04); the row
+    /// of the `selected` object marked.
     pub fn draw(
         &mut self,
         pic: &mut Picture,
         panel: Rect,
-        objects: &Objects,
-        events: &VecDeque<Event>,
-        profile: &Profile,
+        contents: &Contents,
         selected: Option<u32>,
     ) {
+        let Contents {
+            objects,
+            events,
+            said,
+            profile,
+        } = *contents;
         self.frame.drawn_at = panel;
         self.drawn = Drawn::default();
         if !self.frame.panel.on {
@@ -566,6 +592,7 @@ impl UnderTheHood {
             "PW-TOP".to_string(),
             format!("EVENTS {}", events.len()),
             format!("PROBLEMS {}", problems.len()),
+            format!("MESSAGES {}", said.len()),
         ];
         let tabs: Vec<(String, bool)> = names
             .into_iter()
@@ -602,6 +629,22 @@ impl UnderTheHood {
                     self.frame.scroll.offset = self.frame.scroll.most();
                 }
                 sheet::table(pic, &sheet, &EVENTS, &rows, None, self.frame.scroll.offset);
+            }
+            tab::MESSAGES => {
+                let rows = message_rows(said);
+                self.frame.scroll.fit(sheet, sheet.table_height(rows.len()));
+                // at the end, it stays at the end as messages come, as EVENTS does
+                if follow {
+                    self.frame.scroll.offset = self.frame.scroll.most();
+                }
+                sheet::table(
+                    pic,
+                    &sheet,
+                    &MESSAGES,
+                    &rows,
+                    None,
+                    self.frame.scroll.offset,
+                );
             }
             tab::PROBLEMS => {
                 self.frame

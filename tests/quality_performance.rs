@@ -148,9 +148,12 @@ impl Panels {
         self.under.draw(
             &mut pic,
             under,
-            objects,
-            &VecDeque::new(),
-            &Profile::new(),
+            &patchcord::ui::under_the_hood::Contents {
+                objects,
+                events: &VecDeque::new(),
+                said: &std::collections::VecDeque::new(),
+                profile: &Profile::new(),
+            },
             selected,
         );
         let place = self.inspector.place(window, 0.0, under[1]);
