@@ -11,7 +11,7 @@ made from it (PROC-6); a change to it is a change to rules (PROC-1, PROC-2).
 - `behavior/` — what happens when the user acts, and when the graph changes.
 - `integration/` — what Patchcord reads from PipeWire and WirePlumber, what it writes, and
   what it never touches; and how it works with the desktop: windows, scale, file dialogs,
-  the clipboard, typing.
+  the clipboard, typing; and how it is packaged.
 - `quality/` — how fast and how light Patchcord is: time, memory and load, each measured on
   a named graph.
 - `tokens.md` — every number and colour: sizes, gaps, fonts, timings. A requirement names a
