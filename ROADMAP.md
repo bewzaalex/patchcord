@@ -32,6 +32,18 @@ git keeps its history.
   only against blocks.
 - A node whose `node.link-group` is a list (in several groups): in no group until one is seen.
 
+## Engine, from use (2026-12)
+
+- Find goes through the graph's matches from top to bottom; its order to be looked at again.
+- The find field stops taking keys when something else is clicked.
+- Under the hood's OBJECTS: choosing groups of objects.
+- EVENTS shown so they read plainly: what they say now is hard to follow.
+- Many events at Patchcord's start.
+- Find and filter in Under the hood and in the inspector.
+- Copying text from Under the hood and from the inspector.
+- The background with a glow.
+- A way to hide a panel.
+
 ## Performance
 
 - The software renderer, smoothed, takes up to 37.5 ms a frame on `stress`, over
