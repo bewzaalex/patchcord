@@ -37,10 +37,11 @@ impl View {
         self.pan = [self.pan[0] + by[0], self.pan[1] + by[1]];
     }
 
-    /// Zooms and moves so a graph of `size` fits `room`, a part of the window: x, y, width,
-    /// height (BEHAVIOR-ENGINE-NAV-03).
-    pub fn fit(&mut self, size: [f32; 2], room: [f32; 4]) {
+    /// Zooms and moves so what is drawn within `bounds` (left, top, right, bottom, in the scene)
+    /// fits `room`, a part of the window: x, y, width, height (BEHAVIOR-ENGINE-NAV-03).
+    pub fn fit(&mut self, bounds: [f32; 4], room: [f32; 4]) {
         let [x, y, w, h] = room;
+        let size = [bounds[2] - bounds[0], bounds[3] - bounds[1]];
         let inner = [
             (w - 2.0 * FIT_MARGIN).max(1.0),
             (h - 2.0 * FIT_MARGIN).max(1.0),
@@ -49,11 +50,12 @@ impl View {
             .min(inner[1] / size[1].max(1.0))
             .clamp(ZOOM_MIN, ZOOM_MAX);
         self.pan = [
-            x + (w - size[0] * self.zoom) / 2.0,
-            y + (h - size[1] * self.zoom) / 2.0,
+            x + (w - size[0] * self.zoom) / 2.0 - bounds[0] * self.zoom,
+            y + (h - size[1] * self.zoom) / 2.0 - bounds[1] * self.zoom,
         ];
         if size[1] * self.zoom > inner[1] {
-            self.pan[1] = y + FIT_MARGIN; // taller than fits at the least zoom: its top in sight
+            // taller than fits at the least zoom: its top in sight
+            self.pan[1] = y + FIT_MARGIN - bounds[1] * self.zoom;
         }
     }
 

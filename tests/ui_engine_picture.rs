@@ -196,7 +196,7 @@ fn ui_engine_picture() {
     // the graph fit in its room: the window less the toolbar and the panels
     if zoom <= 0.0 {
         view.fit(
-            layout.size(),
+            layout.bounds(),
             [
                 0.0,
                 TOOLBAR_HEIGHT,

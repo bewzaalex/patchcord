@@ -15,6 +15,8 @@ use std::time::Instant;
 
 /// From the graph's left edge to the first column, as the approved mockup has it.
 const LEFT: f32 = 30.0;
+/// Room round what is drawn, when it is fit.
+const PAD: f32 = 20.0;
 /// From the top of «not linked» to its line, under its title.
 pub const NOT_LINKED_LINE: f32 = 20.0;
 /// From the top of «not linked» to its first row: its title, its line and `block-gap`
@@ -1472,6 +1474,37 @@ impl Layout {
             [b.x - 6.0, b.y + ARROW_Y],
         );
         Some([s, [s[0] + 26.0, s[1]], [t[0] - 24.0, t[1]], t])
+    }
+
+    /// Where what is drawn begins and ends, left, top, right, bottom, `PAD` round it: its blocks,
+    /// its groups' frames, and «not linked», its title at the graph's left. Not from the
+    /// graph's corner: where nodes went, the places left empty are no part of it
+    /// (BEHAVIOR-ENGINE-NAV-03).
+    pub fn bounds(&self) -> [f32; 4] {
+        let blocks = self
+            .places
+            .values()
+            .map(|p| [p.x, p.y, p.x + BLOCK_WIDTH, p.y + p.height]);
+        let frames = self
+            .frames
+            .iter()
+            .map(|f| [f.x, f.y, f.x + f.width, f.y + f.height]);
+        let not_linked = self.not_linked.map(|y| [0.0, y, 0.0, y + NOT_LINKED_LINE]);
+        let [left, top, right, bottom] = blocks.chain(frames).chain(not_linked).fold(
+            [f32::MAX, f32::MAX, f32::MIN, f32::MIN],
+            |b, r| {
+                [
+                    b[0].min(r[0]),
+                    b[1].min(r[1]),
+                    b[2].max(r[2]),
+                    b[3].max(r[3]),
+                ]
+            },
+        );
+        if left > right {
+            return [0.0, 0.0, PAD, PAD];
+        }
+        [left - PAD, top - PAD, right + PAD, bottom + PAD]
     }
 
     /// The whole graph's size.

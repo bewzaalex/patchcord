@@ -331,7 +331,7 @@ impl App {
             _ => Layout::afresh(&self.graph),
         };
         if !self.fitted && self.read_whole && !layout.places.is_empty() {
-            self.view.fit(layout.size(), self.graph_room());
+            self.view.fit(layout.bounds(), self.graph_room());
             self.fitted = true;
         }
         if let Some(s) = &mut self.surface {
@@ -528,7 +528,7 @@ impl App {
             Action::Find => self.open_find(),
             Action::Fit => {
                 if let Some(l) = &self.layout {
-                    self.view.fit(l.size(), self.graph_room());
+                    self.view.fit(l.bounds(), self.graph_room());
                 }
             }
             Action::ActualSize => self.view.actual_size(middle),

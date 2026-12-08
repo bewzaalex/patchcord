@@ -200,7 +200,7 @@ fn frames_of_use(renderer: &mut Renderer, size: [u32; 2]) -> Vec<(&'static str, 
     let mut panels = Panels::open();
     let logical = [size[0] as f32 / SCALE, size[1] as f32 / SCALE];
     let mut view = View::default();
-    view.fit(scene.layout.size(), [0.0, 0.0, logical[0], logical[1]]);
+    view.fit(scene.layout.bounds(), [0.0, 0.0, logical[0], logical[1]]);
     let port = *scene.graph.ports.keys().next().unwrap();
     let node = scene.graph.ports[&port].node;
     let mut out = Vec::new();
@@ -350,7 +350,7 @@ fn quality_performance_start_01() {
     renderer.set_picture(Picture::of(&scene.graph, &scene.layout));
     let mut view = View::default();
     view.fit(
-        scene.layout.size(),
+        scene.layout.bounds(),
         [0.0, 0.0, SCREEN[0] as f32 / SCALE, SCREEN[1] as f32 / SCALE],
     );
     frame(&mut renderer, SCREEN, &view, Picture::default());
@@ -412,7 +412,7 @@ fn memory_on_stress() -> (f64, f64, String) {
     let mut panels = Panels::open();
     let mut view = View::default();
     view.fit(
-        scene.layout.size(),
+        scene.layout.bounds(),
         [0.0, 0.0, SCREEN[0] as f32 / SCALE, SCREEN[1] as f32 / SCALE],
     );
     let node = *scene.layout.places.keys().next().unwrap();
@@ -486,7 +486,7 @@ fn quality_performance_memory_02() {
     let mut panels = Panels::open();
     let mut view = View::default();
     view.fit(
-        scene.layout.size(),
+        scene.layout.bounds(),
         [0.0, 0.0, SCREEN[0] as f32 / SCALE, SCREEN[1] as f32 / SCALE],
     );
     // a node that comes and goes, as programs start and stop

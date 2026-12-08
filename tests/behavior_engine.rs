@@ -570,6 +570,30 @@ fn behavior_engine_nav_03() {
     // Ctrl+0: zoom 100 %
     r.key("0", true, false);
     assert_eq!(r.app.view().zoom, 1.0);
+
+    // a big graph, then most of it gone: F fits what is left, not where the gone nodes stood
+    r = Running::new(common::test_dump("showcase"));
+    for id in [
+        45, 50, 65, 70, 40, 55, 60, 95, 100, 105, 110, 115, 82, 84, 87, 90,
+    ] {
+        r.send(Update::Remove(id));
+    }
+    r.key("f", false, false);
+    let layout = r.app.layout().unwrap();
+    let mut low = [f32::MAX; 2];
+    let mut high = [f32::MIN; 2];
+    for p in layout.places.values() {
+        low = [low[0].min(p.x), low[1].min(p.y)];
+        high = [high[0].max(p.x + BLOCK_WIDTH), high[1].max(p.y + p.height)];
+    }
+    let (top_left, bottom_right) = (r.in_window(low), r.in_window(high));
+    let [x, y, w, h] = r.app.graph_room();
+    let (left, right) = (top_left[0] - x, x + w - bottom_right[0]);
+    let (top, bottom) = (top_left[1] - y, y + h - bottom_right[1]);
+    assert!(
+        (left - right).abs() < 30.0 && (top - bottom).abs() < 30.0,
+        "centred in the room: left {left}, right {right}, top {top}, bottom {bottom}"
+    );
 }
 
 #[test]
@@ -592,7 +616,7 @@ fn behavior_engine_nav_04() {
     let mut r = running();
     // the first time: laid out afresh and fit, as A then F
     let mut fit = View::default();
-    fit.fit(r.app.layout().unwrap().size(), r.app.graph_room());
+    fit.fit(r.app.layout().unwrap().bounds(), r.app.graph_room());
     assert_eq!(r.app.view(), fit);
     // then the zoom and the place stay as the user left them, as the graph changes
     r.app.pointer_moved([300.0, 300.0]);
