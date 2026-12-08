@@ -85,6 +85,7 @@ kept in the repository, so they can be taken again as Patchcord changes:
 ```sh
 python3 tools/showcase.py      # the graph: tests/graphs/showcase.json
 python3 tools/screenshots.py   # the pictures: docs/screenshots/
+python3 tools/social_preview.py  # GitHub's social preview: docs/social-preview.png
 ```
 
 ## How it is made

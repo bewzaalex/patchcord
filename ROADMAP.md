@@ -22,7 +22,6 @@ git keeps its history.
 
 ## The repository
 
-- A generator for GitHub's social preview, drawn from Patchcord as it is.
 - A GIF of Patchcord at work, at the top of the README.
 
 ## Engine layout
