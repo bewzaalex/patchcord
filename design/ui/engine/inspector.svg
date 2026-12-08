@@ -316,10 +316,9 @@
 </g>
 </g></g>
 <rect x="1024" y="120" width="460" height="536" fill="#202226" stroke="#3a3e46"/>
-<rect x="1021" y="120" width="6" height="536" fill="#2a2d33"/>
-<circle cx="1024" cy="380.0" r="1.6" fill="#8b9098"/>
-<circle cx="1024" cy="388.0" r="1.6" fill="#8b9098"/>
-<circle cx="1024" cy="396.0" r="1.6" fill="#8b9098"/>
+<circle cx="1029" cy="382.0" r="1.4" fill="#8b9098"/>
+<circle cx="1029" cy="388.0" r="1.4" fill="#8b9098"/>
+<circle cx="1029" cy="394.0" r="1.4" fill="#8b9098"/>
 <text x="1038" y="142" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">INSPECTOR</text>
 <text x="1038" y="168" font-family="Inter, sans-serif" font-size="14" font-weight="700" fill="#e3e5e8">Scarlett 2i2 USB Analog Stereo</text>
 <text x="1038" y="186" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">node 47 · Audio/Sink</text>
@@ -711,10 +710,9 @@
 </g>
 </g></g>
 <rect x="1024" y="750" width="460" height="536" fill="#202226" stroke="#3a3e46"/>
-<rect x="1021" y="750" width="6" height="536" fill="#2a2d33"/>
-<circle cx="1024" cy="1010.0" r="1.6" fill="#8b9098"/>
-<circle cx="1024" cy="1018.0" r="1.6" fill="#8b9098"/>
-<circle cx="1024" cy="1026.0" r="1.6" fill="#8b9098"/>
+<circle cx="1029" cy="1012.0" r="1.4" fill="#8b9098"/>
+<circle cx="1029" cy="1018.0" r="1.4" fill="#8b9098"/>
+<circle cx="1029" cy="1024.0" r="1.4" fill="#8b9098"/>
 <text x="1038" y="772" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">INSPECTOR</text>
 <text x="1038" y="798" font-family="Inter, sans-serif" font-size="14" font-weight="700" fill="#e3e5e8">Scarlett 2i2 USB Analog Stereo</text>
 <text x="1038" y="816" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">node 47 · Audio/Sink</text>
@@ -1177,10 +1175,9 @@
 <path d="M296,1457.5 C471.0,1457.5 471.0,1457.5 646,1457.5" stroke="#f5bf5b" stroke-width="2.6" fill="none"/>
 </g></g>
 <rect x="884" y="1380" width="600" height="536" fill="#202226" stroke="#3a3e46"/>
-<rect x="881" y="1380" width="6" height="536" fill="#2a2d33"/>
-<circle cx="884" cy="1640.0" r="1.6" fill="#8b9098"/>
-<circle cx="884" cy="1648.0" r="1.6" fill="#8b9098"/>
-<circle cx="884" cy="1656.0" r="1.6" fill="#8b9098"/>
+<circle cx="889" cy="1642.0" r="1.4" fill="#8b9098"/>
+<circle cx="889" cy="1648.0" r="1.4" fill="#8b9098"/>
+<circle cx="889" cy="1654.0" r="1.4" fill="#8b9098"/>
 <text x="898" y="1402" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">INSPECTOR</text>
 <text x="898" y="1428" font-family="Inter, sans-serif" font-size="14" font-weight="700" fill="#e3e5e8">Firefox → Speakers EQ</text>
 <text x="898" y="1446" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">link 85 · output_FL → playback_FL</text>
@@ -1486,10 +1483,9 @@
 <text x="366" y="2882.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
 </g></g>
 <rect x="1024" y="2010" width="460" height="536" fill="#202226" stroke="#3a3e46"/>
-<rect x="1021" y="2010" width="6" height="536" fill="#2a2d33"/>
-<circle cx="1024" cy="2270.0" r="1.6" fill="#8b9098"/>
-<circle cx="1024" cy="2278.0" r="1.6" fill="#8b9098"/>
-<circle cx="1024" cy="2286.0" r="1.6" fill="#8b9098"/>
+<circle cx="1029" cy="2272.0" r="1.4" fill="#8b9098"/>
+<circle cx="1029" cy="2278.0" r="1.4" fill="#8b9098"/>
+<circle cx="1029" cy="2284.0" r="1.4" fill="#8b9098"/>
 <text x="1038" y="2032" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">INSPECTOR</text>
 <text x="1038" y="2058" font-family="Inter, sans-serif" font-size="14" font-weight="700" fill="#e3e5e8">Firefox → Patchcord signal meter</text>
 <text x="1038" y="2076" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">link 92 · output_FL → input_FL</text>
@@ -1806,10 +1802,9 @@
 <text x="366" y="3512.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
 </g></g>
 <rect x="1024" y="2640" width="460" height="536" fill="#202226" stroke="#3a3e46"/>
-<rect x="1021" y="2640" width="6" height="536" fill="#2a2d33"/>
-<circle cx="1024" cy="2900.0" r="1.6" fill="#8b9098"/>
-<circle cx="1024" cy="2908.0" r="1.6" fill="#8b9098"/>
-<circle cx="1024" cy="2916.0" r="1.6" fill="#8b9098"/>
+<circle cx="1029" cy="2902.0" r="1.4" fill="#8b9098"/>
+<circle cx="1029" cy="2908.0" r="1.4" fill="#8b9098"/>
+<circle cx="1029" cy="2914.0" r="1.4" fill="#8b9098"/>
 <text x="1038" y="2662" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">INSPECTOR</text>
 <text x="1254.0" y="2908.0" font-family="Inter, sans-serif" font-size="12" fill="#8b9098" text-anchor="middle">Select a node, a port or a link</text>
 <rect x="36" y="2616" width="1448" height="24" fill="#202226"/>

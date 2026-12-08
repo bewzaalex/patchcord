@@ -1,0 +1,577 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1520" height="1060" viewBox="0 0 1520 1060">
+<defs><filter id="desat" filterUnits="userSpaceOnUse" x="-50" y="-50" width="4000" height="20000"><feColorMatrix type="saturate" values="0"/></filter><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8b9098"/></marker></defs>
+<rect width="1520" height="1060" fill="#1d1f23"/>
+<text x="30" y="38" font-family="JetBrains Mono, monospace" font-size="13" fill="#d99a3c" letter-spacing="1">ENGINE · THE PANELS' EDGES, THIN · DRAFTS</text>
+<rect x="20" y="60" width="1480" height="480" rx="8" fill="#23262b" stroke="#3a3e46"/>
+<text x="36" y="82" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">1 · AT REST: EVERY LINE PARTING ENGINE'S PARTS THIN, 1 IN AREA-LINE; A PANEL'S EDGE THAT DRAGS, THREE DOTS BESIDE IT INSIDE THE PANEL</text>
+<clipPath id="w36_96"><rect x="36" y="96" width="1448" height="420" rx="6"/></clipPath>
+<g clip-path="url(#w36_96)"><rect x="36" y="96" width="1448" height="420" fill="#1d1f23"/>
+<text x="36" y="895" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
+<line x1="36" y1="903" x2="1456" y2="903" stroke="#3a3e46"/>
+<path d="M648,126 H646 A8,8 0 0 0 638,134 V224 A8,8 0 0 0 646,232 H1166 A8,8 0 0 0 1174,224 V134 A8,8 0 0 0 1166,126 H896.5" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
+<text x="654" y="129.2" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">PIPEWIRE · FILTER-CHAIN · INTERNALLY LINKED</text>
+<path d="M880,162 C906,162 906,162 930,162" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
+<path d="M68,483 H66 A8,8 0 0 0 58,491 V564 A8,8 0 0 0 66,572 H586 A8,8 0 0 0 594,564 V491 A8,8 0 0 0 586,483 H311.0" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
+<text x="74" y="486.2" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">WIREPLUMBER · LOOPBACK · INTERNALLY LINKED</text>
+<path d="M300,519 C326,519 326,519 350,519" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
+<path d="M296,193.5 C471.0,193.5 471.0,193.5 646,193.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M296,210.5 C471.0,210.5 471.0,210.5 646,210.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M1166,193.5 C1206,193.5 1186,305.5 1226,305.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M1166,210.5 C1206,210.5 1186,322.5 1226,322.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M586,550.5 C626,550.5 606,550.5 646,550.5" stroke="#75e6fa" stroke-width="1.8" fill="none"/>
+<path d="M586,550.5 C626,550.5 606,567.5 646,567.5" stroke="#75e6fa" stroke-width="1.8" fill="none"/>
+<path d="M296,305.5 C336,305.5 316,305.5 356,305.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M296,322.5 C336,322.5 316,322.5 356,322.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M296,417.5 C336,417.5 316,373.5 356,373.5" stroke="#f8b8f3" stroke-width="1.8" fill="none"/>
+<path d="M586,305.5 C906.0,305.5 906.0,305.5 1226,305.5" stroke="#a8b5f9" stroke-width="1.8" fill="none"/>
+<path d="M586,322.5 C906.0,322.5 906.0,322.5 1226,322.5" stroke="#a8b5f9" stroke-width="1.8" fill="none"/>
+<path d="M296,688.5 C336,688.5 316,688.5 356,688.5" stroke="#d979b5" stroke-width="1.8" fill="none"/>
+<path d="M586,339.5 C626,339.5 606,193.5 646,193.5" stroke="#a8b5f9" stroke-width="1.8" fill="none"/>
+<path d="M586,356.5 C626,356.5 606,210.5 646,210.5" stroke="#a8b5f9" stroke-width="1.8" fill="none"/>
+<path d="M1166,193.5 C1530.5,339.5441823946894 -8.5,485.5441823946894 356,339.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M1166,210.5 C1530.5,328.2695911319461 -8.5,474.2695911319461 356,356.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M1166,688.5 C1206,688.5 1186,688.5 1226,688.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.38"/>
+<path d="M1166,705.5 C1206,705.5 1186,705.5 1226,705.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.38"/>
+<path d="M296,826.5 C336,826.5 316,826.5 356,826.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.38"/>
+<path d="M296,843.5 C336,843.5 316,843.5 356,843.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.38"/>
+<rect x="66" y="250" width="230" height="86" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
+<text x="78" y="267" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Scarlett 2i2 USB Analog Stereo</text>
+<text x="78" y="281" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">48 · Audio/Source</text>
+<path d="M295.2,297.5 H224.5 A8,8 0 0 0 224.5,313.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="305.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="309.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_FL</text>
+<path d="M295.2,314.5 H224.5 A8,8 0 0 0 224.5,330.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="322.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="326.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_FR</text>
+<rect x="66" y="362" width="230" height="69" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
+<text x="78" y="379" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Midi-Bridge</text>
+<text x="78" y="393" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">33 · Midi/Bridge</text>
+<path d="M295.2,409.5 H126.75 A8,8 0 0 0 126.75,425.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="417.5" r="4.6" fill="#f8b8f3" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="421.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">Keystep 37: (capture) Keys…</text>
+<rect x="66" y="138" width="230" height="86" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
+<text x="78" y="155" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Firefox</text>
+<text x="78" y="169" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">71 · Stream/Output/Audio</text>
+<text x="78" y="180" font-family="Inter, sans-serif" font-size="10" font-style="italic" fill="#8b9098">AudioStream</text>
+<path d="M295.2,185.5 H230.25 A8,8 0 0 0 230.25,201.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="193.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="197.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FL</text>
+<path d="M295.2,202.5 H230.25 A8,8 0 0 0 230.25,218.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="210.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="214.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
+<rect x="356" y="250" width="230" height="137" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
+<text x="368" y="267" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Bitwig Studio</text>
+<text x="368" y="281" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">130 · no media class</text>
+<path d="M356.8,297.5 H393.0 A8,8 0 0 1 393.0,313.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="305.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="309.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">in_1</text>
+<path d="M356.8,314.5 H393.0 A8,8 0 0 1 393.0,330.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="322.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="326.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">in_2</text>
+<path d="M356.8,331.5 H393.0 A8,8 0 0 1 393.0,347.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="339.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="343.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">in_3</text>
+<path d="M356.8,348.5 H393.0 A8,8 0 0 1 393.0,364.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="356.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="360.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">in_4</text>
+<path d="M356.8,365.5 H410.25 A8,8 0 0 1 410.25,381.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="373.5" r="4.6" fill="#f8b8f3" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="377.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">midi_in</text>
+<path d="M585.2,297.5 H543.25 A8,8 0 0 0 543.25,313.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="305.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="309.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">out_1</text>
+<path d="M585.2,314.5 H543.25 A8,8 0 0 0 543.25,330.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="322.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="326.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">out_2</text>
+<path d="M585.2,331.5 H543.25 A8,8 0 0 0 543.25,347.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="339.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="343.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">out_3</text>
+<path d="M585.2,348.5 H543.25 A8,8 0 0 0 543.25,364.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="356.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="360.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">out_4</text>
+<rect x="646" y="138" width="230" height="86" rx="6" fill="#2b2e34" stroke="#4dcbc4" stroke-width="1.6"/>
+<text x="658" y="155" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Speakers EQ</text>
+<text x="658" y="169" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">102 · Audio/Sink</text>
+<path d="M646.8,185.5 H723.25 A8,8 0 0 1 723.25,201.5 H646.8 Z" fill="#363a41"/>
+<circle cx="646" cy="193.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="656" y="197.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FL</text>
+<path d="M646.8,202.5 H723.25 A8,8 0 0 1 723.25,218.5 H646.8 Z" fill="#363a41"/>
+<circle cx="646" cy="210.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="656" y="214.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FR</text>
+<path d="M875.2,185.5 H804.5 A8,8 0 0 0 804.5,201.5 H875.2 Z" fill="#363a41"/>
+<circle cx="876" cy="193.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="866" y="197.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M875.2,202.5 H804.5 A8,8 0 0 0 804.5,218.5 H875.2 Z" fill="#363a41"/>
+<circle cx="876" cy="210.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="866" y="214.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
+<rect x="936" y="138" width="230" height="86" rx="6" fill="#2b2e34" stroke="#4dcbc4" stroke-width="1.6"/>
+<text x="948" y="155" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Speakers EQ</text>
+<text x="948" y="169" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">103 · Stream/Output/Audio</text>
+<text x="948" y="180" font-family="Inter, sans-serif" font-size="10" font-style="italic" fill="#8b9098">Speakers EQ output</text>
+<path d="M1165.2,185.5 H1100.25 A8,8 0 0 0 1100.25,201.5 H1165.2 Z" fill="#363a41"/>
+<circle cx="1166" cy="193.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1156" y="197.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FL</text>
+<path d="M1165.2,202.5 H1100.25 A8,8 0 0 0 1100.25,218.5 H1165.2 Z" fill="#363a41"/>
+<circle cx="1166" cy="210.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1156" y="214.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
+<rect x="1226" y="250" width="230" height="86" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
+<text x="1238" y="267" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Scarlett 2i2 USB Analog Stereo</text>
+<text x="1238" y="281" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">47 · Audio/Sink</text>
+<path d="M1226.8,297.5 H1303.25 A8,8 0 0 1 1303.25,313.5 H1226.8 Z" fill="#363a41"/>
+<circle cx="1226" cy="305.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1236" y="309.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FL</text>
+<path d="M1226.8,314.5 H1303.25 A8,8 0 0 1 1303.25,330.5 H1226.8 Z" fill="#363a41"/>
+<circle cx="1226" cy="322.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1236" y="326.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FR</text>
+<path d="M1455.2,297.5 H1384.5 A8,8 0 0 0 1384.5,313.5 H1455.2 Z" fill="#363a41"/>
+<circle cx="1456" cy="305.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1446" y="309.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M1455.2,314.5 H1384.5 A8,8 0 0 0 1384.5,330.5 H1455.2 Z" fill="#363a41"/>
+<circle cx="1456" cy="322.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1446" y="326.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
+<rect x="66" y="495" width="230" height="69" rx="6" fill="#2b2e34" stroke="#a4a4a4" stroke-width="1.6"/>
+<text x="78" y="512" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Bluetooth internal capture st…</text>
+<text x="78" y="526" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">91 · Stream/Input/Audio/Internal</text>
+<path d="M66.8,542.5 H137.5 A8,8 0 0 1 137.5,558.5 H66.8 Z" fill="#363a41"/>
+<circle cx="66" cy="550.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="76" y="554.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
+<path d="M295.2,542.5 H213.0 A8,8 0 0 0 213.0,558.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="550.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="554.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_MONO</text>
+<rect x="356" y="495" width="230" height="69" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
+<text x="368" y="512" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">WH-1000XM4</text>
+<text x="368" y="526" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">90 · Audio/Source</text>
+<path d="M585.2,542.5 H503.0 A8,8 0 0 0 503.0,558.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="550.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="554.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_MONO</text>
+<rect x="646" y="495" width="230" height="86" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
+<text x="658" y="512" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">OBS Studio</text>
+<text x="658" y="526" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">120 · Stream/Input/Audio</text>
+<text x="658" y="537" font-family="Inter, sans-serif" font-size="10" font-style="italic" fill="#8b9098">OBS Audio Capture</text>
+<path d="M646.8,542.5 H706.0 A8,8 0 0 1 706.0,558.5 H646.8 Z" fill="#363a41"/>
+<circle cx="646" cy="550.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="656" y="554.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_FL</text>
+<path d="M646.8,559.5 H706.0 A8,8 0 0 1 706.0,575.5 H646.8 Z" fill="#363a41"/>
+<circle cx="646" cy="567.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="656" y="571.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_FR</text>
+<rect x="66" y="633" width="230" height="69" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
+<text x="78" y="650" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Integrated Camera (V4L2)</text>
+<text x="78" y="664" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">60 · Video/Source</text>
+<path d="M295.2,680.5 H230.25 A8,8 0 0 0 230.25,696.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="688.5" r="4.6" fill="#d979b5" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="692.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_1</text>
+<rect x="356" y="633" width="230" height="69" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
+<text x="368" y="650" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Firefox</text>
+<text x="368" y="664" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">72 · Stream/Input/Video</text>
+<text x="368" y="675" font-family="Inter, sans-serif" font-size="10" font-style="italic" fill="#8b9098">webrtc camera</text>
+<path d="M356.8,680.5 H410.25 A8,8 0 0 1 410.25,696.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="688.5" r="4.6" fill="#d979b5" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="692.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_1</text>
+<rect x="936" y="633" width="230" height="86" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
+<text x="948" y="650" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Spotify</text>
+<text x="948" y="664" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">140 · Stream/Output/Audio</text>
+<path d="M1165.2,680.5 H1100.25 A8,8 0 0 0 1100.25,696.5 H1165.2 Z" fill="#363a41"/>
+<circle cx="1166" cy="688.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1156" y="692.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FL</text>
+<path d="M1165.2,697.5 H1100.25 A8,8 0 0 0 1100.25,713.5 H1165.2 Z" fill="#363a41"/>
+<circle cx="1166" cy="705.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1156" y="709.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
+<rect x="1226" y="633" width="230" height="86" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
+<text x="1238" y="650" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Radeon HDMI / DisplayPort 1 O…</text>
+<text x="1238" y="664" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">61 · Audio/Sink</text>
+<path d="M1226.8,680.5 H1303.25 A8,8 0 0 1 1303.25,696.5 H1226.8 Z" fill="#363a41"/>
+<circle cx="1226" cy="688.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1236" y="692.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FL</text>
+<path d="M1226.8,697.5 H1303.25 A8,8 0 0 1 1303.25,713.5 H1226.8 Z" fill="#363a41"/>
+<circle cx="1226" cy="705.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1236" y="709.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FR</text>
+<path d="M1455.2,680.5 H1384.5 A8,8 0 0 0 1384.5,696.5 H1455.2 Z" fill="#363a41"/>
+<circle cx="1456" cy="688.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1446" y="692.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M1455.2,697.5 H1384.5 A8,8 0 0 0 1384.5,713.5 H1455.2 Z" fill="#363a41"/>
+<circle cx="1456" cy="705.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1446" y="709.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
+<rect x="66" y="771" width="230" height="86" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
+<text x="78" y="788" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">mpv</text>
+<text x="78" y="802" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">133 · Stream/Output/Audio</text>
+<text x="78" y="813" font-family="Inter, sans-serif" font-size="10" font-style="italic" fill="#8b9098">Big Buck Bunny.mkv - mpv</text>
+<path d="M295.2,818.5 H230.25 A8,8 0 0 0 230.25,834.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="826.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="830.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FL</text>
+<path d="M295.2,835.5 H230.25 A8,8 0 0 0 230.25,851.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="843.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="847.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
+<rect x="356" y="771" width="230" height="86" rx="6" fill="#2b2e34" stroke="#ff3b3b" stroke-width="1.6"/>
+<text x="368" y="788" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">USB Audio Device Analog Stereo</text>
+<text x="368" y="802" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">66 · Audio/Sink</text>
+<path d="M356.8,818.5 H433.25 A8,8 0 0 1 433.25,834.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="826.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="830.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FL</text>
+<path d="M356.8,835.5 H433.25 A8,8 0 0 1 433.25,851.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="843.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="847.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FR</text>
+<path d="M585.2,818.5 H514.5 A8,8 0 0 0 514.5,834.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="826.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="830.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M585.2,835.5 H514.5 A8,8 0 0 0 514.5,851.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="843.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="847.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
+<circle cx="471.0" cy="808.0" r="11" fill="#ff3b3b" stroke="#1d1f23" stroke-width="2"/>
+<path d="M466.5,803.5 L475.5,812.5 M475.5,803.5 L466.5,812.5" stroke="#1d1f23" stroke-width="2.4" stroke-linecap="round"/>
+<rect x="368.625" y="823.0" width="204.75" height="17" rx="4" fill="#0f1013" stroke="#ff3b3b"/>
+<text x="471.0" y="835.0" font-family="Inter, sans-serif" font-size="10" fill="#ff3b3b" text-anchor="middle">error changing node state: Device or reso…</text>
+<rect x="66" y="929" width="230" height="86" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
+<text x="78" y="946" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Built-in Audio Analog Stereo</text>
+<text x="78" y="960" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">52 · Audio/Source</text>
+<path d="M295.2,976.5 H224.5 A8,8 0 0 0 224.5,992.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="984.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="988.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_FL</text>
+<path d="M295.2,993.5 H224.5 A8,8 0 0 0 224.5,1009.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="1001.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="1005.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_FR</text>
+<rect x="356" y="929" width="230" height="69" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
+<text x="368" y="946" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Discord</text>
+<text x="368" y="960" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">150 · Stream/Input/Audio</text>
+<text x="368" y="971" font-family="Inter, sans-serif" font-size="10" font-style="italic" fill="#8b9098">record</text>
+<path d="M356.8,976.5 H427.5 A8,8 0 0 1 427.5,992.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="984.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="988.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
+<rect x="1184" y="120" width="300" height="246" fill="#202226"/>
+<rect x="36" y="366" width="1448" height="150" fill="#202226"/>
+<text x="1196" y="142" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">INSPECTOR</text>
+<text x="48" y="388" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">UNDER THE HOOD</text>
+<rect x="36" y="96" width="1448" height="24" fill="#202226"/>
+<line x1="36" y1="120" x2="1484" y2="120" stroke="#3a3e46"/>
+<g transform="translate(48,101.0) scale(0.875)">
+<rect x="1" y="3" width="5" height="4" rx="1" fill="none" stroke="#f5bf5b" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/><rect x="10" y="9" width="5" height="4" rx="1" fill="none" stroke="#f5bf5b" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M6,5 C9,5 7,11 10,11" fill="none" stroke="#f5bf5b" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="67" y="112" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#f5bf5b" text-anchor="start" letter-spacing="0.8">ENGINE</text>
+<line x1="121.3" y1="102" x2="121.3" y2="114" stroke="#3a3e46"/>
+<g transform="translate(132.3,101.0) scale(0.875)">
+<path d="M4,6 h6 a4,4 0 0 1 0,8 h-4" fill="none" stroke="#e3e5e8" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5,3 l-3,3 l3,3" fill="none" stroke="#e3e5e8" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g transform="translate(154.3,101.0) scale(0.875)">
+<path d="M12,6 h-6 a4,4 0 0 0 0,8 h4" fill="none" stroke="#3a3e46" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5,3 l3,3 l-3,3" fill="none" stroke="#3a3e46" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<line x1="181.3" y1="102" x2="181.3" y2="114" stroke="#3a3e46"/>
+<text x="192.3" y="112" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" text-anchor="start" letter-spacing="0.8">ARRANGE</text>
+<text x="252.15" y="112" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" text-anchor="start" letter-spacing="0.8">FIT</text>
+<text x="285.8" y="112" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" text-anchor="start" letter-spacing="0.8">1:1</text>
+<g transform="translate(321.45,101.0) scale(0.875)">
+<path d="M3,8 h10" fill="none" stroke="#e3e5e8" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="365.65" y="112" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098" text-anchor="end" letter-spacing="0.8">64%</text>
+<g transform="translate(369.65,101.0) scale(0.875)">
+<path d="M3,8 h10 M8,3 v10" fill="none" stroke="#e3e5e8" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<line x1="396.65" y1="102" x2="396.65" y2="114" stroke="#3a3e46"/>
+<circle cx="414.65" cy="107" r="4.6" fill="none" stroke="#8b9098" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M418.15,110.5 l3.5,3.5" fill="none" stroke="#8b9098" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="427.65" y="112" font-family="Inter, sans-serif" font-size="11" fill="#8b9098" text-anchor="start">Find a node</text>
+<text x="1413.05" y="112" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#f5bf5b" text-anchor="start" letter-spacing="0.8">INSPECTOR</text>
+<g transform="translate(1394.05,101.0) scale(0.875)">
+<rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="#f5bf5b" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5,2.5 v11" fill="none" stroke="#f5bf5b" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M11.2,5.5 h1.8 M11.2,8 h1.8" fill="none" stroke="#f5bf5b" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="1286.35" y="112" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#f5bf5b" text-anchor="start" letter-spacing="0.8">UNDER THE HOOD</text>
+<g transform="translate(1267.35,101.0) scale(0.875)">
+<rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="#f5bf5b" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/><path d="M1.5,9.5 h13" fill="none" stroke="#f5bf5b" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M4,11.5 h3 M8.5,11.5 h3" fill="none" stroke="#f5bf5b" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<line x1="1184" y1="120" x2="1184" y2="366" stroke="#3a3e46" stroke-width="1"/>
+<circle cx="1189" cy="237.0" r="1.4" fill="#8b9098"/>
+<circle cx="1189" cy="243.0" r="1.4" fill="#8b9098"/>
+<circle cx="1189" cy="249.0" r="1.4" fill="#8b9098"/>
+<line x1="36" y1="366" x2="1484" y2="366" stroke="#3a3e46" stroke-width="1"/>
+<circle cx="754.0" cy="371" r="1.4" fill="#8b9098"/>
+<circle cx="760.0" cy="371" r="1.4" fill="#8b9098"/>
+<circle cx="766.0" cy="371" r="1.4" fill="#8b9098"/>
+</g>
+<rect x="36" y="96" width="1448" height="420" rx="6" fill="none" stroke="#3a3e46"/>
+<rect x="20" y="560" width="1480" height="480" rx="8" fill="#23262b" stroke="#3a3e46"/>
+<text x="36" y="582" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">2 · THE POINTER OVER THE INSPECTOR'S EDGE: ITS DOTS IN TEXT, THE THEME'S RESIZE POINTER · 3 · UNDER THE HOOD'S EDGE DRAGGED: ITS LINE IN SELECTED</text>
+<clipPath id="w36_596"><rect x="36" y="596" width="1448" height="420" rx="6"/></clipPath>
+<g clip-path="url(#w36_596)"><rect x="36" y="596" width="1448" height="420" fill="#1d1f23"/>
+<text x="36" y="1395" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
+<line x1="36" y1="1403" x2="1456" y2="1403" stroke="#3a3e46"/>
+<path d="M648,626 H646 A8,8 0 0 0 638,634 V724 A8,8 0 0 0 646,732 H1166 A8,8 0 0 0 1174,724 V634 A8,8 0 0 0 1166,626 H896.5" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
+<text x="654" y="629.2" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">PIPEWIRE · FILTER-CHAIN · INTERNALLY LINKED</text>
+<path d="M880,662 C906,662 906,662 930,662" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
+<path d="M68,983 H66 A8,8 0 0 0 58,991 V1064 A8,8 0 0 0 66,1072 H586 A8,8 0 0 0 594,1064 V991 A8,8 0 0 0 586,983 H311.0" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
+<text x="74" y="986.2" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">WIREPLUMBER · LOOPBACK · INTERNALLY LINKED</text>
+<path d="M300,1019 C326,1019 326,1019 350,1019" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
+<path d="M296,693.5 C471.0,693.5 471.0,693.5 646,693.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M296,710.5 C471.0,710.5 471.0,710.5 646,710.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M1166,693.5 C1206,693.5 1186,805.5 1226,805.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M1166,710.5 C1206,710.5 1186,822.5 1226,822.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M586,1050.5 C626,1050.5 606,1050.5 646,1050.5" stroke="#75e6fa" stroke-width="1.8" fill="none"/>
+<path d="M586,1050.5 C626,1050.5 606,1067.5 646,1067.5" stroke="#75e6fa" stroke-width="1.8" fill="none"/>
+<path d="M296,805.5 C336,805.5 316,805.5 356,805.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M296,822.5 C336,822.5 316,822.5 356,822.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M296,917.5 C336,917.5 316,873.5 356,873.5" stroke="#f8b8f3" stroke-width="1.8" fill="none"/>
+<path d="M586,805.5 C906.0,805.5 906.0,805.5 1226,805.5" stroke="#a8b5f9" stroke-width="1.8" fill="none"/>
+<path d="M586,822.5 C906.0,822.5 906.0,822.5 1226,822.5" stroke="#a8b5f9" stroke-width="1.8" fill="none"/>
+<path d="M296,1188.5 C336,1188.5 316,1188.5 356,1188.5" stroke="#d979b5" stroke-width="1.8" fill="none"/>
+<path d="M586,839.5 C626,839.5 606,693.5 646,693.5" stroke="#a8b5f9" stroke-width="1.8" fill="none"/>
+<path d="M586,856.5 C626,856.5 606,710.5 646,710.5" stroke="#a8b5f9" stroke-width="1.8" fill="none"/>
+<path d="M1166,693.5 C1530.5,839.5441823946894 -8.5,985.5441823946894 356,839.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M1166,710.5 C1530.5,828.2695911319461 -8.5,974.2695911319461 356,856.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
+<path d="M1166,1188.5 C1206,1188.5 1186,1188.5 1226,1188.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.38"/>
+<path d="M1166,1205.5 C1206,1205.5 1186,1205.5 1226,1205.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.38"/>
+<path d="M296,1326.5 C336,1326.5 316,1326.5 356,1326.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.38"/>
+<path d="M296,1343.5 C336,1343.5 316,1343.5 356,1343.5" stroke="#f6aca0" stroke-width="1.8" fill="none" opacity="0.38"/>
+<rect x="66" y="750" width="230" height="86" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
+<text x="78" y="767" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Scarlett 2i2 USB Analog Stereo</text>
+<text x="78" y="781" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">48 · Audio/Source</text>
+<path d="M295.2,797.5 H224.5 A8,8 0 0 0 224.5,813.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="805.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="809.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_FL</text>
+<path d="M295.2,814.5 H224.5 A8,8 0 0 0 224.5,830.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="822.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="826.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_FR</text>
+<rect x="66" y="862" width="230" height="69" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
+<text x="78" y="879" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Midi-Bridge</text>
+<text x="78" y="893" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">33 · Midi/Bridge</text>
+<path d="M295.2,909.5 H126.75 A8,8 0 0 0 126.75,925.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="917.5" r="4.6" fill="#f8b8f3" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="921.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">Keystep 37: (capture) Keys…</text>
+<rect x="66" y="638" width="230" height="86" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
+<text x="78" y="655" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Firefox</text>
+<text x="78" y="669" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">71 · Stream/Output/Audio</text>
+<text x="78" y="680" font-family="Inter, sans-serif" font-size="10" font-style="italic" fill="#8b9098">AudioStream</text>
+<path d="M295.2,685.5 H230.25 A8,8 0 0 0 230.25,701.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="693.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="697.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FL</text>
+<path d="M295.2,702.5 H230.25 A8,8 0 0 0 230.25,718.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="710.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="714.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
+<rect x="356" y="750" width="230" height="137" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
+<text x="368" y="767" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Bitwig Studio</text>
+<text x="368" y="781" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">130 · no media class</text>
+<path d="M356.8,797.5 H393.0 A8,8 0 0 1 393.0,813.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="805.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="809.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">in_1</text>
+<path d="M356.8,814.5 H393.0 A8,8 0 0 1 393.0,830.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="822.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="826.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">in_2</text>
+<path d="M356.8,831.5 H393.0 A8,8 0 0 1 393.0,847.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="839.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="843.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">in_3</text>
+<path d="M356.8,848.5 H393.0 A8,8 0 0 1 393.0,864.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="856.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="860.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">in_4</text>
+<path d="M356.8,865.5 H410.25 A8,8 0 0 1 410.25,881.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="873.5" r="4.6" fill="#f8b8f3" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="877.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">midi_in</text>
+<path d="M585.2,797.5 H543.25 A8,8 0 0 0 543.25,813.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="805.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="809.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">out_1</text>
+<path d="M585.2,814.5 H543.25 A8,8 0 0 0 543.25,830.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="822.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="826.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">out_2</text>
+<path d="M585.2,831.5 H543.25 A8,8 0 0 0 543.25,847.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="839.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="843.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">out_3</text>
+<path d="M585.2,848.5 H543.25 A8,8 0 0 0 543.25,864.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="856.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="860.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">out_4</text>
+<rect x="646" y="638" width="230" height="86" rx="6" fill="#2b2e34" stroke="#4dcbc4" stroke-width="1.6"/>
+<text x="658" y="655" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Speakers EQ</text>
+<text x="658" y="669" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">102 · Audio/Sink</text>
+<path d="M646.8,685.5 H723.25 A8,8 0 0 1 723.25,701.5 H646.8 Z" fill="#363a41"/>
+<circle cx="646" cy="693.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="656" y="697.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FL</text>
+<path d="M646.8,702.5 H723.25 A8,8 0 0 1 723.25,718.5 H646.8 Z" fill="#363a41"/>
+<circle cx="646" cy="710.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="656" y="714.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FR</text>
+<path d="M875.2,685.5 H804.5 A8,8 0 0 0 804.5,701.5 H875.2 Z" fill="#363a41"/>
+<circle cx="876" cy="693.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="866" y="697.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M875.2,702.5 H804.5 A8,8 0 0 0 804.5,718.5 H875.2 Z" fill="#363a41"/>
+<circle cx="876" cy="710.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="866" y="714.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
+<rect x="936" y="638" width="230" height="86" rx="6" fill="#2b2e34" stroke="#4dcbc4" stroke-width="1.6"/>
+<text x="948" y="655" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Speakers EQ</text>
+<text x="948" y="669" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">103 · Stream/Output/Audio</text>
+<text x="948" y="680" font-family="Inter, sans-serif" font-size="10" font-style="italic" fill="#8b9098">Speakers EQ output</text>
+<path d="M1165.2,685.5 H1100.25 A8,8 0 0 0 1100.25,701.5 H1165.2 Z" fill="#363a41"/>
+<circle cx="1166" cy="693.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1156" y="697.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FL</text>
+<path d="M1165.2,702.5 H1100.25 A8,8 0 0 0 1100.25,718.5 H1165.2 Z" fill="#363a41"/>
+<circle cx="1166" cy="710.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1156" y="714.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
+<rect x="1226" y="750" width="230" height="86" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
+<text x="1238" y="767" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Scarlett 2i2 USB Analog Stereo</text>
+<text x="1238" y="781" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">47 · Audio/Sink</text>
+<path d="M1226.8,797.5 H1303.25 A8,8 0 0 1 1303.25,813.5 H1226.8 Z" fill="#363a41"/>
+<circle cx="1226" cy="805.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1236" y="809.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FL</text>
+<path d="M1226.8,814.5 H1303.25 A8,8 0 0 1 1303.25,830.5 H1226.8 Z" fill="#363a41"/>
+<circle cx="1226" cy="822.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1236" y="826.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FR</text>
+<path d="M1455.2,797.5 H1384.5 A8,8 0 0 0 1384.5,813.5 H1455.2 Z" fill="#363a41"/>
+<circle cx="1456" cy="805.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1446" y="809.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M1455.2,814.5 H1384.5 A8,8 0 0 0 1384.5,830.5 H1455.2 Z" fill="#363a41"/>
+<circle cx="1456" cy="822.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1446" y="826.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
+<rect x="66" y="995" width="230" height="69" rx="6" fill="#2b2e34" stroke="#a4a4a4" stroke-width="1.6"/>
+<text x="78" y="1012" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Bluetooth internal capture st…</text>
+<text x="78" y="1026" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">91 · Stream/Input/Audio/Internal</text>
+<path d="M66.8,1042.5 H137.5 A8,8 0 0 1 137.5,1058.5 H66.8 Z" fill="#363a41"/>
+<circle cx="66" cy="1050.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="76" y="1054.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
+<path d="M295.2,1042.5 H213.0 A8,8 0 0 0 213.0,1058.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="1050.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="1054.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_MONO</text>
+<rect x="356" y="995" width="230" height="69" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
+<text x="368" y="1012" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">WH-1000XM4</text>
+<text x="368" y="1026" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">90 · Audio/Source</text>
+<path d="M585.2,1042.5 H503.0 A8,8 0 0 0 503.0,1058.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="1050.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="1054.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_MONO</text>
+<rect x="646" y="995" width="230" height="86" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
+<text x="658" y="1012" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">OBS Studio</text>
+<text x="658" y="1026" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">120 · Stream/Input/Audio</text>
+<text x="658" y="1037" font-family="Inter, sans-serif" font-size="10" font-style="italic" fill="#8b9098">OBS Audio Capture</text>
+<path d="M646.8,1042.5 H706.0 A8,8 0 0 1 706.0,1058.5 H646.8 Z" fill="#363a41"/>
+<circle cx="646" cy="1050.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="656" y="1054.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_FL</text>
+<path d="M646.8,1059.5 H706.0 A8,8 0 0 1 706.0,1075.5 H646.8 Z" fill="#363a41"/>
+<circle cx="646" cy="1067.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="656" y="1071.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_FR</text>
+<rect x="66" y="1133" width="230" height="69" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
+<text x="78" y="1150" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Integrated Camera (V4L2)</text>
+<text x="78" y="1164" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">60 · Video/Source</text>
+<path d="M295.2,1180.5 H230.25 A8,8 0 0 0 230.25,1196.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="1188.5" r="4.6" fill="#d979b5" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="1192.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_1</text>
+<rect x="356" y="1133" width="230" height="69" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
+<text x="368" y="1150" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Firefox</text>
+<text x="368" y="1164" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">72 · Stream/Input/Video</text>
+<text x="368" y="1175" font-family="Inter, sans-serif" font-size="10" font-style="italic" fill="#8b9098">webrtc camera</text>
+<path d="M356.8,1180.5 H410.25 A8,8 0 0 1 410.25,1196.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="1188.5" r="4.6" fill="#d979b5" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="1192.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_1</text>
+<rect x="936" y="1133" width="230" height="86" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
+<text x="948" y="1150" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Spotify</text>
+<text x="948" y="1164" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">140 · Stream/Output/Audio</text>
+<path d="M1165.2,1180.5 H1100.25 A8,8 0 0 0 1100.25,1196.5 H1165.2 Z" fill="#363a41"/>
+<circle cx="1166" cy="1188.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1156" y="1192.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FL</text>
+<path d="M1165.2,1197.5 H1100.25 A8,8 0 0 0 1100.25,1213.5 H1165.2 Z" fill="#363a41"/>
+<circle cx="1166" cy="1205.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1156" y="1209.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
+<rect x="1226" y="1133" width="230" height="86" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
+<text x="1238" y="1150" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Radeon HDMI / DisplayPort 1 O…</text>
+<text x="1238" y="1164" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">61 · Audio/Sink</text>
+<path d="M1226.8,1180.5 H1303.25 A8,8 0 0 1 1303.25,1196.5 H1226.8 Z" fill="#363a41"/>
+<circle cx="1226" cy="1188.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1236" y="1192.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FL</text>
+<path d="M1226.8,1197.5 H1303.25 A8,8 0 0 1 1303.25,1213.5 H1226.8 Z" fill="#363a41"/>
+<circle cx="1226" cy="1205.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1236" y="1209.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FR</text>
+<path d="M1455.2,1180.5 H1384.5 A8,8 0 0 0 1384.5,1196.5 H1455.2 Z" fill="#363a41"/>
+<circle cx="1456" cy="1188.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1446" y="1192.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M1455.2,1197.5 H1384.5 A8,8 0 0 0 1384.5,1213.5 H1455.2 Z" fill="#363a41"/>
+<circle cx="1456" cy="1205.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="1446" y="1209.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
+<rect x="66" y="1271" width="230" height="86" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
+<text x="78" y="1288" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">mpv</text>
+<text x="78" y="1302" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">133 · Stream/Output/Audio</text>
+<text x="78" y="1313" font-family="Inter, sans-serif" font-size="10" font-style="italic" fill="#8b9098">Big Buck Bunny.mkv - mpv</text>
+<path d="M295.2,1318.5 H230.25 A8,8 0 0 0 230.25,1334.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="1326.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="1330.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FL</text>
+<path d="M295.2,1335.5 H230.25 A8,8 0 0 0 230.25,1351.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="1343.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="1347.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
+<rect x="356" y="1271" width="230" height="86" rx="6" fill="#2b2e34" stroke="#ff3b3b" stroke-width="1.6"/>
+<text x="368" y="1288" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">USB Audio Device Analog Stereo</text>
+<text x="368" y="1302" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">66 · Audio/Sink</text>
+<path d="M356.8,1318.5 H433.25 A8,8 0 0 1 433.25,1334.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="1326.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="1330.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FL</text>
+<path d="M356.8,1335.5 H433.25 A8,8 0 0 1 433.25,1351.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="1343.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="1347.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FR</text>
+<path d="M585.2,1318.5 H514.5 A8,8 0 0 0 514.5,1334.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="1326.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="1330.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M585.2,1335.5 H514.5 A8,8 0 0 0 514.5,1351.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="1343.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="1347.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
+<circle cx="471.0" cy="1308.0" r="11" fill="#ff3b3b" stroke="#1d1f23" stroke-width="2"/>
+<path d="M466.5,1303.5 L475.5,1312.5 M475.5,1303.5 L466.5,1312.5" stroke="#1d1f23" stroke-width="2.4" stroke-linecap="round"/>
+<rect x="368.625" y="1323.0" width="204.75" height="17" rx="4" fill="#0f1013" stroke="#ff3b3b"/>
+<text x="471.0" y="1335.0" font-family="Inter, sans-serif" font-size="10" fill="#ff3b3b" text-anchor="middle">error changing node state: Device or reso…</text>
+<rect x="66" y="1429" width="230" height="86" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
+<text x="78" y="1446" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Built-in Audio Analog Stereo</text>
+<text x="78" y="1460" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">52 · Audio/Source</text>
+<path d="M295.2,1476.5 H224.5 A8,8 0 0 0 224.5,1492.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="1484.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="1488.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_FL</text>
+<path d="M295.2,1493.5 H224.5 A8,8 0 0 0 224.5,1509.5 H295.2 Z" fill="#363a41"/>
+<circle cx="296" cy="1501.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="286" y="1505.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_FR</text>
+<rect x="356" y="1429" width="230" height="69" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
+<text x="368" y="1446" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Discord</text>
+<text x="368" y="1460" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">150 · Stream/Input/Audio</text>
+<text x="368" y="1471" font-family="Inter, sans-serif" font-size="10" font-style="italic" fill="#8b9098">record</text>
+<path d="M356.8,1476.5 H427.5 A8,8 0 0 1 427.5,1492.5 H356.8 Z" fill="#363a41"/>
+<circle cx="356" cy="1484.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="366" y="1488.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
+<rect x="1184" y="620" width="300" height="246" fill="#202226"/>
+<rect x="36" y="866" width="1448" height="150" fill="#202226"/>
+<text x="1196" y="642" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">INSPECTOR</text>
+<text x="48" y="888" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">UNDER THE HOOD</text>
+<rect x="36" y="596" width="1448" height="24" fill="#202226"/>
+<line x1="36" y1="620" x2="1484" y2="620" stroke="#3a3e46"/>
+<g transform="translate(48,601.0) scale(0.875)">
+<rect x="1" y="3" width="5" height="4" rx="1" fill="none" stroke="#f5bf5b" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/><rect x="10" y="9" width="5" height="4" rx="1" fill="none" stroke="#f5bf5b" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M6,5 C9,5 7,11 10,11" fill="none" stroke="#f5bf5b" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="67" y="612" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#f5bf5b" text-anchor="start" letter-spacing="0.8">ENGINE</text>
+<line x1="121.3" y1="602" x2="121.3" y2="614" stroke="#3a3e46"/>
+<g transform="translate(132.3,601.0) scale(0.875)">
+<path d="M4,6 h6 a4,4 0 0 1 0,8 h-4" fill="none" stroke="#e3e5e8" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5,3 l-3,3 l3,3" fill="none" stroke="#e3e5e8" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g transform="translate(154.3,601.0) scale(0.875)">
+<path d="M12,6 h-6 a4,4 0 0 0 0,8 h4" fill="none" stroke="#3a3e46" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5,3 l3,3 l-3,3" fill="none" stroke="#3a3e46" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<line x1="181.3" y1="602" x2="181.3" y2="614" stroke="#3a3e46"/>
+<text x="192.3" y="612" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" text-anchor="start" letter-spacing="0.8">ARRANGE</text>
+<text x="252.15" y="612" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" text-anchor="start" letter-spacing="0.8">FIT</text>
+<text x="285.8" y="612" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" text-anchor="start" letter-spacing="0.8">1:1</text>
+<g transform="translate(321.45,601.0) scale(0.875)">
+<path d="M3,8 h10" fill="none" stroke="#e3e5e8" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="365.65" y="612" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098" text-anchor="end" letter-spacing="0.8">64%</text>
+<g transform="translate(369.65,601.0) scale(0.875)">
+<path d="M3,8 h10 M8,3 v10" fill="none" stroke="#e3e5e8" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<line x1="396.65" y1="602" x2="396.65" y2="614" stroke="#3a3e46"/>
+<circle cx="414.65" cy="607" r="4.6" fill="none" stroke="#8b9098" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M418.15,610.5 l3.5,3.5" fill="none" stroke="#8b9098" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="427.65" y="612" font-family="Inter, sans-serif" font-size="11" fill="#8b9098" text-anchor="start">Find a node</text>
+<text x="1413.05" y="612" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#f5bf5b" text-anchor="start" letter-spacing="0.8">INSPECTOR</text>
+<g transform="translate(1394.05,601.0) scale(0.875)">
+<rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="#f5bf5b" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5,2.5 v11" fill="none" stroke="#f5bf5b" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M11.2,5.5 h1.8 M11.2,8 h1.8" fill="none" stroke="#f5bf5b" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="1286.35" y="612" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#f5bf5b" text-anchor="start" letter-spacing="0.8">UNDER THE HOOD</text>
+<g transform="translate(1267.35,601.0) scale(0.875)">
+<rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="#f5bf5b" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/><path d="M1.5,9.5 h13" fill="none" stroke="#f5bf5b" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M4,11.5 h3 M8.5,11.5 h3" fill="none" stroke="#f5bf5b" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<line x1="1184" y1="620" x2="1184" y2="866" stroke="#3a3e46" stroke-width="1"/>
+<circle cx="1189" cy="737.0" r="1.4" fill="#e3e5e8"/>
+<circle cx="1189" cy="743.0" r="1.4" fill="#e3e5e8"/>
+<circle cx="1189" cy="749.0" r="1.4" fill="#e3e5e8"/>
+<line x1="36" y1="866" x2="1484" y2="866" stroke="#f5bf5b" stroke-width="1"/>
+<circle cx="754.0" cy="871" r="1.4" fill="#e3e5e8"/>
+<circle cx="760.0" cy="871" r="1.4" fill="#e3e5e8"/>
+<circle cx="766.0" cy="871" r="1.4" fill="#e3e5e8"/>
+</g>
+<rect x="36" y="596" width="1448" height="420" rx="6" fill="none" stroke="#3a3e46"/>
+</svg>

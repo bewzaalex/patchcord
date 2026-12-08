@@ -130,9 +130,9 @@ def table(out, x, y, w, cols, rows, sel=None, widths=None):
 
 def under_the_hood(out, x, y, w, h, active):
     out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="#202226" stroke="{L.LINE}"/>')
-    out.append(f'<rect x="{x}" y="{y - 3}" width="{w}" height="6" fill="#2a2d33"/>')  # the edge to drag
-    for i in range(3):
-        out.append(f'<circle cx="{x + w / 2 - 8 + i * 8}" cy="{y}" r="1.6" fill="{L.DIM}"/>')
+    # the edge that drags: the panel's own thin line, three dots 5 inside it (edges.py)
+    for i in (-1, 0, 1):
+        out.append(f'<circle cx="{x + w / 2 + i * 6}" cy="{y + 5}" r="1.4" fill="{L.DIM}"/>')
     out.append(f'<text x="{x + 14}" y="{y + 22}" font-family="{L.MONO}" font-size="9" fill="{L.DIM}" letter-spacing="1">UNDER THE HOOD</text>')
     names = ['SYSTEM', f'OBJECTS {len(OBJECTS)}', 'PW-TOP', f'EVENTS {len(EVENTS)}', f'PROBLEMS {len(PROBLEMS)}', f'MESSAGES {len(MESSAGES)}']
     act = next(n for n in names if n.startswith(active.split('-NONE')[0]))

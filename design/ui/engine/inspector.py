@@ -71,9 +71,9 @@ def inspector(out, x, y, w, h, obj, tab='Info', scroll=0):
     """The inspector: a header, then tabs INFO · PROPS · PARAMS, one shown; its content clipped
     to the panel and scrolled on its own, a scrollbar at its right when it is longer."""
     out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="#202226" stroke="{L.LINE}"/>')
-    out.append(f'<rect x="{x - 3}" y="{y}" width="6" height="{h}" fill="#2a2d33"/>')  # the edge to drag
-    for i in range(3):
-        out.append(f'<circle cx="{x}" cy="{y + h / 2 - 8 + i * 8}" r="1.6" fill="{L.DIM}"/>')
+    # the edge that drags: the panel's own thin line, three dots 5 inside it (edges.py)
+    for i in (-1, 0, 1):
+        out.append(f'<circle cx="{x + 5}" cy="{y + h / 2 + i * 6}" r="1.4" fill="{L.DIM}"/>')
     out.append(f'<text x="{x + 14}" y="{y + 22}" font-family="{L.MONO}" font-size="9" fill="{L.DIM}" letter-spacing="1">INSPECTOR</text>')
     if obj is None:
         out.append(f'<text x="{x + w / 2}" y="{y + h / 2}" font-family="{L.SANS}" font-size="12" fill="{L.DIM}" text-anchor="middle">Select a node, a port or a link</text>')

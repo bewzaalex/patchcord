@@ -238,10 +238,9 @@
 <text x="366" y="992.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
 </g></g>
 <rect x="36" y="396" width="1448" height="330" fill="#202226" stroke="#3a3e46"/>
-<rect x="36" y="393" width="1448" height="6" fill="#2a2d33"/>
-<circle cx="752.0" cy="396" r="1.6" fill="#8b9098"/>
-<circle cx="760.0" cy="396" r="1.6" fill="#8b9098"/>
-<circle cx="768.0" cy="396" r="1.6" fill="#8b9098"/>
+<circle cx="754.0" cy="401" r="1.4" fill="#8b9098"/>
+<circle cx="760.0" cy="401" r="1.4" fill="#8b9098"/>
+<circle cx="766.0" cy="401" r="1.4" fill="#8b9098"/>
 <text x="50" y="418" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">UNDER THE HOOD</text>
 <path d="M110.0,454 V435 Q110.0,430 115.0,430 H189.0 Q194.0,430 194.0,435 V454 Z" fill="#1c1e22" stroke="#3a3e46"/>
 <text x="122.0" y="446" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">OBJECTS 14</text>
@@ -698,10 +697,9 @@
 </g>
 </g></g>
 <rect x="36" y="1106" width="1448" height="330" fill="#202226" stroke="#3a3e46"/>
-<rect x="36" y="1103" width="1448" height="6" fill="#2a2d33"/>
-<circle cx="752.0" cy="1106" r="1.6" fill="#8b9098"/>
-<circle cx="760.0" cy="1106" r="1.6" fill="#8b9098"/>
-<circle cx="768.0" cy="1106" r="1.6" fill="#8b9098"/>
+<circle cx="754.0" cy="1111" r="1.4" fill="#8b9098"/>
+<circle cx="760.0" cy="1111" r="1.4" fill="#8b9098"/>
+<circle cx="766.0" cy="1111" r="1.4" fill="#8b9098"/>
 <text x="50" y="1128" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">UNDER THE HOOD</text>
 <path d="M48,1164 V1145 Q48,1140 53,1140 H103.0 Q108.0,1140 108.0,1145 V1164 Z" fill="#1c1e22" stroke="#3a3e46"/>
 <text x="60" y="1156" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">SYSTEM</text>
@@ -1088,10 +1086,9 @@
 <text x="366" y="2412.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
 </g></g>
 <rect x="36" y="1816" width="1448" height="330" fill="#202226" stroke="#3a3e46"/>
-<rect x="36" y="1813" width="1448" height="6" fill="#2a2d33"/>
-<circle cx="752.0" cy="1816" r="1.6" fill="#8b9098"/>
-<circle cx="760.0" cy="1816" r="1.6" fill="#8b9098"/>
-<circle cx="768.0" cy="1816" r="1.6" fill="#8b9098"/>
+<circle cx="754.0" cy="1821" r="1.4" fill="#8b9098"/>
+<circle cx="760.0" cy="1821" r="1.4" fill="#8b9098"/>
+<circle cx="766.0" cy="1821" r="1.4" fill="#8b9098"/>
 <text x="50" y="1838" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">UNDER THE HOOD</text>
 <path d="M48,1874 V1855 Q48,1850 53,1850 H103.0 Q108.0,1850 108.0,1855 V1874 Z" fill="#1c1e22" stroke="#3a3e46"/>
 <text x="60" y="1866" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">SYSTEM</text>
@@ -1488,10 +1485,9 @@
 <text x="366" y="3122.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
 </g></g>
 <rect x="36" y="2526" width="1448" height="330" fill="#202226" stroke="#3a3e46"/>
-<rect x="36" y="2523" width="1448" height="6" fill="#2a2d33"/>
-<circle cx="752.0" cy="2526" r="1.6" fill="#8b9098"/>
-<circle cx="760.0" cy="2526" r="1.6" fill="#8b9098"/>
-<circle cx="768.0" cy="2526" r="1.6" fill="#8b9098"/>
+<circle cx="754.0" cy="2531" r="1.4" fill="#8b9098"/>
+<circle cx="760.0" cy="2531" r="1.4" fill="#8b9098"/>
+<circle cx="766.0" cy="2531" r="1.4" fill="#8b9098"/>
 <text x="50" y="2548" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">UNDER THE HOOD</text>
 <path d="M48,2584 V2565 Q48,2560 53,2560 H103.0 Q108.0,2560 108.0,2565 V2584 Z" fill="#1c1e22" stroke="#3a3e46"/>
 <text x="60" y="2576" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">SYSTEM</text>
@@ -1840,10 +1836,9 @@
 <text x="366" y="3832.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
 </g></g>
 <rect x="36" y="3236" width="1448" height="330" fill="#202226" stroke="#3a3e46"/>
-<rect x="36" y="3233" width="1448" height="6" fill="#2a2d33"/>
-<circle cx="752.0" cy="3236" r="1.6" fill="#8b9098"/>
-<circle cx="760.0" cy="3236" r="1.6" fill="#8b9098"/>
-<circle cx="768.0" cy="3236" r="1.6" fill="#8b9098"/>
+<circle cx="754.0" cy="3241" r="1.4" fill="#8b9098"/>
+<circle cx="760.0" cy="3241" r="1.4" fill="#8b9098"/>
+<circle cx="766.0" cy="3241" r="1.4" fill="#8b9098"/>
 <text x="50" y="3258" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">UNDER THE HOOD</text>
 <path d="M48,3294 V3275 Q48,3270 53,3270 H103.0 Q108.0,3270 108.0,3275 V3294 Z" fill="#1c1e22" stroke="#3a3e46"/>
 <text x="60" y="3286" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">SYSTEM</text>
@@ -2168,10 +2163,9 @@
 <text x="366" y="4542.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
 </g></g>
 <rect x="36" y="3946" width="1448" height="330" fill="#202226" stroke="#3a3e46"/>
-<rect x="36" y="3943" width="1448" height="6" fill="#2a2d33"/>
-<circle cx="752.0" cy="3946" r="1.6" fill="#8b9098"/>
-<circle cx="760.0" cy="3946" r="1.6" fill="#8b9098"/>
-<circle cx="768.0" cy="3946" r="1.6" fill="#8b9098"/>
+<circle cx="754.0" cy="3951" r="1.4" fill="#8b9098"/>
+<circle cx="760.0" cy="3951" r="1.4" fill="#8b9098"/>
+<circle cx="766.0" cy="3951" r="1.4" fill="#8b9098"/>
 <text x="50" y="3968" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">UNDER THE HOOD</text>
 <path d="M48,4004 V3985 Q48,3980 53,3980 H103.0 Q108.0,3980 108.0,3985 V4004 Z" fill="#1c1e22" stroke="#3a3e46"/>
 <text x="60" y="3996" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">SYSTEM</text>
@@ -2480,10 +2474,9 @@
 <text x="366" y="5252.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
 </g></g>
 <rect x="36" y="4656" width="1448" height="330" fill="#202226" stroke="#3a3e46"/>
-<rect x="36" y="4653" width="1448" height="6" fill="#2a2d33"/>
-<circle cx="752.0" cy="4656" r="1.6" fill="#8b9098"/>
-<circle cx="760.0" cy="4656" r="1.6" fill="#8b9098"/>
-<circle cx="768.0" cy="4656" r="1.6" fill="#8b9098"/>
+<circle cx="754.0" cy="4661" r="1.4" fill="#8b9098"/>
+<circle cx="760.0" cy="4661" r="1.4" fill="#8b9098"/>
+<circle cx="766.0" cy="4661" r="1.4" fill="#8b9098"/>
 <text x="50" y="4678" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098" letter-spacing="1">UNDER THE HOOD</text>
 <path d="M48,4714 V4695 Q48,4690 53,4690 H103.0 Q108.0,4690 108.0,4695 V4714 Z" fill="#1c1e22" stroke="#3a3e46"/>
 <text x="60" y="4706" font-family="JetBrains Mono, monospace" font-size="10" fill="#8b9098" letter-spacing="1">SYSTEM</text>
