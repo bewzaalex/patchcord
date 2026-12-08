@@ -610,8 +610,8 @@ come in later versions.
 
 The inspector, when on, MUST stand at the graph's right, `inspector-width` wide at first, the
 window's whole height under the toolbar (UI-ENGINE-TOOLBAR-01); above Under the hood when that
-is on (UI-ENGINE-UTH-01). Under its
-header, the object's name, and under it what the object is: its type, its id, then what tells
+is on (UI-ENGINE-UTH-01). At its top, with no caption over it (the toolbar's button names the
+panel), the object's name, and under it what the object is: its type, its id, then what tells
 it apart; values as PipeWire spells them:
 
 | Selected | Name | Under it |
@@ -676,7 +676,8 @@ Acceptance: test `ui_engine_inspect_04`; reference `design/ui/engine/inspector.p
 
 ### UI-ENGINE-INSPECT-05 — Nothing selected
 
-With nothing selected, the inspector MUST be empty but for «Select a node, a port or a link».
+With nothing selected, the inspector MUST be empty but for its caption, «INSPECTOR», and under
+it «Select a node, a port or a link», both centred in it. Its caption MUST be shown only then.
 An object selected in Under the hood is shown as any other (UI-ENGINE-INSPECT-01).
 
 Acceptance: test `ui_engine_inspect_05`; reference `design/ui/engine/inspector.png`, «5».
