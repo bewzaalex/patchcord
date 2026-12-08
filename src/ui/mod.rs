@@ -202,6 +202,12 @@ impl App {
     /// The theme's resize cursor over an edge that drags, its default pointer elsewhere
     /// (INTEGRATION-DESKTOP-CURSOR-02); set only when it changes.
     fn set_pointer_shape(&mut self, at: [f32; 2]) {
+        // the dots on a panel's edge lighter with the pointer over it (UI-ENGINE-LINE-01)
+        if self.inspector.frame.hover_edge(Some(at))
+            | self.under_the_hood.frame.hover_edge(Some(at))
+        {
+            self.redraw();
+        }
         let icon = if self.inspector.frame.resizes(at) {
             CursorIcon::EwResize
         } else if self.under_the_hood.frame.resizes(at) {
@@ -571,13 +577,6 @@ impl App {
         let mut pic = Picture::default();
         let under = self.under_the_hood.place(window);
         let id = self.selected_id();
-        let contents = under_the_hood::Contents {
-            objects: &self.objects,
-            events: &self.events,
-            said: self.messages.said(),
-            profile: &self.profile,
-        };
-        self.under_the_hood.draw(&mut pic, under, &contents, id);
         let place = self.inspector.place(window, TOOLBAR_HEIGHT, under[1]);
         let mut note_lines =
             |t: &str, width: f32| text.lines(t, Face::Sans, inspector::NOTE_SIZE, width);
@@ -589,6 +588,15 @@ impl App {
             &self.graph,
             id,
         );
+        // Under the hood after the inspector, which stands on it: its top edge, dragged, whole
+        // in `selected` (UI-ENGINE-LINE-01)
+        let contents = under_the_hood::Contents {
+            objects: &self.objects,
+            events: &self.events,
+            said: self.messages.said(),
+            profile: &self.profile,
+        };
+        self.under_the_hood.draw(&mut pic, under, &contents, id);
         // the toolbar over all, the find field open in it (UI-ENGINE-TOOLBAR-01, FIND-01)
         let mut measure = |t: &str, face: Face, size: f32| text.measure(t, face, size);
         let find_width = self.find.as_ref().map(|f| f.width(&mut measure));
@@ -882,6 +890,9 @@ impl App {
 
     pub fn pointer_left(&mut self) {
         self.pointer_in = false;
+        if self.inspector.frame.hover_edge(None) | self.under_the_hood.frame.hover_edge(None) {
+            self.redraw();
+        }
         if self.tip.take().is_some() | self.toolbar.hover.take().is_some() {
             self.redraw();
         }
@@ -947,6 +958,8 @@ impl App {
     pub fn release(&mut self) {
         if self.inspector.frame.release() | self.under_the_hood.frame.release() {
             self.set_pointer_shape(self.pointer_at);
+            // the edge let go: its line no longer in `selected` (UI-ENGINE-LINE-01)
+            self.redraw();
             return;
         }
         if self.carrying.is_some() {

@@ -336,7 +336,7 @@ impl Inspector {
             return;
         }
         let [x, y, w, h] = panel;
-        sheet::ground(pic, panel, true);
+        sheet::ground(pic, panel, true, self.frame.edge());
         sheet::caption(pic, panel, "INSPECTOR");
         if id != self.shown {
             self.shown = id;

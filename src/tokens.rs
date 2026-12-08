@@ -162,6 +162,9 @@ pub const TOAST_SPINE: f32 = 9.0;
 /// `link-snap`, `edge-zone`
 pub const LINK_SNAP: f32 = 14.0;
 pub const EDGE_ZONE: f32 = 40.0;
+/// `grip-inset`: how far inside a panel from its edge the three dots that say it drags stand
+/// (UI-ENGINE-LINE-01).
+pub const GRIP_INSET: f32 = 5.0;
 /// `tip-offset`: a tooltip right of and below the pointer (UI-ENGINE-TIP-01).
 pub const TIP_OFFSET: [f32; 2] = [14.0, 18.0];
 /// `reconnect-time`: between tries to connect to PipeWire again (INTEGRATION-PIPEWIRE-LOST-01)

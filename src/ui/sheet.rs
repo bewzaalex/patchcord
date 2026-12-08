@@ -9,7 +9,9 @@ use crate::render::picture::{
     Face, Label, Look, Picture, Rect, circle, closed, corners, rounded_rect,
 };
 use crate::render::text::{MONO_ADVANCE, TRACKING};
-use crate::tokens::{AREA_LINE, Colour, SCROLLBAR, SHEET, TAB_BEHIND, TEXT, TEXT_DIM};
+use crate::tokens::{
+    AREA_LINE, Colour, GRIP_INSET, SCROLLBAR, SELECTED, SHEET, TAB_BEHIND, TEXT, TEXT_DIM,
+};
 use serde_json::Value;
 
 /// The panel's ground (`panel-ground`, spec/tokens.md).
@@ -236,42 +238,49 @@ pub fn thumb(sheet: &Sheet, full: f32, scroll: f32) -> Option<Rect> {
     Some([x + w - 7.0, y, 4.0, height])
 }
 
-/// The panel's ground, its border, and the edge that drags at its side: its left edge, running
-/// its height, when `upright`; else its top edge, running its width.
-pub fn ground(pic: &mut Picture, panel: Rect, upright: bool) {
+/// How a panel's edge that drags stands: at rest, the pointer over it, or dragged.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Edge {
+    Resting,
+    Hovered,
+    Dragged,
+}
+
+/// The dots that say a panel's edge drags: their radius, and from one to the next.
+const GRIP_DOT: f32 = 1.4;
+const GRIP_STEP: f32 = 6.0;
+
+/// The panel's ground and its border, the thin line every part of Engine is parted by; on the
+/// edge that drags, its left edge when `upright`, else its top edge, three dots `grip-inset`
+/// inside it, lighter with the pointer over it, the edge in `selected` while dragged
+/// (UI-ENGINE-LINE-01).
+pub fn ground(pic: &mut Picture, panel: Rect, upright: bool, edge: Edge) {
     let [x, y, w, h] = panel;
     let ground = pic.plain(Look::solid(GROUND));
     pic.fan(&corners(panel), ground);
     let line = pic.plain(Look::solid(AREA_LINE));
     pic.line(&closed(corners(panel).to_vec()), 1.0, line);
-    let strip = pic.plain(Look::solid(SHEET));
-    let dot = pic.plain(Look::solid(TEXT_DIM));
-    if upright {
-        pic.fan(
-            &[
-                [x - 3.0, y],
-                [x + 3.0, y],
-                [x + 3.0, y + h],
-                [x - 3.0, y + h],
-            ],
-            strip,
-        );
-        for i in 0..3 {
-            pic.fan(&circle([x, y + h / 2.0 - 8.0 + i as f32 * 8.0], 1.6), dot);
-        }
+    let (from, to) = if upright {
+        ([x, y], [x, y + h])
     } else {
-        pic.fan(
-            &[
-                [x, y - 3.0],
-                [x + w, y - 3.0],
-                [x + w, y + 3.0],
-                [x, y + 3.0],
-            ],
-            strip,
-        );
-        for i in 0..3 {
-            pic.fan(&circle([x + w / 2.0 - 8.0 + i as f32 * 8.0, y], 1.6), dot);
-        }
+        ([x, y], [x + w, y])
+    };
+    if edge == Edge::Dragged {
+        let dragged = pic.plain(Look::solid(SELECTED));
+        pic.line(&[from, to], 1.0, dragged);
+    }
+    let dot = pic.plain(Look::solid(if edge == Edge::Resting {
+        TEXT_DIM
+    } else {
+        TEXT
+    }));
+    for i in [-1.0, 0.0, 1.0] {
+        let at = if upright {
+            [x + GRIP_INSET, y + h / 2.0 + i * GRIP_STEP]
+        } else {
+            [x + w / 2.0 + i * GRIP_STEP, y + GRIP_INSET]
+        };
+        pic.fan(&circle(at, GRIP_DOT), dot);
     }
 }
 
@@ -440,6 +449,8 @@ pub struct PanelFrame {
     /// `inspector-min`, `uth-min`; the most is half the window.
     least: f32,
     resizing: bool,
+    /// Whether the pointer is over its edge, to light the dots there (UI-ENGINE-LINE-01).
+    edge_hovered: bool,
     /// Where it was drawn last.
     pub(super) drawn_at: Rect,
 }
@@ -452,6 +463,7 @@ impl PanelFrame {
             side,
             least,
             resizing: false,
+            edge_hovered: false,
             drawn_at: [0.0; 4],
         }
     }
@@ -509,6 +521,24 @@ impl PanelFrame {
     /// dragged (INTEGRATION-DESKTOP-CURSOR-02).
     pub fn resizes(&self, p: [f32; 2]) -> bool {
         self.resizing || self.on_edge(p)
+    }
+
+    /// The pointer moved to `p`, or left the window (None): true when whether it is over the
+    /// edge changed, so the edge is to be drawn again.
+    pub fn hover_edge(&mut self, p: Option<[f32; 2]>) -> bool {
+        let over = p.is_some_and(|p| self.on_edge(p));
+        std::mem::replace(&mut self.edge_hovered, over) != over
+    }
+
+    /// How its edge stands now (UI-ENGINE-LINE-01).
+    pub fn edge(&self) -> Edge {
+        if self.resizing {
+            Edge::Dragged
+        } else if self.edge_hovered {
+            Edge::Hovered
+        } else {
+            Edge::Resting
+        }
     }
 
     /// A press on its edge starts dragging it; true when it did.

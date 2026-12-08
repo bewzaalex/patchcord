@@ -581,7 +581,7 @@ impl UnderTheHood {
             return;
         }
         let [x, y, w, _] = panel;
-        sheet::ground(pic, panel, false);
+        sheet::ground(pic, panel, false, self.frame.edge());
         sheet::caption(pic, panel, "UNDER THE HOOD");
         let objects_rows = object_rows(objects);
         let problems = problem_rows(objects, profile);
