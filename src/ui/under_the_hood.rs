@@ -18,6 +18,8 @@ use std::collections::VecDeque;
 /// SYSTEM's lines and the room under a section, as the approved mockup has them.
 const SYSTEM_LINE: f32 = 15.0;
 const SECTION_GAP: f32 = 12.0;
+/// Its tabs' top, from the panel's.
+const TABS_TOP: f32 = 12.0;
 
 const OBJECTS: [Column; 5] = [
     ("ID", 60.0),
@@ -582,7 +584,6 @@ impl UnderTheHood {
         }
         let [x, y, w, _] = panel;
         sheet::ground(pic, panel, false, self.frame.edge());
-        sheet::caption(pic, panel, "UNDER THE HOOD");
         let objects_rows = object_rows(objects);
         let problems = problem_rows(objects, profile);
         let shown = self.frame.panel.tab.as_str();
@@ -599,7 +600,8 @@ impl UnderTheHood {
             .zip(UTH_TABS)
             .map(|(n, t)| (n, t == shown))
             .collect();
-        let top = y + 34.0;
+        // its tabs at its top, no caption over them (UI-ENGINE-UTH-01)
+        let top = y + TABS_TOP;
         let sheet = Sheet::under_the_hood(panel, top);
         let tab_places = sheet::tabs(pic, &sheet, [x + 12.0, top], sheet::UTH_TAB_HEIGHT, &tabs);
         let follow = self.frame.scroll.at_end();

@@ -121,7 +121,7 @@ fn behavior_engine_inspect_03() {
     let objects = objects();
     draw(&mut inspector, &objects, Some(47));
     // PROPS, the second tab, clicked: under the name, what it is and a node's origin
-    let props_tab = [WINDOW[0] - 460.0 + 14.0 + 100.0, 98.0 + 13.0];
+    let props_tab = [WINDOW[0] - 460.0 + 14.0 + 100.0, 76.0 + 13.0];
     inspector.press(props_tab);
     inspector.frame.release();
     assert_eq!(inspector.frame.panel().tab, "props");
@@ -143,7 +143,7 @@ fn behavior_engine_inspect_04() {
         .objects();
     draw(&mut inspector, &objects, Some(47));
     // PROPS, the second tab, clicked
-    inspector.press([WINDOW[0] - 460.0 + 14.0 + 100.0, 98.0 + 13.0]);
+    inspector.press([WINDOW[0] - 460.0 + 14.0 + 100.0, 76.0 + 13.0]);
     inspector.frame.release();
     let first = |pic: &Picture| {
         pic.labels

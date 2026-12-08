@@ -86,7 +86,7 @@ fn behavior_engine_uth_03() {
     let objects = many();
     draw(&mut uth, &objects);
     // the first row, under the heading: the first object by id
-    let top = WINDOW[1] - 330.0 + 34.0 + 24.0;
+    let top = WINDOW[1] - 330.0 + 12.0 + 24.0;
     let first_row = top + 22.0 + 17.0 - 6.0;
     assert_eq!(uth.press([200.0, first_row]), Press::Select(100));
     assert_eq!(uth.press([200.0, first_row + 17.0]), Press::Select(101));
@@ -113,7 +113,7 @@ fn behavior_engine_uth_03() {
     r.app.release();
     r.draw();
     let row = |k: f32| {
-        let top = WINDOW[1] - 330.0 + 34.0 + 24.0;
+        let top = WINDOW[1] - 330.0 + 12.0 + 24.0;
         [200.0, top + 22.0 + 17.0 - 6.0 + 17.0 * k]
     };
     r.app.pointer_moved(row(0.0));

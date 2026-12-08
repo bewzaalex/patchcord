@@ -218,4 +218,26 @@ fn ui_engine_inspect_05() {
     );
     let texts: Vec<&str> = pic.labels.iter().map(|l| l.text.as_str()).collect();
     assert_eq!(texts, ["INSPECTOR", "Select a node, a port or a link"]);
+    let (caption, nothing) = (&pic.labels[0], &pic.labels[1]);
+    assert!(caption.centred && nothing.centred, "both centred");
+    assert_eq!(caption.x, nothing.x, "one over the other");
+    assert!(caption.baseline < nothing.baseline, "the caption above");
+
+    // an object shown: no caption, its name at the panel's top
+    let mut pic = Picture::default();
+    inspector.draw(
+        &mut pic,
+        &mut note_lines,
+        [800.0, 0.0, 460.0, 600.0],
+        &objects,
+        &graph,
+        Some(47),
+    );
+    assert!(!pic.labels.iter().any(|l| l.text == "INSPECTOR"));
+    assert_eq!(pic.labels[0].text, "Scarlett 2i2 USB Analog Stereo");
+    assert!(
+        pic.labels[0].baseline < 30.0,
+        "at the top: {}",
+        pic.labels[0].baseline
+    );
 }

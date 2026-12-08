@@ -51,6 +51,20 @@ fn ui_engine_uth_01() {
     for tab in ["SYSTEM", "OBJECTS 2", "PW-TOP", "EVENTS 1", "PROBLEMS 1"] {
         assert!(texts.contains(&tab), "{tab} in {texts:?}");
     }
+    // its tabs at its top, no caption over them
+    assert!(!texts.contains(&"UNDER THE HOOD"), "no caption");
+    let first = pic
+        .labels
+        .iter()
+        .map(|l| l.baseline)
+        .fold(f32::MAX, f32::min);
+    let system = pic.labels.iter().find(|l| l.text == "SYSTEM").unwrap();
+    assert_eq!(system.baseline, first, "the tabs first from the top");
+    assert!(
+        system.baseline - place[1] < 30.0,
+        "at the top: {}",
+        system.baseline - place[1]
+    );
 }
 
 #[test]

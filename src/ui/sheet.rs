@@ -25,7 +25,8 @@ const TAB_SIZE: f32 = 10.0;
 /// The inspector's tabs, then Under the hood's, as their mockups have them.
 pub const TAB_HEIGHT: f32 = 26.0;
 pub const UTH_TAB_HEIGHT: f32 = 24.0;
-const CAPTION_SIZE: f32 = 9.0;
+/// A column's heading.
+const HEADING_SIZE: f32 = 9.0;
 /// A wheel's step, in lines.
 const WHEEL_LINES: f32 = 3.0;
 
@@ -301,21 +302,6 @@ pub fn label(
     }
     pic.labels
         .push(Label::new(text, face, size, colour, at, width).clip(clip));
-}
-
-/// The panel's caption: «INSPECTOR», «UNDER THE HOOD».
-pub fn caption(pic: &mut Picture, panel: Rect, text: &str) {
-    let [x, y, w, _] = panel;
-    label(
-        pic,
-        text,
-        Face::MonoTracked,
-        CAPTION_SIZE,
-        TEXT_DIM,
-        [x + 14.0, y + 22.0],
-        w - 28.0,
-        None,
-    );
 }
 
 /// A tab's edge: up its left side, round its top, down its right side.
@@ -696,7 +682,7 @@ pub fn table(
             pic,
             name,
             Face::MonoTracked,
-            CAPTION_SIZE,
+            HEADING_SIZE,
             TEXT_DIM,
             [lefts[i], heading],
             cell_width(i),

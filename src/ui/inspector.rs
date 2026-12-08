@@ -20,9 +20,13 @@ pub const NOTE_SIZE: f32 = 11.0;
 const PAD: f32 = 14.0;
 const TITLE_SIZE: f32 = 14.0;
 const NOTHING_SIZE: f32 = 12.0;
-const TITLE_BASELINE: f32 = 48.0;
-const WHAT_BASELINE: f32 = 66.0;
-const ORIGIN_BASELINE: f32 = 82.0;
+const TITLE_BASELINE: f32 = 26.0;
+const WHAT_BASELINE: f32 = 44.0;
+const ORIGIN_BASELINE: f32 = 60.0;
+/// The caption over «Select a node…», with nothing selected: its size, and its baseline above
+/// that line's.
+const CAPTION_SIZE: f32 = 14.0;
+const CAPTION_ABOVE: f32 = 18.0;
 const ORIGIN_LINE: f32 = 16.0;
 /// The note on what Patchcord runs: its text from the panel's sides, its first baseline from its
 /// top, the room above and below its lines together, and the room after it.
@@ -337,12 +341,24 @@ impl Inspector {
         }
         let [x, y, w, h] = panel;
         sheet::ground(pic, panel, true, self.frame.edge());
-        sheet::caption(pic, panel, "INSPECTOR");
         if id != self.shown {
             self.shown = id;
             self.frame.scroll.to_top();
         }
         let (Some(id), Some(header)) = (id, id.and_then(|id| header(objects, graph, id))) else {
+            // the caption only here: with an object shown, the toolbar's button names the panel
+            // (UI-ENGINE-INSPECT-05)
+            pic.labels.push(
+                Label::new(
+                    "INSPECTOR",
+                    Face::MonoTracked,
+                    CAPTION_SIZE,
+                    TEXT_DIM,
+                    [x + w / 2.0, y + h / 2.0 - CAPTION_ABOVE],
+                    w,
+                )
+                .centred(),
+            );
             pic.labels.push(
                 Label::new(
                     "Select a node, a port or a link",
@@ -393,8 +409,8 @@ impl Inspector {
     }
 }
 
-/// The object's name, what it is, and its origin, under the inspector's caption
-/// (UI-ENGINE-INSPECT-01); where what follows begins.
+/// The object's name, what it is, and its origin, at the inspector's top, with no caption over
+/// them (UI-ENGINE-INSPECT-01); where what follows begins.
 fn draw_header(pic: &mut Picture, header: &Header, [x, y, w, _]: Rect) -> f32 {
     let line = |pic: &mut Picture, text: &str, face, size, colour, baseline| {
         sheet::label(
