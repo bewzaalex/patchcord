@@ -18,49 +18,13 @@ git keeps its history.
   other programs' meters (`stream.monitor`). Until then a meter is laid out as any node.
 - Mixer.
 - AppStream metainfo.
-- Packaging, decided so far (2026-12-08):
-  - Native packages, built in containers by each distribution's own compiler and libraries,
-    nothing of ours carried: `.deb` for every Ubuntu LTS still supported (22.04 left out for
-    now: PipeWire 0.3.48, too old for the pipewire crate 0.10) and Debian stable; `.rpm` for
-    every Fedora still supported. A PKGBUILD for Arch. A Flatpak for every other.
-  - Built and handed out with every release, by CI on its tag.
-  - The list is the CI workflow's matrix itself: a row a release, its image, its format, when
-    its support ends as the distribution announces it, and where it needs them, its
-    compiler's command names. 22.04 a comment there, with why. No script beside it: the
-    workflow's steps install what `debian/control` and the `.spec` ask (the compiler as
-    alternatives, `cargo-web | cargo-1.97 | cargo (>= 1.93)`), then `dpkg-buildpackage` or
-    `rpmbuild`.
-  - A release stops when a release in the matrix is past its support's end. A new release of a
-    distribution is added by hand.
-  - Checked by building in containers here (2026-12-08): Ubuntu 24.04 with `rustc-1.97` (and
-    `RUSTDOC=rustdoc-1.97`, or doctests take 1.75), 26.04 (1.93), Debian 13 with `rustc-web`
-    (1.96; its `rustc` 1.85 can't), Fedora 42–45 (1.95–1.100): built, tests pass. Ubuntu 22.04
-    doesn't build (`libspa` 0.10 against PipeWire 0.3.48). `rust-version` can come down to 1.93;
-    cargo 1.100 warns `serde` is an unused dependency.
-  - Crates vendored (decided 2026-12-08): the release's first job, with the network, runs
-    `cargo vendor --locked vendor` and packs the source, `vendor/` and its
-    `.cargo/config.toml` as `patchcord-X.Y.Z.tar.xz`, put on the release; every package is built
-    from it with `cargo build --release --offline --frozen`, no network. Tried here: 300
-    crates, 471 MB unpacked (238 MB of it Windows crates, kept: no filtering tool), 47 MB
-    packed; built in `fedora:45` with the network cut. Licences of the crates listed from
-    `cargo metadata` for `debian/copyright` and the `.spec`'s `License:`.
-  - What a package holds (decided 2026-12-08): `/usr/bin/patchcord`; the `.desktop` and the
-    SVG icon from `assets/`; the metainfo once written; a short man page, `patchcord.1`
-    (starting it, its keys, its files); Patchcord's licence, the fonts' OFL licences, the
-    README. Depends on what it opens itself, which the tools don't see: `libwayland-client`,
-    `libwayland-egl`, `libxkbcommon` (winit), `libvulkan`, `libEGL` (wgpu); recommends a Vulkan
-    driver (Mesa's, or the user's own) and the `pipewire` server. Wayland only, as now, said so
-    in the package's description and the metainfo.
-  - To decide: the fonts (Inter, JetBrains Mono) built into the binary as now, their OFL
-    licences shipped beside it, or always the system's own, the packages depending on
-    the distribution's font packages.
-  - Decided 2026-12-08: a package named `patchcord`, versioned `X.Y.Z-1` (the package's own
-    revision after the dash); built for amd64 and arm64, arm64 natively on GitHub's arm64
-    runners (not tried yet: no arm64 machine here); handed out as files on the GitHub
-    Release, no apt or dnf repository; the PKGBUILD and the Flatpak built and put on the
-    release too, not published to the AUR or Flathub for now.
-  - Before a release, by hand in a virtual machine of each: the package installed into a real
-    desktop, the checks by hand of the specification.
+- Packaging, beside spec/integration/packaging.md:
+  - The fonts (Inter, JetBrains Mono) built into the binary as now, their OFL licences shipped
+    beside it, or always the system's own, the packages depending on the distribution's font
+    packages: to decide.
+  - Later: PipeWire, WirePlumber and a headless Wayland compositor inside the container, so
+    INTEGRATION-PACKAGING-CONTENT-02 is checked without a hand.
+  - Later: the PKGBUILD published to the AUR, the Flatpak to Flathub.
 
 ## The repository
 
