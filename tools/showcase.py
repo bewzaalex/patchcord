@@ -107,7 +107,7 @@ node(60, {'node.name': 'effect_output.eq', 'node.description': 'Speakers EQ', 'm
      outs=[f'output_{c}' for c in FRONT])                                                                # 61, 62
 
 # recording: the Scarlett's input and a MIDI keyboard into Bitwig, out to the Scarlett; Bitwig sends
-# to the equalizer and takes its return: a loop
+# to the equalizer
 node(65, {'node.name': 'Midi-Bridge', 'node.description': 'Midi-Bridge', 'media.class': 'Midi/Bridge',
           'factory.name': 'api.alsa.seq.bridge', 'client.id': WP},
      outs=['Keystep 37:(capture_0) Keystep 37 MIDI 1'], media=MIDI)                                    # 66
@@ -178,7 +178,6 @@ link(204, 45, 46, 70, 71); link(205, 45, 47, 70, 72)            # Scarlett input
 link(206, 65, 66, 70, 75)                                       # Keystep → Bitwig's MIDI input
 link(207, 70, 76, 40, 41); link(208, 70, 77, 40, 42)            # Bitwig → Scarlett
 link(209, 70, 78, 55, 56); link(210, 70, 79, 55, 57)            # Bitwig's send → Speakers EQ
-link(211, 60, 61, 70, 73); link(212, 60, 62, 70, 74)            # its return → Bitwig: a loop
 link(213, 82, 83, 84, 85, passive=True)                         # the headset's microphone → its loopback
 link(214, 87, 88, 90, 91); link(215, 87, 88, 90, 92)            # the loopback's source → OBS
 link(216, 95, 96, 100, 101); link(217, 95, 97, 100, 102)        # mpv → Easy Effects

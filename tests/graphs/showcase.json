@@ -2944,48 +2944,6 @@
   }
  },
  {
-  "id": 211,
-  "type": "PipeWire:Interface:Link",
-  "version": 3,
-  "info": {
-   "output-node-id": 60,
-   "output-port-id": 61,
-   "input-node-id": 70,
-   "input-port-id": 73,
-   "state": "active",
-   "props": {
-    "link.output.node": 60,
-    "link.output.port": 61,
-    "link.input.node": 70,
-    "link.input.port": 73,
-    "link.passive": false,
-    "object.id": 211,
-    "object.serial": 4211
-   }
-  }
- },
- {
-  "id": 212,
-  "type": "PipeWire:Interface:Link",
-  "version": 3,
-  "info": {
-   "output-node-id": 60,
-   "output-port-id": 62,
-   "input-node-id": 70,
-   "input-port-id": 74,
-   "state": "active",
-   "props": {
-    "link.output.node": 60,
-    "link.output.port": 62,
-    "link.input.node": 70,
-    "link.input.port": 74,
-    "link.passive": false,
-    "object.id": 212,
-    "object.serial": 4212
-   }
-  }
- },
- {
   "id": 213,
   "type": "PipeWire:Interface:Link",
   "version": 3,
