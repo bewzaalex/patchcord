@@ -43,6 +43,8 @@ git keeps its history.
 - Copying text from Under the hood and from the inspector.
 - The background with a glow.
 - A way to hide a panel.
+- A filter for the graph: choosing which nodes it shows. P-1 has Engine leave out nothing, so
+  how it stays honest (what is hidden, and that it is) to be settled first.
 
 ## Performance
 
