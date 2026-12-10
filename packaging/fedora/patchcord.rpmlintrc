@@ -1,0 +1,2 @@
+# «patchbay» is the word for what Patchcord is, not a misspelling
+addFilter("spelling-error .*patchbay")

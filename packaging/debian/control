@@ -1,0 +1,37 @@
+Source: patchcord
+Section: sound
+Priority: optional
+Maintainer: Alex Bevza <bewza_alex@ukr.net>
+Rules-Requires-Root: no
+# The compiler the distribution has that is new enough (INTEGRATION-PACKAGING-BUILD-01): its
+# usual one, else its newer one under a name of its own (Ubuntu 24.04: cargo-1.97; Debian 13:
+# cargo-web). A Vulkan driver for the tests that draw.
+Build-Depends: debhelper-compat (= 13),
+               cargo (>= 1.93) | cargo-1.97 | cargo-web,
+               rustc (>= 1.93) | rustc-1.97 | rustc-web,
+               libpipewire-0.3-dev,
+               libclang-dev,
+               clang,
+               pkgconf,
+               mesa-vulkan-drivers,
+Standards-Version: 4.7.0
+Homepage: https://github.com/bewzaalex/patchcord
+Vcs-Git: https://github.com/bewzaalex/patchcord.git
+Vcs-Browser: https://github.com/bewzaalex/patchcord
+
+Package: patchcord
+Architecture: amd64 arm64
+# what Patchcord opens itself as it runs, which dh_shlibdeps doesn't see
+# (INTEGRATION-PACKAGING-CONTENT-02)
+Depends: ${shlibs:Depends}, ${misc:Depends},
+         libwayland-client0,
+         libwayland-egl1,
+         libxkbcommon0,
+         libvulkan1,
+         libegl1,
+Recommends: mesa-vulkan-drivers, pipewire
+Description: PipeWire patchbay
+ Patchcord shows what is linked to what in PipeWire, and changes it: every
+ node with its ports and its links, as a block diagram, linked by hand.
+ .
+ It runs on Wayland only.

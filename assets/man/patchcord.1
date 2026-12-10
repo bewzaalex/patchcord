@@ -1,0 +1,54 @@
+.TH PATCHCORD 1 "" "Patchcord" "User Commands"
+.SH NAME
+patchcord \- a PipeWire patchbay
+.SH SYNOPSIS
+.B patchcord
+.br
+.B patchcord \-\-version
+.SH DESCRIPTION
+Patchcord shows what is linked to what in PipeWire, and changes it: every node with its ports
+and its links, as a block diagram, linked by hand. It runs on Wayland only.
+.SH OPTIONS
+.TP
+.B \-\-version
+Prints Patchcord's version and exits.
+.SH KEYS
+.TP
+.B Ctrl+Q
+Quits.
+.TP
+.B Esc
+Clears the selection; drops a link being carried.
+.TP
+.B Delete
+Takes the selected link away.
+.TP
+.BR Ctrl+Z ", " Ctrl+Shift+Z
+Undoes; does again.
+.TP
+.B A
+Lays the graph out afresh.
+.TP
+.B F
+Fits the whole graph in the window.
+.TP
+.BR Ctrl+0 ", " Ctrl+= ", " Ctrl+\-
+Zoom 100 %; zoom in; zoom out.
+.TP
+.B Ctrl+F
+Finds a node.
+.TP
+.BR I ", " U
+Turns the inspector, or Under the hood, on and off.
+.SH FILES
+.TP
+.I $XDG_CONFIG_HOME/patchcord/config.toml
+Settings (by default
+.IR ~/.config/patchcord/config.toml ).
+.TP
+.I $XDG_STATE_HOME/patchcord/state.toml
+What Patchcord keeps between runs: its panels and their sizes (by default
+.IR ~/.local/state/patchcord/state.toml ).
+.SH SEE ALSO
+.BR pipewire (1),
+.BR pw-link (1)

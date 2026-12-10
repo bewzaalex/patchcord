@@ -1,0 +1,45 @@
+#!/usr/bin/make -f
+# Built from the source archive, crates vendored, without the network
+# (INTEGRATION-PACKAGING-BUILD-02). Where the distribution's compiler is one under a name of its
+# own (cargo-1.97), the newest such is taken, its rustc and rustdoc with it.
+
+export DH_VERBOSE = 1
+VERSIONED := $(lastword $(sort $(notdir $(wildcard /usr/bin/cargo-1.*))))
+ifneq ($(VERSIONED),)
+SUFFIX := $(subst cargo,,$(VERSIONED))
+export CARGO := cargo$(SUFFIX)
+export RUSTC := rustc$(SUFFIX)
+export RUSTDOC := rustdoc$(SUFFIX)
+else
+export CARGO := cargo
+endif
+export CARGO_HOME := $(CURDIR)/debian/cargo-home
+
+%:
+	dh $@
+
+override_dh_auto_build:
+	$(CARGO) build --release --offline --frozen
+
+override_dh_auto_test:
+ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+	$(CARGO) test --release --offline --frozen
+endif
+
+override_dh_auto_install:
+	install -Dm755 target/release/patchcord debian/patchcord/usr/bin/patchcord
+	install -Dm644 assets/io.github.bewzaalex.Patchcord.desktop \
+		debian/patchcord/usr/share/applications/io.github.bewzaalex.Patchcord.desktop
+	install -Dm644 assets/icons/io.github.bewzaalex.Patchcord.svg \
+		debian/patchcord/usr/share/icons/hicolor/scalable/apps/io.github.bewzaalex.Patchcord.svg
+
+override_dh_auto_clean:
+	rm -rf target debian/cargo-home
+
+# vendored crates hold Cargo.toml.orig, checked by cargo: not cleaned away as a patch's leftover
+override_dh_clean:
+	dh_clean -X.orig
+
+# built without debug information: no debug symbols package
+override_dh_strip:
+	dh_strip --no-automatic-dbgsym
