@@ -81,7 +81,8 @@ Acceptance: the release workflow, on a tag.
 ### INTEGRATION-PACKAGING-CONTENT-01 — What a package holds
 
 A `.deb` or an `.rpm` MUST be named `patchcord`, its version `X.Y.Z-1`, the number after the
-dash its own revision, and hold:
+dash its own revision, then what tells the distribution's release apart, as that distribution's
+rules have it: `X.Y.Z-1~ubuntu24.04`, `X.Y.Z-1~debian13`, `X.Y.Z-1.fc44`. It MUST hold:
 
 | What | Where |
 |---|---|
