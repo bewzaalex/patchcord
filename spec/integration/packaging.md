@@ -90,7 +90,7 @@ rules have it: `X.Y.Z-1~ubuntu24.04`, `X.Y.Z-1~debian13`, `X.Y.Z-1.fc44`. It MUS
 | its desktop entry | `/usr/share/applications/io.github.bewzaalex.Patchcord.desktop` |
 | its icon | `/usr/share/icons/hicolor/scalable/apps/io.github.bewzaalex.Patchcord.svg` |
 | a short manual: how it starts, its keys, its files | `/usr/share/man/man1/patchcord.1` |
-| its licence, and the licences of what is built into it: the crates', the fonts' | where the distribution keeps licences |
+| its licence, and the texts of the licences of all built into it: each crate's built for Linux, the fonts' | where the distribution keeps licences |
 | the README | where the distribution keeps documentation |
 
 Its description MUST say that Patchcord runs on Wayland only (INTEGRATION-DESKTOP-WINDOW-01).
