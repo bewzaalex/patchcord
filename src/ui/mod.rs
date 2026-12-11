@@ -833,6 +833,12 @@ impl App {
         next
     }
 
+    /// What the renderer is made with, as the user set it: `text.hinting` and
+    /// `render.smoothing` (INTEGRATION-DESKTOP-FONTS-02, INTEGRATION-DESKTOP-RENDER-02).
+    pub fn render_settings(&self) -> (bool, bool) {
+        (self.text_hinting, self.render_smoothing)
+    }
+
     /// Whether a frame is to be drawn; asking takes the wish (UI-ENGINE-SHOWN-07).
     pub fn take_frame(&mut self) -> bool {
         std::mem::take(&mut self.wants_frame)
@@ -1263,14 +1269,9 @@ impl ApplicationHandler<PipeWireChanged> for App {
             Some(Ok(fonts)) => fonts,
             _ => crate::render::text::font_system(),
         };
-        let renderer = Renderer::with_fonts(
-            device,
-            queue,
-            config.format,
-            fonts,
-            self.text_hinting,
-            self.render_smoothing,
-        );
+        let (hinting, smoothing) = self.render_settings();
+        let renderer =
+            Renderer::with_fonts(device, queue, config.format, fonts, hinting, smoothing);
         let scale = window.scale_factor();
         let logical = size.to_logical::<f32>(scale);
         self.resized([logical.width, logical.height], scale as f32);

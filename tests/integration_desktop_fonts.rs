@@ -1,5 +1,7 @@
 //! How Patchcord's text is drawn on the desktop (spec/integration/desktop.md «FONTS»).
 
+mod common;
+
 use glyphon::cosmic_text::CacheKeyFlags;
 use glyphon::{Buffer, FontSystem, Metrics, Shaping, fontdb};
 use patchcord::render::picture::Face;
@@ -71,6 +73,19 @@ fn integration_desktop_fonts_01() {
 
 #[test]
 fn integration_desktop_fonts_02() {
+    // the user's `text.hinting` reaches what the renderer is made with
+    for hinting in [false, true] {
+        let settings = patchcord::config::Settings {
+            text_hinting: hinting,
+            ..Default::default()
+        };
+        let r = common::Running::with(common::Dump::new(), true, &settings);
+        assert_eq!(
+            r.app.render_settings().0,
+            hinting,
+            "text.hinting = {hinting}"
+        );
+    }
     for face in [
         Face::Sans,
         Face::SansBold,

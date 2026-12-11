@@ -162,6 +162,24 @@ fn behavior_config_bad_01() {
         )]
     );
 
+    // the bounds, «from 1», at their edge: 1 taken, 0 set aside
+    std::fs::write(&settings, "[undo]\nsteps = 1\n[messages]\ntime = 1\n").unwrap();
+    let read = read_settings(&settings);
+    assert_eq!(read.values.undo_steps, 1);
+    assert_eq!(read.values.message_time, Duration::from_secs(1));
+    assert!(read.notices.is_empty(), "{:?}", read.notices);
+    std::fs::write(&settings, "[undo]\nsteps = 0\n[messages]\ntime = 0.5\n").unwrap();
+    let read = read_settings(&settings);
+    assert_eq!(read.values.undo_steps, 100);
+    assert_eq!(read.values.message_time, patchcord::tokens::MESSAGE_TIME);
+    assert_eq!(read.notices.len(), 2, "{:?}", read.notices);
+
+    // render.smoothing not a true or false: smoothed, the user told
+    std::fs::write(&settings, "[render]\nsmoothing = 1\n").unwrap();
+    let read = read_settings(&settings);
+    assert!(read.values.render_smoothing);
+    assert_eq!(read.notices.len(), 1, "{:?}", read.notices);
+
     // text.hinting not a true or false
     std::fs::write(&settings, "[text]\nhinting = \"yes\"\n").unwrap();
     let read = read_settings(&settings);
@@ -227,6 +245,14 @@ fn behavior_config_bad_01() {
         )
     );
     assert_eq!(read.notices.len(), 2, "{:?}", read.notices);
+    // `on` not a true or false: as kept by default, the user told
+    std::fs::write(&state, "[engine.under-the-hood]\non = 5\n").unwrap();
+    let read = read_state(&state);
+    assert_eq!(
+        read.values.under_the_hood.on,
+        State::default().under_the_hood.on
+    );
+    assert_eq!(read.notices.len(), 1, "{:?}", read.notices);
 
     // a state that isn't TOML: as on the first run, the user told
     std::fs::write(&state, "on = = true\n").unwrap();

@@ -22,6 +22,28 @@ const CROSS: [f32; 2] = [876.0, 763.0];
 
 #[test]
 fn behavior_messages_life_01() {
+    // as the program goes: a notice goes after `messages.time` as the user sets it
+    for (secs, gone) in [(1, true), (6, false)] {
+        let settings = patchcord::config::Settings {
+            message_time: Duration::from_secs(secs),
+            ..Default::default()
+        };
+        let mut r = common::Running::saying(
+            common::Dump::new(),
+            true,
+            &settings,
+            vec!["a notice".into()],
+        );
+        let said = |r: &mut common::Running| r.draw().labels.iter().any(|l| l.text == "a notice");
+        assert!(said(&mut r));
+        r.app.settle(Instant::now() + Duration::from_millis(1500));
+        assert_eq!(
+            !said(&mut r),
+            gone,
+            "messages.time = {secs}: gone after 1.5 s"
+        );
+    }
+
     let t0 = Instant::now();
     let mut m = Messages::default();
     m.notice("a notice".into());

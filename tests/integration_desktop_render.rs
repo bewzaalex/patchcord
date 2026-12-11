@@ -49,6 +49,19 @@ fn drawn(smoothing: bool) -> Renderer {
 #[test]
 #[ignore = "needs a GPU"]
 fn integration_desktop_render_02() {
+    // the user's `render.smoothing` reaches what the renderer is made with
+    for smoothing in [false, true] {
+        let settings = patchcord::config::Settings {
+            render_smoothing: smoothing,
+            ..Default::default()
+        };
+        let r = common::Running::with(common::Dump::new(), true, &settings);
+        assert_eq!(
+            r.app.render_settings().1,
+            smoothing,
+            "render.smoothing = {smoothing}"
+        );
+    }
     assert_eq!(drawn(true).samples(), 4, "smoothed: four samples a pixel");
     assert_eq!(
         drawn(false).samples(),

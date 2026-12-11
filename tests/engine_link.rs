@@ -513,10 +513,40 @@ fn behavior_engine_undo_02() {
     ctrl_z(&mut r, true);
     assert!(r.asked().is_empty());
     assert!(
-        r.app
-            .said()
-            .iter()
-            .any(|t| t.starts_with("Can't redo the change: the link from"))
+        r.app.said().contains(
+            &"Can't redo the change: the link from Firefox output_FL to 20 playback_FL is \
+                already gone. The change is taken off the redo list."
+        ),
+        "{:?}",
+        r.app.said()
+    );
+
+    // redone with a port it needs gone: taken away, put back, its sink's port gone with it,
+    // Ctrl+Shift+Z (UI-MESSAGES-TEXT-02)
+    let mut r = deleted();
+    ctrl_z(&mut r, false);
+    let asked = r.asked();
+    r.send(Update::Done {
+        request: request(&asked[0]),
+        result: Ok(Some(61)),
+    });
+    r.send(Update::Put(
+        Dump::new()
+            .link(61, (10, 11), (20, 21), "active")
+            .0
+            .remove(0),
+    ));
+    r.send(Update::Remove(61));
+    r.send(Update::Remove(21));
+    ctrl_z(&mut r, true);
+    assert!(r.asked().is_empty(), "nothing changed");
+    assert!(
+        r.app.said().contains(
+            &"Can't redo the change: 20 playback_FL is no longer in PipeWire. The change is \
+                taken off the redo list."
+        ),
+        "{:?}",
+        r.app.said()
     );
 
     // a link moved, the new one then taken away by another program: Ctrl+Z says the link is
