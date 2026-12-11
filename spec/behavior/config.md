@@ -51,9 +51,13 @@ A file that can't be read as TOML, or a value that doesn't do, MUST be taken as 
 rest MUST be read as written, and the user told what was set aside: for the settings
 UI-MESSAGES-TEXT-06, 07, for the state UI-MESSAGES-TEXT-08, 09. The settings file MUST stay as
 it was.
+A value where a table of keys belongs (`engine = 5`) is a value that doesn't do: every key the
+table would hold is taken as its default, and the user told once, its `{default}` «the
+defaults».
 
 Cases:
 - `undo.steps = -5`: `undo-steps` steps, the user told;
+- `engine = 5` in the state: the panels as on a first run, the user told once;
 - a state width wider than the window allows is no value that doesn't do: it is used, held
   within `inspector-min` and `inspector-max` as the window allows (BEHAVIOR-ENGINE-INSPECT-02),
   nothing said.

@@ -334,7 +334,9 @@ Acceptance: test `behavior_engine_uth_03` on the test graphs.
 
 The tab shown MUST stay as it was when Under the hood is shown again; what doesn't fit MUST
 scroll on its own with a scrollbar, as the inspector's (BEHAVIOR-ENGINE-INSPECT-04); what
-PipeWire reports MUST appear within `graph-update`.
+PipeWire reports MUST appear within `graph-update`. EVENTS and MESSAGES, scrolled to their end,
+MUST stay at it as rows come, so the newest is in sight; scrolled up, they MUST stay where they
+are.
 
 Acceptance: test `behavior_engine_uth_04`.
 

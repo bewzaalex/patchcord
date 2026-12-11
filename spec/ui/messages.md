@@ -36,7 +36,9 @@ Acceptance: the maintainer's review of every text below; a new text is reviewed 
 
 Each message Patchcord says, in one place; a requirement that needs one names it from here.
 `{reason}` is the words of whoever refused, as they give them: PipeWire's, the TOML reader's
-(with its line and column), the system's; `{file}` is the file's whole path; `{node}` a node's
+(with its line and column), the system's; or, where Patchcord can't even ask PipeWire, its own:
+«the device is gone», «the parameter couldn't be made», «PipeWire's default metadata isn't
+there», «a port is gone», «the connection to PipeWire was lost»; `{file}` is the file's whole path; `{node}` a node's
 name, as its block names it; `{port}` a port's `port.name`; `{route}` a route's description, as
 its `Route` gives it; `{key}` and `{value}` a key and its
 value as the file has them; `{allowed}` what values the key takes; `{default}` what is used
