@@ -156,15 +156,28 @@ def strip(o, x, y, w, *, hover=None, undo=True, redo=False, typed=None, said='',
         b.word('ARRANGE'); b.word('FIT'); b.word('1:1', gap=16)
     b.ic('minus', gap=4); b.zoom(zoom); b.ic('plus', gap=16)
     b.sep()
+    find_x = b.x - 4
     if typed:
-        field(o, b.x - 4, y + 2, typed, said)
+        pass  # drawn last: where its room is less than find-min, over the panels' buttons
     elif narrow >= 1:
         b.ic('find', L.DIM)
     else:
         icon(o, 'find', b.x, y + 4, L.DIM, 1.2)
         text(o, b.x + 20, y + 16, 'Find a node', L.DIM, 11)
     b.at.update(panels(o, x, y, w, inspector, uth, devices, words=narrow < 3))
+    if typed:
+        field(o, find_x, y + 2, typed, said)
+    b.at['field'] = find_x
     return b
+
+
+def least(narrow=3):
+    """The narrowest window (UI-ENGINE-TOOLBAR-04): the toolbar at its narrowest with the find
+    field closed, or the find field opened there, find-min wide, whole in it."""
+    b = strip([], 0, 0, 2000, narrow=narrow)
+    closed = b.at['find'] + ICON + 16 + 3 * ICON + 2 * 16 + 12
+    opened = b.at['field'] + FIND_MIN + 12
+    return max(closed, opened)
 
 
 GRAPH_H = 230  # how much of the window under the strip is shown here
@@ -217,6 +230,8 @@ STATES = [
     ('8 · 880 WIDE: THEN ARRANGE, FIT AND 1:1 ICONS', 880, {'narrow': 2}, {}, None),
     ('9 · 720 WIDE: THEN THE PANELS AND DEVICES THEIR ICONS ALONE', 720, {'narrow': 3}, {}, None),
 ]
+STATES.append(('10 · AT ITS NARROWEST, THE FIND FIELD OPEN: FIND-MIN, OVER THE BUTTONS',
+               least(), {'narrow': 3, 'typed': 'firefox', 'said': '1 of 2'}, {}, None))
 
 if __name__ == '__main__':
     out = ['HEAD', '<defs><filter id="desat" filterUnits="userSpaceOnUse" x="-50" y="-50" width="4000" height="20000"><feColorMatrix type="saturate" values="0"/></filter><marker id="arr" markerWidth="8" '
