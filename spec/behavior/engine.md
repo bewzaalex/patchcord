@@ -61,7 +61,8 @@ Acceptance: test `behavior_engine_link_02`; reference
 ### BEHAVIOR-ENGINE-LINK-03 — Making it
 
 Within `link-snap` of a port that can take it, the pointer and the port's dot both in the
-graph's room (UI-ENGINE-TOOLBAR-01), the carried link MUST hold to that port and show as it
+graph's room (UI-ENGINE-TOOLBAR-01) and neither under Devices' card or a list of it
+(UI-ENGINE-DEVICES-01, 04), the carried link MUST hold to that port and show as it
 will be, a ring in `selected` round its dot; let go there, Patchcord MUST ask PipeWire for the
 link. Let go anywhere else, or Esc, nothing MUST be made.
 

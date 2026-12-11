@@ -39,7 +39,9 @@ Cases:
 - the window hidden or on another workspace: no frame drawn;
 - Under the hood open on EVENTS: a frame when an event comes, none between.
 
-Acceptance: test `quality_performance_idle_01`, on `typical` and `stress`.
+Acceptance: test `quality_performance_idle_01`, on `typical` and `stress`: no frame drawn,
+nothing to wake for; the core used, test `quality_performance_idle_01_running`, on the live
+graph.
 
 ## FRAME
 
@@ -104,4 +106,7 @@ Acceptance: test `quality_performance_memory_02`.
 The GPU memory Patchcord holds, VRAM and GTT together, MUST stay within `gpu-memory` on
 `stress`.
 
-Acceptance: test `quality_performance_memory_03`, reading the DRM `fdinfo` of the process.
+Acceptance: test `quality_performance_memory_03`, reading the DRM `fdinfo` of the process; it
+draws with no window, so it holds no swapchain, which a window's driver sizes as it will. By
+hand: Patchcord full screen on the reference machine, its process's `drm-total-vram` and
+`drm-total-gtt` in `fdinfo` read while it shows the graph: together within `gpu-memory`.

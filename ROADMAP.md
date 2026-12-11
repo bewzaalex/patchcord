@@ -100,6 +100,9 @@ git keeps its history.
 
 ## Put off from the review (2026-12)
 
+- Less GPU memory: drawn full screen, the window holds 117 MB on a graph of 10 nodes, near
+  `gpu-memory` (128 MB); the multisampled texture is the largest part (review of d62c290).
+
 - A test of INTEGRATION-PIPEWIRE-READ-02 as it happens: it needs a live PipeWire whose node
   moves to another driver without telling; only the reading's diff is tested now.
 - A value nested very deep in what a client gives PipeWire (metadata, a parameter) is read by
