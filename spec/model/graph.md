@@ -13,6 +13,9 @@ A node's origin MUST be the first of these that holds, checked in this order:
 
 1. **Patchcord**: the node is Patchcord's own: made by the client whose
    `application.process.id` is Patchcord's own process.
+   [Placeholder: to be settled with the meters, the first nodes of Patchcord's own
+   (`ROADMAP.md`). In a sandbox another program's client can have the same
+   `application.process.id`.]
 2. **Internal**: its `media.class` ends in `/Internal`.
 3. **Hardware**: it has `device.id`, or its `factory.name` begins with `api.`, or its
    `media.class` is `Midi/Bridge`.
