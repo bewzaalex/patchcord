@@ -345,11 +345,57 @@ Whether it is on, its height and its tab MUST be kept as the inspector's are
 
 Acceptance: test `behavior_engine_uth_05`.
 
+## Devices
+
+### BEHAVIOR-ENGINE-DEVICES-01 — On and off
+
+D MUST turn Devices on and off (`spec/behavior/keys.md`). Whether it is on MUST be kept as
+the inspector's is (BEHAVIOR-ENGINE-INSPECT-06); with nothing kept, it starts off.
+
+Acceptance: test `behavior_engine_devices_01`.
+
+### BEHAVIOR-ENGINE-DEVICES-02 — A profile chosen
+
+A profile clicked in a device's list MUST ask PipeWire to give the device that profile, for
+WirePlumber to keep (P-5), and the list closes. Esc, or a click anywhere else, MUST close a
+list with nothing chosen. Where PipeWire refuses, nothing changes and Patchcord says why
+(UI-MESSAGES-TEXT-05).
+
+Cases:
+- Off chosen: the device's nodes go from the graph, its line stays, dim;
+- the profile it has chosen again: nothing asked.
+
+Acceptance: test `behavior_engine_devices_02`.
+
+### BEHAVIOR-ENGINE-DEVICES-03 — A port chosen
+
+A port clicked in a node's list MUST ask PipeWire to make it the node's port, for WirePlumber
+to keep, a port not available as any other; the list closes.
+
+Acceptance: test `behavior_engine_devices_03`.
+
+### BEHAVIOR-ENGINE-DEVICES-04 — The default chosen
+
+A click on a radio button that is off MUST ask for its node to be the default output, or input:
+its `node.name` written to `default.configured.audio.sink`, or `default.configured.audio.source`,
+in the `default` metadata, which WirePlumber follows and keeps (P-5). The button turns on as
+PipeWire says so.
+
+Acceptance: test `behavior_engine_devices_04`.
+
+### BEHAVIOR-ENGINE-DEVICES-05 — Live, and not undone
+
+A change PipeWire reports to a device, its nodes or the defaults MUST show within
+`graph-update`. A profile, a port or a default chosen is not a step Ctrl+Z undoes
+(BEHAVIOR-ENGINE-UNDO-01): a profile makes and takes away nodes, and their links can't be had back.
+
+Acceptance: test `behavior_engine_devices_05`.
+
 ## The toolbar
 
 ### BEHAVIOR-ENGINE-TOOLBAR-01 — A click does what its key does
 
-A click on undo, redo, arrange, fit, 1:1, −, +, Under the hood or the inspector MUST do what
+A click on undo, redo, arrange, fit, 1:1, −, +, Devices, Under the hood or the inspector MUST do what
 its key does in Engine (`spec/behavior/keys.md`), whatever has the keyboard: the find field, open,
 stays as it is, the keyboard in it. A click on the find field MUST do what Ctrl+F does: open it;
 open, nothing (BEHAVIOR-ENGINE-FIND-01).

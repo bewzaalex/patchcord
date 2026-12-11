@@ -61,3 +61,13 @@ Cases:
 - connected again: the undo steps gone, nothing selected (BEHAVIOR-ENGINE-UNDO-01).
 
 Acceptance: test `integration_pipewire_lost_02`.
+
+### INTEGRATION-PIPEWIRE-WRITE-01 — What Patchcord writes
+
+Patchcord MUST write to PipeWire only: a link made or taken away (BEHAVIOR-ENGINE-LINK,
+UNLINK); a device's `Profile`, and a device's `Route` for one of its nodes, each marked to be
+saved, for WirePlumber to keep (BEHAVIOR-ENGINE-DEVICES-02, 03); and
+`default.configured.audio.sink` and `default.configured.audio.source` in the `default` metadata
+(BEHAVIOR-ENGINE-DEVICES-04). It changes no other object, param or metadata.
+
+Acceptance: test `integration_pipewire_write_01`: every request Patchcord makes, among these.

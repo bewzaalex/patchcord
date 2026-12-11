@@ -57,6 +57,7 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `sheet` | #2a2d33 | a panel's tab shown, and its heading; under a toolbar button the pointer is over |
 | `tab-behind` | #1c1e22 | a panel's tab not shown |
 | `scrollbar` | #4a4e56 | a scrollbar's thumb |
+| `shadow` | #000000 at 80 %, blurred `shadow-blur`, `shadow-drop` below | under what floats over the graph: Devices and its lists |
 | `own-note` | #2a2618 | under the inspector's note that Patchcord runs what is selected |
 | `port-dot-ring` | #111215 | the ring round a port's dot |
 | `group-line` | #8b9098 | a group's dashed frame |
@@ -99,6 +100,7 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `size-title` | 9 px | a group's title |
 | `size-area` | 10 px | an area's title |
 | `size-toolbar` | 9.5 px | a word in the toolbar |
+| `size-field` | 11 px | words in a field: the find field's, Devices' |
 
 ## Sizes
 
@@ -151,3 +153,11 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `grip-inset` | 5 px | how far inside a panel from its edge the three dots that say it drags stand |
 | `edge-zone` | 40 px | how near the edge of the graph's room a carried link moves the graph |
 | `tip-offset` | 14 px, 18 px | a tooltip right of and below the pointer |
+| `field-height` | 20 px | a field: the find field, a field to choose from in Devices |
+| `devices-margin` | 14 px | Devices from the graph's room's left and bottom edges |
+| `devices-row` | 24 px | a line in Devices, and in its lists: as `toolbar-height` |
+| `devices-name-min` | 90 px | Devices' DEVICE column at its narrowest |
+| `devices-profile-min` | 130 px | its PROFILE at its narrowest |
+| `devices-port-min` | 100 px | each of its DEFAULT INPUT and OUTPUT at its narrowest |
+| `shadow-blur` | 10 px | how soft a shadow is |
+| `shadow-drop` | 6 px | how far below what casts it a shadow falls |

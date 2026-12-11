@@ -71,6 +71,13 @@ Acceptance: test `behavior_keys_rules_04`.
 | Ctrl+F | opens the find field, the keyboard in it | BEHAVIOR-ENGINE-FIND-01 |
 | I | turns the inspector on and off | BEHAVIOR-ENGINE-INSPECT-01 |
 | U | turns Under the hood on and off | BEHAVIOR-ENGINE-UTH-01 |
+| D | turns Devices on and off | BEHAVIOR-ENGINE-DEVICES-01 |
+
+## Engine / a list open in Devices
+
+| Key | What it does | Requirement |
+|---|---|---|
+| Esc | closes it, nothing chosen | BEHAVIOR-ENGINE-DEVICES-02 |
 
 ## Engine / a link carried
 

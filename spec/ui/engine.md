@@ -111,8 +111,8 @@ Acceptance: test `ui_engine_shown_08`: each place listed tells it; reference
 The toolbar MUST stand at the window's top, its whole width, `toolbar-height` high, with no box
 round anything in it; the graph, the inspector and Under the hood stand under it. From the
 left: the view; undo and redo; arrange, fit and 1:1; the zoom, − its number +; the find field;
-and at the right Under the hood, then the inspector, rightmost, as it stands at the window's
-right. A line in `area-line` parts each group from the next, and the strip from what is under
+and at the right Devices, Under the hood, then the inspector, rightmost, as it stands at the
+window's right. A line in `area-line` parts each group from the next, and the strip from what is under
 it; its ground is `panel-ground`. The graph's room is the window less the toolbar and the panels:
 the graph fits that room, zooms about its middle, and is moved by a carried link near its edges
 (BEHAVIOR-ENGINE-NAV-01, NAV-03, EDGE-01).
@@ -121,15 +121,15 @@ Cases:
 - Mixer and Rack not made yet: the view is Engine alone.
 
 Acceptance: test `ui_engine_toolbar_01`; reference `design/ui/engine/toolbar.png`, «1», «5»,
-«6».
+«6»; `design/ui/engine/devices.png`, «A».
 
 ### UI-ENGINE-TOOLBAR-02 — Icons and words
 
-The view and each panel MUST show an icon, `toolbar-icon` across, and its word; undo, redo, −
+The view, each panel and Devices MUST show an icon, `toolbar-icon` across, and its word; undo, redo, −
 and + an icon alone; arrange, fit and 1:1 a word; the find field, closed, a magnifier and «Find a
 node». Words in `font-mono`, `size-toolbar`; «Find a node» and what is typed in `font-sans`, as the
-find field's. What is on, the view shown or a panel on, MUST be in `selected`, icon and word; a
-panel off, the zoom's number and «Find a node» in `text-dim`; undo with nothing to undo, redo
+find field's. What is on, the view shown, a panel or Devices on, MUST be in `selected`, icon and word; a
+panel or Devices off, the zoom's number and «Find a node» in `text-dim`; undo with nothing to undo, redo
 with nothing to do again, − at `zoom-min` and + at `zoom-max`, in `area-line`, their tooltips as
 ever; the rest in `text`. The zoom is said as a whole
 percent, rounded, no space: «64%»; its number MUST end at one place, room for `zoom-max` left of
@@ -143,8 +143,8 @@ The pointer over each button of the toolbar MUST show a tooltip of what it does 
 the ground under the button, icon or word, MUST turn `sheet`. The key is the one `spec/behavior/keys.md` gives
 that action, never written again here: «WHAT · KEY»; with no key, «WHAT». What each does: the
 view, «Engine: every node, port and link as a block diagram», no key; «Arrange the graph afresh»,
-«Fit the whole graph in the window», «Zoom 100%», «Zoom out», «Zoom in», «Find a node», «Under
-the hood», «Inspector». Over undo and redo it MUST say exactly the step they undo or do again,
+«Fit the whole graph in the window», «Zoom 100%», «Zoom out», «Zoom in», «Find a node»,
+«Devices», «Under the hood», «Inspector». Over undo and redo it MUST say exactly the step they undo or do again,
 its nodes named as their blocks name them and its ports by `port.name`:
 
 | Step | Undo | Redo |
@@ -167,7 +167,7 @@ Acceptance: test `ui_engine_toolbar_03`; reference `design/ui/engine/toolbar.png
 
 Where all of the toolbar doesn't fit the window's width, its parts MUST give up room in this
 order, each only while it still doesn't fit: the find field, closed, its magnifier alone; then
-arrange, fit and 1:1 their icons; then the panels their icons alone. The find field, open, is no
+arrange, fit and 1:1 their icons; then the panels and Devices their icons alone. The find field, open, is no
 wider than the room left to it, nor narrower than `find-min`. The window MUST NOT be made
 narrower than the toolbar at its narrowest with the find field open at `find-min`.
 
@@ -176,7 +176,8 @@ Cases:
   the panels' buttons;
 - typing on in it: it stays that wide, what is typed cut at its start (BEHAVIOR-ENGINE-FIND-01).
 
-Acceptance: test `ui_engine_toolbar_04`; reference `design/ui/engine/toolbar.png`, «7», «8», «9».
+Acceptance: test `ui_engine_toolbar_04`; reference `design/ui/engine/toolbar.png`, «7», «8», «9»;
+`design/ui/engine/devices.png`, «G».
 
 ## Tooltips
 
@@ -759,3 +760,85 @@ before the window showed and the toasts closed or gone included. It MUST keep th
 (QUALITY-PERFORMANCE-MEMORY-02). Nothing of it is kept between runs.
 
 Acceptance: test `ui_engine_uth_07`; reference `design/ui/engine/uth.png`, «7».
+
+## Devices
+
+Every audio device's profile, its nodes' ports, and the default input and output, seen at once
+and chosen off the graph, so nothing on it moves as they are chosen.
+
+### UI-ENGINE-DEVICES-01 — A card over the graph's corner
+
+Devices, when on, MUST be a card over the graph's lower left corner, `devices-margin` from the
+graph's room's left and bottom edges, fixed to the window: the graph moves and zooms under it.
+Its ground `panel-ground`, its edge `area-line`, under it `shadow`. It MUST list every device
+whose `media.class` is `Audio/Device`, a line each, in natural order of their names, case not
+counting, then of their `device.name`, which a device keeps from run to run; columns DEVICE,
+PROFILE, DEFAULT INPUT, DEFAULT OUTPUT, their titles as Under the hood's columns'; input left of
+output, as sound goes (P-3).
+
+Cases:
+- no audio device: the card with its titles alone;
+- the inspector and Under the hood on: the card in the corner of the graph's room, over neither.
+
+Acceptance: test `ui_engine_devices_01`; reference `design/ui/engine/devices.png`, «B», «D».
+
+### UI-ENGINE-DEVICES-02 — A device's line
+
+A device's line MUST say its name, as the inspector names a device (UI-ENGINE-INSPECT-01); where
+another device has that name too, after it « · » and its `device.nick`, or where that is the same
+too, its `device.name`, in `text-dim`, not bold; its profile, the description of its `Profile`
+param, in a field to choose from (UI-ENGINE-DEVICES-04); and for each of its nodes, under DEFAULT
+INPUT or DEFAULT OUTPUT by the node's direction, a radio button (UI-ENGINE-DEVICES-05), then its
+port, the description of its `Route`: in a field where the node has more than one port to
+choose, else its words alone. A device with more nodes of one direction than one MUST take a line
+more for each, `devices-row` high; its name and profile on the first. A device whose profile is
+off MUST show its name and profile in `text-dim`, and nothing more. Words in `font-sans`,
+`size-field`; a name in its bold; a field `field-height` high.
+
+Cases:
+- a card with analog and HDMI outputs in one profile: two lines, a port and a radio button each;
+- Bluetooth headphones in their headset profile: an input and an output, one port each, words alone;
+- a computer's sound and its HDMI, both «Built-in Audio»: «Built-in Audio · HDA Intel PCH»,
+  «Built-in Audio · HDA Intel HDMI»;
+- two halves of one USB device, both «SMSL USB AUDIO», their nicks alike: told apart by
+  `device.name`.
+
+Acceptance: test `ui_engine_devices_02`; reference `design/ui/engine/devices.png`, «B», «E», «H».
+
+### UI-ENGINE-DEVICES-03 — As wide as it may ever need
+
+Each column MUST be as wide as the longest it may ever show, not what is chosen now, so that
+choosing never moves it: DEVICE every device's name; PROFILE every profile any device offers
+(`EnumProfile`); DEFAULT INPUT and DEFAULT OUTPUT every port either direction offers (`EnumRoute`),
+the two one width. The card MUST be no wider than the graph's room less `devices-margin` each
+side: where it would be, each column MUST give up room by its share of what it has over its
+least (`devices-name-min`, `devices-profile-min`, `devices-port-min`), words that don't fit cut
+with «…» and whole in a tooltip (UI-ENGINE-TIP-01).
+
+Cases:
+- headphones' profile switched from HFP to A2DP, a longer name: no column moves;
+- a device plugged in with a longer name: the card grows, a change of the graph;
+- a narrow window: the columns narrower, cut words whole under the pointer.
+
+Acceptance: test `ui_engine_devices_03`; reference `design/ui/engine/devices.png`, «B», «G».
+
+### UI-ENGINE-DEVICES-04 — A list to choose from
+
+A field to choose from MUST be on `sheet`, its edge `area-line`, its value then ▾. Clicked, its
+list MUST open under it, or over it where the window ends first, on `panel-ground` with `shadow`,
+a line `devices-row` high: a profile's as wide as its column, a port's as wide as its longest port
+and «not available»; every profile the device offers, Off among them, or every port the node
+offers; the one chosen now in `selected`, the one under the pointer on `sheet`. A port PipeWire
+says is not available (`available` no) MUST be in `text-dim`, «not available» at its right in
+`font-mono`, `text-dim`; one whose availability is unknown is as any other.
+
+Acceptance: test `ui_engine_devices_04`; reference `design/ui/engine/devices.png`, «C», «F».
+
+### UI-ENGINE-DEVICES-05 — The default input and output
+
+Before each node's port MUST stand a radio button: the node that is the default output, or the
+default input, as PipeWire's `default` metadata says (`default.audio.sink`,
+`default.audio.source`), a ring with its dot in `selected`; every other a ring in `text-dim`.
+One at most is on in each column.
+
+Acceptance: test `ui_engine_devices_05`; reference `design/ui/engine/devices.png`, «B».
