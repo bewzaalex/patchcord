@@ -318,3 +318,44 @@ fn pipewire_live_a_refused_unlink_is_told() {
     eprintln!("PipeWire said: {answer:?}");
     assert!(answer.is_err(), "refused, and told so");
 }
+
+/// The profiler bound and let go again and again, as Under the hood's PW-TOP opened and closed:
+/// its figures come while bound, none after, and nothing breaks on letting it go (its hook off
+/// the proxy first). Only reads; needs PipeWire's profiler module loaded.
+#[test]
+#[ignore = "needs a running PipeWire with its profiler module"]
+fn pipewire_live_the_profiler_let_go() {
+    use patchcord::pipewire::Command;
+    let (tx, rx) = channel();
+    let commands = start(tx, || {});
+    let until = Instant::now() + Duration::from_secs(10);
+    while !matches!(
+        rx.recv_timeout(until.saturating_duration_since(Instant::now()))
+            .expect("read whole within ten seconds"),
+        Update::Connected
+    ) {}
+    for round in 0..5 {
+        commands.send(Command::Profiler(true)).unwrap();
+        let until = Instant::now() + Duration::from_secs(5);
+        loop {
+            match rx.recv_timeout(until.saturating_duration_since(Instant::now())) {
+                Ok(Update::Profile(_)) => break,
+                Ok(Update::Gone(why)) => panic!("PipeWire: {why}"),
+                Ok(_) => {}
+                Err(_) => panic!("round {round}: no figures while bound"),
+            }
+        }
+        commands.send(Command::Profiler(false)).unwrap();
+        // what was on its way goes by; then nothing more
+        std::thread::sleep(Duration::from_millis(300));
+        while rx.try_recv().is_ok() {}
+        let quiet = Instant::now() + Duration::from_millis(1500);
+        while let Ok(update) = rx.recv_timeout(quiet.saturating_duration_since(Instant::now())) {
+            assert!(
+                !matches!(update, Update::Profile(_)),
+                "round {round}: figures after letting it go"
+            );
+            assert!(!matches!(update, Update::Gone(_)), "round {round}: lost");
+        }
+    }
+}

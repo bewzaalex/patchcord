@@ -14,7 +14,10 @@ pub fn simple(text: Option<&str>) -> Value {
     if let Ok(b) = text.parse::<bool>() {
         return Value::Bool(b);
     }
-    if let Ok(n) = text.parse::<i64>() {
+    // as spa_atoi64's strtoll reads it, white space before it skipped (1.6.9 pw-dump.c:319,
+    // spa/utils/string.h); Rust's parser takes the sign and the digits as it does
+    let int = text.trim_start_matches([' ', '\t', '\n', '\x0b', '\x0c', '\r']);
+    if let Ok(n) = int.parse::<i64>() {
         return n.into();
     }
     // only what spa_json_parse_float takes: Rust's parser takes «inf» and «nan» too, which
@@ -222,6 +225,11 @@ mod tests {
             assert_eq!(simple(Some(word)), json!(word), "{word}");
         }
         assert_eq!(simple(Some("1e3")), json!(1000.0));
+        // white space before a whole number skipped, as strtoll does; after it, not a number
+        assert_eq!(simple(Some(" 5")), json!(5));
+        assert_eq!(simple(Some("\t-5")), json!(-5));
+        assert_eq!(simple(Some("5 ")), json!("5 "));
+        assert_eq!(simple(Some(" ")), json!(" "));
     }
 
     #[test]

@@ -249,8 +249,11 @@ struct Listening {
 
 impl Drop for Profiler {
     fn drop(&mut self) {
-        // SAFETY: the proxy is ours, made by `bind`; destroying it takes its listeners off, so
-        // the hook and the data may go after it.
+        // the hook taken off the proxy's list first: destroyed, the proxy lives on until
+        // PipeWire answers, its events no longer sent to it (1.6.9 proxy.c:229-233,
+        // module-protocol-native.c:1048), but the hook would stay linked there after it goes
+        pw::spa::utils::hook::remove(*self._hook);
+        // SAFETY: the proxy is ours, made by `bind`, and destroyed once.
         unsafe { pws::pw_proxy_destroy(self.proxy) };
     }
 }
