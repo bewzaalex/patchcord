@@ -72,8 +72,8 @@ Cases:
 - PipeWire refuses to make it: there is no link to show; Patchcord says so, with PipeWire's
   reason (UI-MESSAGES-TEXT-03);
 - PipeWire makes it, then puts it in error, as for no common format: it shows in error, with
-  PipeWire's reason (UI-ENGINE-LINK-03), and Patchcord says so (UI-MESSAGES-TEXT-14). A link
-  moved is the other way: the new one, in error, is taken away (BEHAVIOR-ENGINE-LINK-04).
+  PipeWire's reason (UI-ENGINE-LINK-03), and Patchcord says so (UI-MESSAGES-TEXT-14); a link
+  moved is the same (BEHAVIOR-ENGINE-LINK-04).
 
 Acceptance: test `behavior_engine_link_03`; reference `design/ui/engine/drag.png`, «2».
 
@@ -83,18 +83,25 @@ Pressing on a port at an end of the selected link, and moving, MUST carry that e
 line in `selected`, dashed `link-dash`, the new one from the other end to the pointer in
 `selected`, solid; both ports of the old link stay lit. Ports take the end as in
 BEHAVIOR-ENGINE-LINK-02 and 03. Let go on a port that takes it, Patchcord MUST ask PipeWire for
-the new link first and take the old one away once the new one is made and PipeWire reports it
-`active` or `paused`; if the new one isn't made, or PipeWire puts it in `error`, the new one
-MUST be taken away, the old one MUST stay, and Patchcord says so (UI-MESSAGES-TEXT-04). Let go anywhere
+the new link first, and take the old one away as soon as PipeWire has made the new one, whatever
+its state: a move never waits for sound to flow. Where PipeWire refuses to make it, the old one
+MUST stay, and Patchcord says so (UI-MESSAGES-TEXT-04). Where PipeWire puts the new one in
+`error` later, it is as any link in error: shown so, with PipeWire's reason, and said
+(UI-MESSAGES-TEXT-14); Ctrl+Z moves it back (BEHAVIOR-ENGINE-UNDO-01). Let go anywhere
 else, or Esc, Patchcord MUST NOT change a link. Once the new link is made, it MUST be the one selected, so
 what was changed stays in sight.
 
 Cases:
 - Firefox playing to HDMI, its HDMI end carried to the Scarlett: Firefox plays to the
-  Scarlett, never to neither on the way; the link to the Scarlett selected;
-- the new link made, then put in `error` for no common format: it is taken away, Firefox
-  plays to HDMI as before, «PipeWire didn't move the link: no common format. The old link
-  stays.»;
+  Scarlett, never to neither on the way, to both for about the time PipeWire takes to make one
+  link and take another away (1 to 3 ms, measured on its PipeWire thread, the window's turn
+  not counted); the link to the Scarlett selected;
+- Firefox paused, its link moved: moved at once; the new link stays `init` until Firefox plays
+  again, as PipeWire keeps a paused program's links (1.6.9 `impl-link.c`);
+- PipeWire refuses the new link: the old one stays, «PipeWire didn't move the link: … The old
+  link stays.»;
+- the new link put in `error` once sound flows, for no common format: it is shown in error,
+  Patchcord says so, and Ctrl+Z puts the old one back;
 - a link of Patchcord's own: its ends don't move (BEHAVIOR-ENGINE-LINK-05).
 
 Acceptance: test `behavior_engine_link_04`; reference `design/ui/engine/drag.png`, «3», «4».

@@ -179,7 +179,8 @@ Cases:
   Devices' buttons, whole in the window;
 - typing on in it: it stays that wide, what is typed cut at its start (BEHAVIOR-ENGINE-FIND-01).
 
-Acceptance: test `ui_engine_toolbar_04`; reference `design/ui/engine/toolbar.png`, «7», «8», «9»;
+Acceptance: test `ui_engine_toolbar_04`; reference `design/ui/engine/toolbar.png`, «7», «8», «9»,
+«10»;
 `design/ui/engine/devices.png`, «G».
 
 ## Tooltips
