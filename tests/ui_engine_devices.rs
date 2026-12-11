@@ -498,4 +498,53 @@ fn behavior_engine_devices_05() {
     );
     assert!(!r.key("z", true, false));
     assert!(r.asked().is_empty(), "not a step Ctrl+Z undoes");
+
+    // a list open on a device's profiles, other devices unplugged: it stays on the same
+    // device; a press before the card is drawn again chooses what was under it, of that device
+    let (mut r, pic) = shown();
+    r.click(on(label(&pic, "Analog Stereo Duplex")));
+    let pic = r.draw();
+    let output = on(label(&pic, "Analog Stereo Output"));
+    r.arrives(Update::Remove(42));
+    r.arrives(Update::Remove(52));
+    r.settle();
+    r.click(output);
+    let asked = r.asked();
+    assert!(
+        matches!(
+            asked[..],
+            [Command::Profile {
+                device: 43,
+                index: 2,
+                ..
+            }]
+        ),
+        "{asked:?}"
+    );
+    // the device itself gone before the press: nothing asked, nothing else chosen
+    let (mut r, pic) = shown();
+    r.click(on(label(&pic, "Analog Stereo Duplex")));
+    let pic = r.draw();
+    let output = on(label(&pic, "Analog Stereo Output"));
+    r.arrives(Update::Remove(43));
+    r.settle();
+    r.click(output);
+    assert!(r.asked().is_empty());
+    assert!(
+        !label_drawn(&r.draw(), "Analog Stereo Output"),
+        "the list closed"
+    );
+
+    // a list open on a node's ports, its device switched to Off elsewhere: the list closes
+    let (mut r, pic) = shown();
+    r.click(on(label(&pic, "Speakers")));
+    assert!(label_drawn(&r.draw(), "Headphones"));
+    let mut off = graph().0.into_iter().find(|o| o["id"] == 43).unwrap();
+    off["info"]["params"]["Profile"] =
+        json!([{ "index": 0, "name": "off", "description": "Off", "available": "yes" }]);
+    r.arrives(Update::Put(off));
+    r.arrives(Update::Remove(48));
+    r.arrives(Update::Remove(49));
+    r.settle();
+    assert!(!label_drawn(&r.draw(), "Headphones"), "the list closed");
 }

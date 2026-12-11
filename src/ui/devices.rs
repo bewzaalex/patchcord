@@ -43,11 +43,12 @@ const LIST_GAP: f32 = 2.0;
 const NOT_AVAILABLE: &str = "not available";
 const NOT_AVAILABLE_PAD: f32 = 24.0;
 
-/// A field to choose from: a device's profile, or a node's port (UI-ENGINE-DEVICES-04).
+/// A field to choose from: a device's profile, or a node's port (UI-ENGINE-DEVICES-04), by
+/// their ids: as the devices change, it stays on the same one (BEHAVIOR-ENGINE-DEVICES-05).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Field {
-    Profile { device: usize },
-    Port { device: usize, node: usize },
+    Profile { device: u32 },
+    Port { device: u32, node: u32 },
 }
 
 /// What is asked of PipeWire, as the user chose it (BEHAVIOR-ENGINE-DEVICES-02..04).
@@ -199,7 +200,8 @@ fn lines(d: &Device) -> usize {
 struct Drawn {
     card: Option<Rect>,
     fields: Vec<(Field, Rect)>,
-    radios: Vec<(usize, usize, Rect)>,
+    /// Each radio button: its device's and its node's ids, and where it stands.
+    radios: Vec<(u32, u32, Rect)>,
     /// What is cut, whole, by where it stands (UI-ENGINE-DEVICES-03).
     cut: Vec<(Rect, String)>,
     /// The list open: its rectangle, and its lines.
@@ -238,6 +240,26 @@ impl Devices {
     /// (BEHAVIOR-ENGINE-DEVICES-05).
     pub fn refresh(&mut self, objects: &crate::model::Objects, graph: &crate::model::Graph) {
         self.shown = crate::model::devices(objects, graph);
+        // a list whose device or node went closes, nothing chosen (BEHAVIOR-ENGINE-DEVICES-05)
+        let still = match self.open {
+            Some(Field::Profile { device }) => self.device(device).is_some(),
+            Some(Field::Port { device, node }) => self.node(device, node).is_some(),
+            None => true,
+        };
+        if !still {
+            self.close();
+        }
+    }
+
+    /// A device shown, by its id.
+    fn device(&self, id: u32) -> Option<&Device> {
+        self.shown.iter().find(|d| d.id == id)
+    }
+
+    /// A node shown, by its device's id and its own, with its device.
+    fn node(&self, device: u32, node: u32) -> Option<(&Device, &DeviceNode)> {
+        let d = self.device(device)?;
+        Some((d, d.nodes.iter().find(|n| n.id == node)?))
     }
 
     /// How high the card is: its titles, its lines, the room under them.
@@ -370,8 +392,8 @@ impl Devices {
         }
         let mut top = y + TITLES;
         let shown = std::mem::take(&mut self.shown);
-        for (i, d) in shown.iter().enumerate() {
-            self.device_line(pic, measure, &col, [x, top], i, d);
+        for d in shown.iter() {
+            self.device_line(pic, measure, &col, [x, top], d);
             top += lines(d) as f32 * DEVICES_ROW;
         }
         self.shown = shown;
@@ -384,7 +406,6 @@ impl Devices {
         measure: &mut dyn FnMut(&str, Face, f32) -> f32,
         col: &Columns,
         [x, top]: [f32; 2],
-        i: usize,
         d: &Device,
     ) {
         let off = d.off();
@@ -430,7 +451,7 @@ impl Devices {
         self.field(
             pic,
             measure,
-            Field::Profile { device: i },
+            Field::Profile { device: d.id },
             [x + col.x_profile(), top],
             col.profile,
             profile,
@@ -445,13 +466,7 @@ impl Devices {
             } else {
                 col.x_out()
             };
-            for (k, (n, node)) in d
-                .nodes
-                .iter()
-                .enumerate()
-                .filter(|(_, n)| n.way == way)
-                .enumerate()
-            {
+            for (k, node) in d.nodes.iter().filter(|n| n.way == way).enumerate() {
                 let line = top + k as f32 * DEVICES_ROW;
                 radio(
                     pic,
@@ -459,8 +474,8 @@ impl Devices {
                     node.default,
                 );
                 self.drawn.radios.push((
-                    i,
-                    n,
+                    d.id,
+                    node.id,
                     [x + dx - BEFORE_PORT, line, BEFORE_PORT, DEVICES_ROW],
                 ));
                 // its port; with none, its name as its block says it, dim: it still takes
@@ -477,7 +492,10 @@ impl Devices {
                     self.field(
                         pic,
                         measure,
-                        Field::Port { device: i, node: n },
+                        Field::Port {
+                            device: d.id,
+                            node: node.id,
+                        },
                         [x + dx, line],
                         col.port,
                         port,
@@ -572,15 +590,17 @@ impl Devices {
             self.open = None;
             return;
         };
-        let (choices, now): (Vec<Choice>, Option<u32>) = match field {
-            Field::Profile { device } => {
-                let d = &self.shown[device];
-                (d.profiles.clone(), d.profile.as_ref().map(|p| p.index))
-            }
-            Field::Port { device, node } => {
-                let n: &DeviceNode = &self.shown[device].nodes[node];
-                (n.ports.clone(), n.port.as_ref().map(|p| p.index))
-            }
+        let shown = match field {
+            Field::Profile { device } => self
+                .device(device)
+                .map(|d| (d.profiles.clone(), d.profile.as_ref().map(|p| p.index))),
+            Field::Port { device, node } => self
+                .node(device, node)
+                .map(|(_, n)| (n.ports.clone(), n.port.as_ref().map(|p| p.index))),
+        };
+        let Some((choices, now)) = shown else {
+            self.close();
+            return;
         };
         // a port's list as wide as its longest port and «not available»; a profile's as its
         // column, wider only where a profile not available and its words wouldn't fit
@@ -735,8 +755,10 @@ impl Devices {
             .find(|(_, _, r)| inside(at, *r))
             .copied()
         {
-            let device = &self.shown[d];
-            let node = &device.nodes[n];
+            // the node shown there; gone since it was drawn, nothing asked
+            let Some((device, node)) = self.node(d, n) else {
+                return Press::Taken;
+            };
             if node.default {
                 return Press::Taken;
             }
@@ -752,12 +774,12 @@ impl Devices {
         Press::Missed
     }
 
-    /// What a choice in a list asks; nothing for what is chosen already
-    /// (BEHAVIOR-ENGINE-DEVICES-02).
+    /// What a choice in a list asks; nothing for what is chosen already, nor where its device
+    /// or node, or the choice, is gone (BEHAVIOR-ENGINE-DEVICES-02, 05).
     fn ask_choice(&self, field: Field, index: u32) -> Option<Ask> {
         match field {
             Field::Profile { device } => {
-                let d = &self.shown[device];
+                let d = self.device(device)?;
                 if d.profile.as_ref().map(|p| p.index) == Some(index) {
                     return None;
                 }
@@ -775,8 +797,7 @@ impl Devices {
                 })
             }
             Field::Port { device, node } => {
-                let d = &self.shown[device];
-                let n = &d.nodes[node];
+                let (d, n) = self.node(device, node)?;
                 if n.port.as_ref().map(|p| p.index) == Some(index) {
                     return None;
                 }
