@@ -294,6 +294,16 @@ impl Devices {
         }
     }
 
+    /// How far down the graph's room a card covers it, from the room's top: nothing where
+    /// Devices is off or a band (BEHAVIOR-ENGINE-NAV-03).
+    pub fn card_cover(&self, graph_width: f32) -> f32 {
+        if self.on && !self.banded(graph_width) {
+            DEVICES_MARGIN + self.height()
+        } else {
+            0.0
+        }
+    }
+
     /// D, or its button (BEHAVIOR-ENGINE-DEVICES-01).
     pub fn toggle(&mut self) {
         self.on = !self.on;

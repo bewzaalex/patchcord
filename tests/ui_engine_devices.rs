@@ -156,6 +156,47 @@ fn ui_engine_devices_01() {
         assert_eq!(soft, usize::from(shadows), "shadows {shadows}");
     }
 
+    // F with the card on: every block fitted under it, none under the card (NAV-03, P-1)
+    // a graph taller than wide: fitted to the whole room, its top would stand in the room's
+    // top, under the card
+    let mut tall = graph();
+    for k in 0..2u32 {
+        let n = 500 + k * 10;
+        tall = tall
+            .node(n, json!({ "media.class": "Audio/Sink" }))
+            .audio(n + 1, n, "input", "in", "FL")
+            .audio(n + 2, n, "output", "out", "FL");
+        if k > 0 {
+            tall = tall.link(n + 3, (n - 10, n - 8), (n, n + 1), "active");
+        }
+    }
+    // tall: many nodes linked to nothing, in rows under the chains
+    for k in 0..40u32 {
+        let n = 900 + k * 10;
+        tall = tall.node(n, json!({ "media.class": "Audio/Sink" })).audio(
+            n + 1,
+            n,
+            "input",
+            "in",
+            "FL",
+        );
+    }
+    let mut r = Running::new(tall);
+    r.key("d", false, false);
+    r.draw();
+    r.key("f", false, false);
+    r.draw();
+    let places: Vec<_> = r.app.layout().unwrap().places.values().copied().collect();
+    for p in places {
+        for corner in [[p.x, p.y], [p.x + 230.0, p.y], [p.x, p.y + p.height]] {
+            let at = r.in_window(corner);
+            assert!(
+                !r.app.over_devices(at),
+                "a block fitted under the card at {at:?}"
+            );
+        }
+    }
+
     // a wheel or a pinch over the card: the graph neither moved nor zoomed
     let (mut r, pic) = shown();
     let over = on(label(&pic, "Scarlett 2i2 USB"));

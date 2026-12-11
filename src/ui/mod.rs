@@ -153,6 +153,19 @@ pub struct App {
 impl App {
     /// The graph's room: the window less the toolbar, the panels and Devices' band, as x, y,
     /// width, height (UI-ENGINE-TOOLBAR-01, UI-ENGINE-DEVICES-01).
+    /// Where F fits the graph: the graph's room under Devices' card, where it is a card, so no
+    /// block is fitted under it (BEHAVIOR-ENGINE-NAV-03, P-1).
+    fn fit_room(&self) -> Rect {
+        let [x, y, w, h] = self.graph_room();
+        let cover = self.devices.card_cover(w).min(h);
+        [x, y + cover, w, h - cover]
+    }
+
+    /// Whether a point of the window is on Devices' card or its list.
+    pub fn over_devices(&self, at: [f32; 2]) -> bool {
+        self.devices.over(at)
+    }
+
     pub fn graph_room(&self) -> Rect {
         let [w, h] = self.window_size;
         let top = self.under_toolbar(w);
@@ -355,7 +368,7 @@ impl App {
             _ => Layout::afresh(&self.graph),
         };
         if !self.fitted && self.read_whole && !layout.places.is_empty() {
-            self.view.fit(layout.bounds(), self.graph_room());
+            self.view.fit(layout.bounds(), self.fit_room());
             self.fitted = true;
         }
         if let Some(s) = &mut self.surface {
@@ -559,7 +572,7 @@ impl App {
             Action::Find => self.open_find(),
             Action::Fit => {
                 if let Some(l) = &self.layout {
-                    self.view.fit(l.bounds(), self.graph_room());
+                    self.view.fit(l.bounds(), self.fit_room());
                 }
             }
             Action::ActualSize => self.view.actual_size(middle),
