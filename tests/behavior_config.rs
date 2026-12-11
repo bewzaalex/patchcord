@@ -156,8 +156,8 @@ fn behavior_config_bad_01() {
     assert_eq!(
         read.notices,
         [format!(
-            "In {}, undo = 5 can't be used: it must be a table, [undo]. Patchcord uses its \
-             defaults for undo until you change it.",
+            "In {}, undo = 5 can't be used: it must be a table, [undo]. Patchcord uses each \
+             key's default until you change it.",
             settings.display()
         )]
     );
@@ -192,6 +192,23 @@ fn behavior_config_bad_01() {
 
     // in the state, too
     let state = dir.join("state.toml");
+    // a value where a table belongs: the panels as on a first run, said once
+    for (text, key) in [
+        ("engine = 5\n", "engine"),
+        ("[engine]\ninspector = 5\n", "engine.inspector"),
+    ] {
+        std::fs::write(&state, text).unwrap();
+        let read = read_state(&state);
+        assert_eq!(read.values.inspector, State::default().inspector);
+        assert_eq!(
+            read.notices,
+            [format!(
+                "Patchcord's saved state in {} has {key} = 5, which it can't use: each key's \
+                 default is used, and the state is written anew when Patchcord quits.",
+                state.display()
+            )]
+        );
+    }
     std::fs::write(
         &state,
         "[engine.inspector]\non = true\nwidth = -1\ntab = \"nowhere\"\n",

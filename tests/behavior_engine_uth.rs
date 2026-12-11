@@ -5,6 +5,7 @@ mod common;
 use common::{Dump, WINDOW, under_the_hood_on};
 use patchcord::config::{Panel, State, read_state};
 use patchcord::model::Objects;
+use patchcord::pipewire::events::{Event, EventKind};
 use patchcord::render::picture::Picture;
 use patchcord::ui::under_the_hood::{Press, UnderTheHood};
 use serde_json::json;
@@ -25,6 +26,19 @@ fn draw(uth: &mut UnderTheHood, objects: &Objects) -> Picture {
         None,
     );
     pic
+}
+
+/// Events numbered as given, each saying «event N».
+fn uth_events(numbers: std::ops::Range<u32>) -> VecDeque<Event> {
+    numbers
+        .map(|k| Event {
+            time: "12:00:00.000".into(),
+            kind: EventKind::Changed,
+            type_name: "Node".into(),
+            id: k,
+            what: format!("event {k}"),
+        })
+        .collect()
 }
 
 /// Many clients, so OBJECTS is longer than its room.
@@ -179,6 +193,58 @@ fn behavior_engine_uth_04() {
         "the last row's baseline {} and the content's bottom {bottom}",
         last.baseline
     );
+    // EVENTS scrolled to its end stays at it as events come; scrolled up, it stays where it is
+    let mut events = uth_events(0..100);
+    let mut log = under_the_hood_on("events");
+    let draw_events = |uth: &mut UnderTheHood, events: &VecDeque<Event>| {
+        let mut pic = Picture::default();
+        let place = uth.place(WINDOW);
+        uth.draw(
+            &mut pic,
+            place,
+            &patchcord::ui::under_the_hood::Contents {
+                objects: &objects,
+                events,
+                said: &VecDeque::new(),
+                profile: &Default::default(),
+            },
+            None,
+        );
+        pic
+    };
+    // whether a row is in sight: its words within the sheet's room
+    let seen = |pic: &Picture, what: &str| {
+        pic.labels.iter().any(|l| {
+            l.text == what
+                && l.clip
+                    .is_some_and(|[_, y, _, h]| l.baseline > y && l.baseline <= y + h)
+        })
+    };
+    draw_events(&mut log, &events);
+    for _ in 0..200 {
+        log.frame.wheel(-1.0, 0.0);
+    }
+    assert!(seen(&draw_events(&mut log, &events), "event 99"));
+    events.extend(uth_events(100..110));
+    assert!(
+        seen(&draw_events(&mut log, &events), "event 109"),
+        "at its end, the newest in sight"
+    );
+    for _ in 0..3 {
+        log.frame.wheel(1.0, 0.0);
+    }
+    let pic = draw_events(&mut log, &events);
+    let first = |pic: &Picture| {
+        (0..200)
+            .map(|k| format!("event {k}"))
+            .find(|w| seen(pic, w))
+    };
+    let before = first(&pic);
+    events.extend(uth_events(110..120));
+    let pic = draw_events(&mut log, &events);
+    assert_eq!(first(&pic), before, "scrolled up, it stays where it is");
+    assert!(!seen(&pic, "event 119"));
+
     // the tab stays as it was when shown again
     uth.toggle();
     uth.toggle();

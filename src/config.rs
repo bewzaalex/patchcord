@@ -242,7 +242,7 @@ pub fn read_settings(path: &Path) -> Read<Settings> {
                 section,
                 v,
                 &format!("a table, [{section}]"),
-                &format!("its defaults for {section}"),
+                "each key's default",
             ));
         }
     }
@@ -459,6 +459,15 @@ pub fn read_state(path: &Path) -> Read<State> {
             };
         }
     };
+    // a value where a table of keys belongs, as `engine = 5`: the keys it would hold taken as
+    // their defaults, said once (BEHAVIOR-CONFIG-BAD-01)
+    for key in ["engine", INSPECTOR, UTH, "engine.devices"] {
+        if let Some(v) = at(&table, key)
+            && !v.is_table()
+        {
+            notices.push(state_set_aside(path, key, v, "each key's default"));
+        }
+    }
     read_panel(
         path,
         &table,
