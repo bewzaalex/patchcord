@@ -54,6 +54,9 @@ pub struct Device {
     pub device_name: String,
     pub profile: Option<Choice>,
     pub profiles: Vec<Choice>,
+    /// Every route it offers in any of its profiles (`EnumRoute`), as wide as a route's column
+    /// must be (UI-ENGINE-DEVICES-03).
+    pub offered: Vec<Choice>,
     pub nodes: Vec<DeviceNode>,
 }
 
@@ -146,10 +149,11 @@ fn device(
     nodes.sort_by_key(|n| (n.device_index, n.id));
     Device {
         id: d.id,
+        // as the inspector names a device: its description, else what it is; where another
+        // has that name too, its nick or device.name tells it apart (tell_apart)
         name: d
             .prop("device.description")
-            .or_else(|| d.prop("device.name"))
-            .unwrap_or_else(|| format!("device {}", d.id)),
+            .unwrap_or_else(|| d.type_name().to_string()),
         told: d.prop("device.nick"),
         device_name: d.prop("device.name").unwrap_or_default(),
         profile,
@@ -157,6 +161,7 @@ fn device(
             .into_iter()
             .filter_map(choice)
             .collect(),
+        offered: enum_routes.iter().filter_map(|r| choice(r)).collect(),
         nodes,
     }
 }

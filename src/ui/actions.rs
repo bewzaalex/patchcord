@@ -458,8 +458,13 @@ impl App {
                 match (from.link_in(&self.graph), to.gone_in(&self.graph)) {
                     (_, Some(name)) => self.cannot(gone(&name), then),
                     (Some(old), None) => self.move_link(old, to, then),
-                    // the link it moves away from is gone already (UI-MESSAGES-TEXT-12, 13)
-                    (None, None) => self.cannot(way.already_gone(&from), then),
+                    // the link it moves away from is gone: with a port of it, as a device
+                    // unplugged (UI-MESSAGES-TEXT-01, 02), or taken away by another program
+                    // (UI-MESSAGES-TEXT-12, 13)
+                    (None, None) => match from.gone_in(&self.graph) {
+                        Some(name) => self.cannot(gone(&name), then),
+                        None => self.cannot(way.already_gone(&from), then),
+                    },
                 }
             }
         }

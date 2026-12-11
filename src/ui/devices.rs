@@ -122,15 +122,20 @@ impl Columns {
             measure,
         ) + FIELD_PAD;
         let route = longest(
-            &mut devices.iter().flat_map(|d| &d.nodes).flat_map(|n| {
-                let routes = n
-                    .routes
+            &mut devices.iter().flat_map(|d| {
+                // every route the device offers in any of its profiles, so that a profile
+                // chosen never moves the column; the routes its nodes have now
+                let offered = d
+                    .offered
                     .iter()
-                    .chain(&n.route)
-                    .map(|p| p.description.clone());
+                    .chain(d.nodes.iter().filter_map(|n| n.route.as_ref()));
                 // a node with no route: its name in its route's place
-                let name = n.route.is_none().then(|| n.block.clone());
-                routes.chain(name)
+                let names = d
+                    .nodes
+                    .iter()
+                    .filter(|n| n.route.is_none())
+                    .map(|n| n.block.clone());
+                offered.map(|r| r.description.clone()).chain(names)
             }),
             measure,
         ) + FIELD_PAD;

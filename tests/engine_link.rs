@@ -392,6 +392,43 @@ fn behavior_engine_undo_02() {
     ctrl_z(&mut r, true);
     assert!(r.asked().is_empty(), "the step dropped, not kept to redo");
 
+    // a link moved, then its new port gone with the link (that channel unplugged): Ctrl+Z
+    // names the port gone, not «already gone» (UI-MESSAGES-TEXT-01)
+    let mut r = Running::new(dump());
+    r.click(r.link_middle(50));
+    let (end, to) = (r.dot(21), r.dot(22));
+    r.drag(end, to);
+    let asked = r.asked();
+    r.send(Update::Done {
+        request: request(&asked[0]),
+        result: Ok(Some(60)),
+    });
+    r.send(Update::Put(
+        Dump::new()
+            .link(60, (10, 11), (20, 22), "active")
+            .0
+            .remove(0),
+    ));
+    let asked = r.asked();
+    r.send(Update::Done {
+        request: request(&asked[0]),
+        result: Ok(None),
+    });
+    r.send(Update::Remove(50));
+    r.send(Update::Remove(60));
+    r.send(Update::Remove(22));
+    ctrl_z(&mut r, false);
+    assert!(r.asked().is_empty(), "nothing changed");
+    assert!(
+        r.app
+            .said()
+            .iter()
+            .any(|t| t.starts_with("Can't undo the last change")
+                && t.contains("20 playback_FR is no longer in PipeWire")),
+        "{:?}",
+        r.app.said()
+    );
+
     // two undone at once, the first refused: that one dropped, the second kept
     let mut r2 = Running::new(dump().link(52, (10, 11), (20, 22), "active"));
     for link in [50, 52] {

@@ -486,7 +486,8 @@ impl App {
                 self.selection = None;
                 self.refocus();
             }
-            Key::Character(c) if ctrl && c.eq_ignore_ascii_case("z") => {
+            // Ctrl+Z its own; Ctrl+Shift+Z it doesn't name, so it goes to Engine
+            Key::Character(c) if ctrl && !shift && c.eq_ignore_ascii_case("z") => {
                 f.undo();
                 self.selection = None;
                 self.refocus();

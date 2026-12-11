@@ -200,6 +200,23 @@ fn ui_engine_devices_02() {
     }
     let list = listed(&twins);
     assert_eq!(list[0].told.as_deref(), Some("alsa_card.pci-0000_00_03.0"));
+    // a device with no description: named as the inspector names it
+    let mut bare = graph();
+    for o in bare.0.iter_mut() {
+        if o["id"] == 52 {
+            o["info"]["props"]
+                .as_object_mut()
+                .unwrap()
+                .remove("device.description");
+        }
+    }
+    let objects = bare.objects();
+    let g = Graph::from_objects(&objects, None);
+    let inspector = patchcord::ui::inspector::header(&objects, &g, 52)
+        .unwrap()
+        .title;
+    let scarlett = listed(&bare).into_iter().find(|d| d.id == 52).unwrap();
+    assert_eq!(scarlett.name, inspector);
     // nodes with no port: in Pro Audio, none offered, its name as its block says it, dim; HDMI
     // with no screen, its ports all not available, a field saying its name, dim
     let scarlett = json!({
@@ -253,9 +270,25 @@ fn ui_engine_devices_02() {
 #[test]
 fn ui_engine_devices_03() {
     // a longer profile chosen: no column moves (it was as wide as the longest already)
-    let (mut r, pic) = shown();
-    let column = label(&pic, "DEFAULT INPUT").x;
-    let mut changed = graph();
+    // Line Out, offered only in the other profile, longer than any route of this one
+    let mut first = graph();
+    for o in first.0.iter_mut() {
+        if o["id"] == 43 {
+            o["info"]["params"]["EnumRoute"][4]["description"] =
+                json!("Line Out on the back panel");
+        }
+    }
+    let mut r = Running::new(Dump(first.0.clone()));
+    r.key("d", false, false);
+    let pic = r.draw();
+    let columns = |pic: &Picture| {
+        (
+            label(pic, "DEFAULT INPUT").x,
+            label(pic, "DEFAULT OUTPUT").x,
+        )
+    };
+    let before = columns(&pic);
+    let mut changed = first;
     for o in changed.0.iter_mut() {
         if o["id"] == 43 {
             o["info"]["params"]["Profile"] = json!([{ "index": 2, "name": "output:analog-stereo", "description": "Analog Stereo Output", "available": "yes" }]);
@@ -265,7 +298,11 @@ fn ui_engine_devices_03() {
         changed.0.into_iter().find(|o| o["id"] == 43).unwrap(),
     ));
     let pic = r.draw();
-    assert_eq!(label(&pic, "DEFAULT INPUT").x, column);
+    assert_eq!(
+        columns(&pic),
+        before,
+        "a profile and a route offered elsewhere: no column moves"
+    );
     // a narrow window: the card no wider than the room less its margins, words cut whole under
     // the pointer
     let pic = r.draw_in([560.0, WINDOW[1]]);

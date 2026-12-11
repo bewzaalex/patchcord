@@ -907,6 +907,9 @@ fn behavior_keys_rules_02() {
     r.key("z", true, false);
     assert_eq!(r.app.find_text(), Some("a"));
     assert!(r.asked().is_empty(), "no link put back");
+    // Ctrl+Shift+Z: the field doesn't name it, so it isn't the field's undo
+    r.key("z", true, true);
+    assert_eq!(r.app.find_text(), Some("a"));
     // Delete in the field: never a link
     r.named(NamedKey::Escape);
     r.click(r.link_middle(50));
