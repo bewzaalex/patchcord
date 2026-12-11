@@ -39,7 +39,9 @@ Each message Patchcord says, in one place; a requirement that needs one names it
 (with its line and column), the system's; or, where Patchcord can't even ask PipeWire, its own:
 «the device is gone», «the parameter couldn't be made», «PipeWire's default metadata isn't
 there», «a port is gone», «the connection to PipeWire was lost»; `{file}` is the file's whole path; `{node}` a node's
-name, as its block names it; `{port}` a port's `port.name`; `{route}` a route's description, as
+name, as its block names it; `{device}` a device's name, as Devices names it
+(UI-ENGINE-DEVICES-02); `{profile}` a profile's description, as its `Profile` gives it;
+`{input or output}` «input» or «output», by the node's direction; `{port}` a port's `port.name`; `{route}` a route's description, as
 its `Route` gives it; `{key}` and `{value}` a key and its
 value as the file has them; `{allowed}` what values the key takes; `{default}` what is used
 instead; `{reconnect-time}` that token.
@@ -61,5 +63,5 @@ instead; `{reconnect-time}` that token.
 | UI-MESSAGES-TEXT-13 | error | Can't redo the change: the link from {node} {port} to {node} {port} is already gone. The change is taken off the redo list. | BEHAVIOR-ENGINE-UNDO-02 |
 | UI-MESSAGES-TEXT-14 | error | PipeWire made the link from {node} {port} to {node} {port}, but put it in error: {reason}. It stays, drawn in error, until you take it away. | BEHAVIOR-ENGINE-LINK-03 |
 | UI-MESSAGES-TEXT-15 | error | PipeWire didn't give {device} the profile {profile}: {reason}. | BEHAVIOR-ENGINE-DEVICES-02 |
-| UI-MESSAGES-TEXT-16 | error | PipeWire didn't give {device}'s {input or output} the route {route}: {reason}. | BEHAVIOR-ENGINE-DEVICES-03 |
-| UI-MESSAGES-TEXT-17 | error | PipeWire didn't make {device}'s {input or output} the default: {reason}. | BEHAVIOR-ENGINE-DEVICES-04 |
+| UI-MESSAGES-TEXT-16 | error | PipeWire didn't give {node} the route {route}: {reason}. | BEHAVIOR-ENGINE-DEVICES-03 |
+| UI-MESSAGES-TEXT-17 | error | PipeWire didn't make {node} the default {input or output}: {reason}. | BEHAVIOR-ENGINE-DEVICES-04 |

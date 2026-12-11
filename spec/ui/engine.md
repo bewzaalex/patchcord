@@ -18,7 +18,7 @@ panel under the graph, Under the hood, shown or hidden; with it, Engine leaves o
 ### UI-ENGINE-SHOWN-01 — Every node with a port
 
 The graph MUST show every node that has at least one port, whatever its media class, a node
-with none included. A node with no ports MUST NOT be on the graph; it is in Under the hood.
+with no media class included. A node with no ports MUST NOT be on the graph; it is in Under the hood.
 
 Cases:
 - a filter's node with no media class and with ports: on the graph;
@@ -128,8 +128,8 @@ Acceptance: test `ui_engine_toolbar_01`; reference `design/ui/engine/toolbar.png
 
 The view, each panel and Devices MUST show an icon, `toolbar-icon` across, and its word; undo, redo, −
 and + an icon alone; arrange, fit and 1:1 a word; the find field, closed, a magnifier and «Find a
-node». Words in `font-mono`, `size-toolbar`; «Find a node» and what is typed in `font-sans`, as the
-find field's. What is on, the view shown, a panel or Devices on, MUST be in `selected`, icon and word; a
+node». Words in `font-mono`, `size-toolbar`; «Find a node» and what is typed in `font-sans`,
+`size-field`, as the find field's (BEHAVIOR-ENGINE-FIND-01). What is on, the view shown, a panel or Devices on, MUST be in `selected`, icon and word; a
 panel or Devices off, the zoom's number and «Find a node» in `text-dim`; undo with nothing to undo, redo
 with nothing to do again, − at `zoom-min` and + at `zoom-max`, in `area-line`, their tooltips as
 ever; the rest in `text`. The zoom is said as a whole
@@ -201,7 +201,7 @@ Acceptance: test `ui_engine_tip_01`.
 
 ### UI-ENGINE-LINE-01 — One kind of line between Engine's parts
 
-Every line parting Engine's parts MUST be one line, `area-line`, 1 thick: under the toolbar and
+Every line parting Engine's parts MUST be one line, `area-line`, `line-width` thick: under the toolbar and
 between its groups, under «not linked», and between the graph and a panel. A panel's edge that
 drags (BEHAVIOR-ENGINE-INSPECT-02, UTH-02) MUST be that line too, with three dots in its middle,
 `grip-inset` inside the panel from it, in `text-dim`; with the pointer over it, the dots in
@@ -320,7 +320,7 @@ Acceptance: test `ui_engine_port_03`; reference `design/ui/engine/layout.png`.
 ### UI-ENGINE-PORT-04 — A port's name
 
 A port's name (MODEL-GRAPH-NAME-04) MUST be in its pill, in `font-mono`, `size-port`. A pill
-MUST be no wider than half of the block less `pill-gap` when its node has ports on both sides,
+MUST be no wider than (`block-width` − `pill-gap`) / 2 when its node has ports on both sides,
 and than the block less `pill-far` when on one side only; a name that doesn't fit MUST be cut, ending in
 `…`, and with the pointer over it, the whole name MUST be shown in a tooltip.
 
@@ -543,8 +543,9 @@ rows; a new node MUST be put in the nearest place in its chain that keeps
 UI-ENGINE-LAYOUT-01 to 03. Where its chain's row has no such place, the rows under it MUST
 move down by whole positions, each as it is, to make one. A node left with no link MUST move
 under «not linked» (UI-ENGINE-AREA-01); the others stay. The whole graph is laid out afresh, in
-the order of UI-ENGINE-AREA-01, only when the user asks (BEHAVIOR-ENGINE-RELAYOUT-01), or when
-the rules can't be kept otherwise.
+the order of UI-ENGINE-AREA-01, only when the user asks (BEHAVIOR-ENGINE-RELAYOUT-01), when
+Patchcord is connected to PipeWire again (INTEGRATION-PIPEWIRE-LOST-01), or when the rules can't
+be kept otherwise.
 
 Cases:
 - a program starts and plays to the Scarlett: its block appears, nothing else moves;
@@ -699,7 +700,8 @@ under the inspector, which are made shorter by it; `uth-height` high at first, w
 tabs as the inspector's (UI-ENGINE-INSPECT-03): SYSTEM, OBJECTS, PW-TOP, EVENTS, PROBLEMS,
 MESSAGES, each but SYSTEM and PW-TOP with how many it holds, at its top with no caption over
 them: the toolbar's button names the panel, and it is never empty. Keys and values MUST be as PipeWire spells them
-(UI-ENGINE-INSPECT-02); a value too long MUST go on to the next line.
+(UI-ENGINE-INSPECT-02); a value too long MUST go on to the next line. A table's column titles
+MUST be in `font-mono`, `size-heading`, `text-dim`.
 
 Acceptance: test `ui_engine_uth_01`; reference `design/ui/engine/uth.png`.
 
@@ -782,7 +784,8 @@ line in `area-line` under it (UI-ENGINE-LINE-01), its columns as wide as they ne
 the graph, the inspector and Under the hood under it. It MUST list every device
 whose `media.class` is `Audio/Device`, a line each, in natural order of their names, case not
 counting, then of their `device.name`, which a device keeps from run to run; columns DEVICE,
-PROFILE, DEFAULT INPUT, DEFAULT OUTPUT, their titles as Under the hood's columns'; input left of
+PROFILE, DEFAULT INPUT, DEFAULT OUTPUT, their titles as Under the hood's columns'
+(UI-ENGINE-UTH-01); input left of
 output, as sound goes (P-3).
 
 Cases:
@@ -800,7 +803,7 @@ A device's line MUST say its name, as the inspector names a device (UI-ENGINE-IN
 another device has that name too, after it « · » and its `device.nick`, or where that is the same
 too, its `device.name`, in `text-dim`, not bold; its profile, the description of its `Profile`
 param, in a field to choose from (UI-ENGINE-DEVICES-04); and for each of its nodes that is a sink
-or a source (`Audio/Sink`, `Audio/Source`; not WirePlumber's internal ones), under DEFAULT INPUT
+or a source (`Audio/Sink`, `Audio/Source`), under DEFAULT INPUT
 or DEFAULT OUTPUT by the node's direction, a radio button (UI-ENGINE-DEVICES-05), then its route,
 the description of its `Route`: in a field where the node has more than one route to choose, else
 its words alone. A route chooses which of a device's connectors a node's sound goes through; a

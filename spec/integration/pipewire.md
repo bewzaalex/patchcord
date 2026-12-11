@@ -41,20 +41,27 @@ read again, corrected and listed.
 ### INTEGRATION-PIPEWIRE-LOST-01 — Connected again
 
 When its connection to PipeWire is lost, Patchcord MUST try to connect again every
-`reconnect-time`. Connected, it reads everything afresh; nodes still there keep their places
-(UI-ENGINE-LAYOUT-06). The message that the connection was lost goes, and Patchcord says it
-is connected again (UI-MESSAGES-TEXT-11).
+`reconnect-time`. Connected, it reads everything afresh and lays the graph out afresh, as A
+does (BEHAVIOR-ENGINE-RELAYOUT-01): PipeWire's objects are then new ones, their ids given out
+again, so no node can be known for the one it was; nothing is selected, and no undo step is
+left (BEHAVIOR-ENGINE-UNDO-01). The message that the connection was lost goes, and Patchcord
+says it is connected again (UI-MESSAGES-TEXT-11).
+
+Cases:
+- PipeWire restarted, Firefox's node 71 before, 80 now, and Spotify given 71: the graph laid
+  out afresh, neither in the other's place.
 
 Acceptance: test `integration_pipewire_lost_01`: the connection dropped, connected again, the
-graph read afresh with its places kept; test `ui_messages_text_11`: the loss's message gone,
+graph read and laid out afresh, nothing selected; test `ui_messages_text_11`: the loss's message gone,
 the new one said.
 
 ### INTEGRATION-PIPEWIRE-LOST-02 — While it is lost
 
 While the connection is lost, Patchcord MUST show the graph as it was then and ask PipeWire
 nothing: a link carried is dropped, nothing made; pressing on a port and moving carries no
-link; Delete, Ctrl+Z and Ctrl+Shift+Z do nothing, the undo steps kept as they are. Selecting,
-zooming, moving the graph, finding and the panels work as ever.
+link; Delete, Ctrl+Z and Ctrl+Shift+Z do nothing, the undo steps kept as they are; in Devices a
+list opens, but a profile, a route or a default clicked asks nothing. Selecting, zooming, moving
+the graph, finding and the panels work as ever.
 
 Cases:
 - PipeWire restarted, a link selected, Delete: the link stays selected, nothing asked;

@@ -64,7 +64,7 @@ Within `link-snap` of a port that can take it, the pointer and the port's dot bo
 graph's room (UI-ENGINE-TOOLBAR-01) and neither under Devices' card or a list of it
 (UI-ENGINE-DEVICES-01, 04), the carried link MUST hold to that port and show as it
 will be, a ring in `selected` round its dot; let go there, Patchcord MUST ask PipeWire for the
-link. Let go anywhere else, or Esc, nothing MUST be made.
+link. Let go anywhere else, or Esc, Patchcord MUST NOT make a link.
 
 Cases:
 - the pointer over the toolbar or a panel, a port under it: the link holds to no port; let go
@@ -86,7 +86,7 @@ BEHAVIOR-ENGINE-LINK-02 and 03. Let go on a port that takes it, Patchcord MUST a
 the new link first and take the old one away once the new one is made and PipeWire reports it
 `active` or `paused`; if the new one isn't made, or PipeWire puts it in `error`, the new one
 MUST be taken away, the old one MUST stay, and Patchcord says so (UI-MESSAGES-TEXT-04). Let go anywhere
-else, or Esc, nothing MUST change. Once the new link is made, it MUST be the one selected, so
+else, or Esc, Patchcord MUST NOT change a link. Once the new link is made, it MUST be the one selected, so
 what was changed stays in sight.
 
 Cases:
@@ -217,7 +217,8 @@ Acceptance: test `behavior_engine_nav_02`.
 ### BEHAVIOR-ENGINE-NAV-03 — The whole graph in sight
 
 F (fit) MUST zoom and move so the whole graph fits the graph's room (UI-ENGINE-TOOLBAR-01);
-Ctrl+0 MUST set the zoom to 100 %, a scale of 1 (tokens.md).
+Ctrl+0 MUST set the zoom to 100 %, a scale of 1 (tokens.md), about the middle of the graph's
+room, as Ctrl+= and Ctrl+− zoom (BEHAVIOR-ENGINE-NAV-01).
 
 Acceptance: test `behavior_engine_nav_03`.
 
@@ -227,7 +228,8 @@ The first time Engine is shown after Patchcord starts, the graph MUST be laid ou
 fit the graph's room, as A then F, once PipeWire's graph is read whole: not on the first of its
 objects to come. From then on, while Patchcord runs, the zoom and the place stay as
 the user left them, Engine hidden and shown again included; nodes are placed only as the graph
-changes (UI-ENGINE-LAYOUT-06) or on A (BEHAVIOR-ENGINE-RELAYOUT-01).
+changes (UI-ENGINE-LAYOUT-06), on A (BEHAVIOR-ENGINE-RELAYOUT-01), or when connected to PipeWire
+again (INTEGRATION-PIPEWIRE-LOST-01).
 
 Acceptance: test `behavior_engine_nav_04`.
 
@@ -236,8 +238,8 @@ Acceptance: test `behavior_engine_nav_04`.
 ### BEHAVIOR-ENGINE-FIND-01 — Opening it
 
 The find field (its keys: `spec/behavior/keys.md`) MUST open in the toolbar, where «Find a node»
-stands (UI-ENGINE-TOOLBAR-02), on `field-ground`, ready to type: a magnifier, what is typed, and
-what is found. It is as wide as it needs, between `find-min` and `find-max`, and no wider than
+stands (UI-ENGINE-TOOLBAR-02), on `field-ground`, `field-height` high, ready to type: a
+magnifier, what is typed in `font-sans`, `size-field`, and what is found. It is as wide as it needs, between `find-min` and `find-max`, and no wider than
 the toolbar has room for (UI-ENGINE-TOOLBAR-04); what is typed and doesn't fit is cut at its
 start, so the shown text ends where it is being typed.
 
@@ -265,6 +267,20 @@ the graph moves to show it. The field MUST then say which one it is: «1 of 2».
 
 Acceptance: test `behavior_engine_find_03`; reference
 `design/ui/engine/find.png`, «2».
+
+### BEHAVIOR-ENGINE-FIND-04 — Closing it
+
+Esc MUST close the find field, and so MUST a press anywhere outside it but on the toolbar's
+buttons (BEHAVIOR-ENGINE-TOOLBAR-01), the press doing there what it does. Closed, nothing is
+dimmed by it any more, and a node Enter selected stays selected. Ctrl+F while it is open MUST do
+nothing: the keyboard is in it already.
+
+Cases:
+- «firefox» typed, a click on an empty place of the graph: the field closes, nothing selected;
+- «firefox» typed, a click on +: zoomed in, the field open, the keyboard in it;
+- «firefox» typed, Enter, Esc: the field closed, Firefox selected.
+
+Acceptance: test `behavior_engine_find_04`.
 
 ## The inspector
 
@@ -344,7 +360,7 @@ Acceptance: test `behavior_engine_uth_04`.
 ### BEHAVIOR-ENGINE-UTH-05 — Kept between runs
 
 Whether it is on, its height and its tab MUST be kept as the inspector's are
-(BEHAVIOR-ENGINE-INSPECT-06).
+(BEHAVIOR-ENGINE-INSPECT-06); with nothing kept, it starts off, `uth-height` high, on SYSTEM.
 
 Acceptance: test `behavior_engine_uth_05`.
 
@@ -368,7 +384,8 @@ chosen. Where PipeWire refuses, nothing changes and Patchcord says why (UI-MESSA
 
 Cases:
 - Off chosen: the device's nodes go from the graph, its line stays, dim;
-- the profile it has chosen again: nothing asked;
+- the profile it has chosen again: nothing asked, the list closes;
+- a click on the card where nothing is to be chosen: nothing;
 - HDMI's profile with no screen plugged in, not available: nothing asked, the list open.
 
 Acceptance: test `behavior_engine_devices_02`.
@@ -381,6 +398,7 @@ nothing is asked and the list stays open. Where PipeWire refuses, Patchcord says
 (UI-MESSAGES-TEXT-16).
 
 Cases:
+- the route it has chosen again: nothing asked, the list closes;
 - headphones not plugged in, their route not available: nothing asked, the list open.
 
 Acceptance: test `behavior_engine_devices_03`.
@@ -391,6 +409,9 @@ A click on a radio button that is off MUST ask for its node to be the default ou
 its `node.name` written to `default.configured.audio.sink`, or `default.configured.audio.source`,
 in the `default` metadata, which WirePlumber follows and keeps (P-5). The button turns on as
 PipeWire says so. Where PipeWire refuses, Patchcord says why (UI-MESSAGES-TEXT-17).
+
+Cases:
+- a click on a radio button that is on: nothing asked.
 
 Acceptance: test `behavior_engine_devices_04`.
 

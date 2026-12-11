@@ -56,7 +56,6 @@ git keeps its history.
 ## Engine, from use (2026-12)
 
 - Find goes through the graph's matches from top to bottom; its order to be looked at again.
-- The find field stops taking keys when something else is clicked.
 - Under the hood's OBJECTS: choosing groups of objects.
 - EVENTS shown so they read plainly: what they say now is hard to follow.
 - Many events at Patchcord's start.

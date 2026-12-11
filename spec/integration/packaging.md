@@ -40,16 +40,16 @@ Cases:
 - Fedora 43 past its end: the release stops, «Fedora 43: support ended 2026-12-09; take it
   out of the list».
 
-Acceptance: test: the release workflow run with a release's end set to yesterday: it stops,
-naming that release.
+Acceptance: the release workflow, run with a release's end set to yesterday: it stops, naming
+that release.
 
 ## BUILD
 
 ### INTEGRATION-PACKAGING-BUILD-01 — With what the distribution has
 
 A distribution's package MUST be built in that distribution's release, with its own compiler,
-tools and libraries, as its own packages install them; no compiler or library MUST be carried
-with Patchcord or fetched from elsewhere to build it. Where a release has more than one
+tools and libraries, as its own packages install them; a compiler or library MUST NOT be
+carried with Patchcord or fetched from elsewhere to build it. Where a release has more than one
 compiler, the package MAY name the one it needs.
 
 Cases:
@@ -95,7 +95,7 @@ rules have it: `X.Y.Z-1~ubuntu24.04`, `X.Y.Z-1~debian13`, `X.Y.Z-1.fc44`. It MUS
 
 Its description MUST say that Patchcord runs on Wayland only (INTEGRATION-DESKTOP-WINDOW-01).
 
-Acceptance: test: each package's file list against this table.
+Acceptance: the release workflow: each package's file list checked against this table.
 
 ### INTEGRATION-PACKAGING-CONTENT-02 — What it needs
 

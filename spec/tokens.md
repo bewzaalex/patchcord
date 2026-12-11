@@ -101,6 +101,7 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `size-area` | 10 px | an area's title |
 | `size-toolbar` | 9.5 px | a word in the toolbar |
 | `size-field` | 11 px | words in a field: the find field's, Devices' |
+| `size-heading` | 9 px, `font-mono`, its letters spread a tenth of its size | a table's column titles: Under the hood's, Devices' |
 
 ## Sizes
 
@@ -150,6 +151,7 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `link-hit` | 6 px | how far from a link's line a click still selects it |
 | `link-snap` | 14 px | how near a port a carried link holds to it |
 | `carry-pull` | 80 px | the most a carried link held to no port reaches out of its port's side |
+| `line-width` | 1 px | a line parting Engine's parts (UI-ENGINE-LINE-01) |
 | `grip-inset` | 5 px | how far inside a panel from its edge the three dots that say it drags stand |
 | `edge-zone` | 40 px | how near the edge of the graph's room a carried link moves the graph |
 | `tip-offset` | 14 px, 18 px | a tooltip right of and below the pointer |

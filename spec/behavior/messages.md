@@ -30,4 +30,8 @@ Messages MUST stand one over another, the newest at the bottom, at most `toast-c
 a new one past that sends away the oldest notice. Errors are never sent away so, so there may be
 more of them.
 
+Cases:
+- `toast-count` errors shown, a notice comes: it is the oldest notice, so it is sent away at
+  once, not shown; it is in MESSAGES (UI-ENGINE-UTH-07).
+
 Acceptance: test `behavior_messages_stack_01`; reference `design/ui/messages/messages.png`, «3».

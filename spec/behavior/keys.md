@@ -96,5 +96,5 @@ While open, the find field has the keyboard (BEHAVIOR-KEYS-RULES-02).
 | Backspace | takes away the letter before the caret | BEHAVIOR-KEYS-RULES-02 |
 | Delete | takes away the letter after the caret; the caret stands at the end of what is typed, so nothing; never a link | BEHAVIOR-KEYS-RULES-02 |
 | Ctrl+Z | undoes the last typing in the field, never a link | BEHAVIOR-KEYS-RULES-02 |
-| Ctrl+F | nothing: the keyboard is in the field already | BEHAVIOR-ENGINE-FIND-01 |
-| Esc | closes the field: nothing dimmed by it any more; a node Enter selected stays selected | BEHAVIOR-ENGINE-FIND-01 |
+| Ctrl+F | nothing: the keyboard is in the field already | BEHAVIOR-ENGINE-FIND-04 |
+| Esc | closes the field: nothing dimmed by it any more; a node Enter selected stays selected | BEHAVIOR-ENGINE-FIND-04 |

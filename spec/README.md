@@ -57,6 +57,9 @@ is kept for it and is never a layer.
   Where no program can check it (the desktop's own dialog, an input method, how sharp the
   screen shows it), it is checked by hand: `Acceptance: by hand:`, then the steps, each to be
   done as written, and what is seen when it holds. A check by hand is done before a release.
+  What only a release can show is checked by the release workflow: `Acceptance: the release
+  workflow`, then what it checks. What is a matter of judgement (a message's words, what a
+  test graph holds) is the maintainer's: `Acceptance: the maintainer's review`, then of what.
 
 ## Non-goals
 

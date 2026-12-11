@@ -13,7 +13,7 @@ Budgets MUST be measured on two graphs kept with the tests, made up, with no pri
   drivers, a passive link and a node in error;
 - `stress`, of `graph-stress`.
 
-Acceptance: the two graphs and the script that makes them.
+Acceptance: the maintainer's review of the two graphs and the script that makes them.
 
 ### QUALITY-PERFORMANCE-GRAPH-02 — The reference machine
 
@@ -21,7 +21,7 @@ Budgets MUST be met on the reference machine: a laptop of 2023 with an 8-core pr
 the GPU built into it (Vulkan), a 2560×1600 screen at scale 1.7, a Wayland session.
 Elsewhere they are a guide.
 
-Acceptance: each measurement names the machine it ran on.
+Acceptance: the maintainer's review: each measurement names the machine it ran on.
 
 ## IDLE
 
