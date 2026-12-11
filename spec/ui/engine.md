@@ -775,7 +775,8 @@ and chosen off the graph, so nothing on it moves as they are chosen.
 ### UI-ENGINE-DEVICES-01 — A card over the graph's corner
 
 Devices, when on, MUST be a card over the graph's upper left corner, `devices-margin` from the
-graph's room's left and top edges, fixed to the window: the graph moves and zooms under it.
+graph's room's left and top edges, fixed to the window: the graph moves and zooms under it, and
+a wheel or a touchpad's pinch over the card MUST NOT move or zoom it.
 Its ground `panel-ground`, its edge `area-line`, under it `shadow`. Where the card with each
 column at its least (UI-ENGINE-DEVICES-03) is wider than the graph's room less `devices-margin`
 each side, Devices MUST instead be a band across the window's whole width under the toolbar, as
@@ -854,9 +855,8 @@ Acceptance: test `ui_engine_devices_03`; reference `design/ui/engine/devices.png
 
 A field to choose from MUST be on `sheet`, its edge `area-line`, its value then ▾. Clicked, its
 list MUST open under it, or over it where the window ends first, on `panel-ground` with `shadow`,
-a line `devices-row` high: a profile's as wide as its column, wider only where a profile not
-available and «not available» wouldn't fit beside each other in it; a route's as wide as its
-longest route and «not available»; every profile the device offers, Off among them, or every route the node
+a line `devices-row` high, as wide as its field, wider only where a profile or a route, with
+«not available» beside it where it is not available, wouldn't fit in it; every profile the device offers, Off among them, or every route the node
 offers; the one chosen now in `selected`, the one under the pointer on `sheet`. A profile or a
 route PipeWire says is not available (`available` no) MUST be in `text-dim`, «not available» at its
 right in `font-mono`, `text-dim`, and MUST NOT be on `sheet` under the pointer: it can't be
