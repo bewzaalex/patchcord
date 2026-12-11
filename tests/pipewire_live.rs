@@ -304,6 +304,7 @@ fn pipewire_live_a_refused_unlink_is_told() {
         .send(Command::Unlink {
             request: 7,
             link: nowhere,
+            serial: None,
         })
         .unwrap();
     let until = Instant::now() + Duration::from_secs(5);

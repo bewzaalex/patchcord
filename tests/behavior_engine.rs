@@ -306,6 +306,38 @@ fn behavior_engine_link_04() {
         "what was changed, in sight"
     );
 
+    // the old link gone while the new one settles, and its id given to another link: the
+    // other is not taken away; the old one, by its serial, is asked for (P-5)
+    let mut r = running();
+    let mut old = link_object(50, (10, 11), (20, 21));
+    old["info"]["props"] = json!({ "object.serial": 500 });
+    r.send(Update::Put(old));
+    r.click(r.link_middle(50));
+    let (end, to) = (r.dot(21), r.dot(31));
+    r.drag(end, to);
+    let asked = r.asked();
+    r.send(Update::Done {
+        request: request(&asked[0]),
+        result: Ok(Some(60)),
+    });
+    r.send(Update::Remove(50));
+    let mut other = link_object(50, (10, 11), (20, 21));
+    other["info"]["props"] = json!({ "object.serial": 900 });
+    r.send(Update::Put(other));
+    r.send(Update::Put(link_object(60, (10, 11), (30, 31))));
+    let asked = r.asked();
+    assert!(
+        matches!(
+            asked[..],
+            [Command::Unlink {
+                link: 50,
+                serial: Some(500),
+                ..
+            }]
+        ),
+        "{asked:?}"
+    );
+
     // made, then put in error: the new one taken away, the old one kept, and said
     let mut r = running();
     r.click(r.link_middle(50));

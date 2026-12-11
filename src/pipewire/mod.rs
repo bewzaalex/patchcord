@@ -66,8 +66,14 @@ pub enum Command {
         output_port: u32,
         input_port: u32,
     },
-    /// A link taken away.
-    Unlink { request: u64, link: u32 },
+    /// A link taken away: the one with this id and this `object.serial`, as the user saw it.
+    /// PipeWire gives a freed id to the next object, never a serial again (1.6.9 map.h,
+    /// global.c `pw_global_get_serial`); without the serial, the id alone (P-5).
+    Unlink {
+        request: u64,
+        link: u32,
+        serial: Option<u64>,
+    },
     /// The profiler listened to, or not (UI-ENGINE-UTH-04).
     Profiler(bool),
     /// A device given a profile, by its index, for WirePlumber to keep
@@ -580,7 +586,11 @@ impl Session {
                 input_port,
             } => self.make_link(request, output_port, input_port),
             Command::Profiler(on) => self.want_profiler(on),
-            Command::Unlink { request, link } => self.unlink(request, link),
+            Command::Unlink {
+                request,
+                link,
+                serial,
+            } => self.unlink(request, link, serial),
             Command::Profile {
                 request,
                 device,
@@ -765,18 +775,12 @@ impl Session {
     }
 
     /// Asks PipeWire to take a link away; the answer comes when the link goes, or as an error.
-    /// Where its id is no longer a link's, the link is gone already, and the id may be another
-    /// object's now, as PipeWire gives a freed id again: nothing is taken away, and the request
-    /// is done.
-    fn unlink(&self, request: u64, link: u32) {
-        let is_link = self
-            .shared
-            .store
-            .borrow()
-            .objects
-            .get(&link)
-            .is_some_and(|o| o["type"] == "PipeWire:Interface:Link");
-        if !is_link {
+    /// Where its id is no longer that link's (not a link, or a link of another `object.serial`),
+    /// the link is gone already, and the id is another object's now, as PipeWire gives a freed
+    /// id again: nothing is taken away, and the request is done (P-5).
+    fn unlink(&self, request: u64, link: u32, serial: Option<u64>) {
+        let same = still_the_link(self.shared.store.borrow().objects.get(&link), serial);
+        if !same {
             self.shared.tell.send(Update::Done {
                 request,
                 result: Ok(None),
@@ -1005,9 +1009,41 @@ fn known_after(
     after
 }
 
+/// Whether the object under a link's id is still that link: a link, of the `object.serial` it
+/// had when it was seen, where that is known (P-5).
+fn still_the_link(object: Option<&Value>, serial: Option<u64>) -> bool {
+    object.is_some_and(|o| {
+        o["type"] == "PipeWire:Interface:Link" && serial.is_none_or(|s| object_serial(o) == Some(s))
+    })
+}
+
+/// An object's `object.serial`, as the registry or its info gives it: a number, or its words.
+fn object_serial(o: &Value) -> Option<u64> {
+    let serial = |v: &Value| v.as_u64().or_else(|| v.as_str()?.parse().ok());
+    serial(&o["info"]["props"]["object.serial"]).or_else(|| serial(&o["props"]["object.serial"]))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A link's id given to another link after it went: not taken away in its place (P-5).
+    #[test]
+    fn behavior_engine_link_04_another_link_under_its_id() {
+        let link = |serial: Value| {
+            json!({ "id": 50, "type": "PipeWire:Interface:Link",
+                    "props": { "object.serial": serial }, "info": { "props": {} } })
+        };
+        assert!(still_the_link(Some(&link(json!(500))), Some(500)));
+        assert!(still_the_link(Some(&link(json!("500"))), Some(500)));
+        assert!(
+            !still_the_link(Some(&link(json!(900))), Some(500)),
+            "another link now"
+        );
+        let node = json!({ "id": 50, "type": "PipeWire:Interface:Node" });
+        assert!(!still_the_link(Some(&node), None), "not a link now");
+        assert!(!still_the_link(None, Some(500)), "gone");
+    }
 
     #[test]
     fn known_after_a_connection_lost_while_listing() {

@@ -108,13 +108,20 @@ enum Settled {
     Gone,
 }
 
+/// A link as the user saw it: its id, and its `object.serial` where the graph gave one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct SeenLink {
+    id: u32,
+    serial: Option<u64>,
+}
+
 /// What a request to PipeWire was asked for (not `keys::Action`, what a key does).
 #[derive(Debug)]
 pub(super) enum Asked {
     Make(Ends),
     /// A move's first half: the new link; the old one goes once it is made.
     MoveMake {
-        old: u32,
+        old: SeenLink,
         to: Ends,
     },
     Unlink,
@@ -143,7 +150,7 @@ pub(super) struct Pending {
 pub(super) struct Made {
     ends: Ends,
     /// For a move, the old link, taken away once this one works (BEHAVIOR-ENGINE-LINK-04).
-    replaces: Option<u32>,
+    replaces: Option<SeenLink>,
     /// For a move, what follows once it works: the step recorded, or the undo done.
     then: Then,
     /// Whether the graph has listed it yet: until it has, it is waited for, not gone.
@@ -210,17 +217,41 @@ impl App {
         );
     }
 
+    /// A link taken away, as it is seen now.
     fn unlink(&mut self, link: u32, then: Then) {
+        let seen = self.seen_link(link);
+        self.unlink_seen(seen, then);
+    }
+
+    /// A link taken away, the one seen: where its id is another's by now, nothing (P-5).
+    fn unlink_seen(&mut self, SeenLink { id, serial }: SeenLink, then: Then) {
         self.ask(
-            |request| Command::Unlink { request, link },
+            |request| Command::Unlink {
+                request,
+                link: id,
+                serial,
+            },
             Asked::Unlink,
             then,
         );
     }
 
+    /// A link as it is seen now: its id, and its `object.serial`, which PipeWire never gives
+    /// again as it does an id.
+    fn seen_link(&self, id: u32) -> SeenLink {
+        let serial = self
+            .objects
+            .get(id)
+            .and_then(|o| o.prop("object.serial")?.parse().ok());
+        SeenLink { id, serial }
+    }
+
     /// A link moved: the new one asked for first, the old one taken away once it is made, so
-    /// the sound never goes to neither (BEHAVIOR-ENGINE-LINK-04).
+    /// the sound never goes to neither (BEHAVIOR-ENGINE-LINK-04). The old one is the one seen
+    /// as the move begins: if it goes meanwhile, and its id is given to another, that other
+    /// stays.
     fn move_link(&mut self, old: u32, to: Ends, then: Then) {
+        let old = self.seen_link(old);
         self.ask(link_command(&to), Asked::MoveMake { old, to }, then);
     }
 
@@ -245,7 +276,7 @@ impl App {
             // the new link made: the old one goes once it works (BEHAVIOR-ENGINE-LINK-04)
             (Asked::MoveMake { old, to }, Ok(Some(id))) => {
                 // the moved link stays selected: the new one, once it is in the graph
-                if self.selection == Some(Selection::Link(old)) {
+                if self.selection == Some(Selection::Link(old.id)) {
                     self.select_when_seen = Some(id);
                 }
                 let made = Made {
@@ -257,7 +288,7 @@ impl App {
                 self.made.insert(id, made);
             }
             (Asked::MoveMake { old, .. }, Ok(None)) => {
-                self.unlink(old, Then::Nothing);
+                self.unlink_seen(old, Then::Nothing);
                 self.succeeded(then);
             }
             (Asked::Unlink, Ok(_)) => self.succeeded(then),
@@ -335,7 +366,7 @@ impl App {
         let reason = || self.graph.links[&id].error.clone().unwrap_or_default();
         match (how, made.replaces) {
             (Settled::Works, Some(old)) => {
-                self.unlink(old, Then::Nothing);
+                self.unlink_seen(old, Then::Nothing);
                 self.succeeded(made.then);
             }
             (Settled::Works, None) => self.succeeded(made.then),
