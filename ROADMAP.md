@@ -18,16 +18,28 @@ git keeps its history.
   other programs' meters (`stream.monitor`). Until then a meter is laid out as any node.
 - Mixer.
 - AppStream metainfo.
+- The fonts: Inter and JetBrains Mono built into the binary as now (`font-sans`, `font-mono` in
+  spec/tokens.md; the mockups and the picture tests are drawn with them), their OFL licences
+  shipped beside it; or always the system's own, the packages depending on the distribution's
+  font packages. A change to the specification, then to packaging.
 - Packaging, beside spec/integration/packaging.md:
-  - The fonts (Inter, JetBrains Mono) built into the binary as now, their OFL licences shipped
-    beside it, or always the system's own, the packages depending on the distribution's font
-    packages: to decide.
+  - The release workflow (.github/workflows/release.yml) not yet run: to be reviewed by the
+    maintainer for how good a way it is, then rehearsed by hand (workflow_dispatch: everything
+    made and checked, nothing released). Untried until then: arm64 (Ubuntu 24.04's rustc-1.97
+    there, container jobs on arm runners), the versions of the artifact actions, the
+    distributions' support dates (Fedora 45's from Wikipedia, not Fedora's schedule).
   - Later: PipeWire, WirePlumber and a headless Wayland compositor inside the container, so
     INTEGRATION-PACKAGING-CONTENT-02 is checked without a hand.
   - Later: the PKGBUILD published to the AUR, the Flatpak to Flathub.
 
 ## The repository
 
+- Patchcord's own licence, chosen knowingly: MIT now, taken as the default, never weighed.
+  To weigh: may someone make a closed program of it (MIT, MIT OR Apache-2.0: yes; MPL-2.0: its
+  files stay open; GPL-3.0-or-later: no), a patent grant (Apache-2.0, MPL-2.0, GPL-3.0 have one),
+  what its neighbours use (Helvum, Easy Effects GPL-3.0; qpwgraph, pavucontrol GPL-2.0+;
+  PipeWire, WirePlumber MIT). Every crate and font is permissive, so any of them fits. Cheapest
+  while all the code is the maintainer's.
 - A GIF of Patchcord at work, at the top of the README.
 
 ## Engine layout
@@ -49,6 +61,9 @@ git keeps its history.
 - Copying text from Under the hood and from the inspector.
 - The background with a glow.
 - A way to hide a panel.
+- Choosing a device's profile, and the port (route) of each of its nodes.
+- A group's dashed frame and the dashed arrow inside it, between its nodes, drawn in one
+  style: their dashes differ now.
 - A filter for the graph: choosing which nodes it shows. P-1 has Engine leave out nothing, so
   how it stays honest (what is hidden, and that it is) to be settled first.
 
