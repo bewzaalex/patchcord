@@ -131,11 +131,10 @@ pub(super) struct Pending {
     then: Then,
 }
 
-/// A link Patchcord made, watched until PipeWire settles it: `active` or `paused`, or `error`.
+/// A link Patchcord made, a step already, watched until PipeWire settles it: `active` or
+/// `paused`, or `error`, which is said (BEHAVIOR-ENGINE-LINK-03, 04).
 pub(super) struct Made {
     ends: Ends,
-    /// What follows once it works: the step recorded, or the undo done.
-    then: Then,
     /// Whether the graph has listed it yet: until it has, it is waited for, not gone.
     seen: bool,
 }
@@ -244,14 +243,11 @@ impl App {
             return;
         };
         match (asked, result) {
-            // made: a step once it works, as PipeWire may yet put it in error
-            // (BEHAVIOR-ENGINE-LINK-03, UNDO-01)
+            // made: a step at once, whatever its state, so a paused program's link is undone
+            // as any other; watched, its error said if it comes (BEHAVIOR-ENGINE-LINK-03, UNDO-01)
             (Asked::Make(ends), Ok(Some(id))) => {
-                let made = Made {
-                    ends,
-                    then,
-                    seen: false,
-                };
+                self.succeeded(then);
+                let made = Made { ends, seen: false };
                 self.made.insert(id, made);
             }
             (Asked::Make(_), Ok(None)) => self.succeeded(then),
@@ -267,7 +263,6 @@ impl App {
                 self.succeeded(then);
                 let made = Made {
                     ends: to,
-                    then: Then::Nothing,
                     seen: false,
                 };
                 self.made.insert(id, made);
@@ -350,16 +345,12 @@ impl App {
     fn link_settled(&mut self, id: u32, made: Made, how: Settled) {
         let reason = || self.graph.links[&id].error.clone().unwrap_or_default();
         match how {
-            Settled::Works => self.succeeded(made.then),
-            Settled::Failed => {
-                self.messages.error(made_in_error(&made.ends, &reason()));
-                self.drop_failed_step(made.then);
-            }
+            Settled::Works => {}
+            Settled::Failed => self.messages.error(made_in_error(&made.ends, &reason())),
             Settled::Gone => {
                 if self.select_when_seen == Some(id) {
                     self.select_when_seen = None;
                 }
-                self.drop_failed_step(made.then);
             }
         }
     }

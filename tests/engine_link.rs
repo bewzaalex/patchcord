@@ -220,8 +220,8 @@ fn behavior_engine_undo_01() {
     assert!(r.asked().is_empty(), "no step left");
     assert_eq!(r.app.selection(), None);
 
-    // a link made is a step once it works: before PipeWire settles it, nothing to undo; put in
-    // error, never one
+    // a link made is a step at once, whatever its state: one from a paused program, init,
+    // is undone as any other
     let mut r = Running::new(dump());
     let (from, to) = (r.dot(11), r.dot(22));
     r.drag(from, to);
@@ -230,19 +230,15 @@ fn behavior_engine_undo_01() {
         request: request(&asked[0]),
         result: Ok(Some(60)),
     });
-    ctrl_z(&mut r, false);
-    assert!(r.asked().is_empty(), "not a step yet");
     r.send(Update::Put(
-        Dump::new()
-            .link(60, (10, 11), (20, 22), "active")
-            .0
-            .remove(0),
+        Dump::new().link(60, (10, 11), (20, 22), "init").0.remove(0),
     ));
     ctrl_z(&mut r, false);
     assert!(
         matches!(r.asked()[..], [Command::Unlink { link: 60, .. }]),
-        "a step once it works"
+        "a step at once"
     );
+    // put in error later: said, and Ctrl+Z takes it away, as Delete does
     let mut r = Running::new(dump());
     let (from, to) = (r.dot(11), r.dot(22));
     r.drag(from, to);
@@ -257,8 +253,30 @@ fn behavior_engine_undo_01() {
         .remove(0);
     failed["info"]["error"] = json!("no common format");
     r.send(Update::Put(failed));
+    assert!(
+        r.app
+            .said()
+            .iter()
+            .any(|t| t.contains("but put it in error")),
+        "{:?}",
+        r.app.said()
+    );
     ctrl_z(&mut r, false);
-    assert!(r.asked().is_empty(), "in error: no step");
+    assert!(
+        matches!(r.asked()[..], [Command::Unlink { link: 60, .. }]),
+        "in error: taken away"
+    );
+    // refused: no step
+    let mut r = Running::new(dump());
+    let (from, to) = (r.dot(11), r.dot(22));
+    r.drag(from, to);
+    let asked = r.asked();
+    r.send(Update::Done {
+        request: request(&asked[0]),
+        result: Err("no".into()),
+    });
+    ctrl_z(&mut r, false);
+    assert!(r.asked().is_empty(), "refused: no step");
 
     // WirePlumber links a new stream: Ctrl+Z doesn't touch it, and has nothing more to undo
     let mut r = Running::new(dump());
