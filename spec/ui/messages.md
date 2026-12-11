@@ -37,7 +37,8 @@ Acceptance: the maintainer's review of every text below; a new text is reviewed 
 Each message Patchcord says, in one place; a requirement that needs one names it from here.
 `{reason}` is the words of whoever refused, as they give them: PipeWire's, the TOML reader's
 (with its line and column), the system's; `{file}` is the file's whole path; `{node}` a node's
-name, as its block names it; `{port}` a port's `port.name`; `{key}` and `{value}` a key and its
+name, as its block names it; `{port}` a port's `port.name`; `{route}` a route's description, as
+its `Route` gives it; `{key}` and `{value}` a key and its
 value as the file has them; `{allowed}` what values the key takes; `{default}` what is used
 instead; `{reconnect-time}` that token.
 
@@ -58,5 +59,5 @@ instead; `{reconnect-time}` that token.
 | UI-MESSAGES-TEXT-13 | error | Can't redo the change: the link from {node} {port} to {node} {port} is already gone. The change is taken off the redo list. | BEHAVIOR-ENGINE-UNDO-02 |
 | UI-MESSAGES-TEXT-14 | error | PipeWire made the link from {node} {port} to {node} {port}, but put it in error: {reason}. It stays, drawn in error, until you take it away. | BEHAVIOR-ENGINE-LINK-03 |
 | UI-MESSAGES-TEXT-15 | error | PipeWire didn't give {device} the profile {profile}: {reason}. | BEHAVIOR-ENGINE-DEVICES-02 |
-| UI-MESSAGES-TEXT-16 | error | PipeWire didn't give {device}'s {input or output} the port {port}: {reason}. | BEHAVIOR-ENGINE-DEVICES-03 |
+| UI-MESSAGES-TEXT-16 | error | PipeWire didn't give {device}'s {input or output} the route {route}: {reason}. | BEHAVIOR-ENGINE-DEVICES-03 |
 | UI-MESSAGES-TEXT-17 | error | PipeWire didn't make {device}'s {input or output} the default: {reason}. | BEHAVIOR-ENGINE-DEVICES-04 |

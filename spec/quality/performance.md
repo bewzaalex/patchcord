@@ -46,7 +46,8 @@ Acceptance: test `quality_performance_idle_01`, on `typical` and `stress`.
 ### QUALITY-PERFORMANCE-FRAME-01 — Every frame in time
 
 While the user zooms, pans, drags, carries a link or resizes the window, every frame MUST
-be drawn within `frame-time`.
+be drawn within `frame-time`, with `text.hinting` as it is by default: hinted, a zoom step
+MAY take longer (INTEGRATION-DESKTOP-FONTS-02).
 
 Cases:
 - `stress`, zoomed out to show it all;

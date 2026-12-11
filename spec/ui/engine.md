@@ -171,11 +171,12 @@ order, each only while it still doesn't fit: the find field, closed, its magnifi
 arrange, fit and 1:1 their icons; then the panels and Devices their icons alone. The find field, open, is no
 wider than the room left to it, nor narrower than `find-min`; where that room is less than
 `find-min`, it MUST stand over the panels' and Devices' buttons. The window MUST NOT be made
-narrower than the toolbar at its narrowest with the find field closed.
+narrower than the toolbar at its narrowest with the find field closed, nor than the find
+field opened there needs to stand whole in it, `find-min` wide.
 
 Cases:
-- the window at its narrowest, the find field opened: it fits, `find-min` wide, nothing under
-  the panels' buttons;
+- the window at its narrowest, the find field opened: `find-min` wide, over the panels' and
+  Devices' buttons, whole in the window;
 - typing on in it: it stays that wide, what is typed cut at its start (BEHAVIOR-ENGINE-FIND-01).
 
 Acceptance: test `ui_engine_toolbar_04`; reference `design/ui/engine/toolbar.png`, «7», «8», «9»;
@@ -766,7 +767,7 @@ Acceptance: test `ui_engine_uth_07`; reference `design/ui/engine/uth.png`, «7»
 
 ## Devices
 
-Every audio device's profile, its nodes' ports, and the default input and output, seen at once
+Every audio device's profile, its nodes' routes, and the default input and output, seen at once
 and chosen off the graph, so nothing on it moves as they are chosen.
 
 ### UI-ENGINE-DEVICES-01 — A card over the graph's corner
@@ -800,26 +801,26 @@ another device has that name too, after it « · » and its `device.nick`, or wh
 too, its `device.name`, in `text-dim`, not bold; its profile, the description of its `Profile`
 param, in a field to choose from (UI-ENGINE-DEVICES-04); and for each of its nodes that is a sink
 or a source (`Audio/Sink`, `Audio/Source`; not WirePlumber's internal ones), under DEFAULT INPUT
-or DEFAULT OUTPUT by the node's direction, a radio button (UI-ENGINE-DEVICES-05), then its port,
-the description of its `Route`: in a field where the node has more than one port to choose, else
-its words alone. A port chooses which of a device's connectors a node's sound goes through; a
-node with none (its profile has no ports, as Pro Audio; its device has no connectors; or none of
+or DEFAULT OUTPUT by the node's direction, a radio button (UI-ENGINE-DEVICES-05), then its route,
+the description of its `Route`: in a field where the node has more than one route to choose, else
+its words alone. A route chooses which of a device's connectors a node's sound goes through; a
+node with none (its profile has no routes, as Pro Audio; its device has no connectors; or none of
 them is available, as HDMI with no screen) still takes and gives sound, so it MUST be shown: in
-its port's place its name as its block says (UI-ENGINE-BLOCK-03), in `text-dim`, in a field where
-it has ports to choose. A device with more nodes of one direction than one MUST take a line
+its route's place its name as its block says (UI-ENGINE-BLOCK-03), in `text-dim`, in a field where
+it has routes to choose. A device with more nodes of one direction than one MUST take a line
 more for each, `devices-row` high; its name and profile on the first. A device whose profile is
 off MUST show its name and profile in `text-dim`, and nothing more. Words in `font-sans`,
 `size-field`; a name in its bold; a field `field-height` high.
 
 Cases:
-- a card with analog and HDMI outputs in one profile: two lines, a port and a radio button each;
-- Bluetooth headphones in their headset profile: an input and an output, one port each, words alone;
+- a card with analog and HDMI outputs in one profile: two lines, a route and a radio button each;
+- Bluetooth headphones in their headset profile: an input and an output, one route each, words alone;
 - a computer's sound and its HDMI, both «Built-in Audio»: «Built-in Audio · HDA Intel PCH»,
   «Built-in Audio · HDA Intel HDMI»;
 - two halves of one USB device, both «SMSL USB AUDIO», their nicks alike: told apart by
   `device.name`;
-- a card in Pro Audio, its outputs with no port: each its radio button and its name, dim;
-- HDMI with no screen: its output's field says its name, dim, its ports in the list not
+- a card in Pro Audio, its outputs with no route: each its radio button and its name, dim;
+- HDMI with no screen: its output's field says its name, dim, its routes in the list not
   available.
 
 Acceptance: test `ui_engine_devices_02`; reference `design/ui/engine/devices.png`, «B», «E», «H».
@@ -828,10 +829,10 @@ Acceptance: test `ui_engine_devices_02`; reference `design/ui/engine/devices.png
 
 Each column MUST be as wide as the longest it may ever show, not what is chosen now, so that
 choosing never moves it: DEVICE every device's name; PROFILE every profile any device offers
-(`EnumProfile`); DEFAULT INPUT and DEFAULT OUTPUT every port either direction offers (`EnumRoute`),
+(`EnumProfile`); DEFAULT INPUT and DEFAULT OUTPUT every route either direction offers (`EnumRoute`),
 the two one width. The card MUST be no wider than the graph's room less `devices-margin` each
 side: where it would be, each column MUST give up room by its share of what it has over its
-least (`devices-name-min`, `devices-profile-min`, `devices-port-min`), words that don't fit cut
+least (`devices-name-min`, `devices-profile-min`, `devices-route-min`), words that don't fit cut
 with «…» and whole in a tooltip (UI-ENGINE-TIP-01).
 The band MUST be no wider than the window: where its columns at their least still don't fit,
 each MUST give up room below its least by its share of its width, words cut as above.
@@ -849,10 +850,10 @@ Acceptance: test `ui_engine_devices_03`; reference `design/ui/engine/devices.png
 
 A field to choose from MUST be on `sheet`, its edge `area-line`, its value then ▾. Clicked, its
 list MUST open under it, or over it where the window ends first, on `panel-ground` with `shadow`,
-a line `devices-row` high: a profile's as wide as its column, a port's as wide as its longest port
-and «not available»; every profile the device offers, Off among them, or every port the node
+a line `devices-row` high: a profile's as wide as its column, a route's as wide as its longest route
+and «not available»; every profile the device offers, Off among them, or every route the node
 offers; the one chosen now in `selected`, the one under the pointer on `sheet`. A profile or a
-port PipeWire says is not available (`available` no) MUST be in `text-dim`, «not available» at its
+route PipeWire says is not available (`available` no) MUST be in `text-dim`, «not available» at its
 right in `font-mono`, `text-dim`, and MUST NOT be on `sheet` under the pointer: it can't be
 chosen (BEHAVIOR-ENGINE-DEVICES-02, 03). One chosen now that is not available is in `selected`
 as any chosen; one whose availability is unknown is as any other.
@@ -861,7 +862,7 @@ Acceptance: test `ui_engine_devices_04`; reference `design/ui/engine/devices.png
 
 ### UI-ENGINE-DEVICES-05 — The default input and output
 
-Before each node's port MUST stand a radio button: the node that is the default output, or the
+Before each node's route MUST stand a radio button: the node that is the default output, or the
 default input, as PipeWire's `default` metadata says (`default.audio.sink`,
 `default.audio.source`), a ring with its dot in `selected`; every other a ring in `text-dim`.
 One at most is on in each column.

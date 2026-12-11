@@ -154,10 +154,10 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `edge-zone` | 40 px | how near the edge of the graph's room a carried link moves the graph |
 | `tip-offset` | 14 px, 18 px | a tooltip right of and below the pointer |
 | `field-height` | 20 px | a field: the find field, a field to choose from in Devices |
-| `devices-margin` | 14 px | Devices from the graph's room's left and bottom edges |
+| `devices-margin` | 14 px | Devices from the graph's room's left and top edges |
 | `devices-row` | 24 px | a line in Devices, and in its lists: as `toolbar-height` |
 | `devices-name-min` | 90 px | Devices' DEVICE column at its narrowest |
 | `devices-profile-min` | 130 px | its PROFILE at its narrowest |
-| `devices-port-min` | 100 px | each of its DEFAULT INPUT and OUTPUT at its narrowest |
+| `devices-route-min` | 100 px | each of its DEFAULT INPUT and OUTPUT at its narrowest |
 | `shadow-blur` | 10 px | how soft a shadow is |
 | `shadow-drop` | 6 px | how far below what casts it a shadow falls |

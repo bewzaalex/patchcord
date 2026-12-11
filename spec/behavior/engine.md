@@ -359,7 +359,7 @@ Acceptance: test `behavior_engine_devices_01`.
 A profile clicked in a device's list MUST ask PipeWire to give the device that profile, for
 WirePlumber to keep (P-5), and the list closes. A profile PipeWire says is not available MUST
 NOT be asked for: clicked, nothing is asked and the list stays open. As WirePlumber chooses
-none that is not available, neither does the user here: HDMI with no screen has no port, and
+none that is not available, neither does the user here: HDMI with no screen has no route, and
 what plays to it goes nowhere. Esc, or a click anywhere else, MUST close a list with nothing
 chosen. Where PipeWire refuses, nothing changes and Patchcord says why (UI-MESSAGES-TEXT-15).
 
@@ -370,15 +370,15 @@ Cases:
 
 Acceptance: test `behavior_engine_devices_02`.
 
-### BEHAVIOR-ENGINE-DEVICES-03 — A port chosen
+### BEHAVIOR-ENGINE-DEVICES-03 — A route chosen
 
-A port clicked in a node's list MUST ask PipeWire to make it the node's port, for WirePlumber
-to keep; the list closes. A port PipeWire says is not available MUST NOT be asked for: clicked,
+A route clicked in a node's list MUST ask PipeWire to make it the node's route, for WirePlumber
+to keep; the list closes. A route PipeWire says is not available MUST NOT be asked for: clicked,
 nothing is asked and the list stays open. Where PipeWire refuses, Patchcord says why
 (UI-MESSAGES-TEXT-16).
 
 Cases:
-- headphones not plugged in, their port not available: nothing asked, the list open.
+- headphones not plugged in, their route not available: nothing asked, the list open.
 
 Acceptance: test `behavior_engine_devices_03`.
 
@@ -394,7 +394,7 @@ Acceptance: test `behavior_engine_devices_04`.
 ### BEHAVIOR-ENGINE-DEVICES-05 — Live, and not undone
 
 A change PipeWire reports to a device, its nodes or the defaults MUST show within
-`graph-update`. A profile, a port or a default chosen is not a step Ctrl+Z undoes
+`graph-update`. A profile, a route or a default chosen is not a step Ctrl+Z undoes
 (BEHAVIOR-ENGINE-UNDO-01): a profile makes and takes away nodes, and their links can't be had back.
 A list open MUST show its device's or its node's choices as they are now, and MUST close,
 nothing chosen, when that device or node goes. A press MUST choose what was shown under it
@@ -403,7 +403,7 @@ when it was pressed, of the device or node shown there, never another's.
 Cases:
 - a list open on a device's profiles, another device unplugged: the list stays, on the same
   device;
-- a list open on a node's ports, its device switched to Off elsewhere: the list closes;
+- a list open on a node's routes, its device switched to Off elsewhere: the list closes;
 - a press after a device went and before the card is drawn again: it chooses what was under
   it, or nothing where its device is gone.
 
