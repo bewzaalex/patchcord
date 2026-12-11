@@ -199,6 +199,9 @@ fn ui_engine_toolbar_02() {
     let pic = r.draw();
     assert_eq!(label(&pic, "INSPECTOR").unwrap().colour, SELECTED);
     assert!(icon_in(&pic, &r, Button::Inspector, SELECTED));
+    // rounded, not cut: 37.6 % is said 38 %
+    assert_eq!(patchcord::ui::toolbar::percent(0.376), "38%");
+    assert_eq!(patchcord::ui::toolbar::percent(0.374), "37%");
     // − at zoom-min in `area-line`; the number ends where it did, − and + where they were
     let (minus, plus) = (place(&r, Button::ZoomOut), place(&r, Button::ZoomIn));
     r.app.pointer_moved([400.0, 400.0]);

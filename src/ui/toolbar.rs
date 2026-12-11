@@ -313,7 +313,7 @@ impl Strip<'_, '_> {
 }
 
 /// The zoom as said: a whole percent, rounded, no space.
-fn percent(zoom: f32) -> String {
+pub fn percent(zoom: f32) -> String {
     format!("{}%", (zoom * 100.0).round() as i32)
 }
 

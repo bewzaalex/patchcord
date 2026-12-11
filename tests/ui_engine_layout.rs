@@ -112,6 +112,35 @@ fn ui_engine_area_01() {
     assert_eq!(line - lowest, BLOCK_GAP);
     assert_eq!(top(80) - (line + NOT_LINKED_LINE), BLOCK_GAP);
 
+    // the bigger chain first even where its ids are higher; of two as big, the lowest id first
+    let mut d = Dump::new();
+    for (from, to) in [(1, 2), (5, 6), (3, 4), (50, 51), (51, 52)] {
+        for id in [from, to] {
+            if !d.0.iter().any(|o| o["id"] == id) {
+                d = d
+                    .node(id, json!({ "node.name": format!("n{id}") }))
+                    .audio(5000 + id * 10 + 1, id, "output", "out", "FL")
+                    .audio(5000 + id * 10 + 2, id, "input", "in", "FL");
+            }
+        }
+        d = d.link(
+            9000 + from,
+            (from, 5000 + from * 10 + 1),
+            (to, 5000 + to * 10 + 2),
+            "active",
+        );
+    }
+    let layout = Layout::afresh(&d.graph());
+    let order: Vec<u32> = {
+        let mut heads: Vec<(f32, f32, u32)> = [50, 1, 3, 5]
+            .iter()
+            .map(|id| (layout.places[id].y, layout.places[id].x, *id))
+            .collect();
+        heads.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        heads.into_iter().map(|(_, _, id)| id).collect()
+    };
+    assert_eq!(order, [50, 1, 3, 5], "by size, then by the lowest id");
+
     // a node linked only to itself has a link: not under «not linked»
     let g = Dump::new()
         .node(10, json!({ "node.name": "looper" }))

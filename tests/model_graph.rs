@@ -67,6 +67,11 @@ fn model_graph_origin_01() {
         .node(115, json!({ "client.id": EASYEFFECTS }))
         // a node whose client can't be seen: unknown
         .node(116, json!({ "media.class": "Stream/Output/Audio", "client.id": 999 }))
+        // the rules' order: internal before hardware, hardware before network, network before
+        // virtual
+        .node(117, json!({ "device.id": 54, "media.class": "Stream/Input/Audio/Internal" }))
+        .node(118, json!({ "device.id": 55, "node.network": true, "media.class": "Audio/Sink" }))
+        .node(119, json!({ "node.network": true, "factory.name": "support.null-audio-sink", "media.class": "Audio/Sink" }))
         .graph();
     use Origin::*;
     for (id, want) in [
@@ -87,6 +92,9 @@ fn model_graph_origin_01() {
         (114, Program),
         (115, Program),
         (116, Unknown),
+        (117, Internal),
+        (118, Hardware),
+        (119, Network),
     ] {
         assert_eq!(origin_of(&g, id), want, "node {id}");
     }
@@ -249,6 +257,11 @@ fn model_graph_name_01() {
         .node(165, json!({ "node.network": true, "node.description": "Kitchen", "media.class": "Audio/Sink" }))
         .node(166, json!({ "media.class": "Audio/Sink", "client.id": PIPEWIRE }))
         .node(167, json!({ "device.id": 81, "node.description": "", "node.nick": "Nick" }))
+        // the last way, by origin: a program known by nothing but its node.name; another
+        // origin's with no description
+        .client(45, json!({}))
+        .node(168, json!({ "media.class": "Stream/Output/Audio", "client.id": 45, "node.name": "pw-cat" }))
+        .node(169, json!({ "media.class": "Audio/Sink", "client.id": PIPEWIRE, "node.name": "null-sink" }))
         .graph();
     let name = |id: u32| g.nodes[&id].name.clone();
     assert_eq!(name(160).as_deref(), Some("Built-in Audio Analog Stereo"));
@@ -267,6 +280,16 @@ fn model_graph_name_01() {
         Some("Nick"),
         "an empty description is not set"
     );
+    assert_eq!(
+        name(168).as_deref(),
+        Some("pw-cat"),
+        "a program: its node.name last"
+    );
+    assert_eq!(
+        name(169).as_deref(),
+        Some("null-sink"),
+        "virtual: its node.name last"
+    );
 }
 
 #[test]
@@ -278,12 +301,19 @@ fn model_graph_name_02() {
         .node(171, json!({ "media.class": "Stream/Output/Audio", "client.id": 44, "media.name": "a film.mkv" }))
         .node(172, json!({ "device.id": 82, "node.description": "Headset", "media.name": "Headset" }))
         .node(173, json!({ "media.class": "Stream/Output/Audio", "client.id": 44, "node.description": "mpv", "media.name": "mpv" }))
+        // both set and differing from the name: the description first
+        .node(174, json!({ "media.class": "Stream/Output/Audio", "client.id": 44, "node.description": "mpv video", "media.name": "a film.mkv" }))
         .graph();
     let carries = |id: u32| g.nodes[&id].carries.clone();
     assert_eq!(carries(170).as_deref(), Some("OBS Audio Capture"));
     assert_eq!(carries(171).as_deref(), Some("a film.mkv"));
     assert_eq!(carries(172), None, "its media name is its name again");
     assert_eq!(carries(173), None);
+    assert_eq!(
+        carries(174).as_deref(),
+        Some("mpv video"),
+        "the description first"
+    );
 }
 
 #[test]
@@ -369,11 +399,23 @@ fn model_graph_kind_01() {
             json!({ "mediaType": "video", "mediaSubtype": "raw" }),
         )
         .port(204, 200, "output", "later", json!(null))
+        .port(
+            205,
+            200,
+            "output",
+            "other",
+            json!({ "mediaType": "application", "mediaSubtype": "octet-stream" }),
+        )
         .graph();
     assert_eq!(g.ports[&201].media, Media::Audio);
     assert_eq!(g.ports[&202].media, Media::Midi);
     assert_eq!(g.ports[&203].media, Media::Video);
     assert_eq!(g.ports[&204].media, Media::Unknown, "formats not known yet");
+    assert_eq!(
+        g.ports[&205].media,
+        Media::Unknown,
+        "application, not control"
+    );
 }
 
 #[test]

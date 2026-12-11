@@ -37,7 +37,9 @@ fn what(objects: &Objects, graph: &Graph, id: u32) -> (String, String) {
 
 #[test]
 fn ui_engine_inspect_01() {
-    let (objects, graph) = objects_and_graph(&dump());
+    let mut d = dump();
+    d.0.push(json!({ "id": 30, "type": "PipeWire:Interface:Metadata", "props": { "metadata.name": "default" }, "metadata": [] }));
+    let (objects, graph) = objects_and_graph(&d);
     let rows = [
         (47, "Scarlett 2i2 USB Analog Stereo", "node 47 · Audio/Sink"),
         (
@@ -59,6 +61,7 @@ fn ui_engine_inspect_01() {
             "factory 14 · PipeWire:Interface:Node",
         ),
         (0, "pipewire-0", "core 0"),
+        (30, "default", "metadata 30"),
     ];
     for (id, title, under) in rows {
         assert_eq!(

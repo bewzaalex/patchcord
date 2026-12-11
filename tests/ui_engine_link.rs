@@ -231,4 +231,23 @@ fn ui_engine_link_04() {
         Look::of(PORT_FRONT, LINK_PAUSED, LINK_DASH),
         "only listening: dashed, and dimmed while paused"
     );
+    // a passive port at the input end: a stream whose input only listens
+    let g = Dump::new()
+        .node(10, json!({ "media.class": "Stream/Output/Audio" }))
+        .audio(11, 10, "output", "output_FL", "FL")
+        .node(40, json!({ "media.class": "Stream/Input/Audio" }))
+        .port_with(
+            41,
+            "input",
+            json!({ "node.id": 40, "port.name": "input_FL", "audio.channel": "FL", "port.passive": true }),
+            json!({ "mediaType": "audio", "mediaSubtype": "dsp" }),
+        )
+        .link(50, (10, 11), (40, 41), "active")
+        .graph();
+    let (_, pic) = picture(&g);
+    assert_eq!(
+        line(&pic, 50).look,
+        Look::of(PORT_FRONT, 1.0, LINK_DASH),
+        "passive at its input: dashed"
+    );
 }
