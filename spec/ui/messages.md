@@ -38,7 +38,8 @@ Each message Patchcord says, in one place; a requirement that needs one names it
 `{reason}` is the words of whoever refused, as they give them: PipeWire's, the TOML reader's
 (with its line and column), the system's; or, where Patchcord can't even ask PipeWire, its own:
 «the device is gone», «the parameter couldn't be made», «PipeWire's default metadata isn't
-there», «a port is gone», «the connection to PipeWire was lost»; `{file}` is the file's whole path; `{node}` a node's
+there», «a port is gone», «the connection to PipeWire was lost»; `{file}` is the file's whole path, the home directory
+written «~» (P-6); `{node}` a node's
 name, as its block names it; `{device}` a device's name, as Devices names it
 (UI-ENGINE-DEVICES-02); `{profile}` a profile's description, as its `Profile` gives it;
 `{input or output}` «input» or «output», by the node's direction; `{port}` a port's `port.name`; `{route}` a route's description, as

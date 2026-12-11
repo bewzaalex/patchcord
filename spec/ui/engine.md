@@ -405,8 +405,8 @@ The graph MUST be laid out as chains, in rows: a chain is the nodes joined by li
 way. The chains of more nodes come first, then by the lowest id; each
 stands beside the one before it, a column left empty between, while the row stays as wide as
 the widest chain, else it begins the next row, `chain-gap` from the lowest block or frame of
-the row before to the highest of its own. Under them, under a line in `area-line` titled «not
-linked» in `font-mono`, `size-area`, `area-title`, its title at least `block-gap` under the lowest
+the row before to the highest of its own. Under them, under a line in `area-line` titled «NOT
+LINKED» in `font-mono`, `size-area`, `area-title`, its title at least `block-gap` under the lowest
 block or frame, MUST
 stand the nodes with no link, in rows as wide as the widest chain, by id, each row as many
 `slot`s under the one before as its tallest block takes; their first row `block-gap` under the
@@ -826,7 +826,8 @@ Cases:
 - HDMI with no screen: its output's field says its name, dim, its routes in the list not
   available.
 
-Acceptance: test `ui_engine_devices_02`; reference `design/ui/engine/devices.png`, «B», «E», «H».
+Acceptance: test `ui_engine_devices_02`; reference `design/ui/engine/devices.png`, «B», «E», «H»,
+«J».
 
 ### UI-ENGINE-DEVICES-03 — As wide as it may ever need
 

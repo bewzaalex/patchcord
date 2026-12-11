@@ -10,7 +10,9 @@ Patchcord MUST run as a Wayland client.
 
 Cases:
 - an X11 session: Patchcord doesn't start, and says on its standard error that it needs
-  Wayland.
+  Wayland;
+- a Wayland display named that can't be reached, or no GPU and no software renderer to draw
+  with: Patchcord doesn't start, says on its standard error what failed, and exits with 1.
 
 Acceptance: test `integration_desktop_window_01`.
 
@@ -21,6 +23,14 @@ Ctrl+Q MUST quit Patchcord as closing its window does: its state written
 others' nodes left (P-4). A link being carried is dropped, nothing made.
 
 Acceptance: test `integration_desktop_window_02`.
+
+### INTEGRATION-DESKTOP-WINDOW-03 — Its size
+
+Patchcord's window MUST open `window-size` big, unless the desktop gives it another size, and
+MUST NOT be made lower than `window-least-height`, nor narrower than its toolbar allows
+(UI-ENGINE-TOOLBAR-04).
+
+Acceptance: test `integration_desktop_window_03`.
 
 ## SCALE
 

@@ -94,7 +94,7 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `font-sans` | Inter | names, what a node carries, tooltips |
 | `font-mono` | JetBrains Mono | ids, classes, ports, titles |
 | `size-name` | 12.5 px, bold | a node's name |
-| `size-detail` | 9 px | id and class |
+| `size-detail` | 9 px | id and class; what the find field found |
 | `size-carries` | 10 px, italic | what a node carries |
 | `size-port` | 9.5 px | a port's name |
 | `size-title` | 9 px | a group's title |
@@ -138,6 +138,9 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `toolbar-icon` | 14 px | an icon in the toolbar, across |
 | `find-min` | 140 px | the find field, empty or short |
 | `find-max` | 360 px | the find field at its widest |
+| `find-edge` | 1.2 px | the open find field's edge |
+| `window-size` | 1280 × 800 px | the window as it opens (INTEGRATION-DESKTOP-WINDOW-03) |
+| `window-least-height` | 200 px | the lowest the window may be made |
 | `inspector-width` | 460 px | the inspector, the first time it opens |
 | `inspector-min` | 320 px | the inspector at its narrowest |
 | `inspector-max` | half the window's width | the inspector at its widest |
