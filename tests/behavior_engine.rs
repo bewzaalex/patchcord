@@ -358,32 +358,24 @@ fn behavior_engine_link_04() {
         ),
         "the new one first: {asked:?}"
     );
-    // made: the old one stays until the new one works, then goes; the new one selected
+    // made: the old one goes at once, whatever the new one's state; the new one selected
     r.send(Update::Done {
         request: request(&asked[0]),
         result: Ok(Some(60)),
     });
-    assert!(
-        r.asked().is_empty(),
-        "the old one kept while the new one settles"
-    );
-    let mut settling = link_object(60, (10, 11), (30, 31));
-    settling["info"]["state"] = json!("negotiating");
-    r.send(Update::Put(settling));
-    assert!(r.asked().is_empty());
-    // reported paused (its sink asleep): it works, the old one goes as for active
-    let mut paused = link_object(60, (10, 11), (30, 31));
-    paused["info"]["state"] = json!("paused");
-    r.send(Update::Put(paused));
     let asked = r.asked();
     assert!(
         matches!(asked[..], [Command::Unlink { link: 50, .. }]),
-        "paused: {asked:?}"
+        "the old one, at once: {asked:?}"
     );
     r.send(Update::Done {
         request: request(&asked[0]),
         result: Ok(None),
     });
+    // a paused program's link stays init: nothing more is asked
+    let mut waiting = link_object(60, (10, 11), (30, 31));
+    waiting["info"]["state"] = json!("init");
+    r.send(Update::Put(waiting));
     r.send(Update::Put(link_object(60, (10, 11), (30, 31))));
     assert!(r.asked().is_empty(), "asked once");
     r.send(Update::Remove(50));
@@ -393,7 +385,7 @@ fn behavior_engine_link_04() {
         "what was changed, in sight"
     );
 
-    // the old link gone while the new one settles, and its id given to another link: the
+    // the old link gone while the new one is made, and its id given to another link: the
     // other is not taken away; the old one, by its serial, is asked for (P-5)
     let mut r = running();
     let mut old = link_object(50, (10, 11), (20, 21));
@@ -402,16 +394,15 @@ fn behavior_engine_link_04() {
     r.click(r.link_middle(50));
     let (end, to) = (r.dot(21), r.dot(31));
     r.drag(end, to);
-    let asked = r.asked();
-    r.send(Update::Done {
-        request: request(&asked[0]),
-        result: Ok(Some(60)),
-    });
+    let made = r.asked();
     r.send(Update::Remove(50));
     let mut other = link_object(50, (10, 11), (20, 21));
     other["info"]["props"] = json!({ "object.serial": 900 });
     r.send(Update::Put(other));
-    r.send(Update::Put(link_object(60, (10, 11), (30, 31))));
+    r.send(Update::Done {
+        request: request(&made[0]),
+        result: Ok(Some(60)),
+    });
     let asked = r.asked();
     assert!(
         matches!(
@@ -425,7 +416,8 @@ fn behavior_engine_link_04() {
         "{asked:?}"
     );
 
-    // made, then put in error: the new one taken away, the old one kept, and said
+    // made, the old one gone, then the new one put in error once sound flows: as any link in
+    // error, shown and said; Ctrl+Z moves it back
     let mut r = running();
     r.click(r.link_middle(50));
     let (end, to) = (r.dot(21), r.dot(31));
@@ -435,20 +427,36 @@ fn behavior_engine_link_04() {
         request: request(&asked[0]),
         result: Ok(Some(60)),
     });
+    let asked = r.asked();
+    r.send(Update::Done {
+        request: request(&asked[0]),
+        result: Ok(None),
+    });
+    r.send(Update::Remove(50));
     let mut failed = link_object(60, (10, 11), (30, 31));
     failed["info"]["state"] = json!("error");
     failed["info"]["error"] = json!("no common format");
     r.send(Update::Put(failed));
+    assert!(r.asked().is_empty(), "the new one stays, in error");
+    assert!(
+        r.app.said().contains(
+            &"PipeWire made the link from Firefox output_FL to HDMI playback_FL, but put it in error: no common format. It stays, drawn in error, until you take it away."
+        ),
+        "{:?}",
+        r.app.said()
+    );
+    r.key("z", true, false);
     let asked = r.asked();
     assert!(
-        matches!(asked[..], [Command::Unlink { link: 60, .. }]),
-        "the new one: {asked:?}"
-    );
-    assert!(r.app.graph().links.contains_key(&50), "the old one stays");
-    assert!(
-        r.app
-            .said()
-            .contains(&"PipeWire didn't move the link: no common format. The old link stays.")
+        matches!(
+            asked[..],
+            [Command::Link {
+                output_port: 11,
+                input_port: 21,
+                ..
+            }]
+        ),
+        "moved back: {asked:?}"
     );
 
     // not made: the old one stays, and Patchcord says so

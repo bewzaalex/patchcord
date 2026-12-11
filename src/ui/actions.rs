@@ -134,9 +134,7 @@ pub(super) struct Pending {
 /// A link Patchcord made, watched until PipeWire settles it: `active` or `paused`, or `error`.
 pub(super) struct Made {
     ends: Ends,
-    /// For a move, the old link, taken away once this one works (BEHAVIOR-ENGINE-LINK-04).
-    replaces: Option<SeenLink>,
-    /// For a move, what follows once it works: the step recorded, or the undo done.
+    /// What follows once it works: the step recorded, or the undo done.
     then: Then,
     /// Whether the graph has listed it yet: until it has, it is waited for, not gone.
     seen: bool,
@@ -251,23 +249,25 @@ impl App {
             (Asked::Make(ends), Ok(Some(id))) => {
                 let made = Made {
                     ends,
-                    replaces: None,
                     then,
                     seen: false,
                 };
                 self.made.insert(id, made);
             }
             (Asked::Make(_), Ok(None)) => self.succeeded(then),
-            // the new link made: the old one goes once it works (BEHAVIOR-ENGINE-LINK-04)
+            // the new link made: the old one goes at once, whatever the new one's state, so a
+            // move never waits for sound to flow; the new one watched as any made, its error
+            // said if it comes (BEHAVIOR-ENGINE-LINK-04)
             (Asked::MoveMake { old, to }, Ok(Some(id))) => {
                 // the moved link stays selected: the new one, once it is in the graph
                 if self.selection == Some(Selection::Link(old.id)) {
                     self.select_when_seen = Some(id);
                 }
+                self.unlink_seen(old, Then::Nothing);
+                self.succeeded(then);
                 let made = Made {
                     ends: to,
-                    replaces: Some(old),
-                    then,
+                    then: Then::Nothing,
                     seen: false,
                 };
                 self.made.insert(id, made);
@@ -349,32 +349,18 @@ impl App {
     /// What follows from how a link made was settled.
     fn link_settled(&mut self, id: u32, made: Made, how: Settled) {
         let reason = || self.graph.links[&id].error.clone().unwrap_or_default();
-        match (how, made.replaces) {
-            (Settled::Works, Some(old)) => {
-                self.unlink_seen(old, Then::Nothing);
-                self.succeeded(made.then);
-            }
-            (Settled::Works, None) => self.succeeded(made.then),
-            (Settled::Failed, None) => {
+        match how {
+            Settled::Works => self.succeeded(made.then),
+            Settled::Failed => {
                 self.messages.error(made_in_error(&made.ends, &reason()));
                 self.drop_failed_step(made.then);
             }
-            // a move whose new link fails or goes: it is taken away, the old one stays
-            (failed, Some(_)) => {
-                let reason = match failed {
-                    Settled::Failed => reason(),
-                    _ => "the new link went away".into(),
-                };
-                if failed == Settled::Failed {
-                    self.unlink(id, Then::Nothing);
-                }
-                self.messages.error(move_failed(&reason));
+            Settled::Gone => {
                 if self.select_when_seen == Some(id) {
                     self.select_when_seen = None;
                 }
                 self.drop_failed_step(made.then);
             }
-            (Settled::Gone, None) => self.drop_failed_step(made.then),
         }
     }
 
