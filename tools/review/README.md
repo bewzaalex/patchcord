@@ -32,7 +32,9 @@ runs on now:
   holds only on this machine, is not a finding: it is given as a question.
 - Its weight is as REVIEW-6 says: blocker, major or minor.
 - It changes nothing in the repository: no edit, no commit. What it builds or breaks to check
-  something it does in a scratch directory or its own worktree, and puts back.
+  something it does in a scratch directory or its own worktree, and puts back; and it removes
+  what it made there before it ends, its builds above all (the scratch directory may be in
+  memory).
 - It changes nothing in the live audio graph: only the tests that read run live.
 - The graph base, `research/graphs/raw/`, is kept on the maintainer's machine only: it holds
   private data, and none of it is quoted in a finding (P-6); a graph is named by its file.

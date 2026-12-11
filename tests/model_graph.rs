@@ -430,14 +430,14 @@ fn model_graph_kind_02() {
     assert_eq!(g.links[&214].media, Media::Midi, "its output port's");
 }
 
-/// The graph base in research/graphs: real setups, private, kept out of the repository. When
-/// it is there, every graph must read, and every link of a graph with ports start at a port.
+/// The graph base in research/graphs: real setups, private, kept out of the repository, on the
+/// maintainer's machine only; run there before a release (docs/review.md, area 7). Every graph
+/// must read, and every link of a graph with ports start at a port.
 #[test]
+#[ignore = "needs the graph base, research/graphs/raw, kept out of the repository"]
 fn model_graph_on_the_graph_base() {
-    let Ok(dir) = std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/research/graphs/raw"))
-    else {
-        return;
-    };
+    let dir = std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/research/graphs/raw"))
+        .expect("the graph base in research/graphs/raw");
     let mut nodes = 0;
     for entry in dir.flatten() {
         let Ok(text) = std::fs::read_to_string(entry.path()) else {

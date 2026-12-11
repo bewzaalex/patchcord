@@ -42,3 +42,9 @@ jobs:
 
       - name: Tests
         run: cargo test --locked
+
+      # INTEGRATION-DESKTOP-FONTS-01 needs a desktop font with Chinese and one with an emoji
+      - name: Fonts of the desktop's
+        run: |
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk fonts-noto-color-emoji
+          cargo test --locked --test integration_desktop_fonts -- --ignored integration_desktop_fonts_01

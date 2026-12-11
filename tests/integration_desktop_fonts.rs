@@ -43,7 +43,11 @@ fn desktop_has(fs: &mut FontSystem, c: char) -> bool {
     })
 }
 
+/// Needs a desktop font with Chinese and one with an emoji: without them it fails, rather than
+/// pass with that case unchecked. CI installs Noto CJK and Noto Color Emoji and runs it; the
+/// packages' builds, which have neither, leave it out.
 #[test]
+#[ignore = "needs a desktop font with Chinese and one with an emoji"]
 fn integration_desktop_fonts_01() {
     let mut fs = font_system();
     // the fonts it carries draw its own text, installed in the system or not
@@ -61,10 +65,11 @@ fn integration_desktop_fonts_01() {
     // what they lack, from a font of the desktop's that has it
     for (text, what) in [("中文", "Chinese"), ("😀", "an emoji")] {
         let c = text.chars().next().unwrap();
-        if !desktop_has(&mut fs, c) {
-            eprintln!("no font of this desktop has {what}: that case not checked here");
-            continue;
-        }
+        assert!(
+            desktop_has(&mut fs, c),
+            "no font of this desktop has {what}: install one (fonts-noto-cjk, \
+             fonts-noto-color-emoji)"
+        );
         for (ours, had) in drawn_from(&mut fs, text, Face::Sans) {
             assert!(!ours && had, "{what}: from a font of the desktop's");
         }

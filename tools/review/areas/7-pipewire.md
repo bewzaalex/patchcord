@@ -13,7 +13,9 @@ reads, writes and shows, check against that source:
 - that what PipeWire changes without telling is read again (INTEGRATION-PIPEWIRE-READ-01), and
   what it tells is not read again needlessly.
 
-Check each against the graph base: how many graphs, and which, bear it out or don't.
+Check each against the graph base: how many graphs, and which, bear it out or don't; and run
+the test that reads all of it: `cargo test --release --test model_graph -- --ignored
+model_graph_on_the_graph_base`.
 
 Run the live tests that only read: `cargo test --release --test pipewire_live
 integration_pipewire_read_01 -- --ignored`. Run nothing that changes the live graph.
