@@ -17,7 +17,12 @@ pub fn simple(text: Option<&str>) -> Value {
     if let Ok(n) = text.parse::<i64>() {
         return n.into();
     }
-    if let Ok(f) = text.parse::<f32>() {
+    // only what spa_json_parse_float takes: Rust's parser takes «inf» and «nan» too, which
+    // pw-dump keeps as words (1.6.9 spa/utils/json-core.h)
+    let float_like = text
+        .chars()
+        .all(|c| matches!(c, '+' | '-' | '0'..='9' | '.' | 'e' | 'E'));
+    if let Some(f) = float_like.then(|| text.parse::<f32>().ok()).flatten() {
         return float(f);
     }
     Value::String(text.to_string())
@@ -212,6 +217,11 @@ mod tests {
         assert_eq!(simple(None), Value::Null);
         assert_eq!(simple(Some("{ a = 1 }")), json!("{ a = 1 }"));
         assert_eq!(simple(Some("alsa_output.usb")), json!("alsa_output.usb"));
+        // words Rust reads as floats and pw-dump doesn't
+        for word in ["inf", "-Infinity", "NaN", "nan"] {
+            assert_eq!(simple(Some(word)), json!(word), "{word}");
+        }
+        assert_eq!(simple(Some("1e3")), json!(1000.0));
     }
 
     #[test]

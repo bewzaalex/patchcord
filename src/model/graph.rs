@@ -207,6 +207,33 @@ fn name(node: &Object, origin: Origin, client: Option<&Object>) -> Option<String
     }
 }
 
+/// A `node.link-group` naming one group; none for a list, which PipeWire allows and no graph
+/// seen yet has (MODEL-GRAPH-REL-02). PipeWire reads it as a JSON array, its brackets
+/// optional, its items parted by white space, `,`, `:` or `=` (1.6.9 impl-node.c,
+/// pw_strv_parse; spa/utils/json-core.h): more than one item is a list.
+fn one_link_group(value: &str) -> Option<String> {
+    let value = value.trim();
+    if value.starts_with('[') {
+        return None;
+    }
+    let mut items = Vec::new();
+    let (mut item, mut quoted) = (String::new(), false);
+    for c in value.chars() {
+        match c {
+            '"' => quoted = !quoted,
+            ' ' | '\t' | '\r' | '\n' | ',' | ':' | '=' if !quoted => {
+                items.extend((!item.is_empty()).then(|| std::mem::take(&mut item)));
+            }
+            _ => item.push(c),
+        }
+    }
+    items.extend((!item.is_empty()).then_some(item));
+    match items.as_slice() {
+        [one] => Some(one.clone()),
+        _ => None,
+    }
+}
+
 /// What a node carries: the first of its description and media name that differs from its
 /// name (MODEL-GRAPH-NAME-02).
 fn carries(node: &Object, name: Option<&str>) -> Option<String> {
@@ -278,8 +305,7 @@ impl Graph {
                     name,
                     class: o.prop("media.class"),
                     device: o.prop_u32("device.id"),
-                    // a list, which PipeWire allows and no graph seen yet has: in no group
-                    group: o.prop("node.link-group").filter(|g| !g.starts_with('[')),
+                    group: o.prop("node.link-group").and_then(|g| one_link_group(&g)),
                     maker: client.map(|c| (c.id, c.prop("application.name"))),
                     device_made: o
                         .prop("factory.name")
