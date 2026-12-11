@@ -128,7 +128,7 @@ Acceptance: test `ui_engine_toolbar_01`; reference `design/ui/engine/toolbar.png
 
 The view, each panel and Devices MUST show an icon, `toolbar-icon` across, and its word; undo, redo, −
 and + an icon alone; arrange, fit and 1:1 a word; the find field, closed, a magnifier and «Find a
-node». Words in `font-mono`, `size-toolbar`; «Find a node» and what is typed in `font-sans`,
+node», the magnifier in `text-dim`. Words in `font-mono`, `size-toolbar`; «Find a node» and what is typed in `font-sans`,
 `size-field`, as the find field's (BEHAVIOR-ENGINE-FIND-01). What is on, the view shown, a panel or Devices on, MUST be in `selected`, icon and word; a
 panel or Devices off, the zoom's number and «Find a node» in `text-dim`; undo with nothing to undo, redo
 with nothing to do again, − at `zoom-min` and + at `zoom-max`, in `area-line`, their tooltips as
@@ -623,7 +623,7 @@ it apart; values as PipeWire spells them:
 | Selected | Name | Under it |
 |---|---|---|
 | a node | as its block says (UI-ENGINE-BLOCK-03): «Scarlett 2i2 USB Analog Stereo» | «node 47 · Audio/Sink», and under it its origin (UI-ENGINE-SHOWN-08): «origin: hardware · inferred from device.id» |
-| a port | its node's name and `port.name`: «Scarlett 2i2 USB Analog Stereo · playback_FL» | «port 167 · input» |
+| a port | its node's name and `port.name`: «Speakers EQ · playback_FL» | «port 167 · input» |
 | a link | its two nodes' names: «Firefox → Speakers EQ» | «link 85 · output_FL → playback_FL» |
 | a device | `device.description`: «Scarlett 2i2 USB» | «device 52 · Audio/Device» |
 | a client | `application.name`: «Firefox» | «client 33» |
