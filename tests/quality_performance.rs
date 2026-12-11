@@ -385,6 +385,30 @@ fn memory_anon() -> f64 {
 }
 
 /// The GPU memory this process holds, VRAM and GTT, from its DRM fdinfo, in MB.
+/// A size as the kernel writes it in fdinfo, in KiB: the number, then nothing (bytes), KiB or
+/// MiB, as it divides (seen here: all three on one machine).
+fn in_kib(written: &str) -> f64 {
+    let mut parts = written.split_whitespace();
+    let n = parts
+        .next()
+        .and_then(|n| n.parse::<f64>().ok())
+        .unwrap_or(0.0);
+    match parts.next() {
+        None => n / 1024.0,
+        Some("KiB") => n,
+        Some("MiB") => n * 1024.0,
+        Some("GiB") => n * 1024.0 * 1024.0,
+        Some(_) => 0.0,
+    }
+}
+
+#[test]
+fn fdinfo_sizes_read_in_kib() {
+    assert_eq!(in_kib("\t2048"), 2.0, "bytes");
+    assert_eq!(in_kib(" 3 KiB"), 3.0);
+    assert_eq!(in_kib(" 4 MiB"), 4096.0);
+}
+
 fn gpu_memory() -> f64 {
     let mut clients = std::collections::BTreeMap::new();
     for entry in std::fs::read_dir("/proc/self/fdinfo")
@@ -401,11 +425,7 @@ fn gpu_memory() -> f64 {
             }
             for key in ["drm-total-vram:", "drm-total-gtt:"] {
                 if let Some(v) = line.strip_prefix(key) {
-                    kib += v
-                        .split_whitespace()
-                        .next()
-                        .and_then(|n| n.parse::<f64>().ok())
-                        .unwrap_or(0.0);
+                    kib += in_kib(v);
                 }
             }
         }
