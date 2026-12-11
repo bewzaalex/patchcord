@@ -23,10 +23,25 @@ def client(i, app, **props):
                  'info': {'props': {'application.name': app, 'object.id': i, 'object.serial': serial(i), **props}}})
 
 
-def device(i, name, desc, api='alsa', cls='Audio/Device'):
-    objs.append({'id': i, 'type': 'PipeWire:Interface:Device', 'version': 3,
-                 'info': {'props': {'device.name': name, 'device.description': desc, 'device.api': api,
-                                    'media.class': cls, 'object.id': i, 'object.serial': serial(i)}}})
+def device(i, name, desc, api='alsa', cls='Audio/Device', profiles=(), profile=None, routes=(), chosen=()):
+    """A device; an audio one with the profiles it offers (index, name, description), the one it
+    has, the ports it offers (index, name, description, direction, available, its places on the
+    device, the profiles they are in) and the ports its nodes have (Devices, UI-ENGINE-DEVICES)."""
+    info = {'props': {'device.name': name, 'device.description': desc, 'device.api': api,
+                      'media.class': cls, 'object.id': i, 'object.serial': serial(i)}}
+    if profiles:
+        enum = [{'index': k, 'name': n, 'description': d, 'available': 'yes'} for k, n, d in profiles]
+        routes_all = [{'index': k, 'name': n, 'description': d, 'direction': way, 'available': avail,
+                       'devices': list(places), 'profiles': list(in_profiles)}
+                      for k, n, d, way, avail, places, in_profiles in routes]
+        info['params'] = {
+            'EnumProfile': enum,
+            'Profile': [{**p, 'save': False} for p in enum if p['index'] == profile],
+            'EnumRoute': routes_all,
+            'Route': [{**{k: v for k, v in r_.items() if k not in ('devices', 'profiles')}, 'device': place, 'save': False}
+                      for r_ in routes_all for k_, place in chosen if r_['index'] == k_],
+        }
+    objs.append({'id': i, 'type': 'PipeWire:Interface:Device', 'version': 3, 'info': info})
 
 
 def node(i, props, ins=(), outs=(), state='running', media=AUDIO):
@@ -78,20 +93,42 @@ client(36, 'easyeffects', **{'application.process.binary': 'easyeffects'})
 client(37, 'mpv', **{'application.process.binary': 'mpv'})
 client(38, 'Discord', **{'application.process.binary': 'discord'})
 
-device(20, 'alsa_card.usb-Focusrite_Scarlett_2i2', 'Scarlett 2i2 USB')
-device(21, 'bluez_card.WH-1000XM4', 'WH-1000XM4', api='bluez5')
-device(22, 'alsa_card.pci-0000_00_1f.3', 'Built-in Audio')
-device(23, 'alsa_card.pci-0000_03_00.1', 'Radeon HDMI Audio')
+device(20, 'alsa_card.usb-Focusrite_Scarlett_2i2', 'Scarlett 2i2 USB',
+       profiles=[(0, 'off', 'Off'), (1, 'output:analog-stereo+input:analog-stereo', 'Analog Stereo Duplex'),
+                 (2, 'output:analog-stereo', 'Analog Stereo Output'), (3, 'input:analog-stereo', 'Analog Stereo Input'),
+                 (4, 'pro-audio', 'Pro Audio')], profile=1,
+       routes=[(0, 'analog-input', 'Line In', 'Input', 'unknown', [0], [1, 3]),
+               (1, 'analog-output', 'Line Out', 'Output', 'unknown', [1], [1, 2])],
+       chosen=[(0, 0), (1, 1)])
+device(21, 'bluez_card.WH-1000XM4', 'WH-1000XM4', api='bluez5',
+       profiles=[(0, 'off', 'Off'), (1, 'a2dp-sink', 'High Fidelity Playback (A2DP Sink, codec LDAC)'),
+                 (2, 'headset-head-unit', 'Headset Head Unit (HSP/HFP, codec mSBC)')], profile=2,
+       routes=[(0, 'headset-input', 'Headset', 'Input', 'yes', [0], [2]),
+               (1, 'headset-output', 'Headset', 'Output', 'yes', [1], [1, 2])],
+       chosen=[(0, 0)])
+device(22, 'alsa_card.pci-0000_00_1f.3', 'Built-in Audio',
+       profiles=[(0, 'off', 'Off'), (1, 'output:analog-stereo+input:analog-stereo', 'Analog Stereo Duplex'),
+                 (2, 'output:analog-stereo', 'Analog Stereo Output'), (3, 'pro-audio', 'Pro Audio')], profile=1,
+       routes=[(0, 'analog-input-internal-mic', 'Internal Microphone', 'Input', 'unknown', [0], [1]),
+               (1, 'analog-input-headset-mic', 'Headset Microphone', 'Input', 'no', [0], [1]),
+               (2, 'analog-output-speaker', 'Speakers', 'Output', 'unknown', [1], [1, 2]),
+               (3, 'analog-output-headphones', 'Headphones', 'Output', 'no', [1], [1, 2])],
+       chosen=[(0, 0), (2, 1)])
+device(23, 'alsa_card.pci-0000_03_00.1', 'Radeon HDMI Audio',
+       profiles=[(0, 'off', 'Off'), (1, 'output:hdmi-stereo', 'Digital Stereo (HDMI) Output'),
+                 (2, 'output:hdmi-surround', 'Digital Surround 5.1 (HDMI) Output')], profile=1,
+       routes=[(0, 'hdmi-output-0', 'HDMI / DisplayPort 1', 'Output', 'yes', [3], [1, 2])],
+       chosen=[(0, 3)])
 device(24, 'v4l2_device.integrated-camera', 'Integrated Camera', api='v4l2', cls='Video/Device')
 
 WP, PW = 31, 30
 FRONT = ['FL', 'FR']
 
 # the Scarlett: its output and its input
-node(40, {'node.name': 'alsa_output.usb-Focusrite_Scarlett_2i2.analog-stereo', 'node.description': 'Scarlett 2i2 USB Analog Stereo',
+node(40, {'node.name': 'alsa_output.usb-Focusrite_Scarlett_2i2.analog-stereo', 'card.profile.device': 1, 'node.description': 'Scarlett 2i2 USB Analog Stereo',
           'media.class': 'Audio/Sink', 'device.id': 20, 'factory.name': 'api.alsa.pcm.sink', 'client.id': WP},
      ins=[f'playback_{c}' for c in FRONT], outs=[f'monitor_{c}' for c in FRONT])                       # 41..44
-node(45, {'node.name': 'alsa_input.usb-Focusrite_Scarlett_2i2.analog-stereo', 'node.description': 'Scarlett 2i2 USB Analog Stereo',
+node(45, {'node.name': 'alsa_input.usb-Focusrite_Scarlett_2i2.analog-stereo', 'card.profile.device': 0, 'node.description': 'Scarlett 2i2 USB Analog Stereo',
           'media.class': 'Audio/Source', 'device.id': 20, 'factory.name': 'api.alsa.pcm.source', 'client.id': WP},
      outs=[f'capture_{c}' for c in FRONT])                                                               # 46, 47
 
@@ -123,7 +160,7 @@ node(84, {'node.name': 'bluez_capture_internal.WH-1000XM4', 'node.description': 
           'media.class': 'Stream/Input/Audio/Internal', 'node.link-group': 'loopback-7-20', 'node.passive': True,
           'target.object': 'bluez_input.WH-1000XM4.0', 'client.id': WP},
      ins=['input_MONO'], outs=['monitor_MONO'])                                                         # 85, 86
-node(87, {'node.name': 'bluez_input.WH-1000XM4', 'node.description': 'WH-1000XM4', 'media.name': 'WH-1000XM4 output',
+node(87, {'node.name': 'bluez_input.WH-1000XM4', 'card.profile.device': 0, 'node.description': 'WH-1000XM4', 'media.name': 'WH-1000XM4 output',
           'media.class': 'Audio/Source', 'device.id': 21, 'node.link-group': 'loopback-7-20', 'client.id': WP},
      outs=['capture_MONO'])                                                                              # 88
 node(90, {'node.name': 'OBS Studio', 'application.name': 'OBS Studio', 'media.name': 'OBS Audio Capture',
@@ -143,7 +180,7 @@ node(105, {'node.name': 'ee_soe_equalizer', 'node.description': 'Equalizer', 'me
 node(110, {'node.name': 'ee_soe_limiter', 'node.description': 'Limiter', 'media.name': 'ee_soe_limiter',
            'node.nick': 'limiter', 'node.link-group': 'ee_sink_group', 'client.id': 36},
      ins=[f'input_{c}' for c in FRONT], outs=[f'output_{c}' for c in FRONT])                          # 111..114
-node(115, {'node.name': 'alsa_output.pci-0000_00_1f.3.analog-stereo', 'node.description': 'Built-in Audio Analog Stereo',
+node(115, {'node.name': 'alsa_output.pci-0000_00_1f.3.analog-stereo', 'card.profile.device': 1, 'node.description': 'Built-in Audio Analog Stereo',
            'media.class': 'Audio/Sink', 'device.id': 22, 'factory.name': 'api.alsa.pcm.sink', 'client.id': WP},
      ins=[f'playback_{c}' for c in FRONT], outs=[f'monitor_{c}' for c in FRONT])                      # 116..119
 
@@ -151,7 +188,7 @@ node(115, {'node.name': 'alsa_output.pci-0000_00_1f.3.analog-stereo', 'node.desc
 node(120, {'node.name': 'Spotify', 'application.name': 'Spotify', 'media.name': 'Spotify',
            'media.class': 'Stream/Output/Audio', 'client.id': 33},
      outs=[f'output_{c}' for c in FRONT], state='idle')                                                 # 121, 122
-node(125, {'node.name': 'alsa_output.pci-0000_03_00.1.hdmi-stereo', 'node.description': 'Radeon HDMI / DisplayPort 1 Output',
+node(125, {'node.name': 'alsa_output.pci-0000_03_00.1.hdmi-stereo', 'card.profile.device': 3, 'node.description': 'Radeon HDMI / DisplayPort 1 Output',
            'media.class': 'Audio/Sink', 'device.id': 23, 'factory.name': 'api.alsa.pcm.sink', 'client.id': WP},
      ins=[f'playback_{c}' for c in FRONT], outs=[f'monitor_{c}' for c in FRONT], state='suspended')   # 126..129
 
@@ -164,7 +201,7 @@ node(132, {'node.name': 'Firefox', 'application.name': 'Firefox', 'media.name': 
      ins=['input_1'], media=VIDEO)                                                                       # 133
 
 # not linked: the built-in microphone, Discord waiting to record
-node(135, {'node.name': 'alsa_input.pci-0000_00_1f.3.analog-stereo', 'node.description': 'Built-in Audio Analog Stereo',
+node(135, {'node.name': 'alsa_input.pci-0000_00_1f.3.analog-stereo', 'card.profile.device': 0, 'node.description': 'Built-in Audio Analog Stereo',
            'media.class': 'Audio/Source', 'device.id': 22, 'factory.name': 'api.alsa.pcm.source', 'client.id': WP},
      outs=[f'capture_{c}' for c in FRONT], state='suspended')                                           # 136, 137
 node(140, {'node.name': 'Discord', 'application.name': 'Discord', 'media.name': 'record',
@@ -186,6 +223,15 @@ link(220, 105, 108, 110, 111); link(221, 105, 109, 110, 112)    # → the limite
 link(222, 110, 113, 115, 116); link(223, 110, 114, 115, 117)    # → the headphones
 link(224, 120, 121, 125, 126, 'paused'); link(225, 120, 122, 125, 127, 'paused')  # Spotify, paused
 link(226, 130, 131, 132, 133)                                   # camera → Firefox
+
+# the default output and input, as WirePlumber says them (UI-ENGINE-DEVICES-05)
+objs.append({'id': 15, 'type': 'PipeWire:Interface:Metadata', 'version': 3,
+             'props': {'metadata.name': 'default', 'object.id': 15, 'object.serial': serial(15)},
+             'metadata': [{'subject': 0, 'key': k, 'type': 'Spa:String:JSON', 'value': {'name': v}} for k, v in [
+                 ('default.configured.audio.sink', 'alsa_output.usb-Focusrite_Scarlett_2i2.analog-stereo'),
+                 ('default.audio.sink', 'alsa_output.usb-Focusrite_Scarlett_2i2.analog-stereo'),
+                 ('default.configured.audio.source', 'bluez_input.WH-1000XM4'),
+                 ('default.audio.source', 'bluez_input.WH-1000XM4')]]})
 
 ids = [o['id'] for o in objs]
 assert len(ids) == len(set(ids)), 'an id twice'

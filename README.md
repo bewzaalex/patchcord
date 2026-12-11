@@ -21,6 +21,8 @@ are planned ([docs/vision.md](docs/vision.md)). There is no release of it yet.
   PipeWire spells it.
 - Under the hood (U): every other object PipeWire has, its load (as `pw-top`), problems and
   events.
+- Devices (D): every sound device's profile, its ports and the default input and output, seen
+  at once and chosen there.
 - Says what it only infers, and from what: a node's origin, how sound goes inside a group.
 
 ![A node selected, its links yellow; the inspector beside the graph](docs/screenshots/inspector.png)
@@ -35,7 +37,7 @@ goes is a link you can see ([docs/principles.md](docs/principles.md)).
 | Key | What it does |
 |---|---|
 | Ctrl+F | find a node |
-| Esc | clear the selection; close the find field; drop a carried link |
+| Esc | clear the selection; close the find field or a list in Devices; drop a carried link |
 | Delete | take the selected link away |
 | Ctrl+Z / Ctrl+Shift+Z | undo / do again |
 | A | lay the graph out afresh |
@@ -44,6 +46,7 @@ goes is a link you can see ([docs/principles.md](docs/principles.md)).
 | Ctrl+= / Ctrl+- | zoom in / out |
 | I | the inspector, on and off |
 | U | Under the hood, on and off |
+| D | Devices, on and off |
 | Ctrl+Q | quit |
 
 All of them: [spec/behavior/keys.md](spec/behavior/keys.md).
