@@ -62,8 +62,8 @@ Acceptance: test `behavior_engine_link_02`; reference
 
 Within `link-snap` of a port that can take it, the pointer and the port's dot both in the
 graph's room (UI-ENGINE-TOOLBAR-01) and neither under Devices' card or a list of it
-(UI-ENGINE-DEVICES-01, 04), the carried link MUST hold to that port and show as it
-will be, a ring in `selected` round its dot; let go there, Patchcord MUST ask PipeWire for the
+(UI-ENGINE-DEVICES-01, 04), the carried link MUST hold to that port, of two or more the
+nearest, and show as it will be, a ring in `selected` round its dot; let go there, Patchcord MUST ask PipeWire for the
 link. Let go anywhere else, or Esc, Patchcord MUST NOT make a link.
 
 Cases:
@@ -216,7 +216,8 @@ Acceptance: test `behavior_engine_nav_02`.
 
 ### BEHAVIOR-ENGINE-NAV-03 — The whole graph in sight
 
-F (fit) MUST zoom and move so the whole graph fits the graph's room (UI-ENGINE-TOOLBAR-01);
+F (fit) MUST zoom and move so the whole graph fits the graph's room (UI-ENGINE-TOOLBAR-01),
+the zoom within `zoom-min` and `zoom-max` (BEHAVIOR-ENGINE-NAV-01);
 Ctrl+0 MUST set the zoom to 100 %, a scale of 1 (tokens.md), about the middle of the graph's
 room, as Ctrl+= and Ctrl+− zoom (BEHAVIOR-ENGINE-NAV-01).
 
@@ -264,7 +265,8 @@ Acceptance: test `behavior_engine_find_02` on the test graphs; reference
 ### BEHAVIOR-ENGINE-FIND-03 — Going from one to the next
 
 Enter MUST select the next match, Shift+Enter the one before, round from the last to the first;
-the graph moves to show it. The field MUST then say which one it is: «1 of 2».
+the graph moves to show it, dimmed as for any selection (UI-ENGINE-SELECT-01), the other matches
+with the rest. Typing MUST drop the selection, so what is found shows again. The field MUST then say which one it is: «1 of 2».
 
 Acceptance: test `behavior_engine_find_03`; reference
 `design/ui/engine/find.png`, «2».
