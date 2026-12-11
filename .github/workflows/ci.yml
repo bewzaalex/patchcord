@@ -31,8 +31,8 @@ jobs:
       # the version Cargo.toml names in rust-version
       - name: Rust
         run: |
-          rustup toolchain install 1.98 --profile minimal -c rustfmt,clippy
-          rustup default 1.98
+          rustup toolchain install 1.93 --profile minimal -c rustfmt,clippy
+          rustup default 1.93
 
       - name: Formatted
         run: cargo fmt --check
