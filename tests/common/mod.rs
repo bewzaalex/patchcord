@@ -23,7 +23,11 @@ pub fn picture(g: &Graph) -> (Layout, Picture) {
 /// The request a command was asked with.
 pub fn request(c: &Command) -> u64 {
     match c {
-        Command::Link { request, .. } | Command::Unlink { request, .. } => *request,
+        Command::Link { request, .. }
+        | Command::Unlink { request, .. }
+        | Command::Profile { request, .. }
+        | Command::Port { request, .. }
+        | Command::Default { request, .. } => *request,
         Command::Profiler(_) => panic!("not a request"),
     }
 }
@@ -248,6 +252,13 @@ impl Running {
     /// messages), its text measured as JetBrains Mono's advance would: 0.6 of its size a letter.
     pub fn draw(&mut self) -> patchcord::render::picture::Picture {
         let window = WINDOW;
+        self.app.window_picture(&mut Measure, window)
+    }
+
+    /// The window resized to `window`, and drawn at that size.
+    #[allow(dead_code)]
+    pub fn draw_in(&mut self, window: [f32; 2]) -> patchcord::render::picture::Picture {
+        self.app.resized(window, 1.0);
         self.app.window_picture(&mut Measure, window)
     }
 

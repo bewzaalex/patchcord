@@ -14,6 +14,7 @@ mod spelling;
 
 use pipewire as pw;
 use pw::proxy::ProxyT;
+use pw::spa::param::ParamType;
 use pw::spa::utils::dict::DictRef;
 use pw::types::ObjectType;
 use serde_json::{Map, Value, json};
@@ -69,6 +70,28 @@ pub enum Command {
     Unlink { request: u64, link: u32 },
     /// The profiler listened to, or not (UI-ENGINE-UTH-04).
     Profiler(bool),
+    /// A device given a profile, by its index, for WirePlumber to keep
+    /// (BEHAVIOR-ENGINE-DEVICES-02).
+    Profile {
+        request: u64,
+        device: u32,
+        index: u32,
+    },
+    /// A device's node, at its place on the device (`card.profile.device`), given a port, by
+    /// its index, for WirePlumber to keep (BEHAVIOR-ENGINE-DEVICES-03).
+    Port {
+        request: u64,
+        device: u32,
+        index: u32,
+        place: u32,
+    },
+    /// A node made the default output (`sink`) or input, by its `node.name`
+    /// (BEHAVIOR-ENGINE-DEVICES-04).
+    Default {
+        request: u64,
+        sink: bool,
+        node_name: String,
+    },
 }
 
 /// Starts the thread. Each update is sent on `updates`, then `wake` is called so the window
@@ -342,6 +365,53 @@ fn run(
     (commands.deattach(), why)
 }
 
+/// A setting asked, waiting for the sync after it.
+struct Setting {
+    /// The proxy it was asked of: an error PipeWire says for it is the refusal.
+    proxy: u32,
+    request: u64,
+    sync: i32,
+}
+
+/// A `Profile` parameter: the profile by its index, to be saved.
+fn profile_pod(index: u32) -> Option<Vec<u8>> {
+    use pw::spa::pod::{Object, Property, Value};
+    use pw::spa::sys as spa;
+    param_pod(Object {
+        type_: spa::SPA_TYPE_OBJECT_ParamProfile,
+        id: spa::SPA_PARAM_Profile,
+        properties: vec![
+            Property::new(spa::SPA_PARAM_PROFILE_index, Value::Int(index as i32)),
+            Property::new(spa::SPA_PARAM_PROFILE_save, Value::Bool(true)),
+        ],
+    })
+}
+
+/// A `Route` parameter: the port by its index, for the device's node at its place, to be saved.
+fn route_pod(index: u32, place: u32) -> Option<Vec<u8>> {
+    use pw::spa::pod::{Object, Property, Value};
+    use pw::spa::sys as spa;
+    param_pod(Object {
+        type_: spa::SPA_TYPE_OBJECT_ParamRoute,
+        id: spa::SPA_PARAM_Route,
+        properties: vec![
+            Property::new(spa::SPA_PARAM_ROUTE_index, Value::Int(index as i32)),
+            Property::new(spa::SPA_PARAM_ROUTE_device, Value::Int(place as i32)),
+            Property::new(spa::SPA_PARAM_ROUTE_save, Value::Bool(true)),
+        ],
+    })
+}
+
+fn param_pod(object: pw::spa::pod::Object) -> Option<Vec<u8>> {
+    use pw::spa::pod::serialize::PodSerializer;
+    let (cursor, _) = PodSerializer::serialize(
+        std::io::Cursor::new(Vec::new()),
+        &pw::spa::pod::Value::Object(object),
+    )
+    .ok()?;
+    Some(cursor.into_inner())
+}
+
 /// One connection's state, which its listeners share. Its proxies come first, so they go
 /// before the registry and the core they were made with.
 struct Session {
@@ -355,6 +425,10 @@ struct Session {
     finished: Rc<RefCell<Vec<u64>>>,
     /// Unlinks asked, by link.
     unlinking: RefCell<HashMap<u32, Unlinking>>,
+    /// A parameter or a metadata entry asked to be set, until the sync after it: refused, PipeWire
+    /// says so before it, as an error on the core for the asking proxy (1.6.9 impl-device.c
+    /// device_set_param, resource.c pw_resource_errorv_id).
+    setting: RefCell<Vec<Setting>>,
     /// The profiler PipeWire lists, bound only while the window wants it.
     profiler: RefCell<ProfilerState>,
     registry: pw::registry::RegistryRc,
@@ -384,6 +458,7 @@ impl Session {
             making: RefCell::default(),
             finished: Rc::default(),
             unlinking: RefCell::default(),
+            setting: RefCell::default(),
             profiler: RefCell::new(ProfilerState {
                 wanted: connection.profiler_wanted.get(),
                 ..Default::default()
@@ -444,10 +519,35 @@ impl Session {
             shared.tell.send(Update::Connected);
         }
         shared.store.borrow_mut().params_done(seq, &shared.tell);
+        // a setting with no error before its sync: PipeWire took it
+        let taken: Vec<Setting> = {
+            let mut setting = self.setting.borrow_mut();
+            let (taken, waiting) = setting.drain(..).partition(|s| s.sync == seq);
+            *setting = waiting;
+            taken
+        };
+        for s in taken {
+            shared.tell.send(Update::Done {
+                request: s.request,
+                result: Ok(None),
+            });
+        }
     }
 
-    /// An error about one request: a refused unlink is said as its answer.
-    fn refused(&self, seq: i32, message: &str) {
+    /// An error about one request: a refused unlink, or a refused setting, said as its answer.
+    fn refused(&self, proxy: u32, seq: i32, message: &str) {
+        let setting = {
+            let mut setting = self.setting.borrow_mut();
+            let at = setting.iter().position(|s| s.proxy == proxy);
+            at.map(|i| setting.remove(i))
+        };
+        if let Some(s) = setting {
+            self.shared.tell.send(Update::Done {
+                request: s.request,
+                result: Err(message.to_string()),
+            });
+            return;
+        }
         // a refused unlink is told on the registry, by the number of the message that asked
         // it, not by the link (PipeWire 1.6.9 impl-core.c registry_destroy)
         let refused = self
@@ -481,7 +581,96 @@ impl Session {
             } => self.make_link(request, output_port, input_port),
             Command::Profiler(on) => self.want_profiler(on),
             Command::Unlink { request, link } => self.unlink(request, link),
+            Command::Profile {
+                request,
+                device,
+                index,
+            } => self.set_device(request, device, ParamType::Profile, profile_pod(index)),
+            Command::Port {
+                request,
+                device,
+                index,
+                place,
+            } => self.set_device(request, device, ParamType::Route, route_pod(index, place)),
+            Command::Default {
+                request,
+                sink,
+                node_name,
+            } => self.set_default(request, sink, &node_name),
         }
+    }
+
+    /// A device's parameter set, marked to be saved; the answer comes as `Done`.
+    fn set_device(&self, request: u64, device: u32, id: ParamType, pod: Option<Vec<u8>>) {
+        let proxy = self
+            .bound
+            .borrow()
+            .get(&device)
+            .and_then(|b| b.proxy::<pw::device::Device>());
+        let (Some(proxy), Some(bytes)) = (proxy, pod) else {
+            self.answer(request, Err("the device is gone".into()));
+            return;
+        };
+        let Some(pod) = pw::spa::pod::Pod::from_bytes(&bytes) else {
+            self.answer(request, Err("the parameter couldn't be made".into()));
+            return;
+        };
+        proxy.set_param(id, 0, pod);
+        self.wait_for(request, proxy.upcast_ref().id());
+    }
+
+    /// The default output or input: its `node.name` in the `default` metadata's configured
+    /// entry, which WirePlumber follows and keeps (BEHAVIOR-ENGINE-DEVICES-04).
+    fn set_default(&self, request: u64, sink: bool, node_name: &str) {
+        let id = self
+            .shared
+            .store
+            .borrow()
+            .objects
+            .iter()
+            .find(|(_, o)| {
+                o["type"] == "PipeWire:Interface:Metadata"
+                    && o["props"]["metadata.name"] == "default"
+            })
+            .map(|(id, _)| *id);
+        let proxy = id.and_then(|id| {
+            self.bound
+                .borrow()
+                .get(&id)
+                .and_then(|b| b.proxy::<pw::metadata::Metadata>())
+        });
+        let Some(proxy) = proxy else {
+            self.answer(
+                request,
+                Err("PipeWire's default metadata isn't there".into()),
+            );
+            return;
+        };
+        let key = if sink {
+            "default.configured.audio.sink"
+        } else {
+            "default.configured.audio.source"
+        };
+        let value = json!({ "name": node_name }).to_string();
+        proxy.set_property(0, key, Some("Spa:String:JSON"), Some(&value));
+        self.wait_for(request, proxy.upcast_ref().id());
+    }
+
+    /// A setting asked of a proxy: answered at the sync after it, unless an error for that
+    /// proxy comes first.
+    fn wait_for(&self, request: u64, proxy: u32) {
+        match self.shared.core.sync(0) {
+            Ok(sync) => self.setting.borrow_mut().push(Setting {
+                proxy,
+                request,
+                sync: sync.raw(),
+            }),
+            Err(e) => self.answer(request, Err(e.to_string())),
+        }
+    }
+
+    fn answer(&self, request: u64, result: Result<Option<u32>, String>) {
+        self.shared.tell.send(Update::Done { request, result });
     }
 
     /// Asks PipeWire for a link through its link factory; the answer comes back as `Done`.
@@ -760,7 +949,7 @@ fn listen_to_core(
                     l.quit();
                 }
             } else {
-                on_error.refused(seq, message);
+                on_error.refused(id, seq, message);
             }
         })
         .register()
@@ -832,6 +1021,20 @@ mod tests {
         assert_eq!(
             known_after(false, &known, [1].into_iter()),
             HashSet::from([1, 2])
+        );
+    }
+
+    #[test]
+    fn integration_pipewire_write_01() {
+        // what Patchcord sets, read back as PipeWire would hand it on: a profile by its index,
+        // a port by its index for a node's place, each to be saved (BEHAVIOR-ENGINE-DEVICES-02, 03)
+        assert_eq!(
+            pod::to_json(&profile_pod(3).unwrap()),
+            json!({ "index": 3, "save": true })
+        );
+        assert_eq!(
+            pod::to_json(&route_pod(2, 4).unwrap()),
+            json!({ "index": 2, "device": 4, "save": true })
         );
     }
 }

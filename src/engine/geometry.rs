@@ -1,7 +1,7 @@
 //! Where things are on a block and along a link, in the scene's pixels at a scale of 1
 //! (spec/tokens.md).
 
-use crate::model::{Graph, Node, Port};
+use crate::model::{Graph, NamePart, Node, Port, name_parts};
 use crate::tokens::LOOP_REACH;
 pub use crate::tokens::{BLOCK_HEAD, BLOCK_WIDTH, PORT_ROW};
 /// Room under the last row of ports: `frame-radius` (UI-ENGINE-BLOCK-07).
@@ -21,32 +21,6 @@ fn port_order(p: &Port) -> (u32, u32, Vec<NamePart>) {
         return (1, n, Vec::new());
     }
     (2, 0, name_parts(&p.name))
-}
-
-/// A part of a name as ports are ordered by it: a number as a number, before words; words
-/// with no difference between capital and small letters (UI-ENGINE-BLOCK-06).
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-enum NamePart {
-    Number(u64),
-    Word(String),
-}
-
-fn name_parts(name: &str) -> Vec<NamePart> {
-    let mut parts = Vec::new();
-    let mut rest = name;
-    while let Some(c) = rest.chars().next() {
-        let digit = c.is_ascii_digit();
-        let end = rest
-            .find(|ch: char| ch.is_ascii_digit() != digit)
-            .unwrap_or(rest.len());
-        let (part, more) = rest.split_at(end);
-        parts.push(match part.parse() {
-            Ok(n) if digit => NamePart::Number(n),
-            _ => NamePart::Word(part.to_lowercase()),
-        });
-        rest = more;
-    }
-    parts
 }
 
 /// A node's inputs and outputs in the order they stand.

@@ -5,7 +5,8 @@ use crate::render::picture::{Face, Label, Look, Picture, circle, closed, inside}
 use crate::tokens::Colour;
 use crate::tokens::{FIND_MAX, FIND_MIN, SELECTED, TEXT, TEXT_DIM};
 
-const HEIGHT: f32 = 20.0;
+/// `field-height`, as a field to choose from in Devices.
+const HEIGHT: f32 = crate::tokens::FIELD_HEIGHT;
 /// Room round the magnifier and at the field's ends.
 const PAD: f32 = 6.0;
 /// The magnifier's box, `toolbar-icon`, as the toolbar's; what is typed starts `AFTER_ICON` past
@@ -14,7 +15,8 @@ const ICON: f32 = crate::tokens::TOOLBAR_ICON;
 const AFTER_ICON: f32 = 6.0;
 const TEXT_X: f32 = PAD + ICON + AFTER_ICON;
 const BEFORE_SAID: f32 = 14.0;
-pub(super) const TEXT_SIZE: f32 = 11.0;
+/// `size-field`, as a field's words in Devices.
+pub(super) const TEXT_SIZE: f32 = crate::tokens::SIZE_FIELD;
 const SAID_SIZE: f32 = 9.0;
 /// The field's ground (`field-ground`, spec/tokens.md).
 const GROUND: Colour = crate::tokens::FIELD_GROUND;

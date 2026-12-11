@@ -337,6 +337,7 @@ fn ui_engine_toolbar_03_steps() {
             zoom_max: false,
             inspector: false,
             under_the_hood: false,
+            devices: false,
             find: None,
         };
         (tooltip(Button::Undo, &state), tooltip(Button::Redo, &state))
@@ -393,14 +394,15 @@ fn ui_engine_toolbar_04() {
             (false, false, false)
         ]
     );
-    // at its narrowest it still fits the least width it asks for, nothing over anything
+    // at its narrowest, the find field closed, it still fits the least width it asks for,
+    // nothing over anything
     let least = r.app.toolbar().least_width;
     assert!(least > 300.0 && least < 1280.0, "{least}");
     draw_at(&mut r, least);
     let (find, under) = (place(&r, Button::Find), place(&r, Button::UnderTheHood));
     assert!(find[0] + find[2] < under[0], "{find:?} {under:?}");
-    // the window at its narrowest, the find field opened and typed on far past its room: it
-    // stays clear of the panels' buttons, at least `find-min` wide, what is typed cut at its start
+    // the window at its narrowest, the find field opened and typed on far past its room: at
+    // least `find-min` wide, over the panels' buttons, what is typed cut at its start
     r.key("f", true, false);
     for c in "a long name of a node typed on and on".chars() {
         r.key(&c.to_string(), false, false);
@@ -422,8 +424,21 @@ fn ui_engine_toolbar_04() {
         xs.fold(f32::MIN, f32::max),
     );
     assert!(right - left >= FIND_MIN - 0.5, "{left}..{right}");
-    let under = place(&r, Button::UnderTheHood);
-    assert!(right < under[0], "{right} under the panels at {}", under[0]);
+    assert!(right <= least, "inside the window: {right} of {least}");
+    // over a panel's button: a click there is the field's, the panel stays as it was
+    let covered = [Button::Devices, Button::UnderTheHood, Button::Inspector]
+        .into_iter()
+        .map(|b| place(&r, b))
+        .find(|b| middle(b)[0] < right)
+        .expect("the field over a panel's button");
+    let kept = r.app.kept_state();
+    r.click(middle(&covered));
+    let now = r.app.kept_state();
+    assert_eq!(
+        (now.devices, now.under_the_hood.on, now.inspector.on),
+        (kept.devices, kept.under_the_hood.on, kept.inspector.on),
+        "no panel turned on or off"
+    );
     assert!(
         pic.labels.iter().any(|l| l.text.starts_with('…')),
         "what is typed cut at its start"

@@ -46,6 +46,8 @@ pub struct Settings {
     pub message_time: Duration,
     /// `text.hinting`
     pub text_hinting: bool,
+    /// `render.shadows`
+    pub render_shadows: bool,
     /// `render.smoothing`
     pub render_smoothing: bool,
 }
@@ -56,6 +58,7 @@ impl Default for Settings {
             undo_steps: UNDO_STEPS,
             message_time: MESSAGE_TIME,
             text_hinting: false,
+            render_shadows: true,
             render_smoothing: true,
         }
     }
@@ -83,6 +86,9 @@ pub fn settings_template() -> String {
          # hinting = false\n\
          \n\
          [render]\n\
+         # whether what floats over the graph, Devices and its lists, casts a soft shadow\n\
+         # shadows = true\n\
+         \n\
          # whether edges of lines and frames are smoothed: false shows them stepped, but takes\n\
          # about half the GPU memory and draws somewhat faster\n\
          # smoothing = true\n",
@@ -279,6 +285,18 @@ pub fn read_settings(path: &Path) -> Read<Settings> {
             )),
         }
     }
+    if let Some(v) = at(&table, "render.shadows") {
+        match v.as_bool() {
+            Some(b) => settings.render_shadows = b,
+            None => notices.push(setting_set_aside(
+                path,
+                "render.shadows",
+                v,
+                "true or false",
+                "true",
+            )),
+        }
+    }
     if let Some(v) = at(&table, "render.smoothing") {
         match v.as_bool() {
             Some(b) => settings.render_smoothing = b,
@@ -351,6 +369,8 @@ pub mod tab {
 pub struct State {
     pub inspector: Panel,
     pub under_the_hood: Panel,
+    /// Whether Devices is on (BEHAVIOR-ENGINE-DEVICES-01).
+    pub devices: bool,
     /// The file as read, so keys Patchcord doesn't know are written back as they were
     /// (BEHAVIOR-CONFIG-UNKNOWN-01).
     read: Table,
@@ -370,6 +390,7 @@ impl Default for State {
                 size: UTH_HEIGHT,
                 tab: UTH_TABS[0].into(),
             },
+            devices: false,
             read: Table::new(),
         }
     }
@@ -415,6 +436,7 @@ fn read_panel(
 
 const INSPECTOR: &str = "engine.inspector";
 const UTH: &str = "engine.under-the-hood";
+const DEVICES_ON: &str = "engine.devices.on";
 
 /// Reads the state; with no file, the state of a first start (BEHAVIOR-CONFIG-STATE-01,
 /// BEHAVIOR-CONFIG-BAD-01).
@@ -455,6 +477,12 @@ pub fn read_state(path: &Path) -> Read<State> {
         &mut state.under_the_hood,
         &mut notices,
     );
+    if let Some(v) = at(&table, DEVICES_ON) {
+        match v.as_bool() {
+            Some(b) => state.devices = b,
+            None => notices.push(state_set_aside(path, DEVICES_ON, v, "false")),
+        }
+    }
     state.read = table;
     Read {
         values: state,
@@ -482,6 +510,7 @@ impl State {
                 Value::String(panel.tab.clone()),
             );
         }
+        set(&mut table, DEVICES_ON, Value::Boolean(self.devices));
         toml::to_string(&table).expect("a table writes as TOML")
     }
 

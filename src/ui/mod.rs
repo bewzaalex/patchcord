@@ -1,6 +1,7 @@
 //! The window: PipeWire's changes in, the user's mouse and keys, frames out.
 
 mod actions;
+pub mod devices;
 pub mod find;
 pub mod inspector;
 pub mod keys;
@@ -127,6 +128,7 @@ pub struct App {
     state: State,
     inspector: Inspector,
     under_the_hood: UnderTheHood,
+    devices: devices::Devices,
     /// What PipeWire reported, the last `events-kept` of it (UI-ENGINE-UTH-05).
     events: VecDeque<Event>,
     /// The profiler's latest cycle of each driver (UI-ENGINE-UTH-04), and whether it is
@@ -146,16 +148,23 @@ pub struct App {
 }
 
 impl App {
-    /// The graph's room: the window less the toolbar and the panels, as x, y, width, height
-    /// (UI-ENGINE-TOOLBAR-01).
+    /// The graph's room: the window less the toolbar, the panels and Devices' band, as x, y,
+    /// width, height (UI-ENGINE-TOOLBAR-01, UI-ENGINE-DEVICES-01).
     pub fn graph_room(&self) -> Rect {
         let [w, h] = self.window_size;
+        let top = self.under_toolbar(w);
         [
             0.0,
-            TOOLBAR_HEIGHT,
+            top,
             w - self.inspector.width(w),
-            h - TOOLBAR_HEIGHT - self.under_the_hood.height(h),
+            (h - top - self.under_the_hood.height(h)).max(0.0),
         ]
+    }
+
+    /// Where the graph and the inspector begin in a window `width` wide: under the toolbar,
+    /// and under Devices where it is a band (UI-ENGINE-DEVICES-01, UI-ENGINE-INSPECT-01).
+    fn under_toolbar(&self, width: f32) -> f32 {
+        TOOLBAR_HEIGHT + self.devices.band(width - self.inspector.width(width))
     }
 
     /// The middle of the graph's room, which the keys zoom about (BEHAVIOR-ENGINE-NAV-01).
@@ -326,6 +335,7 @@ impl App {
     /// The graph, its layout and its picture again, after a change.
     fn rebuild(&mut self) {
         self.graph = Graph::from_objects(&self.objects, self.own_client());
+        self.devices.refresh(&self.objects, &self.graph);
         let layout = match &self.layout {
             Some(old) if self.fitted => old.update(&self.graph),
             _ => Layout::afresh(&self.graph),
@@ -536,9 +546,19 @@ impl App {
             Action::ZoomOut => self.view.zoom_at(middle, 1.0 / KEY_ZOOM),
             Action::Inspector => self.inspector.toggle(),
             Action::UnderTheHood => self.under_the_hood.toggle(),
+            Action::Devices => self.devices.toggle(),
         }
         self.tip_again();
         self.redraw();
+    }
+
+    /// The toolbar's button at a point, unless the find field, open, stands over it there
+    /// (UI-ENGINE-TOOLBAR-04).
+    fn toolbar_button(&self, at: [f32; 2]) -> Option<toolbar::Button> {
+        if self.find.as_ref().is_some_and(|f| f.over(at)) {
+            return None;
+        }
+        self.toolbar.button_at(at)
     }
 
     /// The tooltip said again after an action, the pointer still: over undo or redo it names
@@ -565,6 +585,7 @@ impl App {
             zoom_max: self.view.zoom >= ZOOM_MAX,
             inspector: self.inspector.frame.panel().on,
             under_the_hood: self.under_the_hood.frame.panel().on,
+            devices: self.devices.on,
             find,
         }
     }
@@ -577,7 +598,9 @@ impl App {
         let mut pic = Picture::default();
         let under = self.under_the_hood.place(window);
         let id = self.selected_id();
-        let place = self.inspector.place(window, TOOLBAR_HEIGHT, under[1]);
+        let place = self
+            .inspector
+            .place(window, self.under_toolbar(window[0]), under[1]);
         let mut note_lines =
             |t: &str, width: f32| text.lines(t, Face::Sans, inspector::NOTE_SIZE, width);
         self.inspector.draw(
@@ -597,6 +620,18 @@ impl App {
             profile: &self.profile,
         };
         self.under_the_hood.draw(&mut pic, under, &contents, id);
+        // Devices over the graph's corner, or a band over the inspector (UI-ENGINE-DEVICES-01)
+        {
+            let mut measure = |t: &str, face: Face, size: f32| text.measure(t, face, size);
+            let graph_width = window[0] - self.inspector.width(window[0]);
+            self.devices.draw(
+                &mut pic,
+                &mut measure,
+                TOOLBAR_HEIGHT,
+                window[0],
+                graph_width,
+            );
+        }
         // the toolbar over all, the find field open in it (UI-ENGINE-TOOLBAR-01, FIND-01)
         let mut measure = |t: &str, face: Face, size: f32| text.measure(t, face, size);
         let find_width = self.find.as_ref().map(|f| f.width(&mut measure));
@@ -621,7 +656,11 @@ impl App {
         let mut lines = |t: &str, width: f32| text.lines(t, Face::Sans, messages::SIZE, width);
         self.messages
             .draw(&mut pic, &mut lines, [window[0], under[1]], Instant::now());
+        // a list open in Devices over all of it, its text too (UI-ENGINE-DEVICES-04)
+        let mut measure = |t: &str, face: Face, size: f32| text.measure(t, face, size);
+        self.devices.draw_list(&mut pic, &mut measure, window[1]);
         if let Some(tip) = &self.tip {
+            pic.float();
             draw_tip(&mut pic, text, tip, self.pointer_at, window);
         }
         pic
@@ -750,6 +789,7 @@ impl App {
             paths,
             inspector: Inspector::new(state.inspector.clone()),
             under_the_hood: UnderTheHood::new(state.under_the_hood.clone()),
+            devices: devices::Devices::new(state.devices, settings.render_shadows),
             events: VecDeque::new(),
             profile: under_the_hood::Profile::new(),
             profiler_on: false,
@@ -821,6 +861,9 @@ impl App {
             self.drag_on_graph(at, moved);
         }
         self.hover_toolbar(at);
+        if self.devices.hover(at) {
+            self.redraw();
+        }
         let tip = self.tip_at(at);
         if tip.is_some() || self.tip.is_some() {
             self.tip = tip;
@@ -860,7 +903,7 @@ impl App {
 
     /// The toolbar's button under the pointer, its ground `sheet` (UI-ENGINE-TOOLBAR-03).
     fn hover_toolbar(&mut self, at: [f32; 2]) {
-        let hover = self.toolbar.button_at(at);
+        let hover = self.toolbar_button(at);
         if hover != self.toolbar.hover {
             self.toolbar.hover = hover;
             self.redraw();
@@ -873,6 +916,9 @@ impl App {
     fn tip_at(&self, at: [f32; 2]) -> Option<String> {
         if let Some(button) = self.toolbar.hover {
             return Some(toolbar::tooltip(button, &self.toolbar_state(None)));
+        }
+        if self.devices.over(at) {
+            return self.devices.tip_at(at);
         }
         if self.press.is_some() || !self.on_graph(at) {
             return None;
@@ -909,9 +955,18 @@ impl App {
     /// A press on what stands over the graph or beside it: the toolbar, a toast, a panel, the
     /// find field. True when one took it, so the graph under it gets nothing.
     fn pressed_over_graph(&mut self, at: [f32; 2]) -> bool {
+        // a list open in Devices: a click on it chooses, anywhere else closes it
+        // (BEHAVIOR-ENGINE-DEVICES-02)
+        if self.devices.list_open() {
+            if let devices::Press::Ask(ask) = self.devices.press(at) {
+                self.ask_device(ask);
+            }
+            self.redraw();
+            return true;
+        }
         // a button of the toolbar: what its key does, whatever has the keyboard
         // (BEHAVIOR-ENGINE-TOOLBAR-01)
-        if let Some(button) = self.toolbar.button_at(at) {
+        if let Some(button) = self.toolbar_button(at) {
             if let Some(action) = button.action() {
                 self.act(action);
             }
@@ -925,6 +980,18 @@ impl App {
         if self.messages.click(at) || self.inspector.press(at) {
             self.redraw();
             return true;
+        }
+        match self.devices.press(at) {
+            devices::Press::Missed => {}
+            devices::Press::Taken => {
+                self.redraw();
+                return true;
+            }
+            devices::Press::Ask(ask) => {
+                self.ask_device(ask);
+                self.redraw();
+                return true;
+            }
         }
         // on the find field: the field's
         if on_find {
@@ -990,8 +1057,8 @@ impl App {
             self.redraw();
             return;
         }
-        // over the toolbar, nothing: it isn't the graph
-        if self.pointer_at[1] < TOOLBAR_HEIGHT {
+        // over the toolbar or Devices, nothing: they aren't the graph
+        if self.pointer_at[1] < TOOLBAR_HEIGHT || self.devices.over(self.pointer_at) {
             return;
         }
         match wheel {
@@ -1045,6 +1112,12 @@ impl App {
         if quits(key, self.modifiers) {
             return true;
         }
+        // a list open in Devices: Esc closes it, nothing chosen (spec/behavior/keys.md)
+        if self.devices.list_open() && *key == Key::Named(NamedKey::Escape) {
+            self.devices.close();
+            self.redraw();
+            return false;
+        }
         // a link carried: Esc drops it (spec/behavior/keys.md, «Engine / a link carried»)
         if self.carrying.is_some() {
             if *key == Key::Named(NamedKey::Escape) {
@@ -1073,6 +1146,7 @@ impl App {
         let mut state = self.state.clone();
         state.inspector = self.inspector.frame.panel().clone();
         state.under_the_hood = self.under_the_hood.frame.panel().clone();
+        state.devices = self.devices.on;
         state
     }
 

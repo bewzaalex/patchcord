@@ -4,8 +4,10 @@
 //! spec/ui/messages.md).
 
 use super::App;
+use super::devices::Ask;
 use crate::engine::link::{Ends, Step, own_link, own_port, takers};
 use crate::engine::select::Selection;
+use crate::model::Way as Flow;
 use crate::pipewire::Command;
 use crate::tokens::{EDGE_ZONE, LINK_SNAP};
 use std::collections::BTreeSet;
@@ -64,6 +66,40 @@ fn link_words(e: &Ends) -> String {
     )
 }
 
+/// What Patchcord says when PipeWire refuses what Devices asked (UI-MESSAGES-TEXT-15..17).
+fn device_refused(ask: &Ask, reason: &str) -> String {
+    let way = |w: Flow| if w == Flow::In { "input" } else { "output" };
+    match ask {
+        Ask::Profile {
+            device_name,
+            profile,
+            ..
+        } => {
+            format!("PipeWire didn't give {device_name} the profile {profile}: {reason}.")
+        }
+        Ask::Port {
+            device_name,
+            way: w,
+            port,
+            ..
+        } => {
+            format!(
+                "PipeWire didn't give {device_name}'s {} the port {port}: {reason}.",
+                way(*w)
+            )
+        }
+        Ask::Default {
+            device_name, sink, ..
+        } => {
+            let w = if *sink { Flow::Out } else { Flow::In };
+            format!(
+                "PipeWire didn't make {device_name}'s {} the default: {reason}.",
+                way(w)
+            )
+        }
+    }
+}
+
 /// How PipeWire settled a link Patchcord made.
 #[derive(Clone, Copy, PartialEq)]
 enum Settled {
@@ -82,6 +118,8 @@ pub(super) enum Asked {
         to: Ends,
     },
     Unlink,
+    /// A profile, a port or a default, asked from Devices (BEHAVIOR-ENGINE-DEVICES-02..04).
+    Device(super::devices::Ask),
 }
 
 /// What follows from a request's answer for the steps that can be undone.
@@ -137,6 +175,41 @@ impl App {
         self.ask(link_command(&ends), Asked::Make(ends), then);
     }
 
+    /// A profile, a port or a default asked of PipeWire, for WirePlumber to keep
+    /// (BEHAVIOR-ENGINE-DEVICES-02..04).
+    pub(super) fn ask_device(&mut self, ask: Ask) {
+        let command = ask.clone();
+        self.ask(
+            move |request| match command {
+                Ask::Profile { device, index, .. } => Command::Profile {
+                    request,
+                    device,
+                    index,
+                },
+                Ask::Port {
+                    device,
+                    index,
+                    place,
+                    ..
+                } => Command::Port {
+                    request,
+                    device,
+                    index,
+                    place,
+                },
+                Ask::Default {
+                    sink, node_name, ..
+                } => Command::Default {
+                    request,
+                    sink,
+                    node_name,
+                },
+            },
+            Asked::Device(ask),
+            Then::Nothing,
+        );
+    }
+
     fn unlink(&mut self, link: u32, then: Then) {
         self.ask(
             |request| Command::Unlink { request, link },
@@ -188,11 +261,15 @@ impl App {
                 self.succeeded(then);
             }
             (Asked::Unlink, Ok(_)) => self.succeeded(then),
+            // taken: what changed shows as PipeWire reports it; never a step to undo
+            // (BEHAVIOR-ENGINE-DEVICES-05)
+            (Asked::Device(_), Ok(_)) => {}
             (asked, Err(reason)) => {
                 let text = match &asked {
                     Asked::Make(e) => self.make_failed(e, &reason),
                     Asked::MoveMake { .. } => move_failed(&reason),
                     Asked::Unlink => format!("PipeWire didn't take the link away: {reason}."),
+                    Asked::Device(ask) => device_refused(ask, &reason),
                 };
                 self.messages.error(text);
                 self.drop_failed_step(then);

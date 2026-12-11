@@ -26,6 +26,7 @@ pub enum Button {
     ZoomOut,
     ZoomIn,
     Find,
+    Devices,
     UnderTheHood,
     Inspector,
 }
@@ -43,6 +44,7 @@ impl Button {
             Button::ZoomOut => Action::ZoomOut,
             Button::ZoomIn => Action::ZoomIn,
             Button::Find => Action::Find,
+            Button::Devices => Action::Devices,
             Button::UnderTheHood => Action::UnderTheHood,
             Button::Inspector => Action::Inspector,
         })
@@ -61,6 +63,7 @@ impl Button {
             Button::ZoomOut => "Zoom out",
             Button::ZoomIn => "Zoom in",
             Button::Find => FIND_SAID,
+            Button::Devices => "Devices",
             Button::UnderTheHood => "Under the hood",
             Button::Inspector => "Inspector",
         }
@@ -76,6 +79,7 @@ pub struct State<'a> {
     pub zoom_max: bool,
     pub inspector: bool,
     pub under_the_hood: bool,
+    pub devices: bool,
     /// The find field's width, while it is open.
     pub find: Option<f32>,
 }
@@ -154,6 +158,7 @@ enum Icon {
     Find,
     Inspector,
     UnderTheHood,
+    Devices,
 }
 
 /// How far each part gives up room (UI-ENGINE-TOOLBAR-04).
@@ -164,7 +169,7 @@ enum Narrow {
     Find,
     /// Arrange, fit and 1:1 their icons too.
     Words,
-    /// The panels their icons alone too.
+    /// The panels and Devices their icons alone too.
     Panels,
 }
 
@@ -340,20 +345,21 @@ impl Toolbar {
     ) {
         // the least it gives up that lets it fit, all it can where nothing does
         let fits = |narrow: Narrow, measure: &mut dyn FnMut(&str, Face, f32) -> f32| {
-            let (left, right) = Toolbar::reach(measure, width, state, narrow);
+            let (left, right, _) = Toolbar::reach(measure, width, state, narrow);
             left + AFTER_GROUP <= right
         };
         let narrow = [Narrow::None, Narrow::Find, Narrow::Words]
             .into_iter()
             .find(|n| fits(*n, measure))
             .unwrap_or(Narrow::Panels);
-        // at its narrowest, the find field open at `find-min`, so it always has room to open
-        let open = State {
-            find: Some(FIND_MIN),
+        // at its narrowest, the find field closed; open, it stands over the panels' buttons
+        // where it has no room of its own, and still fits, `find-min` wide, inside the window
+        let closed = State {
+            find: None,
             ..*state
         };
-        let (left, right) = Toolbar::reach(measure, width, &open, Narrow::Panels);
-        self.least_width = left + AFTER_GROUP + (width - right);
+        let (left, right, find_x) = Toolbar::reach(measure, width, &closed, Narrow::Panels);
+        self.least_width = (left + AFTER_GROUP + (width - right)).max(find_x + FIND_MIN + LEFT);
 
         let ground = pic.plain(Look::solid(PANEL_GROUND));
         pic.fan(&corners([0.0, 0.0, width, TOOLBAR_HEIGHT]), ground);
@@ -371,19 +377,25 @@ impl Toolbar {
         let panels = self
             .buttons
             .iter()
-            .filter(|(b, _)| matches!(b, Button::UnderTheHood | Button::Inspector))
+            .filter(|(b, _)| {
+                matches!(
+                    b,
+                    Button::Devices | Button::UnderTheHood | Button::Inspector
+                )
+            })
             .map(|(_, r)| r[0])
             .fold(width, f32::min);
         self.find_room = panels - AFTER_GROUP - (self.find_at[0] + AROUND);
     }
 
-    /// Where the left part ends and the right part begins, laid out as `narrow` says.
+    /// Where the left part ends and the right part begins, laid out as `narrow` says, and
+    /// where the find field, opened, would stand.
     fn reach(
         measure: &mut dyn FnMut(&str, Face, f32) -> f32,
         width: f32,
         state: &State,
         narrow: Narrow,
-    ) -> (f32, f32) {
+    ) -> (f32, f32, f32) {
         let mut strip = Strip {
             pic: None,
             measure,
@@ -391,14 +403,19 @@ impl Toolbar {
             buttons: Vec::new(),
             hover: None,
         };
-        Toolbar::lay(&mut strip, width, state, narrow);
+        let find_at = Toolbar::lay(&mut strip, width, state, narrow);
         let right = strip
             .buttons
             .iter()
-            .filter(|(b, _)| matches!(b, Button::UnderTheHood | Button::Inspector))
+            .filter(|(b, _)| {
+                matches!(
+                    b,
+                    Button::Devices | Button::UnderTheHood | Button::Inspector
+                )
+            })
             .map(|(_, r)| r[0])
             .fold(width, f32::min);
-        (strip.x, right)
+        (strip.x, right, find_at[0])
     }
 
     /// Everything along the strip; where the find field stands. `strip.x` ends past the left
@@ -497,8 +514,8 @@ impl Toolbar {
         find_at
     }
 
-    /// The panels at the right, the inspector rightmost; one on, in `selected`; in a narrow
-    /// window their icons alone (UI-ENGINE-TOOLBAR-01, 02, 04).
+    /// The panels and Devices at the right, the inspector rightmost; one on, in `selected`; in a
+    /// narrow window their icons alone (UI-ENGINE-TOOLBAR-01, 02, 04).
     fn lay_panels(strip: &mut Strip, width: f32, state: &State, narrow: Narrow) {
         let mut right = width - LEFT;
         for (button, icon, word, on) in [
@@ -514,6 +531,7 @@ impl Toolbar {
                 "UNDER THE HOOD",
                 state.under_the_hood,
             ),
+            (Button::Devices, Icon::Devices, "DEVICES", state.devices),
         ] {
             let colour = if on { SELECTED } else { TEXT_DIM };
             let word_w = if narrow >= Narrow::Panels {
@@ -666,6 +684,17 @@ fn draw_icon(pic: &mut Picture, icon: Icon, at: [f32; 2], colour: Colour) {
             pic.line(&[point(9.5, 2.5), point(9.5, 13.5)], ICON_LINE, look);
             pic.line(&[point(11.2, 5.5), point(13.0, 5.5)], ICON_LINE, look);
             pic.line(&[point(11.2, 8.0), point(13.0, 8.0)], ICON_LINE, look);
+        }
+        Icon::Devices => {
+            // a sound card: its box, two sockets in it
+            rect(pic, 1.0, 3.0, 14.0, 10.0, 1.5);
+            for cx in [4.5, 9.5] {
+                let ring: Vec<[f32; 2]> = circle([0.0, 0.0], 1.6)
+                    .into_iter()
+                    .map(|[x, y]| point(cx + x, 8.0 + y))
+                    .collect();
+                pic.line(&closed(ring), ICON_LINE, look);
+            }
         }
         Icon::UnderTheHood => {
             rect(pic, 1.5, 2.5, 13.0, 11.0, 1.5);

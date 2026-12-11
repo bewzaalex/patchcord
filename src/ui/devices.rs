@@ -1,0 +1,831 @@
+//! Devices: every audio device's profile, its nodes' ports, and the default input and output,
+//! in a card over the graph's upper left corner, or a band across the top where it doesn't fit
+//! (spec/ui/engine.md «Devices»,
+//! spec/behavior/engine.md «Devices»; design/ui/engine/devices.png).
+
+use crate::model::{Choice, Device, DeviceNode, Way};
+use crate::render::picture::{
+    Face, Label, Look, Picture, Rect, circle, closed, corners, inside, rounded_rect,
+};
+use crate::tokens::{
+    AREA_LINE, DEVICES_MARGIN, DEVICES_NAME_MIN, DEVICES_PORT_MIN, DEVICES_PROFILE_MIN,
+    DEVICES_ROW, FIELD_HEIGHT, PANEL_GROUND, SELECTED, SHADOW, SHADOW_ALPHA, SHADOW_BLUR,
+    SHADOW_DROP, SHEET, SIZE_FIELD, TEXT, TEXT_DIM,
+};
+
+/// The card's sizes as the approved mockup has them: the room at its sides and between its
+/// columns, a radio button's place before its port, the titles' line and the room under the
+/// last line; a field's words from its left, ▾ from its right, the room ▾ takes; the radio
+/// button's ring and dot; the corners of the card and of a field or a list; where a word's
+/// baseline stands in a line, and a list's room above and below its lines.
+const SIDE: f32 = 12.0;
+const GAP: f32 = 12.0;
+const BEFORE_PORT: f32 = 30.0;
+const RADIO_FROM_PORT: f32 = 13.0;
+const TITLES: f32 = 30.0;
+const TITLE_BASELINE: f32 = 19.0;
+const UNDER: f32 = 8.0;
+const FIELD_WORDS: f32 = 7.0;
+const FIELD_ARROW: f32 = 11.0;
+const FIELD_PAD: f32 = 30.0;
+const RING: f32 = 5.0;
+const DOT: f32 = 2.4;
+const RING_LINE: f32 = 1.3;
+const CARD_RADIUS: f32 = 6.0;
+const FIELD_RADIUS: f32 = 3.0;
+const LIST_RADIUS: f32 = 4.0;
+const BASELINE: f32 = 16.0;
+const LIST_PAD: f32 = 4.0;
+/// A field's top in its line, and a list's room from its field.
+const FIELD_TOP: f32 = 2.0;
+const LIST_GAP: f32 = 2.0;
+/// What a profile or a port PipeWire says is not available says, and its room in a list.
+const NOT_AVAILABLE: &str = "not available";
+const NOT_AVAILABLE_PAD: f32 = 24.0;
+
+/// A field to choose from: a device's profile, or a node's port (UI-ENGINE-DEVICES-04).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Field {
+    Profile { device: usize },
+    Port { device: usize, node: usize },
+}
+
+/// What is asked of PipeWire, as the user chose it (BEHAVIOR-ENGINE-DEVICES-02..04).
+#[derive(Clone, Debug, PartialEq)]
+pub enum Ask {
+    Profile {
+        device: u32,
+        index: u32,
+        device_name: String,
+        profile: String,
+    },
+    Port {
+        device: u32,
+        index: u32,
+        place: u32,
+        device_name: String,
+        way: Way,
+        port: String,
+    },
+    Default {
+        sink: bool,
+        node_name: String,
+        device_name: String,
+    },
+}
+
+/// What a press did.
+pub enum Press {
+    /// Not on the card nor a list.
+    Missed,
+    Taken,
+    Ask(Ask),
+}
+
+/// Each column as wide as the longest it may ever show (UI-ENGINE-DEVICES-03).
+struct Columns {
+    name: f32,
+    profile: f32,
+    port: f32,
+}
+
+impl Columns {
+    /// From every device's name, every profile any offers, every port either direction offers;
+    /// in a room too narrow, each giving up its share of what it has over its least.
+    fn of(
+        devices: &[Device],
+        measure: &mut dyn FnMut(&str, Face, f32) -> f32,
+        room: f32,
+    ) -> Columns {
+        let longest = |texts: &mut dyn Iterator<Item = String>,
+                       m: &mut dyn FnMut(&str, Face, f32) -> f32| {
+            texts
+                .map(|t| m(&t, Face::Sans, SIZE_FIELD))
+                .fold(0.0_f32, f32::max)
+        };
+        let name = devices
+            .iter()
+            .map(|d| {
+                let told = d
+                    .told
+                    .as_ref()
+                    .map_or(0.0, |t| measure(&told_words(t), Face::Sans, SIZE_FIELD));
+                measure(&d.name, Face::SansBold, SIZE_FIELD) + told
+            })
+            .fold(0.0_f32, f32::max);
+        let profile = longest(
+            &mut devices
+                .iter()
+                .flat_map(|d| d.profiles.iter().chain(&d.profile))
+                .map(|p| p.description.clone()),
+            measure,
+        ) + FIELD_PAD;
+        let port = longest(
+            &mut devices.iter().flat_map(|d| &d.nodes).flat_map(|n| {
+                let ports = n.ports.iter().chain(&n.port).map(|p| p.description.clone());
+                // a node with no port: its name in its port's place
+                let name = n.port.is_none().then(|| n.block.clone());
+                ports.chain(name)
+            }),
+            measure,
+        ) + FIELD_PAD;
+        let mut widths = [name.max(DEVICES_NAME_MIN.min(name)), profile, port];
+        let least = [DEVICES_NAME_MIN, DEVICES_PROFILE_MIN, DEVICES_PORT_MIN];
+        let fixed = 2.0 * SIDE + GAP + 2.0 * BEFORE_PORT;
+        let room = room - 2.0 * DEVICES_MARGIN - fixed;
+        let need = widths[0] + widths[1] + 2.0 * widths[2];
+        if need > room {
+            let spare = [0, 1, 2].map(|i| (widths[i] - least[i]).max(0.0));
+            let all = spare[0] + spare[1] + 2.0 * spare[2];
+            let by = if all > 0.0 {
+                ((need - room) / all).min(1.0)
+            } else {
+                0.0
+            };
+            widths = [0, 1, 2].map(|i| widths[i] - spare[i] * by);
+        }
+        // a band in a window too narrow even for the least: each below it by its share of its
+        // width (UI-ENGINE-DEVICES-03)
+        let need = widths[0] + widths[1] + 2.0 * widths[2];
+        if need > room {
+            let by = room.max(0.0) / need;
+            widths = widths.map(|w| w * by);
+        }
+        let [name, profile, port] = widths;
+        Columns {
+            name,
+            profile,
+            port,
+        }
+    }
+
+    fn x_profile(&self) -> f32 {
+        SIDE + self.name + GAP
+    }
+    fn x_in(&self) -> f32 {
+        self.x_profile() + self.profile + BEFORE_PORT
+    }
+    fn x_out(&self) -> f32 {
+        self.x_in() + self.port + BEFORE_PORT
+    }
+    fn width(&self) -> f32 {
+        self.x_out() + self.port + SIDE
+    }
+}
+
+/// What tells a device from another of its name, after its name (UI-ENGINE-DEVICES-02).
+fn told_words(told: &str) -> String {
+    format!(" · {told}")
+}
+
+/// The card with each column at its least (UI-ENGINE-DEVICES-01, 03).
+fn least_width() -> f32 {
+    2.0 * SIDE
+        + GAP
+        + 2.0 * BEFORE_PORT
+        + DEVICES_NAME_MIN
+        + DEVICES_PROFILE_MIN
+        + 2.0 * DEVICES_PORT_MIN
+}
+
+/// A device's lines: as many as it has nodes of one direction, one at least.
+fn lines(d: &Device) -> usize {
+    let count = |w: Way| d.nodes.iter().filter(|n| n.way == w).count();
+    count(Way::In).max(count(Way::Out)).max(1)
+}
+
+/// The card as last drawn: where each thing stands, for the pointer.
+#[derive(Default)]
+struct Drawn {
+    card: Option<Rect>,
+    fields: Vec<(Field, Rect)>,
+    radios: Vec<(usize, usize, Rect)>,
+    /// What is cut, whole, by where it stands (UI-ENGINE-DEVICES-03).
+    cut: Vec<(Rect, String)>,
+    /// The list open: its rectangle, and its lines.
+    list: Option<(Rect, Vec<ListLine>)>,
+}
+
+/// A line of a list: where it stands, and what it chooses; none for one PipeWire says is not
+/// available, which can't be chosen (BEHAVIOR-ENGINE-DEVICES-02, 03).
+type ListLine = (Rect, Option<u32>);
+
+pub struct Devices {
+    pub on: bool,
+    /// `render.shadows`: whether the card and its lists cast a shadow.
+    shadows: bool,
+    open: Option<Field>,
+    /// The devices as last drawn, for what a press chooses.
+    shown: Vec<Device>,
+    drawn: Drawn,
+    /// The list's line under the pointer, on `sheet`.
+    hover: Option<usize>,
+}
+
+impl Devices {
+    pub fn new(on: bool, shadows: bool) -> Devices {
+        Devices {
+            on,
+            shadows,
+            open: None,
+            shown: Vec::new(),
+            drawn: Drawn::default(),
+            hover: None,
+        }
+    }
+
+    /// The devices as PipeWire has them now, after a change of the graph
+    /// (BEHAVIOR-ENGINE-DEVICES-05).
+    pub fn refresh(&mut self, objects: &crate::model::Objects, graph: &crate::model::Graph) {
+        self.shown = crate::model::devices(objects, graph);
+    }
+
+    /// How high the card is: its titles, its lines, the room under them.
+    fn height(&self) -> f32 {
+        let rows: usize = self.shown.iter().map(lines).sum();
+        TITLES + rows as f32 * DEVICES_ROW + UNDER
+    }
+
+    /// Whether it is a band across the top: on, and its least wider than the graph's room
+    /// `graph_width` wide less `devices-margin` each side (UI-ENGINE-DEVICES-01).
+    fn banded(&self, graph_width: f32) -> bool {
+        self.on && graph_width - 2.0 * DEVICES_MARGIN < least_width()
+    }
+
+    /// How much of the window's top it takes under the toolbar: the band's height, or
+    /// nothing as a card (UI-ENGINE-DEVICES-01, UI-ENGINE-TOOLBAR-01).
+    pub fn band(&self, graph_width: f32) -> f32 {
+        if self.banded(graph_width) {
+            self.height()
+        } else {
+            0.0
+        }
+    }
+
+    /// D, or its button (BEHAVIOR-ENGINE-DEVICES-01).
+    pub fn toggle(&mut self) {
+        self.on = !self.on;
+        self.open = None;
+    }
+
+    /// Whether a list is open: Esc closes it (spec/behavior/keys.md).
+    pub fn list_open(&self) -> bool {
+        self.open.is_some()
+    }
+
+    pub fn close(&mut self) {
+        self.open = None;
+        self.hover = None;
+    }
+
+    /// Whether a point of the window is on the card or its list.
+    pub fn over(&self, at: [f32; 2]) -> bool {
+        self.on
+            && (self.drawn.card.is_some_and(|r| inside(at, r))
+                || self
+                    .drawn
+                    .list
+                    .as_ref()
+                    .is_some_and(|(r, _)| inside(at, *r)))
+    }
+
+    /// Drawn under the toolbar, whose bottom is `top`, in a window `window_width` wide whose
+    /// graph's room, as a card leaves it, is `graph_width` wide: a card over the room's upper
+    /// left corner, or where its least doesn't fit, a band across the window
+    /// (UI-ENGINE-DEVICES-01..05).
+    pub fn draw(
+        &mut self,
+        pic: &mut Picture,
+        measure: &mut dyn FnMut(&str, Face, f32) -> f32,
+        top: f32,
+        window_width: f32,
+        graph_width: f32,
+    ) {
+        self.drawn = Drawn::default();
+        if !self.on {
+            return;
+        }
+        let height = self.height();
+        let banded = self.banded(graph_width);
+        let (x, y, col) = if banded {
+            // its columns from its left, as wide as they need, in the window's width
+            let col = Columns::of(&self.shown, measure, window_width + 2.0 * DEVICES_MARGIN);
+            (0.0, top, col)
+        } else {
+            let col = Columns::of(&self.shown, measure, graph_width);
+            (DEVICES_MARGIN, top + DEVICES_MARGIN, col)
+        };
+        let card = if banded {
+            // as Under the hood is at the bottom: no shadow, one line under it, where the
+            // inspector's top edge is drawn too (UI-ENGINE-LINE-01)
+            let band = [x, y, window_width, height];
+            let ground = pic.plain(Look::solid(PANEL_GROUND));
+            pic.fan(&corners(band), ground);
+            let edge = pic.plain(Look::solid(AREA_LINE));
+            pic.line(
+                &[[x, y + height], [x + window_width, y + height]],
+                1.0,
+                edge,
+            );
+            band
+        } else {
+            let card = [x, y, col.width(), height];
+            if self.shadows {
+                shadow(pic, card, CARD_RADIUS);
+            }
+            let ground = pic.plain(Look::solid(PANEL_GROUND));
+            pic.fan(&rounded_rect(x, y, card[2], height, CARD_RADIUS), ground);
+            let edge = pic.plain(Look::solid(AREA_LINE));
+            pic.line(
+                &closed(rounded_rect(x, y, card[2], height, CARD_RADIUS)),
+                1.0,
+                edge,
+            );
+            card
+        };
+        self.drawn.card = Some(card);
+        // each title cut, as words are, where its column is narrower than it
+        let titles = [
+            ("DEVICE", SIDE),
+            ("PROFILE", col.x_profile()),
+            ("DEFAULT INPUT", col.x_in() - BEFORE_PORT + GAP),
+            ("DEFAULT OUTPUT", col.x_out() - BEFORE_PORT + GAP),
+        ];
+        for (k, (title, dx)) in titles.iter().enumerate() {
+            let next = titles.get(k + 1).map_or(col.width() - SIDE + GAP, |t| t.1);
+            let room = next - dx - GAP;
+            pic.labels.push(Label::new(
+                *title,
+                Face::MonoTracked,
+                super::sheet::HEADING_SIZE,
+                TEXT_DIM,
+                [x + dx, y + TITLE_BASELINE],
+                room,
+            ));
+            if measure(title, Face::MonoTracked, super::sheet::HEADING_SIZE) > room {
+                self.drawn
+                    .cut
+                    .push(([x + dx, y, room, TITLES], title.to_string()));
+            }
+        }
+        let mut top = y + TITLES;
+        let shown = std::mem::take(&mut self.shown);
+        for (i, d) in shown.iter().enumerate() {
+            self.device_line(pic, measure, &col, [x, top], i, d);
+            top += lines(d) as f32 * DEVICES_ROW;
+        }
+        self.shown = shown;
+    }
+
+    /// A device's lines: its name, its profile, and for each node its radio button and port.
+    fn device_line(
+        &mut self,
+        pic: &mut Picture,
+        measure: &mut dyn FnMut(&str, Face, f32) -> f32,
+        col: &Columns,
+        [x, top]: [f32; 2],
+        i: usize,
+        d: &Device,
+    ) {
+        let off = d.off();
+        let ink = if off { TEXT_DIM } else { TEXT };
+        // its name, bold; what tells it from another of its name after it, dim
+        let name_w = measure(&d.name, Face::SansBold, SIZE_FIELD);
+        let whole = match &d.told {
+            Some(t) => format!("{}{}", d.name, told_words(t)),
+            None => d.name.clone(),
+        };
+        let at = [x + SIDE, top + BASELINE];
+        pic.labels.push(Label::new(
+            d.name.clone(),
+            Face::SansBold,
+            SIZE_FIELD,
+            ink,
+            at,
+            col.name,
+        ));
+        if let Some(t) = &d.told {
+            let room = col.name - name_w;
+            if room > 0.0 {
+                pic.labels.push(Label::new(
+                    told_words(t),
+                    Face::Sans,
+                    SIZE_FIELD,
+                    TEXT_DIM,
+                    [at[0] + name_w, at[1]],
+                    room,
+                ));
+            }
+        }
+        let told_w = d
+            .told
+            .as_ref()
+            .map_or(0.0, |t| measure(&told_words(t), Face::Sans, SIZE_FIELD));
+        if name_w + told_w > col.name {
+            self.drawn
+                .cut
+                .push(([x + SIDE, top, col.name, DEVICES_ROW], whole));
+        }
+        let profile = d.profile.as_ref().map_or("", |p| p.description.as_str());
+        self.field(
+            pic,
+            measure,
+            Field::Profile { device: i },
+            [x + col.x_profile(), top],
+            col.profile,
+            profile,
+            ink,
+        );
+        if off {
+            return;
+        }
+        for way in [Way::In, Way::Out] {
+            let dx = if way == Way::In {
+                col.x_in()
+            } else {
+                col.x_out()
+            };
+            for (k, (n, node)) in d
+                .nodes
+                .iter()
+                .enumerate()
+                .filter(|(_, n)| n.way == way)
+                .enumerate()
+            {
+                let line = top + k as f32 * DEVICES_ROW;
+                radio(
+                    pic,
+                    [x + dx - RADIO_FROM_PORT, line + DEVICES_ROW / 2.0 + 1.0],
+                    node.default,
+                );
+                self.drawn.radios.push((
+                    i,
+                    n,
+                    [x + dx - BEFORE_PORT, line, BEFORE_PORT, DEVICES_ROW],
+                ));
+                // its port; with none, its name as its block says it, dim: it still takes
+                // and gives sound
+                let (port, ink) = match &node.port {
+                    Some(p) => (p.description.as_str(), TEXT),
+                    None => (node.block.as_str(), TEXT_DIM),
+                };
+                let to_choose = match node.port {
+                    Some(_) => node.ports.len() > 1,
+                    None => !node.ports.is_empty(),
+                };
+                if to_choose {
+                    self.field(
+                        pic,
+                        measure,
+                        Field::Port { device: i, node: n },
+                        [x + dx, line],
+                        col.port,
+                        port,
+                        ink,
+                    );
+                } else {
+                    // nothing to choose: said, where a chosen one's words stand
+                    let w = col.port - FIELD_WORDS;
+                    pic.labels.push(Label::new(
+                        port,
+                        Face::Sans,
+                        SIZE_FIELD,
+                        ink,
+                        [x + dx + FIELD_WORDS, line + BASELINE],
+                        w,
+                    ));
+                    if measure(port, Face::Sans, SIZE_FIELD) > w {
+                        self.drawn
+                            .cut
+                            .push(([x + dx, line, col.port, DEVICES_ROW], port.to_string()));
+                    }
+                }
+            }
+        }
+    }
+
+    /// A field to choose from: its value, then ▾, on `sheet` (UI-ENGINE-DEVICES-04).
+    #[allow(clippy::too_many_arguments)]
+    fn field(
+        &mut self,
+        pic: &mut Picture,
+        measure: &mut dyn FnMut(&str, Face, f32) -> f32,
+        field: Field,
+        [x, line]: [f32; 2],
+        w: f32,
+        value: &str,
+        ink: crate::tokens::Colour,
+    ) {
+        let rect = [x, line + FIELD_TOP, w, FIELD_HEIGHT];
+        let ground = pic.plain(Look::solid(SHEET));
+        pic.fan(
+            &rounded_rect(rect[0], rect[1], w, FIELD_HEIGHT, FIELD_RADIUS),
+            ground,
+        );
+        let edge = pic.plain(Look::solid(AREA_LINE));
+        pic.line(
+            &closed(rounded_rect(
+                rect[0],
+                rect[1],
+                w,
+                FIELD_HEIGHT,
+                FIELD_RADIUS,
+            )),
+            1.0,
+            edge,
+        );
+        let room = w - FIELD_PAD + FIELD_WORDS - 1.0;
+        pic.labels.push(Label::new(
+            value,
+            Face::Sans,
+            SIZE_FIELD,
+            ink,
+            [x + FIELD_WORDS, line + BASELINE],
+            room,
+        ));
+        pic.labels.push(Label::new(
+            "▾",
+            Face::Sans,
+            SIZE_FIELD - 1.0,
+            TEXT_DIM,
+            [x + w - FIELD_ARROW, line + BASELINE],
+            FIELD_ARROW,
+        ));
+        if measure(value, Face::Sans, SIZE_FIELD) > room {
+            self.drawn.cut.push((rect, value.to_string()));
+        }
+        self.drawn.fields.push((field, rect));
+    }
+
+    /// The open list, over all else (`Picture::float`): every choice, the one chosen now in
+    /// `selected`, the one under the pointer on `sheet`; a profile or a port not available dim,
+    /// said so
+    /// (UI-ENGINE-DEVICES-04). Under its field, or over it where `bottom` comes first.
+    pub fn draw_list(
+        &mut self,
+        pic: &mut Picture,
+        measure: &mut dyn FnMut(&str, Face, f32) -> f32,
+        bottom: f32,
+    ) {
+        let Some(field) = self.open else { return };
+        let Some((_, at)) = self.drawn.fields.iter().find(|(f, _)| *f == field).copied() else {
+            self.open = None;
+            return;
+        };
+        let (choices, now): (Vec<Choice>, Option<u32>) = match field {
+            Field::Profile { device } => {
+                let d = &self.shown[device];
+                (d.profiles.clone(), d.profile.as_ref().map(|p| p.index))
+            }
+            Field::Port { device, node } => {
+                let n: &DeviceNode = &self.shown[device].nodes[node];
+                (n.ports.clone(), n.port.as_ref().map(|p| p.index))
+            }
+        };
+        // a port's list as wide as its longest port and «not available»; a profile's as its
+        // column, wider only where a profile not available and its words wouldn't fit
+        let said =
+            measure(NOT_AVAILABLE, Face::Mono, super::sheet::HEADING_SIZE) + NOT_AVAILABLE_PAD;
+        let needs = |c: &Choice, m: &mut dyn FnMut(&str, Face, f32) -> f32| {
+            m(&c.description, Face::Sans, SIZE_FIELD)
+                + if c.not_available { said } else { 0.0 }
+                + 2.0 * FIELD_WORDS
+                + LIST_PAD
+        };
+        let width = choices
+            .iter()
+            .filter(|c| matches!(field, Field::Port { .. }) || c.not_available)
+            .map(|c| needs(c, measure))
+            .fold(at[2], f32::max);
+        let height = choices.len() as f32 * DEVICES_ROW + 2.0 * LIST_PAD;
+        let mut y = at[1] + at[3] + LIST_GAP;
+        if y + height > bottom {
+            y = at[1] - LIST_GAP - height;
+        }
+        let rect = [at[0], y, width, height];
+        pic.float();
+        if self.shadows {
+            shadow(pic, rect, LIST_RADIUS);
+        }
+        let ground = pic.plain(Look::solid(PANEL_GROUND));
+        pic.fan(
+            &rounded_rect(rect[0], y, width, height, LIST_RADIUS),
+            ground,
+        );
+        let edge = pic.plain(Look::solid(AREA_LINE));
+        pic.line(
+            &closed(rounded_rect(rect[0], y, width, height, LIST_RADIUS)),
+            1.0,
+            edge,
+        );
+        let mut lines = Vec::new();
+        for (k, c) in choices.iter().enumerate() {
+            let line = [
+                rect[0] + 2.0,
+                y + LIST_PAD + k as f32 * DEVICES_ROW,
+                width - 4.0,
+                DEVICES_ROW,
+            ];
+            if self.hover == Some(k) {
+                let under = pic.plain(Look::solid(SHEET));
+                pic.fan(
+                    &rounded_rect(line[0], line[1], line[2], line[3], FIELD_RADIUS),
+                    under,
+                );
+            }
+            let ink = if Some(c.index) == now {
+                SELECTED
+            } else if c.not_available {
+                TEXT_DIM
+            } else {
+                TEXT
+            };
+            pic.labels.push(Label::new(
+                c.description.clone(),
+                Face::Sans,
+                SIZE_FIELD,
+                ink,
+                [rect[0] + FIELD_WORDS + 3.0, line[1] + BASELINE],
+                width,
+            ));
+            if c.not_available {
+                pic.labels.push(
+                    Label::new(
+                        NOT_AVAILABLE,
+                        Face::Mono,
+                        super::sheet::HEADING_SIZE,
+                        TEXT_DIM,
+                        [rect[0] + width - FIELD_WORDS - 1.0, line[1] + BASELINE],
+                        width,
+                    )
+                    .to_left(true),
+                );
+            }
+            lines.push((line, (!c.not_available).then_some(c.index)));
+        }
+        self.drawn.list = Some((rect, lines));
+    }
+
+    /// The pointer moved: the list's line under it on `sheet`. True when that changed.
+    pub fn hover(&mut self, at: [f32; 2]) -> bool {
+        let hover = self.drawn.list.as_ref().and_then(|(_, lines)| {
+            // one not available is not on `sheet`: it can't be chosen (UI-ENGINE-DEVICES-04)
+            lines
+                .iter()
+                .position(|(r, can)| can.is_some() && inside(at, *r))
+        });
+        let changed = hover != self.hover;
+        self.hover = hover;
+        changed
+    }
+
+    /// The whole of what is cut, under the pointer (UI-ENGINE-DEVICES-03).
+    pub fn tip_at(&self, at: [f32; 2]) -> Option<String> {
+        if self
+            .drawn
+            .list
+            .as_ref()
+            .is_some_and(|(r, _)| inside(at, *r))
+        {
+            return None;
+        }
+        self.drawn
+            .cut
+            .iter()
+            .find(|(r, _)| inside(at, *r))
+            .map(|(_, t)| t.clone())
+    }
+
+    /// A press: on an open list's line, that choice asked, unless PipeWire says it is not
+    /// available; elsewhere with a list open, it closes;
+    /// on a field, its list opens or closes; on a radio button that is off, its node asked to be
+    /// the default (BEHAVIOR-ENGINE-DEVICES-02..04).
+    pub fn press(&mut self, at: [f32; 2]) -> Press {
+        if !self.on {
+            return Press::Missed;
+        }
+        if let Some(field) = self.open {
+            let line =
+                self.drawn.list.as_ref().and_then(|(_, lines)| {
+                    lines.iter().find(|(r, _)| inside(at, *r)).map(|(_, i)| *i)
+                });
+            return match line {
+                // one not available: nothing asked, the list stays open
+                Some(None) => Press::Taken,
+                Some(Some(index)) => {
+                    self.close();
+                    self.ask_choice(field, index)
+                        .map_or(Press::Taken, Press::Ask)
+                }
+                // a click anywhere else closes it, nothing chosen
+                None => {
+                    self.close();
+                    Press::Taken
+                }
+            };
+        }
+        if let Some((field, _)) = self.drawn.fields.iter().find(|(_, r)| inside(at, *r)) {
+            self.open = Some(*field);
+            return Press::Taken;
+        }
+        if let Some((d, n, _)) = self
+            .drawn
+            .radios
+            .iter()
+            .find(|(_, _, r)| inside(at, *r))
+            .copied()
+        {
+            let device = &self.shown[d];
+            let node = &device.nodes[n];
+            if node.default {
+                return Press::Taken;
+            }
+            return Press::Ask(Ask::Default {
+                sink: node.way == Way::Out,
+                node_name: node.name.clone(),
+                device_name: device.name.clone(),
+            });
+        }
+        if self.drawn.card.is_some_and(|r| inside(at, r)) {
+            return Press::Taken;
+        }
+        Press::Missed
+    }
+
+    /// What a choice in a list asks; nothing for what is chosen already
+    /// (BEHAVIOR-ENGINE-DEVICES-02).
+    fn ask_choice(&self, field: Field, index: u32) -> Option<Ask> {
+        match field {
+            Field::Profile { device } => {
+                let d = &self.shown[device];
+                if d.profile.as_ref().map(|p| p.index) == Some(index) {
+                    return None;
+                }
+                let profile = d
+                    .profiles
+                    .iter()
+                    .find(|p| p.index == index)?
+                    .description
+                    .clone();
+                Some(Ask::Profile {
+                    device: d.id,
+                    index,
+                    device_name: d.name.clone(),
+                    profile,
+                })
+            }
+            Field::Port { device, node } => {
+                let d = &self.shown[device];
+                let n = &d.nodes[node];
+                if n.port.as_ref().map(|p| p.index) == Some(index) {
+                    return None;
+                }
+                let port = n
+                    .ports
+                    .iter()
+                    .find(|p| p.index == index)?
+                    .description
+                    .clone();
+                Some(Ask::Port {
+                    device: d.id,
+                    index,
+                    place: n.device_index?,
+                    device_name: d.name.clone(),
+                    way: n.way,
+                    port,
+                })
+            }
+        }
+    }
+}
+
+/// A radio button: the default a ring with its dot in `selected`, another a ring in `text-dim`
+/// (UI-ENGINE-DEVICES-05).
+fn radio(pic: &mut Picture, mid: [f32; 2], on: bool) {
+    let ink = pic.plain(Look::solid(if on { SELECTED } else { TEXT_DIM }));
+    pic.line(&closed(circle(mid, RING)), RING_LINE, ink);
+    if on {
+        pic.fan(&circle(mid, DOT), ink);
+    }
+}
+
+/// A soft shadow under what floats over the graph: its shape `shadow-drop` below, its edge
+/// soft as a Gaussian blur `shadow-blur` wide (sigma half of it, as CSS's blur), worked out
+/// for each pixel on the GPU (spec/tokens.md `shadow`). One quad: the old way, an image blurred
+/// on the CPU, cost frames.
+fn shadow(pic: &mut Picture, [x, y, w, h]: Rect, radius: f32) {
+    let sigma = SHADOW_BLUR / 2.0;
+    let caster = [x, y + SHADOW_DROP, w, h];
+    let look = pic.plain(Look::shadow(SHADOW, SHADOW_ALPHA, caster, radius, sigma));
+    // as far out as the Gaussian reaches: three sigmas
+    let reach = 3.0 * sigma;
+    pic.fan(
+        &corners([
+            caster[0] - reach,
+            caster[1] - reach,
+            w + 2.0 * reach,
+            h + 2.0 * reach,
+        ]),
+        look,
+    );
+}

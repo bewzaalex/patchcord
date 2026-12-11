@@ -122,7 +122,7 @@ pub const FRAME_CLEAR: f32 = 12.0;
 /// `toolbar-height`, `toolbar-icon`, `find-min`, `find-max`
 pub const TOOLBAR_HEIGHT: f32 = 24.0;
 pub const TOOLBAR_ICON: f32 = 14.0;
-pub const FIND_MIN: f32 = 200.0;
+pub const FIND_MIN: f32 = 140.0;
 pub const FIND_MAX: f32 = 360.0;
 
 /// `inspector-width`, `uth-height`: the panels, the first time they open
@@ -175,3 +175,20 @@ pub const GRAPH_UPDATE: std::time::Duration = std::time::Duration::from_millis(1
 pub const SMOOTH_SAMPLES: u32 = 4;
 /// `undo-steps`: how many steps of undo are kept, when the configuration doesn't say
 pub const UNDO_STEPS: usize = 100;
+
+/// `shadow`: black at `SHADOW_ALPHA`, blurred `shadow-blur`, `shadow-drop` below what casts it
+pub const SHADOW: Colour = hex(0x000000);
+pub const SHADOW_ALPHA: f32 = 0.8;
+pub const SHADOW_BLUR: f32 = 10.0;
+pub const SHADOW_DROP: f32 = 6.0;
+
+/// `size-field`, `field-height`: a field's words, and its height
+pub const SIZE_FIELD: f32 = 11.0;
+pub const FIELD_HEIGHT: f32 = 20.0;
+
+/// `devices-margin`, `devices-row`, `devices-name-min`, `devices-profile-min`, `devices-port-min`
+pub const DEVICES_MARGIN: f32 = 14.0;
+pub const DEVICES_ROW: f32 = 24.0;
+pub const DEVICES_NAME_MIN: f32 = 90.0;
+pub const DEVICES_PROFILE_MIN: f32 = 130.0;
+pub const DEVICES_PORT_MIN: f32 = 100.0;

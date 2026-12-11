@@ -6,7 +6,8 @@
 //! PICTURE_INSPECT=info|props|params (the inspector on, on that tab, showing the selection),
 //! PICTURE_FOLD=EnumFormat,Props (those parameters folded), PICTURE_SCROLL=lines,
 //! PICTURE_UTH=system|objects|pw-top|events|problems (Under the hood on, on that tab),
-//! PICTURE_UTH_SCROLL=lines; PICTURE_SIZE=WxH (device pixels), PICTURE_SCALE=s,
+//! PICTURE_UTH_SCROLL=lines; PICTURE_DEVICES=card|open:<a field's words> (Devices on, that
+//! field's list open); PICTURE_SIZE=WxH (device pixels), PICTURE_SCALE=s,
 //! PICTURE_OUT=path (target/engine.ppm unless said): the README's screenshots
 //! (tools/screenshots.py).
 
@@ -161,14 +162,23 @@ fn ui_engine_picture() {
             selected,
         );
     }
+    // Devices on, if asked: a band at the top where its card doesn't fit (UI-ENGINE-DEVICES-01)
+    let how = std::env::var("PICTURE_DEVICES").ok();
+    let mut devices = how.as_ref().map(|_| {
+        let mut d = patchcord::ui::devices::Devices::new(true, true);
+        d.refresh(&objects, &g);
+        d
+    });
+    let band = |graph_width: f32| devices.as_ref().map_or(0.0, |d| d.band(graph_width));
     let mut inspector_width = 0.0;
     if let Ok(tab) = std::env::var("PICTURE_INSPECT") {
         let mut panel = patchcord::config::State::default().inspector;
         panel.on = true;
         panel.tab = tab;
         let mut inspector = Inspector::new(panel);
-        // under the toolbar (UI-ENGINE-INSPECT-01)
-        let place = inspector.place(size, TOOLBAR_HEIGHT, under[1]);
+        // under the toolbar, and Devices' band (UI-ENGINE-INSPECT-01)
+        let top = TOOLBAR_HEIGHT + band(size[0] - inspector.width(size[0]));
+        let place = inspector.place(size, top, under[1]);
         inspector_width = place[2];
         let id = selected;
         let folds = std::env::var("PICTURE_FOLD").unwrap_or_default();
@@ -193,16 +203,39 @@ fn ui_engine_picture() {
         inspector.frame.wheel(-scroll / 3.0, 0.0);
         inspector.draw(&mut window, &mut note_lines, place, &objects, &g, id);
     }
-    // the graph fit in its room: the window less the toolbar and the panels
+    // the graph fit in its room: the window less the toolbar, the panels and Devices' band
+    let graph_width = size[0] - inspector_width;
+    let top = TOOLBAR_HEIGHT + band(graph_width);
     if zoom <= 0.0 {
-        view.fit(
-            layout.bounds(),
-            [
-                0.0,
+        view.fit(layout.bounds(), [0.0, top, graph_width, under[1] - top]);
+    }
+    // Devices, a field's list open if asked (UI-ENGINE-DEVICES)
+    if let (Some(d), Some(how)) = (&mut devices, &how) {
+        let mut measure = |t: &str, face, size| renderer.measure(t, face, size);
+        if let Some(field) = how.strip_prefix("open:") {
+            // a first drawing finds the field, to open it as a click would
+            let mut first = Picture::default();
+            d.draw(
+                &mut first,
+                &mut measure,
                 TOOLBAR_HEIGHT,
-                size[0] - inspector_width,
-                under[1] - TOOLBAR_HEIGHT,
-            ],
+                size[0],
+                graph_width,
+            );
+            let at = first
+                .labels
+                .iter()
+                .find(|l| l.text == field)
+                .map(|l| [l.x + 4.0, l.baseline - 4.0])
+                .expect("the field to open");
+            d.press(at);
+        }
+        d.draw(
+            &mut window,
+            &mut measure,
+            TOOLBAR_HEIGHT,
+            size[0],
+            graph_width,
         );
     }
     // the toolbar over all (UI-ENGINE-TOOLBAR-01)
@@ -214,10 +247,14 @@ fn ui_engine_picture() {
         zoom_max: view.zoom >= ZOOM_MAX,
         inspector: inspector_width > 0.0,
         under_the_hood: under[3] > 0.0,
+        devices: devices.is_some(),
         find: None,
     };
     let mut measure = |t: &str, face, size| renderer.measure(t, face, size);
     Toolbar::default().draw(&mut window, &mut measure, size[0], &state);
+    if let Some(d) = &mut devices {
+        d.draw_list(&mut window, &mut measure, size[1]);
+    }
     renderer.draw(
         &texture.create_view(&Default::default()),
         [w, h],

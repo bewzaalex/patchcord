@@ -29,6 +29,12 @@ impl Bound {
             _proxy: proxy,
         }
     }
+
+    /// Its proxy, as the kind it is: a device's to set a parameter on, a metadata's to set an
+    /// entry in (INTEGRATION-PIPEWIRE-WRITE-01).
+    pub fn proxy<T: 'static>(&self) -> Option<Rc<T>> {
+        self._proxy.clone().downcast::<T>().ok()
+    }
 }
 
 /// Binds an object of a kind that says more of itself than the registry does; None for the

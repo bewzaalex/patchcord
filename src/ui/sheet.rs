@@ -25,8 +25,8 @@ const TAB_SIZE: f32 = 10.0;
 /// The inspector's tabs, then Under the hood's, as their mockups have them.
 pub const TAB_HEIGHT: f32 = 26.0;
 pub const UTH_TAB_HEIGHT: f32 = 24.0;
-/// A column's heading.
-const HEADING_SIZE: f32 = 9.0;
+/// A column's heading, Under the hood's and Devices' (UI-ENGINE-DEVICES-01).
+pub const HEADING_SIZE: f32 = 9.0;
 /// A wheel's step, in lines.
 const WHEEL_LINES: f32 = 3.0;
 

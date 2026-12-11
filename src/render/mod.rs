@@ -114,6 +114,8 @@ pub struct Renderer {
     text: TextRenderer,
     over_text: TextRenderer,
     window_text: TextRenderer,
+    /// The text of what floats over the window's own (`Picture::float`).
+    floating_text: TextRenderer,
     /// The window's text, shaped once and kept while it is shown: a panel's lines stay the
     /// same from frame to frame, while a notice's ring asks for a frame each 16 ms.
     window_shaped: HashMap<ShapeKey, Shaped>,
@@ -158,6 +160,8 @@ struct WindowPart {
     triangles: Option<Triangles>,
     clips: Vec<(u32, Option<Rect>)>,
     labels: Vec<Label>,
+    /// From which vertex and which label on it floats over the rest, its text too.
+    over_from: (u32, usize),
 }
 
 /// The vertices `from` to `to` of some triangles, as far as there are.
@@ -321,6 +325,7 @@ impl Renderer {
         let text = TextRenderer::new(&mut atlas, &device, multisample, None);
         let over_text = TextRenderer::new(&mut atlas, &device, multisample, None);
         let window_text = TextRenderer::new(&mut atlas, &device, multisample, None);
+        let floating_text = TextRenderer::new(&mut atlas, &device, multisample, None);
         let viewport = Viewport::new(&device, &cache);
         Renderer {
             device,
@@ -353,6 +358,7 @@ impl Renderer {
             text,
             over_text,
             window_text,
+            floating_text,
             window_shaped: HashMap::new(),
             viewport,
         }
@@ -493,7 +499,7 @@ impl Renderer {
     ) {
         self.write_transforms(size, scale, view);
         let window = self.take_window(window);
-        self.prepare_text(size, scale, view, &window.labels);
+        self.prepare_text(size, scale, view, &window.labels, window.over_from.1);
         let msaa = self.samples_view(size);
         let mut encoder = self.device.create_command_encoder(&Default::default());
         {
@@ -551,6 +557,9 @@ impl Renderer {
     fn take_window(&mut self, window: Picture) -> WindowPart {
         let mut window = window;
         let clips = std::mem::take(&mut window.clips);
+        let over_from = window
+            .over_from
+            .unwrap_or((window.vertices.len() as u32, window.labels.len()));
         let (window_vertices, window_looks, window_labels) = window.renumbered(self.graph_looks());
         self.write_looks(&window_looks);
         let window_triangles = self.triangles(&window_vertices);
@@ -569,12 +578,20 @@ impl Renderer {
             triangles: window_triangles,
             clips,
             labels: window_labels,
+            over_from,
         }
     }
 
     /// The text of a frame laid out: the graph's, only what is in the window; then what is
     /// over it; then the window's own.
-    fn prepare_text(&mut self, [w, h]: [u32; 2], scale: f32, view: &View, window_labels: &[Label]) {
+    fn prepare_text(
+        &mut self,
+        [w, h]: [u32; 2],
+        scale: f32,
+        view: &View,
+        window_labels: &[Label],
+        over_from: usize,
+    ) {
         self.viewport.update(
             &self.queue,
             Resolution {
@@ -608,7 +625,8 @@ impl Renderer {
             .filter_map(|(l, s, alpha)| graph_text_area(l, s, alpha, view, scale, [w, h], bounds))
             .collect();
         let mut window_areas = Vec::new();
-        for label in window_labels {
+        let mut floating_areas = Vec::new();
+        for (i, label) in window_labels.iter().enumerate() {
             let shaped = &self.window_shaped[&ShapeKey::of(label)];
             let left = left_of(label, shaped) * scale;
             let top = (label.baseline - shaped.above_baseline) * scale;
@@ -618,7 +636,7 @@ impl Renderer {
                 right: ((x + cw) * scale).ceil() as i32,
                 bottom: ((y + ch) * scale).ceil() as i32,
             });
-            window_areas.push(TextArea {
+            let area = TextArea {
                 buffer: &shaped.buffer,
                 left,
                 top,
@@ -626,13 +644,19 @@ impl Renderer {
                 bounds,
                 default_color: text::colour(label, 1.0),
                 custom_glyphs: &[],
-            });
+            };
+            if i < over_from {
+                window_areas.push(area);
+            } else {
+                floating_areas.push(area);
+            }
         }
         // the graph's text, the marks' over it, the window's over all: each its own renderer
         for (renderer, areas) in [
             (&mut self.text, areas),
             (&mut self.over_text, over_areas),
             (&mut self.window_text, window_areas),
+            (&mut self.floating_text, floating_areas),
         ] {
             if let Err(e) = renderer.prepare(
                 &self.device,
@@ -705,7 +729,8 @@ impl Renderer {
         }
     }
 
-    /// What the window shows over the graph: its pieces, each held to its rectangle; its text.
+    /// What the window shows over the graph: its pieces, each held to its rectangle; its text;
+    /// then what floats over all of it, and its text.
     fn draw_window(
         &self,
         pass: &mut wgpu::RenderPass,
@@ -713,21 +738,31 @@ impl Renderer {
         scale: f32,
         size: [u32; 2],
     ) {
-        if let Some(Triangles(buffer, count)) = &window.triangles {
-            pass.set_pipeline(&self.pipeline);
-            pass.set_bind_group(0, &self.window_bind, &[]);
-            pass.set_vertex_buffer(0, buffer.slice(..));
-            for (range, rect) in pieces(&window.clips, *count) {
-                match scissor(rect, scale, size) {
-                    Some([x, y, sw, sh]) => pass.set_scissor_rect(x, y, sw, sh),
-                    None => continue,
+        let over = window.over_from.0;
+        for (from, to, text) in [
+            (0, over, &self.window_text),
+            (over, u32::MAX, &self.floating_text),
+        ] {
+            if let Some(Triangles(buffer, count)) = &window.triangles {
+                pass.set_pipeline(&self.pipeline);
+                pass.set_bind_group(0, &self.window_bind, &[]);
+                pass.set_vertex_buffer(0, buffer.slice(..));
+                for (range, rect) in pieces(&window.clips, *count) {
+                    let range = range.start.max(from)..range.end.min(to);
+                    if range.is_empty() {
+                        continue;
+                    }
+                    match scissor(rect, scale, size) {
+                        Some([x, y, sw, sh]) => pass.set_scissor_rect(x, y, sw, sh),
+                        None => continue,
+                    }
+                    pass.draw(range, 0..1);
                 }
-                pass.draw(range, 0..1);
+                pass.set_scissor_rect(0, 0, size[0], size[1]);
             }
-            pass.set_scissor_rect(0, 0, size[0], size[1]);
-        }
-        if let Err(e) = self.window_text.render(&self.atlas, &self.viewport, pass) {
-            eprintln!("text: {e}");
+            if let Err(e) = text.render(&self.atlas, &self.viewport, pass) {
+                eprintln!("text: {e}");
+            }
         }
     }
 

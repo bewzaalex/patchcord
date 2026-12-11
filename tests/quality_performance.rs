@@ -16,6 +16,7 @@ use patchcord::engine::view::View;
 use patchcord::model::{Graph, Objects};
 use patchcord::render::Renderer;
 use patchcord::render::picture::{Face, Picture};
+use patchcord::ui::devices::Devices;
 use patchcord::ui::inspector::{self, Inspector};
 use patchcord::ui::under_the_hood::{Profile, UnderTheHood};
 use std::collections::VecDeque;
@@ -113,14 +114,16 @@ fn frame(renderer: &mut Renderer, size: [u32; 2], view: &View, window: Picture) 
 }
 
 /// What the window shows over the graph: the inspector on the selection's params, Under the hood
-/// on its objects; drawn as the program draws them each frame.
+/// on its objects, Devices with its shadow; drawn as the program draws them each frame.
 struct Panels {
     inspector: Inspector,
     under: UnderTheHood,
+    devices: Devices,
 }
 
 impl Panels {
-    fn open() -> Panels {
+    /// Open on a scene: Devices lists its devices, as after the graph is read.
+    fn open(scene: &Scene) -> Panels {
         let state = State::default();
         let mut panel = state.inspector;
         panel.on = true;
@@ -131,6 +134,11 @@ impl Panels {
         Panels {
             inspector: Inspector::new(panel),
             under: UnderTheHood::new(under),
+            devices: {
+                let mut d = Devices::new(true, true);
+                d.refresh(&scene.objects, &scene.graph);
+                d
+            },
         }
     }
 
@@ -156,11 +164,16 @@ impl Panels {
             },
             selected,
         );
-        let place = self.inspector.place(window, 0.0, under[1]);
+        let graph_width = window[0] - self.inspector.width(window[0]);
+        let top = self.devices.band(graph_width);
+        let place = self.inspector.place(window, top, under[1]);
         let mut lines =
             |text: &str, width: f32| renderer.lines(text, Face::Sans, inspector::NOTE_SIZE, width);
         self.inspector
             .draw(&mut pic, &mut lines, place, objects, graph, selected);
+        let mut measure = |t: &str, face, size| renderer.measure(t, face, size);
+        self.devices
+            .draw(&mut pic, &mut measure, 0.0, window[0], graph_width);
         pic
     }
 }
@@ -197,7 +210,7 @@ fn worst(frames: &[Duration]) -> (Duration, Duration) {
 fn frames_of_use(renderer: &mut Renderer, size: [u32; 2]) -> Vec<(&'static str, Vec<Duration>)> {
     let scene = Scene::of("stress");
     renderer.set_picture(Picture::of(&scene.graph, &scene.layout));
-    let mut panels = Panels::open();
+    let mut panels = Panels::open(&scene);
     let logical = [size[0] as f32 / SCALE, size[1] as f32 / SCALE];
     let mut view = View::default();
     view.fit(scene.layout.bounds(), [0.0, 0.0, logical[0], logical[1]]);
@@ -409,7 +422,7 @@ fn memory_on_stress() -> (f64, f64, String) {
     let (mut renderer, gpu) = renderer(false);
     let scene = Scene::of("stress");
     renderer.set_picture(Picture::of(&scene.graph, &scene.layout));
-    let mut panels = Panels::open();
+    let mut panels = Panels::open(&scene);
     let mut view = View::default();
     view.fit(
         scene.layout.bounds(),
@@ -483,7 +496,7 @@ fn quality_performance_memory_02() {
         .unwrap_or(DRIFT_SPAN);
     let (mut renderer, gpu) = renderer(false);
     let mut scene = Scene::of("typical");
-    let mut panels = Panels::open();
+    let mut panels = Panels::open(&scene);
     let mut view = View::default();
     view.fit(
         scene.layout.bounds(),
@@ -506,6 +519,8 @@ fn quality_performance_memory_02() {
         scene.graph = Graph::from_objects(&scene.objects, None);
         scene.layout = scene.layout.update(&scene.graph);
         renderer.set_picture(Picture::of(&scene.graph, &scene.layout));
+        // as the program does after a change of the graph
+        panels.devices.refresh(&scene.objects, &scene.graph);
         panels.inspector.toggle();
         panels.under.toggle();
         let window = panels.picture(&mut renderer, SCREEN, &scene.objects, &scene.graph, None);

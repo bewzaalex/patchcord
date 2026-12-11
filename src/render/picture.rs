@@ -23,13 +23,17 @@ pub struct Vertex {
     pub element: u32,
 }
 
-/// An element's look: its colour, premultiplied, and its dashes (on 0: solid).
+/// An element's look: its colour, premultiplied, and its dashes (on 0: solid); or, for a
+/// shadow, how soft it is and the rounded box that casts it.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, bytemuck::Pod, bytemuck::Zeroable)]
 pub struct Look {
     pub colour: [f32; 4],
     pub dash: [f32; 2],
-    pub _pad: [f32; 2],
+    /// A shadow's Gaussian sigma and its box's corner radius; sigma 0: not a shadow.
+    pub soft: [f32; 2],
+    /// The box that casts it: x, y, width, height, where the triangles are.
+    pub caster: [f32; 4],
 }
 
 impl Look {
@@ -41,7 +45,16 @@ impl Look {
         Look {
             colour: [r * alpha, g * alpha, b * alpha, alpha],
             dash,
-            _pad: [0.0; 2],
+            ..Look::default()
+        }
+    }
+    /// A shadow of a box `caster` with corners of `radius`, its edge soft as a Gaussian of
+    /// `sigma`: the colour at `alpha` deep inside, fading out across the edge.
+    pub fn shadow(c: Colour, alpha: f32, caster: Rect, radius: f32, sigma: f32) -> Look {
+        Look {
+            soft: [sigma, radius],
+            caster,
+            ..Look::of(c, alpha, [0.0, 0.0])
         }
     }
     /// Faded to `dim`, its colour kept.
@@ -218,6 +231,9 @@ pub struct Picture {
     /// Where drawing is held to a rectangle: from which vertex on, and the rectangle (None:
     /// the whole window again). Only the window's picture has these.
     pub clips: Vec<(u32, Option<Rect>)>,
+    /// The window's: from which vertex and which label on what floats over all else, its own
+    /// text over the rest's (a list open in Devices, a tooltip); None, nothing does.
+    pub over_from: Option<(u32, usize)>,
 }
 
 type P = [f32; 2];
@@ -336,6 +352,14 @@ impl Picture {
         self.line(&[[x - arm, y - arm], [x + arm, y + arm]], width, e);
         self.line(&[[x + arm, y - arm], [x - arm, y + arm]], width, e);
     }
+    /// What is drawn from here on floats over all drawn before it, the text of what is under it
+    /// included: a list open over Devices, a tooltip. Once a picture's.
+    pub fn float(&mut self) {
+        if self.over_from.is_none() {
+            self.over_from = Some((self.vertices.len() as u32, self.labels.len()));
+        }
+    }
+
     /// What is drawn from here on is held to `rect`; None lets it go again.
     pub fn clip(&mut self, rect: Option<Rect>) {
         self.clips.push((self.vertices.len() as u32, rect));

@@ -1,0 +1,501 @@
+//! Devices (spec/ui/engine.md «Devices», spec/behavior/engine.md «Devices»), on a graph shaped on
+//! a real computer's: its sound and its HDMI, both «Built-in Audio» (01-sink-rotate in the graph
+//! base), and a Scarlett.
+
+mod common;
+
+use common::{Dump, Running, WINDOW};
+use patchcord::model::{Graph, Way, devices};
+use patchcord::pipewire::{Command, Update};
+use patchcord::render::picture::{Label, Picture};
+use patchcord::tokens::{SELECTED, TEXT_DIM, TOOLBAR_HEIGHT};
+use patchcord::ui::TextMeasure;
+use serde_json::json;
+use winit::keyboard::NamedKey;
+
+fn graph() -> Dump {
+    let pch = json!({
+        "params": {
+            "EnumProfile": [
+                { "index": 0, "name": "off", "description": "Off", "available": "yes" },
+                { "index": 1, "name": "output:analog-stereo+input:analog-stereo", "description": "Analog Stereo Duplex", "available": "yes" },
+                { "index": 2, "name": "output:analog-stereo", "description": "Analog Stereo Output", "available": "yes" }
+            ],
+            "Profile": [{ "index": 1, "name": "output:analog-stereo+input:analog-stereo", "description": "Analog Stereo Duplex", "available": "yes", "save": false }],
+            "EnumRoute": [
+                { "index": 0, "direction": "Input", "name": "analog-input-internal-mic", "description": "Internal Microphone", "available": "unknown", "profiles": [1], "devices": [0] },
+                { "index": 1, "direction": "Input", "name": "analog-input-mic", "description": "Microphone", "available": "no", "profiles": [1], "devices": [0] },
+                { "index": 2, "direction": "Output", "name": "analog-output-speaker", "description": "Speakers", "available": "unknown", "profiles": [1, 2], "devices": [4] },
+                { "index": 3, "direction": "Output", "name": "analog-output-headphones", "description": "Headphones", "available": "no", "profiles": [1, 2], "devices": [4] },
+                { "index": 4, "direction": "Output", "name": "analog-output-lineout", "description": "Line Out", "available": "yes", "profiles": [2], "devices": [4] }
+            ],
+            "Route": [
+                { "index": 0, "direction": "Input", "name": "analog-input-internal-mic", "description": "Internal Microphone", "available": "unknown", "device": 0, "save": false },
+                { "index": 2, "direction": "Output", "name": "analog-output-speaker", "description": "Speakers", "available": "unknown", "device": 4, "save": false }
+            ]
+        }
+    });
+    let hdmi = json!({
+        "params": {
+            "EnumProfile": [
+                { "index": 0, "name": "off", "description": "Off", "available": "yes" },
+                { "index": 1, "name": "output:hdmi-stereo", "description": "Digital Stereo (HDMI) Output", "available": "no" }
+            ],
+            "Profile": [{ "index": 0, "name": "off", "description": "Off", "available": "yes", "save": false }],
+            "EnumRoute": [], "Route": []
+        }
+    });
+    let mut dump = Dump::new()
+        .object(43, "Device", json!({ "media.class": "Audio/Device", "device.description": "Built-in Audio", "device.nick": "HDA Intel PCH", "device.name": "alsa_card.pci-0000_00_1b.0" }), pch)
+        .object(42, "Device", json!({ "media.class": "Audio/Device", "device.description": "Built-in Audio", "device.nick": "HDA Intel HDMI", "device.name": "alsa_card.pci-0000_00_03.0" }), hdmi)
+        .object(52, "Device", json!({ "media.class": "Audio/Device", "device.description": "Scarlett 2i2 USB", "device.name": "alsa_card.usb-Focusrite_Scarlett_2i2_USB-00" }), json!({}))
+        .object(60, "Device", json!({ "media.class": "Video/Device", "device.description": "Integrated Camera" }), json!({}))
+        .node(48, json!({ "media.class": "Audio/Sink", "node.name": "alsa_output.pci-0000_00_1b.0.analog-stereo", "device.id": 43, "card.profile.device": 4 }))
+        .node(49, json!({ "media.class": "Audio/Source", "node.name": "alsa_input.pci-0000_00_1b.0.analog-stereo", "device.id": 43, "card.profile.device": 0 }))
+        .node(61, json!({ "media.class": "Video/Source", "node.name": "v4l2_input", "device.id": 60 }));
+    dump.0.push(json!({
+        "id": 30, "type": "PipeWire:Interface:Metadata", "props": { "metadata.name": "default" },
+        "metadata": [
+            { "subject": 0, "key": "default.configured.audio.sink", "type": "Spa:String:JSON", "value": { "name": "something.else" } },
+            { "subject": 0, "key": "default.audio.sink", "type": "Spa:String:JSON", "value": { "name": "alsa_output.pci-0000_00_1b.0.analog-stereo" } },
+            { "subject": 0, "key": "default.audio.source", "type": "Spa:String:JSON", "value": "{\"name\":\"nothing.here\"}" }
+        ]
+    }));
+    dump
+}
+
+/// The devices as Devices lists them, its nodes named as their blocks.
+fn listed(dump: &Dump) -> Vec<patchcord::model::Device> {
+    let objects = dump.objects();
+    devices(&objects, &Graph::from_objects(&objects, None))
+}
+
+/// Devices on, drawn.
+fn shown() -> (Running, Picture) {
+    let mut r = Running::new(graph());
+    r.key("d", false, false);
+    let pic = r.draw();
+    (r, pic)
+}
+
+fn label<'a>(pic: &'a Picture, text: &str) -> &'a Label {
+    pic.labels
+        .iter()
+        .find(|l| l.text == text)
+        .unwrap_or_else(|| panic!("«{text}» not drawn"))
+}
+
+/// Where a label's words are, to click them.
+fn on(l: &Label) -> [f32; 2] {
+    [l.x + 4.0, l.baseline - 4.0]
+}
+
+#[test]
+fn ui_engine_devices_01() {
+    // audio devices only; by name, then device.name; a repeated name told apart by its nick
+    let list = listed(&graph());
+    let names: Vec<(&str, Option<&str>)> = list
+        .iter()
+        .map(|d| (d.name.as_str(), d.told.as_deref()))
+        .collect();
+    assert_eq!(
+        names,
+        [
+            ("Built-in Audio", Some("HDA Intel HDMI")),
+            ("Built-in Audio", Some("HDA Intel PCH")),
+            ("Scarlett 2i2 USB", None),
+        ]
+    );
+    // as the user sees it: a card over the graph's upper left corner, its titles
+    let (mut r, pic) = shown();
+    let [x, y, _, _] = r.app.graph_room();
+    assert_eq!(y, TOOLBAR_HEIGHT, "a card takes no room from the graph");
+    let title = label(&pic, "DEVICE");
+    assert!(
+        title.x - x > 14.0 && title.x - x < 40.0,
+        "near the room's left edge"
+    );
+    for t in ["PROFILE", "DEFAULT INPUT", "DEFAULT OUTPUT"] {
+        assert_eq!(label(&pic, t).baseline, title.baseline);
+    }
+    assert!(
+        title.baseline - y > 14.0 && title.baseline - y < 40.0,
+        "near its top"
+    );
+    let order: Vec<f32> = ["Built-in Audio", "Scarlett 2i2 USB"]
+        .iter()
+        .map(|t| label(&pic, t).baseline)
+        .collect();
+    assert!(order[0] < order[1]);
+    // the inspector on and the window narrower: the card's least doesn't fit beside it, so a
+    // band across the top, the graph and the inspector under it
+    r.key("i", false, false);
+    let pic = r.draw_in([800.0, WINDOW[1]]);
+    let [_, y, _, _] = r.app.graph_room();
+    let title = label(&pic, "DEVICE");
+    assert!(title.x < 14.0, "from the window's left: {}", title.x);
+    let last = label(&pic, "Scarlett 2i2 USB").baseline;
+    assert!(
+        title.baseline > TOOLBAR_HEIGHT && last < y && y - last < 24.0,
+        "the graph's room under its last line: {y}"
+    );
+    // a soft shadow under the card, none where `render.shadows` is false
+    let dump = graph();
+    let objects = dump.objects();
+    for shadows in [true, false] {
+        let mut d = patchcord::ui::devices::Devices::new(true, shadows);
+        d.refresh(&objects, &Graph::from_objects(&objects, None));
+        let mut pic = Picture::default();
+        let mut measure = |t: &str, f, size| common::Measure.measure(t, f, size);
+        d.draw(&mut pic, &mut measure, TOOLBAR_HEIGHT, WINDOW[0], WINDOW[0]);
+        let soft = pic
+            .looks(&Default::default())
+            .iter()
+            .filter(|l| l.soft[0] > 0.0)
+            .count();
+        assert_eq!(soft, usize::from(shadows), "shadows {shadows}");
+    }
+}
+
+#[test]
+fn ui_engine_devices_02() {
+    let list = listed(&graph());
+    let pch = &list[1];
+    assert_eq!(
+        pch.profile.as_ref().unwrap().description,
+        "Analog Stereo Duplex"
+    );
+    assert_eq!(
+        pch.profiles.len(),
+        3,
+        "every profile it offers, Off among them"
+    );
+    let (input, output) = (&pch.nodes[0], &pch.nodes[1]);
+    assert_eq!((input.id, input.way), (49, Way::In));
+    assert_eq!((output.id, output.way), (48, Way::Out));
+    let ports = |n: &patchcord::model::DeviceNode| {
+        n.ports
+            .iter()
+            .map(|p| p.description.clone())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        ports(output),
+        ["Speakers", "Headphones"],
+        "this profile's ports for its place on the device; Line Out not in it"
+    );
+    assert_eq!(ports(input), ["Internal Microphone", "Microphone"]);
+    // its profile off: its name and profile dim, nothing more
+    let (_, pic) = shown();
+    let off = label(&pic, "Off");
+    assert_eq!(off.colour, TEXT_DIM);
+    // a repeated name: what tells it apart after it, dim
+    assert_eq!(label(&pic, " · HDA Intel PCH").colour, TEXT_DIM);
+    // the same name twice, nicks alike: told apart by device.name
+    let mut twins = graph();
+    for o in twins.0.iter_mut() {
+        if o["id"] == 42 || o["id"] == 43 {
+            o["info"]["props"]["device.nick"] = json!("HDA Intel");
+        }
+    }
+    let list = listed(&twins);
+    assert_eq!(list[0].told.as_deref(), Some("alsa_card.pci-0000_00_03.0"));
+    // nodes with no port: in Pro Audio, none offered, its name as its block says it, dim; HDMI
+    // with no screen, its ports all not available, a field saying its name, dim
+    let scarlett = json!({
+        "params": {
+            "EnumProfile": [{ "index": 3, "name": "pro-audio", "description": "Pro Audio", "available": "yes" }],
+            "Profile": [{ "index": 3, "name": "pro-audio", "description": "Pro Audio", "available": "yes" }],
+            "EnumRoute": [
+                { "index": 0, "direction": "Input", "name": "hdmi-input", "description": "HDMI In", "available": "no", "profiles": [3], "devices": [1] }
+            ],
+            "Route": []
+        }
+    });
+    let mut portless = graph();
+    portless.0.retain(|o| o["id"] != 52);
+    let portless = portless
+        .object(52, "Device", json!({ "media.class": "Audio/Device", "device.description": "Scarlett 2i2 USB", "device.name": "alsa_card.usb-Focusrite_Scarlett_2i2_USB-00" }), scarlett)
+        .node(70, json!({ "media.class": "Audio/Sink", "node.name": "alsa_output.usb-Focusrite.pro-output-0", "node.description": "Scarlett 2i2 USB Pro", "device.id": 52, "card.profile.device": 0 }))
+        .node(71, json!({ "media.class": "Audio/Source", "node.name": "alsa_input.usb-Focusrite.pro-input-0", "node.description": "Scarlett 2i2 USB Pro In", "device.id": 52, "card.profile.device": 1 }));
+    let mut r = Running::new(portless);
+    r.key("d", false, false);
+    let pic = r.draw();
+    let pro = label(&pic, "Scarlett 2i2 USB Pro");
+    assert_eq!(pro.colour, TEXT_DIM, "no port: its name, dim");
+    let arrow_after = |l: &Label| {
+        pic.labels
+            .iter()
+            .any(|a| a.text == "▾" && a.baseline == l.baseline && a.x > l.x)
+    };
+    assert!(!arrow_after(pro), "nothing to choose: words, not a field");
+    let hdmi = label(&pic, "Scarlett 2i2 USB Pro In");
+    assert_eq!(hdmi.colour, TEXT_DIM);
+    assert!(arrow_after(hdmi), "ports to choose: a field");
+    r.click(on(hdmi));
+    let pic = r.draw();
+    assert_eq!(
+        label(&pic, "HDMI In").colour,
+        TEXT_DIM,
+        "a field: its ports in a list, not available"
+    );
+    // a click closes the list; another on the name with nothing to choose opens none
+    r.click(on(pro));
+    r.draw();
+    r.click(on(pro));
+    let pic = r.draw();
+    assert!(
+        !pic.labels.iter().any(|l| l.text == "HDMI In"),
+        "nothing to choose: no list"
+    );
+}
+
+#[test]
+fn ui_engine_devices_03() {
+    // a longer profile chosen: no column moves (it was as wide as the longest already)
+    let (mut r, pic) = shown();
+    let column = label(&pic, "DEFAULT INPUT").x;
+    let mut changed = graph();
+    for o in changed.0.iter_mut() {
+        if o["id"] == 43 {
+            o["info"]["params"]["Profile"] = json!([{ "index": 2, "name": "output:analog-stereo", "description": "Analog Stereo Output", "available": "yes" }]);
+        }
+    }
+    r.send(Update::Put(
+        changed.0.into_iter().find(|o| o["id"] == 43).unwrap(),
+    ));
+    let pic = r.draw();
+    assert_eq!(label(&pic, "DEFAULT INPUT").x, column);
+    // a narrow window: the card no wider than the room less its margins, words cut whole under
+    // the pointer
+    let pic = r.draw_in([560.0, WINDOW[1]]);
+    let [x, _, w, _] = r.app.graph_room();
+    let right = pic
+        .labels
+        .iter()
+        .filter(|l| l.size == patchcord::tokens::SIZE_FIELD && !l.to_left)
+        .map(|l| l.x)
+        .fold(0.0, f32::max);
+    assert!(right < x + w - 14.0, "within the room: {right}");
+    // the window narrower than Devices' least: a band, each column narrower than its least,
+    // nothing past the window's right edge
+    let pic = r.draw_in([420.0, WINDOW[1]]);
+    let output = label(&pic, "DEFAULT OUTPUT").x;
+    let past = pic
+        .labels
+        .iter()
+        .filter(|l| l.size == patchcord::tokens::SIZE_FIELD && !l.to_left)
+        .map(|l| l.x + l.width)
+        .fold(0.0, f32::max);
+    assert!(output < 420.0 && past <= 420.0, "{output} {past}");
+    // narrower still, a title cut: whole under the pointer
+    let pic = r.draw_in([300.0, WINDOW[1]]);
+    let title = label(&pic, "DEFAULT OUTPUT");
+    assert!(
+        common::Measure.measure(&title.text, title.face, title.size) > title.width,
+        "cut"
+    );
+    r.app.pointer_moved(on(title));
+    assert_eq!(r.app.tip(), Some("DEFAULT OUTPUT"));
+}
+
+#[test]
+fn ui_engine_devices_04() {
+    let list = listed(&graph());
+    let output = &list[1].nodes[1];
+    let available: Vec<bool> = output.ports.iter().map(|p| p.not_available).collect();
+    assert_eq!(available, [false, true], "unknown as any; no said so");
+    // a port's list open: every port, the chosen in `selected`, one not available dim, said so
+    let (mut r, pic) = shown();
+    r.click(on(label(&pic, "Speakers")));
+    let pic = r.draw();
+    let chosen: Vec<&Label> = pic.labels.iter().filter(|l| l.text == "Speakers").collect();
+    assert!(
+        chosen.iter().any(|l| l.colour == SELECTED),
+        "the chosen, in selected"
+    );
+    assert_eq!(label(&pic, "Headphones").colour, TEXT_DIM);
+    assert!(label(&pic, "not available").to_left);
+    assert!(
+        pic.over_from.is_some(),
+        "the list floats over all else, its text too"
+    );
+    // a profile's list: one not available dim, said so, the list wide enough for both
+    r.named(NamedKey::Escape);
+    let pic = r.draw();
+    r.click(on(label(&pic, "Off")));
+    let pic = r.draw();
+    let hdmi = label(&pic, "Digital Stereo (HDMI) Output");
+    assert_eq!(hdmi.colour, TEXT_DIM);
+    let said = label(&pic, "not available");
+    assert!(said.baseline == hdmi.baseline && said.x > hdmi.x + 150.0);
+}
+
+#[test]
+fn ui_engine_devices_05() {
+    let list = listed(&graph());
+    let pch = &list[1];
+    assert!(
+        pch.nodes[1].default,
+        "the default sink, as default.audio.sink says"
+    );
+    assert!(!pch.nodes[0].default);
+}
+
+#[test]
+fn behavior_engine_devices_01() {
+    let mut r = Running::new(graph());
+    assert!(!label_drawn(&r.draw(), "DEVICE"), "off at first");
+    r.key("d", false, false);
+    assert!(label_drawn(&r.draw(), "DEVICE"));
+    assert!(r.app.kept_state().devices, "kept between runs");
+    r.key("d", false, false);
+    assert!(!label_drawn(&r.draw(), "DEVICE"));
+}
+
+fn label_drawn(pic: &Picture, text: &str) -> bool {
+    pic.labels.iter().any(|l| l.text == text)
+}
+
+#[test]
+fn behavior_engine_devices_02() {
+    let (mut r, pic) = shown();
+    let field = on(label(&pic, "Analog Stereo Duplex"));
+    // opened, then Esc: closed, nothing asked
+    r.click(field);
+    assert!(label_drawn(&r.draw(), "Analog Stereo Output"));
+    r.named(NamedKey::Escape);
+    assert!(!label_drawn(&r.draw(), "Analog Stereo Output"));
+    // opened, a click elsewhere: closed, nothing asked
+    r.click(field);
+    r.draw();
+    r.click([600.0, 300.0]);
+    assert!(!label_drawn(&r.draw(), "Analog Stereo Output"));
+    // the profile it has, chosen again: nothing asked
+    r.click(field);
+    let pic = r.draw();
+    let again = pic
+        .labels
+        .iter()
+        .filter(|l| l.text == "Analog Stereo Duplex")
+        .find(|l| l.colour == SELECTED)
+        .unwrap()
+        .clone();
+    r.click(on(&again));
+    assert!(r.asked().is_empty());
+    // another: asked of PipeWire, the list closed
+    r.click(field);
+    let pic = r.draw();
+    r.click(on(label(&pic, "Analog Stereo Output")));
+    let asked = r.asked();
+    assert!(
+        matches!(
+            asked[..],
+            [Command::Profile {
+                device: 43,
+                index: 2,
+                ..
+            }]
+        ),
+        "{asked:?}"
+    );
+    assert!(!label_drawn(&r.draw(), "Analog Stereo Output"));
+    // a profile not available: not on `sheet` under the pointer, nothing asked, the list open
+    let pic = r.draw();
+    r.click(on(label(&pic, "Off")));
+    let pic = r.draw();
+    let hdmi = on(label(&pic, "Digital Stereo (HDMI) Output"));
+    let sheets = |pic: &Picture| {
+        pic.drawn()
+            .iter()
+            .filter(|d| d.look == patchcord::render::picture::Look::solid(patchcord::tokens::SHEET))
+            .count()
+    };
+    let before = sheets(&pic);
+    r.app.pointer_moved(hdmi);
+    assert_eq!(
+        sheets(&r.draw()),
+        before,
+        "nothing on sheet under the pointer"
+    );
+    r.click(hdmi);
+    assert!(r.asked().is_empty());
+    assert!(
+        label_drawn(&r.draw(), "Digital Stereo (HDMI) Output"),
+        "the list open"
+    );
+}
+
+#[test]
+fn behavior_engine_devices_03() {
+    // Line Out offered in this profile too, available
+    let mut dump = graph();
+    for o in dump.0.iter_mut() {
+        if o["id"] == 43 {
+            o["info"]["params"]["EnumRoute"][4]["profiles"] = json!([1, 2]);
+        }
+    }
+    let mut r = Running::new(dump);
+    r.key("d", false, false);
+    let pic = r.draw();
+    r.click(on(label(&pic, "Speakers")));
+    let pic = r.draw();
+    // a port not available: nothing asked, the list open
+    r.click(on(label(&pic, "Headphones")));
+    assert!(r.asked().is_empty());
+    let pic = r.draw();
+    // another: asked of PipeWire
+    r.click(on(label(&pic, "Line Out")));
+    let asked = r.asked();
+    assert!(
+        matches!(
+            asked[..],
+            [Command::Port {
+                device: 43,
+                index: 4,
+                place: 4,
+                ..
+            }]
+        ),
+        "{asked:?}"
+    );
+}
+
+#[test]
+fn behavior_engine_devices_04() {
+    let (mut r, pic) = shown();
+    // the input's radio button, off: left of its port
+    let port = label(&pic, "Internal Microphone");
+    r.click([port.x - 13.0, port.baseline - 5.0]);
+    let asked = r.asked();
+    assert!(
+        matches!(&asked[..], [Command::Default { sink: false, node_name, .. }] if node_name == "alsa_input.pci-0000_00_1b.0.analog-stereo"),
+        "{asked:?}"
+    );
+    // the output's, on already: nothing asked
+    let port = label(&pic, "Speakers");
+    r.click([port.x - 13.0, port.baseline - 5.0]);
+    assert!(r.asked().is_empty());
+}
+
+#[test]
+fn behavior_engine_devices_05() {
+    // refused: said why, nothing to undo
+    let (mut r, pic) = shown();
+    r.click(on(label(&pic, "Analog Stereo Duplex")));
+    let pic = r.draw();
+    r.click(on(label(&pic, "Analog Stereo Output")));
+    let request = common::request(&r.asked()[0]);
+    r.send(Update::Done {
+        request,
+        result: Err("set param id:2 (Spa:Enum:ParamId:Profile) flags:00000000 failed".into()),
+    });
+    assert_eq!(
+        r.app.said(),
+        [
+            "PipeWire didn't give Built-in Audio the profile Analog Stereo Output: set param id:2 (Spa:Enum:ParamId:Profile) flags:00000000 failed."
+        ]
+    );
+    assert!(!r.key("z", true, false));
+    assert!(r.asked().is_empty(), "not a step Ctrl+Z undoes");
+}

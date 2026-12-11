@@ -23,9 +23,10 @@ pub enum Action {
     ZoomOut,
     /// Ctrl+F (BEHAVIOR-ENGINE-FIND-01).
     Find,
-    /// I, U (BEHAVIOR-ENGINE-INSPECT-01, UTH-01).
+    /// I, U, D (BEHAVIOR-ENGINE-INSPECT-01, UTH-01, DEVICES-01).
     Inspector,
     UnderTheHood,
+    Devices,
 }
 
 /// The key itself: a named one, or a character (any of these, whatever its case).
@@ -86,6 +87,7 @@ const GRAPH: &[Binding] = &[
     character(Action::Find, "Ctrl+F", &["f"], true, None),
     character(Action::Inspector, "I", &["i"], false, None),
     character(Action::UnderTheHood, "U", &["u"], false, None),
+    character(Action::Devices, "D", &["d"], false, None),
 ];
 
 /// The key as it is answered (BEHAVIOR-KEYS-RULES-03): the character the layout gives it, if a

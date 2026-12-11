@@ -67,6 +67,7 @@ fn behavior_config_settings_01() {
         "# steps = 100",
         "# time = 6",
         "# hinting = false",
+        "# shadows = true",
         "# smoothing = true",
     ] {
         assert!(written.contains(setting), "{setting} in\n{written}");
@@ -80,10 +81,11 @@ fn behavior_config_settings_01() {
     );
 
     // the user sets them; Patchcord reads them and doesn't write the file again
-    let theirs = "[undo]\nsteps = 20\n\n[messages]\ntime = 2.5\n\n[text]\nhinting = true\n\n[render]\nsmoothing = false\n";
+    let theirs = "[undo]\nsteps = 20\n\n[messages]\ntime = 2.5\n\n[text]\nhinting = true\n\n[render]\nshadows = false\nsmoothing = false\n";
     std::fs::write(&path, theirs).unwrap();
     let read = read_settings(&path);
     assert!(read.values.text_hinting);
+    assert!(!read.values.render_shadows);
     assert!(!read.values.render_smoothing);
     assert_eq!(read.values.undo_steps, 20);
     assert_eq!(read.values.message_time, Duration::from_millis(2500));
