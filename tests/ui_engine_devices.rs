@@ -50,8 +50,8 @@ fn graph() -> Dump {
         .object(42, "Device", json!({ "media.class": "Audio/Device", "device.description": "Built-in Audio", "device.nick": "HDA Intel HDMI", "device.name": "alsa_card.pci-0000_00_03.0" }), hdmi)
         .object(52, "Device", json!({ "media.class": "Audio/Device", "device.description": "Scarlett 2i2 USB", "device.name": "alsa_card.usb-Focusrite_Scarlett_2i2_USB-00" }), json!({}))
         .object(60, "Device", json!({ "media.class": "Video/Device", "device.description": "Integrated Camera" }), json!({}))
-        .node(48, json!({ "media.class": "Audio/Sink", "node.name": "alsa_output.pci-0000_00_1b.0.analog-stereo", "device.id": 43, "card.profile.device": 4 }))
-        .node(49, json!({ "media.class": "Audio/Source", "node.name": "alsa_input.pci-0000_00_1b.0.analog-stereo", "device.id": 43, "card.profile.device": 0 }))
+        .node(48, json!({ "media.class": "Audio/Sink", "node.name": "alsa_output.pci-0000_00_1b.0.analog-stereo", "node.description": "Built-in Audio Analog Stereo", "device.id": 43, "card.profile.device": 4 }))
+        .node(49, json!({ "media.class": "Audio/Source", "node.name": "alsa_input.pci-0000_00_1b.0.analog-stereo", "node.description": "Built-in Audio Analog Stereo", "device.id": 43, "card.profile.device": 0 }))
         .node(61, json!({ "media.class": "Video/Source", "node.name": "v4l2_input", "device.id": 60 }));
     dump.0.push(json!({
         "id": 30, "type": "PipeWire:Interface:Metadata", "props": { "metadata.name": "default" },
@@ -420,6 +420,15 @@ fn behavior_engine_devices_02() {
         .clone();
     r.click(on(&again));
     assert!(r.asked().is_empty());
+    assert!(
+        !label_drawn(&r.draw(), "Analog Stereo Output"),
+        "the list closed"
+    );
+    // a click on the card where nothing is to be chosen: nothing, nothing selected under it
+    let pic = r.draw();
+    r.click(on(label(&pic, "Scarlett 2i2 USB")));
+    assert!(r.asked().is_empty());
+    assert_eq!(r.app.selection(), None);
     // another: asked of PipeWire, the list closed
     r.click(field);
     let pic = r.draw();
@@ -477,6 +486,20 @@ fn behavior_engine_devices_03() {
     let pic = r.draw();
     r.click(on(label(&pic, "Speakers")));
     let pic = r.draw();
+    // the route it has, chosen again: nothing asked, the list closed
+    let again = pic
+        .labels
+        .iter()
+        .filter(|l| l.text == "Speakers")
+        .find(|l| l.colour == SELECTED)
+        .unwrap()
+        .clone();
+    r.click(on(&again));
+    assert!(r.asked().is_empty());
+    assert!(!label_drawn(&r.draw(), "Headphones"), "the list closed");
+    let pic = r.draw();
+    r.click(on(label(&pic, "Speakers")));
+    let pic = r.draw();
     // a port not available: nothing asked, the list open
     r.click(on(label(&pic, "Headphones")));
     assert!(r.asked().is_empty());
@@ -496,14 +519,15 @@ fn behavior_engine_devices_03() {
         ),
         "{asked:?}"
     );
-    // refused: said why, the route named by its description (UI-MESSAGES-TEXT-16)
+    // refused: said why, the node as its block names it, the route by its description
+    // (UI-MESSAGES-TEXT-16)
     r.send(Update::Done {
         request: common::request(&asked[0]),
         result: Err("no".into()),
     });
     assert_eq!(
         r.app.said(),
-        ["PipeWire didn't give Built-in Audio's output the route Line Out: no."]
+        ["PipeWire didn't give Built-in Audio Analog Stereo the route Line Out: no."]
     );
 }
 
@@ -517,6 +541,15 @@ fn behavior_engine_devices_04() {
     assert!(
         matches!(&asked[..], [Command::Default { sink: false, node_name, .. }] if node_name == "alsa_input.pci-0000_00_1b.0.analog-stereo"),
         "{asked:?}"
+    );
+    // refused: said why, the node as its block names it, and which default (UI-MESSAGES-TEXT-17)
+    r.send(Update::Done {
+        request: common::request(&asked[0]),
+        result: Err("no".into()),
+    });
+    assert_eq!(
+        r.app.said(),
+        ["PipeWire didn't make Built-in Audio Analog Stereo the default input: no."]
     );
     // the output's, on already: nothing asked
     let port = label(&pic, "Speakers");
@@ -539,7 +572,7 @@ fn behavior_engine_devices_05() {
     assert_eq!(
         r.app.said(),
         [
-            "PipeWire didn't give Built-in Audio the profile Analog Stereo Output: set param id:2 (Spa:Enum:ParamId:Profile) flags:00000000 failed."
+            "PipeWire didn't give Built-in Audio · HDA Intel PCH the profile Analog Stereo Output: set param id:2 (Spa:Enum:ParamId:Profile) flags:00000000 failed."
         ]
     );
     assert!(!r.key("z", true, false));

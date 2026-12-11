@@ -28,6 +28,9 @@ git keeps its history.
     made and checked, nothing released). Untried until then: arm64 (Ubuntu 24.04's rustc-1.97
     there, container jobs on arm runners), the versions of the artifact actions, the
     distributions' support dates (Fedora 45's from Wikipedia, not Fedora's schedule).
+  - The release workflow doesn't yet check each package's file list against
+    INTEGRATION-PACKAGING-CONTENT-01's table, as its acceptance says: to be added before the
+    rehearsal.
   - Later: PipeWire, WirePlumber and a headless Wayland compositor inside the container, so
     INTEGRATION-PACKAGING-CONTENT-02 is checked without a hand.
   - Later: the PKGBUILD published to the AUR, the Flatpak to Flathub.

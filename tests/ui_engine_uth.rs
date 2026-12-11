@@ -65,6 +65,34 @@ fn ui_engine_uth_01() {
         "at the top: {}",
         system.baseline - place[1]
     );
+
+    // a table's column titles: font-mono, size-heading, text-dim
+    let mut uth = under_the_hood_on("objects");
+    let mut pic = Picture::default();
+    uth.draw(
+        &mut pic,
+        place,
+        &patchcord::ui::under_the_hood::Contents {
+            objects: &objects,
+            events: &events,
+            said: &std::collections::VecDeque::new(),
+            profile: &Default::default(),
+        },
+        None,
+    );
+    let title = pic
+        .labels
+        .iter()
+        .find(|l| l.text == "TYPE")
+        .expect("OBJECTS' column title");
+    assert_eq!(
+        (title.face, title.size, title.colour),
+        (
+            patchcord::render::picture::Face::MonoTracked,
+            patchcord::tokens::SIZE_HEADING,
+            patchcord::tokens::TEXT_DIM
+        )
+    );
 }
 
 #[test]

@@ -10,7 +10,8 @@ use crate::render::picture::{
 };
 use crate::render::text::{MONO_ADVANCE, TRACKING};
 use crate::tokens::{
-    AREA_LINE, Colour, GRIP_INSET, SCROLLBAR, SELECTED, SHEET, TAB_BEHIND, TEXT, TEXT_DIM,
+    AREA_LINE, Colour, GRIP_INSET, LINE_WIDTH, SCROLLBAR, SELECTED, SHEET, TAB_BEHIND, TEXT,
+    TEXT_DIM,
 };
 use serde_json::Value;
 
@@ -25,8 +26,6 @@ const TAB_SIZE: f32 = 10.0;
 /// The inspector's tabs, then Under the hood's, as their mockups have them.
 pub const TAB_HEIGHT: f32 = 26.0;
 pub const UTH_TAB_HEIGHT: f32 = 24.0;
-/// A column's heading, Under the hood's and Devices' (UI-ENGINE-DEVICES-01).
-pub const HEADING_SIZE: f32 = 9.0;
 /// A wheel's step, in lines.
 const WHEEL_LINES: f32 = 3.0;
 
@@ -260,7 +259,7 @@ pub fn ground(pic: &mut Picture, panel: Rect, upright: bool, edge: Edge) {
     let ground = pic.plain(Look::solid(GROUND));
     pic.fan(&corners(panel), ground);
     let line = pic.plain(Look::solid(AREA_LINE));
-    pic.line(&closed(corners(panel).to_vec()), 1.0, line);
+    pic.line(&closed(corners(panel).to_vec()), LINE_WIDTH, line);
     let (from, to) = if upright {
         ([x, y], [x, y + h])
     } else {
@@ -268,7 +267,7 @@ pub fn ground(pic: &mut Picture, panel: Rect, upright: bool, edge: Edge) {
     };
     if edge == Edge::Dragged {
         let dragged = pic.plain(Look::solid(SELECTED));
-        pic.line(&[from, to], 1.0, dragged);
+        pic.line(&[from, to], LINE_WIDTH, dragged);
     }
     let dot = pic.plain(Look::solid(if edge == Edge::Resting {
         TEXT_DIM
@@ -682,7 +681,7 @@ pub fn table(
             pic,
             name,
             Face::MonoTracked,
-            HEADING_SIZE,
+            crate::tokens::SIZE_HEADING,
             TEXT_DIM,
             [lefts[i], heading],
             cell_width(i),

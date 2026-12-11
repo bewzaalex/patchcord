@@ -184,6 +184,10 @@ pub const SHADOW_DROP: f32 = 6.0;
 
 /// `size-field`, `field-height`: a field's words, and its height
 pub const SIZE_FIELD: f32 = 11.0;
+/// `size-heading`: a table's column titles, `font-mono`, letters spread a tenth of the size
+pub const SIZE_HEADING: f32 = 9.0;
+/// `line-width`: a line parting Engine's parts (UI-ENGINE-LINE-01)
+pub const LINE_WIDTH: f32 = 1.0;
 pub const FIELD_HEIGHT: f32 = 20.0;
 
 /// `devices-margin`, `devices-row`, `devices-name-min`, `devices-profile-min`, `devices-route-min`

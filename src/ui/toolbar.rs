@@ -304,7 +304,7 @@ impl Strip<'_, '_> {
             let x = self.x - PART_LINE;
             pic.line(
                 &[[x, PART_INSET], [x, TOOLBAR_HEIGHT - PART_INSET]],
-                1.0,
+                crate::tokens::LINE_WIDTH,
                 line,
             );
         }
@@ -364,7 +364,11 @@ impl Toolbar {
         let ground = pic.plain(Look::solid(PANEL_GROUND));
         pic.fan(&corners([0.0, 0.0, width, TOOLBAR_HEIGHT]), ground);
         let line = pic.plain(Look::solid(AREA_LINE));
-        pic.line(&[[0.0, TOOLBAR_HEIGHT], [width, TOOLBAR_HEIGHT]], 1.0, line);
+        pic.line(
+            &[[0.0, TOOLBAR_HEIGHT], [width, TOOLBAR_HEIGHT]],
+            crate::tokens::LINE_WIDTH,
+            line,
+        );
         let mut strip = Strip {
             pic: Some(pic),
             measure,

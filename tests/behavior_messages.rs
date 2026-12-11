@@ -181,4 +181,15 @@ fn behavior_messages_stack_01() {
         m.error(format!("error {k}"));
     }
     assert_eq!(shown(&mut m, t0).len(), 5);
+
+    // toast-count errors shown, a notice comes: sent away at once, not shown; it is in MESSAGES
+    let mut m = Messages::default();
+    for k in 0..TOAST_COUNT {
+        m.error(format!("error {k}"));
+    }
+    m.notice("a notice".into());
+    let texts = shown(&mut m, t0);
+    assert_eq!(texts.len(), TOAST_COUNT);
+    assert!(!texts.contains(&"a notice".to_string()), "not shown");
+    assert!(m.said().iter().any(|s| s.text == "a notice"), "in MESSAGES");
 }

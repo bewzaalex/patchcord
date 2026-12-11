@@ -1021,7 +1021,7 @@ fn not_linked(pic: &mut Picture, y: f32) {
     );
     let line = pic.plain(Look::solid(AREA_LINE));
     let under = y + crate::engine::layout::NOT_LINKED_LINE;
-    pic.line(&[[0.0, under], [width, under]], 1.0, line);
+    pic.line(&[[0.0, under], [width, under]], LINE_WIDTH, line);
 }
 
 /// A group's frame, dashed, its title on its top line, the line broken for it

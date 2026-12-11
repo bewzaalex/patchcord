@@ -64,14 +64,15 @@ pub enum Ask {
         device: u32,
         index: u32,
         place: u32,
-        device_name: String,
-        way: Way,
+        /// The node, as its block names it (UI-MESSAGES-TEXT-16).
+        node: String,
         route: String,
     },
     Default {
         sink: bool,
         node_name: String,
-        device_name: String,
+        /// The node, as its block names it (UI-MESSAGES-TEXT-17).
+        node: String,
     },
 }
 
@@ -355,7 +356,7 @@ impl Devices {
             let edge = pic.plain(Look::solid(AREA_LINE));
             pic.line(
                 &[[x, y + height], [x + window_width, y + height]],
-                1.0,
+                crate::tokens::LINE_WIDTH,
                 edge,
             );
             band
@@ -388,12 +389,12 @@ impl Devices {
             pic.labels.push(Label::new(
                 *title,
                 Face::MonoTracked,
-                super::sheet::HEADING_SIZE,
+                crate::tokens::SIZE_HEADING,
                 TEXT_DIM,
                 [x + dx, y + TITLE_BASELINE],
                 room,
             ));
-            if measure(title, Face::MonoTracked, super::sheet::HEADING_SIZE) > room {
+            if measure(title, Face::MonoTracked, crate::tokens::SIZE_HEADING) > room {
                 self.drawn
                     .cut
                     .push(([x + dx, y, room, TITLES], title.to_string()));
@@ -421,10 +422,7 @@ impl Devices {
         let ink = if off { TEXT_DIM } else { TEXT };
         // its name, bold; what tells it from another of its name after it, dim
         let name_w = measure(&d.name, Face::SansBold, SIZE_FIELD);
-        let whole = match &d.told {
-            Some(t) => format!("{}{}", d.name, told_words(t)),
-            None => d.name.clone(),
-        };
+        let whole = d.shown();
         let at = [x + SIDE, top + BASELINE];
         pic.labels.push(Label::new(
             d.name.clone(),
@@ -614,7 +612,7 @@ impl Devices {
         // a route's list as wide as its longest route and «not available»; a profile's as its
         // column, wider only where a profile not available and its words wouldn't fit
         let said =
-            measure(NOT_AVAILABLE, Face::Mono, super::sheet::HEADING_SIZE) + NOT_AVAILABLE_PAD;
+            measure(NOT_AVAILABLE, Face::Mono, crate::tokens::SIZE_HEADING) + NOT_AVAILABLE_PAD;
         let needs = |c: &Choice, m: &mut dyn FnMut(&str, Face, f32) -> f32| {
             m(&c.description, Face::Sans, SIZE_FIELD)
                 + if c.not_available { said } else { 0.0 }
@@ -682,7 +680,7 @@ impl Devices {
                     Label::new(
                         NOT_AVAILABLE,
                         Face::Mono,
-                        super::sheet::HEADING_SIZE,
+                        crate::tokens::SIZE_HEADING,
                         TEXT_DIM,
                         [rect[0] + width - FIELD_WORDS - 1.0, line[1] + BASELINE],
                         width,
@@ -765,7 +763,7 @@ impl Devices {
             .copied()
         {
             // the node shown there; gone since it was drawn, nothing asked
-            let Some((device, node)) = self.node(d, n) else {
+            let Some((_, node)) = self.node(d, n) else {
                 return Press::Taken;
             };
             if node.default {
@@ -774,7 +772,7 @@ impl Devices {
             return Press::Ask(Ask::Default {
                 sink: node.way == Way::Out,
                 node_name: node.name.clone(),
-                device_name: device.name.clone(),
+                node: node.block.clone(),
             });
         }
         if self.drawn.card.is_some_and(|r| inside(at, r)) {
@@ -801,7 +799,7 @@ impl Devices {
                 Some(Ask::Profile {
                     device: d.id,
                     index,
-                    device_name: d.name.clone(),
+                    device_name: d.shown(),
                     profile,
                 })
             }
@@ -820,8 +818,7 @@ impl Devices {
                     device: d.id,
                     index,
                     place: n.device_index?,
-                    device_name: d.name.clone(),
-                    way: n.way,
+                    node: n.block.clone(),
                     route,
                 })
             }

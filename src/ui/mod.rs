@@ -87,6 +87,9 @@ pub struct App {
     fitted: bool,
     /// PipeWire's graph read whole once, not only its first objects.
     read_whole: bool,
+    /// Objects come again while the connection is lost: PipeWire is read anew, its ids given
+    /// out again (INTEGRATION-PIPEWIRE-LOST-01).
+    read_again: bool,
     changed: bool,
     surface: Option<Surface>,
     /// Where the pointer is in the window.
@@ -271,8 +274,14 @@ impl App {
                     }
                     continue;
                 }
-                Update::Put(object) => self.objects.put(object),
-                Update::Remove(id) => self.objects.remove(id),
+                Update::Put(object) => {
+                    self.read_again |= self.lost.is_some();
+                    self.objects.put(object)
+                }
+                Update::Remove(id) => {
+                    self.read_again |= self.lost.is_some();
+                    self.objects.remove(id)
+                }
                 Update::Gone(why) => self.lost(why),
                 Update::Connected => self.connected(),
                 Update::Done { request, result } => self.done(request, result),
@@ -289,10 +298,13 @@ impl App {
         if let Some(reason) = self.lost.take() {
             self.messages.withdraw(&messages::lost_text(&reason));
             self.messages.notice(messages::connected_text());
-            // PipeWire's objects are new ones, their ids too: what named the old ones goes
-            // (BEHAVIOR-ENGINE-UNDO-01)
+            // PipeWire's objects are new ones, their ids given out again: what named the old ones
+            // goes, and the graph is laid out afresh, as no node can be known for the one it was
+            // (BEHAVIOR-ENGINE-UNDO-01, INTEGRATION-PIPEWIRE-LOST-01)
             self.history.clear();
             self.selection = None;
+            self.layout = None;
+            self.read_again = false;
             if let Some(f) = &mut self.find {
                 f.at = None;
             }
@@ -336,8 +348,10 @@ impl App {
     fn rebuild(&mut self) {
         self.graph = Graph::from_objects(&self.objects, self.own_client());
         self.devices.refresh(&self.objects, &self.graph);
+        // the graph read again after the connection was lost: ids no longer name what they
+        // named, so no place is kept by them (INTEGRATION-PIPEWIRE-LOST-01)
         let layout = match &self.layout {
-            Some(old) if self.fitted => old.update(&self.graph),
+            Some(old) if self.fitted && !self.read_again => old.update(&self.graph),
             _ => Layout::afresh(&self.graph),
         };
         if !self.fitted && self.read_whole && !layout.places.is_empty() {
@@ -763,6 +777,7 @@ impl App {
             view: View::default(),
             fitted: false,
             read_whole: false,
+            read_again: false,
             changed: false,
             surface: None,
             pointer_at: [0.0, 0.0],
@@ -954,6 +969,12 @@ impl App {
     /// The left button pressed where the pointer is.
     pub fn press(&mut self) {
         let at = self.pointer_at;
+        // the find field closes at a press outside it, but on the toolbar's buttons, which do
+        // what they do with it open; the press goes on to what is there (BEHAVIOR-ENGINE-FIND-04)
+        if self.find.as_ref().is_some_and(|f| !f.over(at)) && self.toolbar_button(at).is_none() {
+            self.close_find();
+            self.redraw();
+        }
         if !self.pressed_over_graph(at) {
             self.press_graph(at);
         }

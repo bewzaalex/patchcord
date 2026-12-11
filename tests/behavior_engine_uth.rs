@@ -325,6 +325,17 @@ fn behavior_engine_uth_05() {
     assert_eq!(again.height(WINDOW[1]), 250.0);
     let _ = std::fs::remove_dir_all(dir);
 
+    // with nothing kept: off, uth-height high, on SYSTEM
+    let first = State::default().under_the_hood;
+    assert_eq!(
+        first,
+        Panel {
+            on: false,
+            size: patchcord::tokens::UTH_HEIGHT,
+            tab: "system".into(),
+        }
+    );
+
     // as the user leaves it: on, on EVENTS; that is what is kept on quitting
     let mut r = common::Running::new(Dump::new());
     r.key("u", false, false);

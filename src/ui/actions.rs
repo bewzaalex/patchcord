@@ -7,7 +7,6 @@ use super::App;
 use super::devices::Ask;
 use crate::engine::link::{Ends, Step, own_link, own_port, takers};
 use crate::engine::select::Selection;
-use crate::model::Way as Flow;
 use crate::pipewire::Command;
 use crate::tokens::{EDGE_ZONE, LINK_SNAP};
 use std::collections::BTreeSet;
@@ -68,7 +67,6 @@ fn link_words(e: &Ends) -> String {
 
 /// What Patchcord says when PipeWire refuses what Devices asked (UI-MESSAGES-TEXT-15..17).
 fn device_refused(ask: &Ask, reason: &str) -> String {
-    let way = |w: Flow| if w == Flow::In { "input" } else { "output" };
     match ask {
         Ask::Profile {
             device_name,
@@ -77,25 +75,12 @@ fn device_refused(ask: &Ask, reason: &str) -> String {
         } => {
             format!("PipeWire didn't give {device_name} the profile {profile}: {reason}.")
         }
-        Ask::Route {
-            device_name,
-            way: w,
-            route,
-            ..
-        } => {
-            format!(
-                "PipeWire didn't give {device_name}'s {} the route {route}: {reason}.",
-                way(*w)
-            )
+        Ask::Route { node, route, .. } => {
+            format!("PipeWire didn't give {node} the route {route}: {reason}.")
         }
-        Ask::Default {
-            device_name, sink, ..
-        } => {
-            let w = if *sink { Flow::Out } else { Flow::In };
-            format!(
-                "PipeWire didn't make {device_name}'s {} the default: {reason}.",
-                way(w)
-            )
+        Ask::Default { node, sink, .. } => {
+            let way = if *sink { "output" } else { "input" };
+            format!("PipeWire didn't make {node} the default {way}: {reason}.")
         }
     }
 }

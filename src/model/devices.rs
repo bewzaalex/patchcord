@@ -61,6 +61,15 @@ pub struct Device {
 }
 
 impl Device {
+    /// Its name as Devices says it: where another has that name too, what tells it apart after
+    /// « · » (UI-ENGINE-DEVICES-02, UI-MESSAGES-TEXT-15).
+    pub fn shown(&self) -> String {
+        match &self.told {
+            Some(t) => format!("{} · {t}", self.name),
+            None => self.name.clone(),
+        }
+    }
+
     /// Its profile is off: its nodes are gone (UI-ENGINE-DEVICES-02).
     pub fn off(&self) -> bool {
         self.profile.as_ref().is_some_and(|p| p.name == "off")

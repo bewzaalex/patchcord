@@ -33,6 +33,101 @@ fn integration_pipewire_read_02() {
 }
 
 #[test]
+fn integration_pipewire_lost_01() {
+    // Firefox and Spotify each playing to a sink; then a program more, placed as it came
+    let d = Dump::new()
+        .node(
+            10,
+            json!({ "media.class": "Stream/Output/Audio", "node.name": "firefox" }),
+        )
+        .audio(11, 10, "output", "output_FL", "FL")
+        .node(
+            20,
+            json!({ "media.class": "Audio/Sink", "node.description": "Speakers" }),
+        )
+        .audio(21, 20, "input", "playback_FL", "FL")
+        .node(
+            30,
+            json!({ "media.class": "Stream/Output/Audio", "node.name": "spotify" }),
+        )
+        .audio(31, 30, "output", "output_FL", "FL")
+        .node(
+            40,
+            json!({ "media.class": "Audio/Sink", "node.description": "HDMI" }),
+        )
+        .audio(41, 40, "input", "playback_FL", "FL")
+        .link(50, (10, 11), (20, 21), "active")
+        .link(51, (30, 31), (40, 41), "active");
+    let mut r = Running::new(d);
+    let more = Dump::new()
+        .node(
+            5,
+            json!({ "media.class": "Stream/Output/Audio", "node.name": "mpv" }),
+        )
+        .audio(6, 5, "output", "output_FL", "FL")
+        .link(62, (5, 6), (40, 41), "active");
+    for o in more.0 {
+        r.send(Update::Put(o));
+    }
+    r.click(r.dot(11));
+    assert!(r.app.selection().is_some());
+    // lost: the graph shown as it was
+    let before = r.app.layout().unwrap().places.clone();
+    assert_ne!(
+        before,
+        patchcord::engine::layout::Layout::afresh(r.app.graph()).places,
+        "placed as it came, not as A would"
+    );
+    r.send(Update::Gone("connection error".into()));
+    assert_eq!(r.app.layout().unwrap().places, before, "as it was");
+    // PipeWire restarted: its objects new, their ids given out again, Spotify given Firefox's
+    for id in [5, 6, 10, 11, 20, 21, 30, 31, 40, 41, 50, 51, 62] {
+        r.send(Update::Remove(id));
+    }
+    let again = Dump::new()
+        .node(
+            10,
+            json!({ "media.class": "Stream/Output/Audio", "node.name": "spotify" }),
+        )
+        .audio(11, 10, "output", "output_FL", "FL")
+        .node(
+            20,
+            json!({ "media.class": "Audio/Sink", "node.description": "HDMI" }),
+        )
+        .audio(21, 20, "input", "playback_FL", "FL")
+        .node(
+            30,
+            json!({ "media.class": "Audio/Sink", "node.description": "Speakers" }),
+        )
+        .audio(31, 30, "input", "playback_FL", "FL")
+        .node(
+            70,
+            json!({ "media.class": "Stream/Output/Audio", "node.name": "firefox" }),
+        )
+        .audio(71, 70, "output", "output_FL", "FL")
+        .node(
+            80,
+            json!({ "media.class": "Stream/Output/Audio", "node.name": "mpv" }),
+        )
+        .audio(81, 80, "output", "output_FL", "FL")
+        .link(50, (10, 11), (20, 21), "active")
+        .link(72, (70, 71), (30, 31), "active")
+        .link(82, (80, 81), (30, 31), "active");
+    for o in again.0 {
+        r.send(Update::Put(o));
+    }
+    r.send(Update::Connected);
+    // laid out afresh, as A does; nothing selected
+    let afresh = patchcord::engine::layout::Layout::afresh(r.app.graph());
+    assert_eq!(
+        r.app.layout().unwrap().places,
+        afresh.places,
+        "laid out afresh"
+    );
+    assert_eq!(r.app.selection(), None);
+}
+
+#[test]
 fn integration_pipewire_lost_02() {
     // Firefox playing into a sink; HDMI linked to nothing
     let d = Dump::new()
@@ -52,6 +147,12 @@ fn integration_pipewire_lost_02() {
             json!({ "device.id": 2, "media.class": "Audio/Sink", "node.description": "HDMI" }),
         )
         .audio(31, 30, "input", "playback_FL", "FL")
+        .object(
+            2,
+            "Device",
+            json!({ "media.class": "Audio/Device", "device.description": "HDMI card" }),
+            json!({}),
+        )
         .link(50, (10, 11), (20, 21), "active");
     let mut r = Running::new(d);
     // a step to undo
@@ -101,6 +202,16 @@ fn integration_pipewire_lost_02() {
     let window = r.app.graph_room();
     r.key("i", false, false);
     assert!(r.app.graph_room()[2] < window[2]);
+    // Devices: shown, but a default clicked asks nothing
+    r.key("d", false, false);
+    let pic = r.draw();
+    let hdmi = pic
+        .labels
+        .iter()
+        .find(|l| l.text == "HDMI")
+        .expect("HDMI's node in Devices");
+    r.click([hdmi.x - 13.0, hdmi.baseline - 5.0]);
+    assert!(r.asked().is_empty(), "no default asked");
     // connected again: the undo steps gone, nothing selected
     r.send(Update::Connected);
     assert_eq!(r.app.selection(), None);

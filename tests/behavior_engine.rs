@@ -719,9 +719,12 @@ fn behavior_engine_nav_03() {
     let (top_left, bottom_right) = (r.in_window([0.0, 0.0]), r.in_window(size));
     assert!(top_left[0] >= x && top_left[1] >= y, "under the toolbar");
     assert!(bottom_right[0] <= x + w && bottom_right[1] <= y + h);
-    // Ctrl+0: zoom 100 %
+    // Ctrl+0: zoom 100 %, about the middle of the graph's room
+    let middle = [x + w / 2.0, y + h / 2.0];
+    let there = r.app.view().to_scene(middle);
     r.key("0", true, false);
     assert_eq!(r.app.view().zoom, 1.0);
+    assert!(near_point(r.in_window(there), middle), "about the middle");
 
     // a big graph, then most of it gone: F fits what is left, not where the gone nodes stood
     r = Running::new(common::test_dump("showcase"));
@@ -1142,6 +1145,45 @@ fn behavior_engine_link_05() {
     let firefox_fr = r.dot(12);
     r.drag(firefox_fr, meter);
     assert!(r.asked().is_empty(), "nothing made to Patchcord's own");
+}
+
+#[test]
+fn behavior_engine_find_04() {
+    use patchcord::ui::toolbar::Button;
+    let mut r = running();
+    r.draw();
+    let typed = |r: &mut Running| {
+        r.key("f", true, false);
+        for c in "firefox".chars() {
+            r.key(&c.to_string(), false, false);
+        }
+        r.draw();
+    };
+    // Ctrl+F while open: nothing, what is typed stays
+    typed(&mut r);
+    r.key("f", true, false);
+    assert_eq!(r.app.find_text(), Some("firefox"));
+    // a click on +: zoomed in, the field open, the keyboard in it
+    let zoom = r.app.view().zoom;
+    let [x, y, w, h] = r.app.toolbar().button(Button::ZoomIn).expect("drawn");
+    r.click([x + w / 2.0, y + h / 2.0]);
+    assert!(r.app.view().zoom > zoom, "zoomed in");
+    assert_eq!(r.app.find_text(), Some("firefox"), "the field open");
+    r.key("x", false, false);
+    assert_eq!(r.app.find_text(), Some("firefoxx"), "the keyboard in it");
+    r.named(NamedKey::Escape);
+    // a click on an empty place of the graph: the field closes, nothing selected
+    typed(&mut r);
+    let [x, y, w, h] = r.app.graph_room();
+    r.click([x + w - 4.0, y + h - 4.0]);
+    assert_eq!(r.app.find_text(), None, "closed by a click elsewhere");
+    assert_eq!(r.app.selection(), None);
+    // Enter, then Esc: the field closed, Firefox selected
+    typed(&mut r);
+    r.named(NamedKey::Enter);
+    r.named(NamedKey::Escape);
+    assert_eq!(r.app.find_text(), None);
+    assert_eq!(r.app.selection(), Some(Selection::Node(10)));
 }
 
 #[test]
