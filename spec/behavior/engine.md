@@ -154,8 +154,10 @@ Cases:
 - a link moved from HDMI to the Scarlett, then Ctrl+Z: it plays to HDMI again;
 - WirePlumber links a new stream: Ctrl+Z doesn't touch it.
 - PipeWire restarted while Patchcord runs: once connected again, Ctrl+Z has nothing to undo.
-- PipeWire refuses a change, or puts a link made in error: no step; a link left in error is
-  taken away by Delete (UI-MESSAGES-TEXT-14), and that is a step.
+- PipeWire refuses a change: no step;
+- a link PipeWire has made is a step at once, whatever its state, so one from a paused program
+  is undone as any other; put in error later, Ctrl+Z takes it away, as Delete does
+  (UI-MESSAGES-TEXT-14).
 
 Acceptance: test `behavior_engine_undo_01`.
 
