@@ -14,9 +14,8 @@ SPACE = .8
 GROUND = '#202226'      # panel-ground
 SHEET = '#2a2d33'       # under an icon the pointer is over
 FIELD = '#16181b'       # field-ground
-TIP = '#0f1013'         # tip-ground
 INK = L.SEL_INK
-FIND_MIN, FIND_MAX = 200, 360
+FIND_MIN, FIND_MAX = 140, 360  # find-min, find-max
 
 
 def text(o, x, y, t, c=L.TEXT, size=11, family=None, anchor='start', ls=0):
@@ -53,6 +52,9 @@ def icon(o, name, x, y, c, w=1.4):
     elif name == 'inspector':
         o.append(f'<rect x="{x+1.5}" y="{y+2.5}" width="13" height="11" rx="1.5" {s}/><path d="M{x+9.5},{y+2.5} v11" {s}/>')
         o.append(f'<path d="M{x+11.2},{y+5.5} h1.8 M{x+11.2},{y+8} h1.8" {s}/>')
+    elif name == 'devices':  # a sound card: its box, two sockets in it
+        o.append(f'<rect x="{x+1}" y="{y+3}" width="14" height="10" rx="1.5" {s}/>')
+        o.append(f'<circle cx="{x+4.5}" cy="{y+8}" r="1.6" {s}/><circle cx="{x+9.5}" cy="{y+8}" r="1.6" {s}/>')
     elif name == 'uth':
         o.append(f'<rect x="{x+1.5}" y="{y+2.5}" width="13" height="11" rx="1.5" {s}/><path d="M{x+1.5},{y+9.5} h13" {s}/>')
         o.append(f'<path d="M{x+4},{y+11.5} h3 M{x+8.5},{y+11.5} h3" {s}/>')
@@ -114,11 +116,13 @@ def field(o, x, y, typed, said):
     text(o, x + w - pad, y + 14, said, L.TEXT, 9, L.MONO, 'end')
 
 
-def panels(o, x, y, w, inspector, uth, words):
-    """The panels at the strip's right, the inspector rightmost, as it stands at the window's
-    right; one that is on, icon and word, in yellow; in a narrow window, the icon alone."""
-    rx = x + w - 12
-    for name, t, on in (('inspector', 'INSPECTOR', inspector), ('uth', 'UNDER THE HOOD', uth)):
+def panels(o, x, y, w, inspector, uth, devices, words):
+    """At the strip's right Devices, Under the hood, then the inspector, rightmost, as it stands
+    at the window's right; one that is on, icon and word, in yellow; in a narrow window, the
+    icon alone. Returns where each went."""
+    rx, at = x + w - 12, {}
+    for name, t, on in (('inspector', 'INSPECTOR', inspector), ('uth', 'UNDER THE HOOD', uth),
+                        ('devices', 'DEVICES', devices)):
         c = L.SELECTED if on else L.DIM
         if words:
             rx -= word_w(t)
@@ -128,11 +132,13 @@ def panels(o, x, y, w, inspector, uth, words):
         o.append(f'<g transform="translate({rx},{y + (H - ICON) / 2}) scale({ICON/16})">')
         icon(o, name, 0, 0, c, 1.4 * 16 / ICON)
         o.append('</g>')
+        at[name] = rx
         rx -= 16
+    return at
 
 
 def strip(o, x, y, w, *, hover=None, undo=True, redo=False, typed=None, said='', inspector=False,
-          uth=False, narrow=0, zoom='64%'):
+          uth=False, devices=False, narrow=0, zoom='64%'):
     """The toolbar over a window w wide. narrow: 0 all of it; 1 the find field a magnifier; 2
     arrange, fit and 1:1 icons too; 3 the panels' words gone too. Returns where things went."""
     o.append(f'<rect x="{x}" y="{y}" width="{w}" height="{H}" fill="{GROUND}"/>')
@@ -157,14 +163,8 @@ def strip(o, x, y, w, *, hover=None, undo=True, redo=False, typed=None, said='',
     else:
         icon(o, 'find', b.x, y + 4, L.DIM, 1.2)
         text(o, b.x + 20, y + 16, 'Find a node', L.DIM, 11)
-    panels(o, x, y, w, inspector, uth, words=narrow < 3)
+    b.at.update(panels(o, x, y, w, inspector, uth, devices, words=narrow < 3))
     return b
-
-
-def tip(o, x, y, t):
-    tw = L.text_w(t, 11) + 20
-    o.append(f'<rect x="{x}" y="{y}" width="{tw}" height="22" rx="4" fill="{TIP}" stroke="{L.LINE}"/>')
-    text(o, x + 10, y + 15, t, L.TEXT, 11)
 
 
 GRAPH_H = 230  # how much of the window under the strip is shown here
@@ -182,21 +182,20 @@ def window(out, y, title, w, state, inspector=False, uth=False, hover_tip=None):
         g = []
         L.scene(x0, t + H - 20, g, **L.GRAPH, width=max(w, 900))
         o.extend(g)
-        uh = 90 if uth else 0
+        # the panels as their own mockups draw them: taken in here, as they draw with this file
+        import inspector as INSP, uth as UTH
+        uh = 110 if uth else 0
         if uth:
-            uy = t + H + GRAPH_H - uh
-            o.append(f'<rect x="{x0}" y="{uy}" width="{w}" height="{uh}" fill="{GROUND}" stroke="{L.LINE}"/>')
+            UTH.under_the_hood(o, x0, t + H + GRAPH_H - uh, w, uh, 'SYSTEM')
         if inspector:
             iw = 300
-            ix = x0 + w - iw
-            o.append(f'<rect x="{ix}" y="{t + H}" width="{iw}" height="{GRAPH_H - uh}" fill="{GROUND}" stroke="{L.LINE}"/>')
-            o.append(f'<text x="{ix + 14}" y="{t + H + 26}" font-family="{L.SANS}" font-size="14" font-weight="700" fill="{L.TEXT}">Scarlett 2i2 USB Analog Stereo</text>')
+            INSP.inspector(o, x0 + w - iw, t + H, iw, GRAPH_H - uh, None)
         b = strip(o, x0, t, w, inspector=inspector, uth=uth, **state)
         if hover_tip:
             name, said = hover_tip
-            hx = b.at[name]
-            L.cursor(hx + 9, t + 13, o)
-            tip(o, hx - 4, t + H + 8, said)
+            px, py = b.at[name] + 9, t + 13
+            L.cursor(px, py, o)
+            L.tip(o, px, py, said, (x0, t, x0 + w, t + h))
         o.append('</g>')
         o.append(f'<rect x="{x0}" y="{t}" width="{w}" height="{h}" rx="6" fill="none" stroke="{L.LINE}"/>')
         return t + h
@@ -204,7 +203,7 @@ def window(out, y, title, w, state, inspector=False, uth=False, hover_tip=None):
 
 
 STATES = [
-    ('1 · THE TOOLBAR: THE VIEW (ENGINE ALONE, MIXER AND RACK NOT MADE YET), UNDO, REDO, ARRANGE, FIT, 1:1, THE ZOOM, FIND, THE PANELS', 1280, {}, {}, None),
+    ('1 · THE TOOLBAR: THE VIEW (ENGINE ALONE, MIXER AND RACK NOT MADE YET), UNDO, REDO, ARRANGE, FIT, 1:1, THE ZOOM, FIND, DEVICES, THE PANELS', 1280, {}, {}, None),
     ('2 · THE POINTER OVER UNDO: WHAT IT WILL UNDO, EXACTLY, AND ITS KEY', 1280, {'hover': 'undo', 'redo': True}, {},
      ('undo', 'Undo · take the link Firefox output_FL → Speakers EQ playback_FL away · Ctrl+Z')),
     ('3 · THE POINTER OVER REDO: WHAT IT WILL DO AGAIN', 1280, {'hover': 'redo', 'redo': True}, {},
@@ -216,7 +215,7 @@ STATES = [
      {}, {'inspector': True, 'uth': True}, None),
     ('7 · A WINDOW 1000 WIDE, WHERE ALL OF IT NO LONGER FITS: THE FIND FIELD A MAGNIFIER FIRST', 1000, {'narrow': 1}, {}, None),
     ('8 · 880 WIDE: THEN ARRANGE, FIT AND 1:1 ICONS', 880, {'narrow': 2}, {}, None),
-    ('9 · 720 WIDE: THEN THE PANELS THEIR ICONS ALONE', 720, {'narrow': 3}, {}, None),
+    ('9 · 720 WIDE: THEN THE PANELS AND DEVICES THEIR ICONS ALONE', 720, {'narrow': 3}, {}, None),
 ]
 
 if __name__ == '__main__':

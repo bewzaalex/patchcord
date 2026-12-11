@@ -154,35 +154,45 @@ def row(out, x, y, w, k, v, size):
     return y + 14 * len(lines) + 3
 
 
-def viewport(out, x, y, w, h, sel, shift):
+# the graph with Patchcord's level meter listening to Firefox, its links Patchcord's own
+METER = L.node('meter', 'Patchcord signal meter', 'Level meter — Firefox', 100, 'Stream/Input/Audio', 'patchcord',
+               ins=['input_FL', 'input_FR'])
+METERED = dict(L.GRAPH, nodes={**L.GRAPH['nodes'], 'meter': METER},
+               links=L.GRAPH['links'] + [('ff', 'output_FL', 'meter', 'input_FL', 'audio'),
+                                         ('ff', 'output_FR', 'meter', 'input_FR', 'audio')])
+
+
+def viewport(out, x, y, w, h, sel, shift, graph=L.GRAPH):
     """A piece of the approved graph, as Engine shows it beside the inspector."""
     out.append(f'<defs><clipPath id="vp{y}"><rect x="{x}" y="{y}" width="{w}" height="{h}"/></clipPath></defs>')
     out.append(f'<g clip-path="url(#vp{y})"><rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{L.BG}"/><g transform="translate({shift},0)">')
-    L.scene(x, y + 10, out, sel=sel, **L.GRAPH)
+    L.scene(x, y + 10, out, sel=sel, **graph)
     out.append('</g></g>')
 
 
-out = ['HEAD', '<defs><filter id="desat" filterUnits="userSpaceOnUse" x="-50" y="-50" width="4000" height="20000"><feColorMatrix type="saturate" values="0"/></filter><marker id="arr" markerWidth="8" '
-       f'markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="{L.DIM}"/></marker></defs>', 'GROUND']
-out.append(f'<text x="30" y="38" font-family="{L.MONO}" font-size="13" fill="#d99a3c" letter-spacing="1">ENGINE · THE INSPECTOR · MOCKUP</text>')
-y = 60
-H = 560
-for title, sel, obj, iw, tab, scroll in (
-        ('1 · A NODE SELECTED, THE INSPECTOR ON (I): ALL PIPEWIRE HAS ON IT, AS IT HAS IT; ITS LEFT EDGE DRAGS', ('node', 'spk'), NODE, 460, 'Info', 0),
-        ('2 · THE SAME NODE, PARAMS: LONGER THAN THE PANEL, IT SCROLLS ON ITS OWN, A SCROLLBAR AT ITS RIGHT', ('node', 'spk'), NODE, 460, 'Params', 120),
-        ('3 · A LINK SELECTED, PROPS; THE INSPECTOR DRAGGED WIDER', ('link', ('ff', 'output_FL', 'eq', 'playback_FL', 'audio')), LINK, 600, 'Props', 0),
-        ('4 · A LINK OF PATCHCORD\'S OWN: SHOWN, AND WHY IT CAN\'T BE CHANGED', None, OWN, 460, 'Info', 0),
-        ('5 · NOTHING SELECTED', None, None, 460, 'Info', 0)):
-    out.append(f'<rect x="20" y="{y}" width="1480" height="{H + 50}" rx="8" fill="{L.BG}" stroke="{L.LINE}"/>')
-    out.append(f'<text x="36" y="{y + 22}" font-family="{L.MONO}" font-size="11" fill="#d99a3c" letter-spacing="1">{L.esc(title)}</text>')
-    gx, gw = 36, 1448 - iw
-    viewport(out, gx, y + 36 + TB.H, gw, H - TB.H, sel, -560 if obj is NODE else -200)
-    inspector(out, gx + gw, y + 36 + TB.H, iw, H - TB.H, obj, tab, scroll)
-    TB.strip(out, gx, y + 36, 1448, inspector=True)
-    y += H + 70
-width = 1520
-out.append('</svg>')
-out[0] = f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{y}" viewBox="0 0 {width} {y}">'
-out[2] = f'<rect width="{width}" height="{y}" fill="{L.BG}"/>'
-open(os.path.join(HERE, 'inspector.svg'), 'w').write('\n'.join(out))
-subprocess.run(['rsvg-convert', '-z', '1.5', '-o', os.path.join(HERE, 'inspector.png'), os.path.join(HERE, 'inspector.svg')], check=True)
+if __name__ == '__main__':
+    out = ['HEAD', '<defs><filter id="desat" filterUnits="userSpaceOnUse" x="-50" y="-50" width="4000" height="20000"><feColorMatrix type="saturate" values="0"/></filter><marker id="arr" markerWidth="8" '
+           f'markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="{L.DIM}"/></marker></defs>', 'GROUND']
+    out.append(f'<text x="30" y="38" font-family="{L.MONO}" font-size="13" fill="#d99a3c" letter-spacing="1">ENGINE · THE INSPECTOR · MOCKUP</text>')
+    y = 60
+    H = 560
+    for title, sel, obj, iw, tab, scroll in (
+            ('1 · A NODE SELECTED, THE INSPECTOR ON (I): ALL PIPEWIRE HAS ON IT, AS IT HAS IT; ITS LEFT EDGE DRAGS', ('node', 'spk'), NODE, 460, 'Info', 0),
+            ('2 · THE SAME NODE, PARAMS: LONGER THAN THE PANEL, IT SCROLLS ON ITS OWN, A SCROLLBAR AT ITS RIGHT', ('node', 'spk'), NODE, 460, 'Params', 120),
+            ('3 · A LINK SELECTED, PROPS; THE INSPECTOR DRAGGED WIDER', ('link', ('ff', 'output_FL', 'eq', 'playback_FL', 'audio')), LINK, 600, 'Props', 0),
+            ('4 · A LINK OF PATCHCORD\'S OWN: SHOWN, AND WHY IT CAN\'T BE CHANGED', ('link', ('ff', 'output_FL', 'meter', 'input_FL', 'audio')), OWN, 460, 'Info', 0),
+            ('5 · NOTHING SELECTED', None, None, 460, 'Info', 0)):
+        out.append(f'<rect x="20" y="{y}" width="1480" height="{H + 50}" rx="8" fill="{L.BG}" stroke="{L.LINE}"/>')
+        out.append(f'<text x="36" y="{y + 22}" font-family="{L.MONO}" font-size="11" fill="#d99a3c" letter-spacing="1">{L.esc(title)}</text>')
+        gx, gw = 36, 1448 - iw
+        viewport(out, gx, y + 36 + TB.H, gw, H - TB.H, sel, -560 if obj is NODE else 0 if obj is OWN else -200,
+                 METERED if obj is OWN else L.GRAPH)
+        inspector(out, gx + gw, y + 36 + TB.H, iw, H - TB.H, obj, tab, scroll)
+        TB.strip(out, gx, y + 36, 1448, inspector=True)
+        y += H + 70
+    width = 1520
+    out.append('</svg>')
+    out[0] = f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{y}" viewBox="0 0 {width} {y}">'
+    out[2] = f'<rect width="{width}" height="{y}" fill="{L.BG}"/>'
+    open(os.path.join(HERE, 'inspector.svg'), 'w').write('\n'.join(out))
+    subprocess.run(['rsvg-convert', '-z', '1.5', '-o', os.path.join(HERE, 'inspector.png'), os.path.join(HERE, 'inspector.svg')], check=True)

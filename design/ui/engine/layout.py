@@ -199,10 +199,8 @@ def block(n, x, y, out, joined_top=False, joined_bottom=False, sel=(), chosen=Fa
         out.append(f'<rect x="{mx - tw / 2}" y="{my + 15}" width="{tw}" height="17" rx="4" fill="#0f1013" stroke="{ERROR}"/>')
         out.append(f'<text x="{mx}" y="{my + 27}" font-family="{SANS}" font-size="10" fill="{ERROR}" text-anchor="middle">{esc(shown)}</text>')
         if hover_err:  # the pointer over the reason: all of it, in a tooltip
-            fw = text_w(err, 11) + 20
             cursor(mx + 20, my + 22, out)
-            out.append(f'<rect x="{mx + 6}" y="{my + 40}" width="{fw}" height="22" rx="4" fill="#0f1013" stroke="{LINE}"/>')
-            out.append(f'<text x="{mx + 16}" y="{my + 55}" font-family="{SANS}" font-size="11" fill="{TEXT}">{esc(err)}</text>')
+            tip(out, mx + 20, my + 22, err)
     if dim: out.append('</g>')
 
 
@@ -251,11 +249,8 @@ def cases(x0, y0, out):
             block(n, cx, y + 14, out)
             if n['key'] == 'n3':  # the pointer over a cut port name: the whole name (UI-ENGINE-PORT-04)
                 py = port_y(n, y + 14, 'out', n['outs'][0])
-                full = n['outs'][0]; tw = mono_w(full, 10) + 20
                 cursor(cx + 150, py, out)
-                ty = y + 14 + height(n) + 6
-                out.append(f'<rect x="{cx + W - tw}" y="{ty}" width="{tw}" height="22" rx="4" fill="#0f1013" stroke="{LINE}"/>')
-                out.append(f'<text x="{cx + W - tw + 10}" y="{ty + 15}" font-family="{MONO}" font-size="10" fill="{TEXT}">{esc(full)}</text>')
+                tip(out, cx + 150, py, n['outs'][0], family=MONO, size=10)
             row_h = max(row_h, height(n) + 14)
         y += row_h + 40
     return y
@@ -955,25 +950,44 @@ def scene(x0, y0, out, nodes, links, groups, asleep=(), unlinked=(), back=(), se
         lines = ['inferred from their classes:',
                  f'{nodes[s_]["id"]} · {nodes[s_]["cls"]} takes the sound in,',
                  f'{nodes[d]["id"]} · {nodes[d]["cls"]} sends it on']
-        tw = max(text_w(t, 11) for t in lines) + 20
-        tx, ty = mx + 14, my + 22
-        out.append(f'<rect x="{tx}" y="{ty}" width="{tw}" height="{14 * len(lines) + 12}" rx="4" fill="#0f1013" stroke="{LINE}"/>')
-        for i, t in enumerate(lines):
-            out.append(f'<text x="{tx + 10}" y="{ty + 18 + i * 14}" font-family="{SANS}" font-size="11" fill="{TEXT}">{esc(t)}</text>')
+        tip(out, mx - 2, my - 2, lines)
 
     # a hovered name: the whole of it
     if hover and hover[0] == 'name':
         k = hover[1]; x, yy = pos[k]
-        full = nodes[k]['name']; tw = text_w(full, 11) + 20
         cursor(x + 60, yy + 12, out)
-        out.append(f'<rect x="{x + W - tw + 10}" y="{yy - 30}" width="{tw}" height="22" rx="4" fill="#0f1013" stroke="{LINE}"/>')
-        out.append(f'<text x="{x + W - tw + 20}" y="{yy - 15}" font-family="{SANS}" font-size="11" fill="{TEXT}">{esc(full)}</text>')
+        tip(out, x + 60, yy + 12, nodes[k]['name'])
     return y
 
 
 def cursor(x, y, out):
     """The pointer: an arrow, its tip at (x, y)."""
     out.append(f'<path d="M{x},{y} l0,17 l4.2,-4 l3.3,7.4 l2.9,-1.3 l-3.2,-7.1 l5.8,0 z" fill="#f2f2f2" stroke="#0b0b0c" stroke-width="1.2" stroke-linejoin="round"/>')
+
+
+TIP_OFFSET = (14, 18)  # tip-offset
+TIP_GROUND = '#0f1013'  # tip-ground
+
+
+def tip(out, px, py, said, window=None, family=None, size=11):
+    """A tooltip for the pointer at (px, py), as UI-ENGINE-TIP-01 places it: tip-offset right of
+    and below it; where it would cross the window's (x0, y0, x1, y1) right edge, moved left as
+    far as it must, from its left edge when wider; where it would cross its bottom, above the
+    pointer. said: a line, or several."""
+    lines = [said] if isinstance(said, str) else said
+    family = family or SANS
+    width = mono_w if family == MONO else text_w
+    w = max(width(t, size) for t in lines) + 20
+    h = 22 if len(lines) == 1 else 14 * len(lines) + 12
+    x, y = px + TIP_OFFSET[0], py + TIP_OFFSET[1]
+    if window:
+        x = max(min(x, window[2] - w), window[0])
+        if y + h > window[3]:
+            y = max(py - h, window[1])
+    out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="4" fill="{TIP_GROUND}" stroke="{LINE}"/>')
+    for i, t in enumerate(lines):
+        out.append(f'<text x="{x + 10}" y="{y + 15 + (3 if len(lines) > 1 else 0) + i * 14}" font-family="{family}" font-size="{size}" fill="{TEXT}">{esc(t)}</text>')
+    return x, y, w, h
 
 
 def grey(hx):

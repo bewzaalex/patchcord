@@ -3,15 +3,30 @@ output, seen and chosen in a card over the graph's corner, off the graph so noth
 profile changes its blocks. Turned on and off by DEVICES in the toolbar (D). On the same graph
 and rules as layout.py; needs what layout.py needs. Writes devices.svg and devices.png; run:
 python3 -I devices.py"""
-import os, subprocess, sys
+import os, re, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import layout as L
 import toolbar as TB
+import inspector as INSP
+import uth as UTH
 
-# panel-ground, sheet, tip-ground (spec/tokens.md)
-PANEL, SHEET, TIP = '#202226', '#2a2d33', '#0f1013'
+# panel-ground, sheet (spec/tokens.md)
+PANEL, SHEET = '#202226', '#2a2d33'
 AMBER = '#d99a3c'
+
+def order(devices):
+    """In natural order of their names, case not counting, then of their device.name
+    (UI-ENGINE-DEVICES-01)."""
+    def natural(s):
+        return [int(p) if p.isdigit() else p for p in re.split(r'(\d+)', s.lower())]
+    return sorted(devices, key=lambda d: (natural(d['name']), d.get('device', '')))
+
+
+def at(devices, name):
+    """Where the device of that name is in the card."""
+    return next(i for i, d in enumerate(devices) if d['name'] == name)
+
 
 # what the graph has: a device, its profile, its nodes (direction, port chosen, ports there are)
 DEVICES = [
@@ -64,19 +79,6 @@ PROFILES = {
     'Radeon HDMI / DisplayPort': ['Digital Stereo (HDMI)', 'Digital Surround 5.1 (HDMI)', 'Off'],
     'USB Webcam': ['Mono Input', 'Off'],
 }
-
-
-def glyph(o, kind, x, y, c):
-    """A device's kind, drawn small: a card, a headset, a screen, a camera."""
-    s = f'fill="none" stroke="{c}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"'
-    if kind == 'card':
-        o.append(f'<rect x="{x}" y="{y + 3}" width="14" height="10" rx="1.5" {s}/><circle cx="{x + 4.5}" cy="{y + 8}" r="1.6" {s}/><circle cx="{x + 9.5}" cy="{y + 8}" r="1.6" {s}/>')
-    elif kind == 'headset':
-        o.append(f'<path d="M{x + 2},{y + 10} v-2 a5,5 0 0 1 10,0 v2" {s}/><rect x="{x + 1}" y="{y + 9}" width="3" height="5" rx="1" {s}/><rect x="{x + 10}" y="{y + 9}" width="3" height="5" rx="1" {s}/>')
-    elif kind == 'screen':
-        o.append(f'<rect x="{x}" y="{y + 2}" width="14" height="9" rx="1" {s}/><path d="M{x + 5},{y + 14} h4 M{x + 7},{y + 11} v3" {s}/>')
-    else:
-        o.append(f'<rect x="{x}" y="{y + 4}" width="10" height="8" rx="1.5" {s}/><path d="M{x + 10},{y + 7} l4,-2 v6 l-4,-2" {s}/>')
 
 
 # Sizes, as the panels' already are (ROADMAP: the panels' sizes as shared tokens):
@@ -164,20 +166,6 @@ def field(o, x, y, w, s, c=L.TEXT):
     t(o, x + w - 11, y + 16, '▾', L.DIM, 10)
 
 
-def devices_button(o, x, y, w, on, narrow=0):
-    """DEVICES beside the panels' buttons, its icon and word; on, in yellow. Where the panels'
-    words go in a narrow window (the toolbar's last narrowing), its word goes with them."""
-    c = L.SELECTED if on else L.DIM
-    if narrow >= 3:
-        rx = x + w - 12 - 2 * (TB.ICON + 16) - TB.ICON
-        glyph(o, 'card', rx, y + 4, c)
-        return
-    rx = x + w - 12 - TB.word_w('INSPECTOR') - 5 - TB.ICON - 16 - TB.word_w('UNDER THE HOOD') - 5 - TB.ICON - 16
-    rx -= TB.word_w('DEVICES')
-    t(o, rx, y + 16, 'DEVICES', c, TB.SIZE, L.MONO, ls=TB.SPACE)
-    glyph(o, 'card', rx - 20, y + 4, c)
-
-
 def lines(d):
     """A device's lines: as many as it has nodes of one direction, one at least."""
     outs = [n for n in d['nodes'] if n[0] == 'out']
@@ -189,10 +177,11 @@ def card_height(devices):
     return 30 + sum(lines(d)[0] for d in devices) * ROW + 8
 
 
-def card(o, cx, cy, col, opened=None, bottom=10**6, devices=DEVICES, hover=None, port_open=None, docked=0):
+def card(o, cx, cy, col, opened=None, bottom=10**6, devices=None, hover=None, port_open=None, docked=0, win=None):
     """Every device a line: its name, its profile chosen, its output's and input's port, ★ on the
     default ones; a device with two outputs, or two inputs, a line more for each. opened: the
     device whose profile's list is open; hover: the device whose cut name the pointer is over."""
+    devices = devices or DEVICES
     ch = card_height(devices)
     if docked:  # a band across the window, as Under the hood is at its bottom; one line under it
         o.append(f'<rect x="{cx}" y="{cy}" width="{docked}" height="{ch}" fill="{PANEL}"/>')
@@ -253,12 +242,9 @@ def card(o, cx, cy, col, opened=None, bottom=10**6, devices=DEVICES, hover=None,
         L.cursor(px + 70, ly + 4 + hovered * ROW + 12, o)
     if hover is not None:
         # cut: the whole name in a tooltip beside the pointer, over all (as a block's, UI-ENGINE-TIP-01)
-        hy, name = rows[hover], shown_name(devices[hover], devices)
-        tw = L.text_w(name, 11) + 20
-        px = cx + col.x_name + col.name - 20
-        o.append(f'<rect x="{px + 12}" y="{hy + 22}" width="{tw}" height="22" rx="4" fill="{TIP}" stroke="{L.LINE}"/>')
-        t(o, px + 22, hy + 37, name, L.TEXT, 11)
-        L.cursor(px, hy + 8, o)
+        px, py = cx + col.x_name + col.name - 20, rows[hover] + 8
+        L.cursor(px, py, o)
+        L.tip(o, px, py, shown_name(devices[hover], devices), win)
     if opened is not None:
         # the profiles the device offers, Off among them
         items = PROFILES[devices[opened]['name']]
@@ -286,10 +272,11 @@ def least_width():
     return 2 * 12 + 12 + 2 * 30 + MIN_NAME + MIN_PROFILE + 2 * MIN_PORT
 
 
-def window(o, x, y, w, h, on, opened=None, uth=False, inspector=False, devices=DEVICES, hover=None, port_open=None,
+def window(o, x, y, w, h, on, opened=None, uth=False, inspector=False, devices=None, hover=None, port_open=None,
            narrow=0, iw=None):
     """Devices over the graph's upper left corner; where its least doesn't fit beside the
     inspector, a band across the top, the graph and the inspector under it."""
+    devices = devices or DEVICES
     iw = iw if iw is not None else (320 if inspector else 0)
     uh = 170 if uth else 0
     gw = w - iw
@@ -300,36 +287,36 @@ def window(o, x, y, w, h, on, opened=None, uth=False, inspector=False, devices=D
     viewport(o, x, top, gw, gh)
     if iw:
         # one line between parts (UI-ENGINE-LINE-01): its left edge; its top the band's line
-        o.append(f'<rect x="{x + gw}" y="{top}" width="{iw}" height="{gh}" fill="{PANEL}"/>')
-        o.append(f'<line x1="{x + gw}" y1="{top}" x2="{x + gw}" y2="{top + gh}" stroke="{L.LINE}"/>')
-        t(o, x + gw + 18, top + 26, 'Scarlett 2i2 USB Analog Stereo', L.TEXT, 13, weight=700)
-        t(o, x + gw + 18, top + 44, 'node 47 · Audio/Sink', L.DIM, 9.5, L.MONO)
+        INSP.inspector(o, x + gw, top, iw, gh, None)  # nothing selected
     if uth:
-        uy = y + h - uh
-        o.append(f'<rect x="{x}" y="{uy}" width="{w}" height="{uh}" fill="{PANEL}" stroke="{L.LINE}"/>')
-        t(o, x + 24, uy + 28, 'SYSTEM   OBJECTS 114   PW-TOP   EVENTS 7   PROBLEMS 0   MESSAGES 0', L.DIM, 9, L.MONO, ls=1)
+        UTH.under_the_hood(o, x, y + h - uh, w, uh, 'SYSTEM')
     if on and docked:
         card(o, x, y + TB.H, Columns(devices, w + 2 * EDGE), opened, bottom=y + h, devices=devices, hover=hover,
-             port_open=port_open, docked=w)
+             port_open=port_open, docked=w, win=(x, y, x + w, y + h))
     elif on:
         card(o, x + EDGE, y + TB.H + EDGE, Columns(devices, gw), opened, bottom=y + h, devices=devices,
-             hover=hover, port_open=port_open)
-    TB.strip(o, x, y, w, uth=uth, inspector=bool(iw), narrow=narrow)
-    devices_button(o, x, y, w, on, narrow)
+             hover=hover, port_open=port_open, win=(x, y, x + w, y + h))
+    TB.strip(o, x, y, w, uth=uth, inspector=bool(iw), devices=on, narrow=narrow)
 
 
 # Built-in Audio in a profile that gives it two outputs, analog and HDMI: one profile, a port each
-TWO = [dict(d) for d in DEVICES]
+RAW = DEVICES
+DEVICES = order(RAW)
+TWO = [dict(d) for d in RAW]
 TWO[1] = dict(name='Built-in Audio', profile='Analog Stereo Duplex + HDMI Output', icon='card',
               nodes=[('out', 'Speakers', ['Speakers', 'Headphones'], False), ('out', 'HDMI 1', ['HDMI 1', 'HDMI 2'], False),
                      ('in', 'Internal Microphone', ['Internal Microphone', 'Headset Microphone'], False)])
 
 # a device with many ports on one output: a laptop's card, its speakers, its headphone jack,
 # its line out, and its HDMI; nothing in the headphone jack
-MANY = [dict(d) for d in DEVICES]
+TWO = order(TWO)
+MANY = [dict(d) for d in RAW]
 MANY[1] = dict(name='Built-in Audio', profile='Analog Stereo Duplex', icon='card',
                nodes=[('out', 'Speakers', ['Speakers', 'Headphones -', 'Line Out', 'Digital Output (S/PDIF)'], False),
                       ('in', 'Internal Microphone', ['Internal Microphone', 'Headset Microphone'], False)])
+
+
+MANY = order(MANY)
 
 
 def ports_of(ports):
@@ -340,10 +327,10 @@ def ports_of(ports):
 
 # two devices PipeWire names alike, a computer's sound and its HDMI (as 7 graphs of 80 in the
 # graph base): told apart by their nicks; ordered by name, then by device.name
-SAME = [dict(d) for d in DEVICES]
+SAME = [dict(d) for d in RAW]
 SAME[1] = dict(SAME[1], nick='HDA Intel PCH', device='alsa_card.pci-0000_00_1b.0')
 SAME[3] = dict(SAME[3], name='Built-in Audio', nick='HDA Intel HDMI', device='alsa_card.pci-0000_00_03.0')
-SAME = sorted(SAME, key=lambda d: (d['name'].lower(), d.get('device', '')))
+SAME = order(SAME)
 
 W, H = 1180, 560
 out = ['HEAD', '<defs><filter id="desat" filterUnits="userSpaceOnUse" x="-50" y="-50" width="4000" height="20000">'
@@ -355,11 +342,11 @@ y = 60
 for title, kw in (
         ('A · DEVICES OFF: ITS BUTTON IN THE TOOLBAR, BESIDE THE PANELS\'', dict(on=False)),
         ('B · DEVICES ON (D): A CARD OVER THE GRAPH\'S UPPER LEFT CORNER, UNDER THE TOOLBAR, FIXED TO THE WINDOW', dict(on=True)),
-        ('C · A PROFILE\'S ▾ CLICKED: THE PROFILES THE DEVICE OFFERS, OFF AMONG THEM', dict(on=True, opened=1)),
+        ('C · A PROFILE\'S ▾ CLICKED: THE PROFILES THE DEVICE OFFERS, OFF AMONG THEM', dict(on=True, opened=at(DEVICES, 'Built-in Audio'))),
         ('D · THE INSPECTOR AND UNDER THE HOOD ON TOO: THE CARD IN THE GRAPH\'S ROOM\'S CORNER', dict(on=True, uth=True, inspector=True)),
         ('E · ONE PROFILE, TWO OUTPUTS: A LINE A NODE, EACH ITS OWN PORT', dict(on=True, devices=TWO)),
-        ('F · A NODE WITH MANY PORTS, ITS ▾ CLICKED: EVERY PORT; ONE PIPEWIRE SAYS IS NOT AVAILABLE, DIM, NOT TO BE CHOSEN', dict(on=True, devices=MANY, port_open=(1, 0))),
-        ('G · A NARROW WINDOW: THE TOOLBAR ITS ICONS; EACH COLUMN SHRINKS BY ITS SHARE, ITS WORDS CUT, WHOLE UNDER THE POINTER', dict(on=True, hover=3, w=700, narrow=3)),
+        ('F · A NODE WITH MANY PORTS, ITS ▾ CLICKED: EVERY PORT; ONE PIPEWIRE SAYS IS NOT AVAILABLE, DIM, NOT TO BE CHOSEN', dict(on=True, devices=MANY, port_open=(at(MANY, 'Built-in Audio'), 0))),
+        ('G · A NARROW WINDOW: THE TOOLBAR ITS ICONS; EACH COLUMN SHRINKS BY ITS SHARE, ITS WORDS CUT, WHOLE UNDER THE POINTER', dict(on=True, hover=at(DEVICES, 'Radeon HDMI / DisplayPort'), w=700, narrow=3)),
         ('I · THE INSPECTOR WIDE, DEVICES\' LEAST NOT BESIDE IT: A BAND ACROSS THE TOP, THE INSPECTOR UNDER IT', dict(on=True, uth=True, iw=640)),
         ('H · TWO DEVICES OF ONE NAME: THEIR NICKS AFTER IT; IN ORDER OF NAME, THEN DEVICE.NAME', dict(on=True, devices=SAME))):
     ww = kw.pop('w', W)

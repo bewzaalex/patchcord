@@ -35,7 +35,6 @@ def toast(out, cx, bottom, w, text, error=False, hover=False, left=None, closabl
     h = 18 * len(ls) + 2 * 12
     x, y = cx - w / 2, bottom - h
     colour = L.ERROR if error else L.DIM
-    out.append(f'<rect x="{x + 2}" y="{y + 3}" width="{w}" height="{h}" rx="7" fill="#000" opacity=".35"/>')
     out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="7" fill="#16181b"/>')
     # the spine: the left edge, the toast's whole height, rounded with the toast on its left
     out.append(f'<path d="M{x + 7},{y} H{x + SPINE} V{y + h} H{x + 7} Q{x},{y + h} {x},{y + h - 7} V{y + 7} Q{x},{y} {x + 7},{y} Z" fill="{colour}"/>')
@@ -74,7 +73,10 @@ GONE = ("Can't undo the last change: WH-1000XM4 playback_FL is no longer in Pipe
         "is taken off the undo list.")
 LOST = ("Patchcord lost its connection to PipeWire: connection error. What is shown is as it was "
         "then, and changes can't be made until it connects again; it tries every 3 s.")
-LONG = "PipeWire didn't make the link from Firefox output_FL to USB Audio Device Analog Stereo playback_FL: no common format."
+# PipeWire's words as it gives them, refusing a link the client may not make (1.6.9:
+# module-link-factory.c, error_create_link; impl-link.c, error_link_not_allowed, -EPERM)
+LONG = ("PipeWire didn't make the link from Firefox output_FL to USB Audio Device Analog Stereo "
+        "playback_FL: link-factory: can't link ports 76 and 67: Operation not permitted.")
 for title, ww, toasts in (
         ('1 · A MESSAGE: GOES BY ITSELF, A RING ROUND ITS CROSS SHOWING THE TIME LEFT; THE CROSS CLOSES IT SOONER', 1448,
          [(NOTE, False, False, .55)]),

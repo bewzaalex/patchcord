@@ -6,8 +6,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import layout as L
 import toolbar as TB
+import inspector as INSP
+import uth as UTH
 
-PANEL_G, SHEET = '#202226', '#2a2d33'
 W, H = 1448, 420          # one window drawn
 IW, UH = 300, 150        # the inspector's width, Under the hood's height, in it
 
@@ -23,12 +24,9 @@ def window(o, x, y, edge, inspector_state, uth_state):
     L.scene(x, y + 30, g, **L.GRAPH)
     o.extend(g)
     gx, uy = x + W - IW, y + H - UH
-    # the panels' grounds
-    o.append(f'<rect x="{gx}" y="{y + TB.H}" width="{IW}" height="{uy - y - TB.H}" fill="{PANEL_G}"/>')
-    o.append(f'<rect x="{x}" y="{uy}" width="{W}" height="{UH}" fill="{PANEL_G}"/>')
-    mid = (y + TB.H + uy) / 2      # the inspector empty: its caption over what to do (inspector.py)
-    o.append(f'<text x="{gx + IW / 2}" y="{mid - 18}" font-family="{L.MONO}" font-size="14" fill="{L.DIM}" letter-spacing="1.6" text-anchor="middle">INSPECTOR</text>')
-    o.append(f'<text x="{gx + IW / 2}" y="{mid}" font-family="{L.SANS}" font-size="12" fill="{L.DIM}" text-anchor="middle">Select a node, a port or a link</text>')
+    # the panels as their own mockups draw them: the inspector empty, Under the hood's SYSTEM
+    INSP.inspector(o, gx, y + TB.H, IW, uy - y - TB.H, None)
+    UTH.under_the_hood(o, x, uy, W, UH, 'SYSTEM')
     TB.strip(o, x, y, W, inspector=True, uth=True)
     edge(o, gx, y + TB.H, uy, 'up', inspector_state)     # the inspector's left edge
     edge(o, x, uy, x + W, 'across', uth_state)           # Under the hood's top edge

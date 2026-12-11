@@ -61,7 +61,7 @@ EVENTS = [
 ]
 MESSAGES = [  # time, error or notice, what Patchcord said, word for word
     ('12:01:07.412', 'notice', "In ~/.config/patchcord/config.toml, undo.steps = -5 can't be used: it must be a whole number from 1. Patchcord uses 100 until you change it."),
-    ('12:03:58.230', 'error', "PipeWire didn't make the link from Firefox output_FL to HDMI playback_FL: no common format."),
+    ('12:03:58.230', 'error', "PipeWire didn't make the link from Firefox output_FL to HDMI playback_FL: link-factory: can't link ports 76 and 57: Operation not permitted."),
     ('12:05:12.901', 'error', "Patchcord lost its connection to PipeWire: connection error. What is shown is as it was then, and changes can't be made until it connects again; it tries every 3 s."),
     ('12:05:16.022', 'notice', 'Patchcord is connected to PipeWire again. The graph is read afresh, and changes can be made.'),
 ]
@@ -70,6 +70,15 @@ PROBLEMS = [
     ('Link', 97, 'error', 'no common format'),
     ('Driver', 90, 'xruns', '3 (from the profiler, ERR)'),
 ]
+
+
+# what PROBLEMS counts: the nodes and links in error always; the profiler's xruns only while it
+# is listened to, while Under the hood shows PW-TOP or PROBLEMS (UI-ENGINE-UTH-04, UTH-06)
+LISTENED = ('PW-TOP', 'PROBLEMS')
+
+
+def problems(active):
+    return [p for p in PROBLEMS if active in LISTENED or p[2] != 'xruns']
 
 
 def tabs(out, x, y, w, names, active):
@@ -133,7 +142,7 @@ def under_the_hood(out, x, y, w, h, active):
     # the edge that drags: the panel's own thin line, three dots 5 inside it (edges.py)
     for i in (-1, 0, 1):
         out.append(f'<circle cx="{x + w / 2 + i * 6}" cy="{y + 5}" r="1.4" fill="{L.DIM}"/>')
-    names = ['SYSTEM', f'OBJECTS {len(OBJECTS)}', 'PW-TOP', f'EVENTS {len(EVENTS)}', f'PROBLEMS {len(PROBLEMS)}', f'MESSAGES {len(MESSAGES)}']
+    names = ['SYSTEM', f'OBJECTS {len(OBJECTS)}', 'PW-TOP', f'EVENTS {len(EVENTS)}', f'PROBLEMS {len(problems(active))}', f'MESSAGES {len(MESSAGES)}']
     act = next(n for n in names if n.startswith(active.split('-NONE')[0]))
     top = tabs(out, x, y + 12, w, names, act)
     out.append(f'<rect x="{x + 10}" y="{top}" width="{w - 20}" height="{y + h - top - 10}" fill="{SHEET}" stroke="{L.LINE}"/>')
@@ -196,28 +205,29 @@ def viewport(out, x, y, w, h, sel):
     out.append('</g></g>')
 
 
-out = ['HEAD', '<defs><filter id="desat" filterUnits="userSpaceOnUse" x="-50" y="-50" width="4000" height="20000"><feColorMatrix type="saturate" values="0"/></filter><marker id="arr" markerWidth="8" '
-       f'markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="{L.DIM}"/></marker></defs>', 'GROUND']
-out.append(f'<text x="30" y="38" font-family="{L.MONO}" font-size="13" fill="#d99a3c" letter-spacing="1">ENGINE · UNDER THE HOOD · MOCKUP</text>')
-y = 60
-GH, UH = 300, 330
-for title, tab, sel in (
-        ('1 · UNDER THE HOOD ON (U), UNDER THE GRAPH; ITS TOP EDGE DRAGS · SYSTEM: PIPEWIRE\'S CORE, SETTINGS, DEFAULTS, THE SESSION MANAGER', 'SYSTEM', None),
-        ('2 · OBJECTS: EVERY OBJECT PIPEWIRE LISTS; A ROW CLICKED SELECTS IT, ON THE GRAPH TOO', 'OBJECTS', ('node', 'spk')),
-        ('3 · PW-TOP: EACH DRIVER AND THE NODES IT RUNS, AS PW-TOP SHOWS THEM', 'PW-TOP', None),
-        ('4 · EVENTS: WHAT PIPEWIRE REPORTED, AS IT CAME', 'EVENTS', None),
-        ('5 · PROBLEMS: ONLY WHAT PIPEWIRE ITSELF CALLS ONE: ERRORS, XRUNS', 'PROBLEMS', None),
-        ('6 · PW-TOP WITH NO PROFILER: SAID SO', 'PW-TOP-NONE', None),
-        ('7 · MESSAGES: WHAT PATCHCORD SAID WHILE IT RUNS, WORD FOR WORD, ERRORS AND NOTICES, AFTER THEIR TOASTS ARE GONE', 'MESSAGES', None)):
-    out.append(f'<rect x="20" y="{y}" width="1480" height="{GH + UH + 60}" rx="8" fill="{L.BG}" stroke="{L.LINE}"/>')
-    out.append(f'<text x="36" y="{y + 22}" font-family="{L.MONO}" font-size="10.5" fill="#d99a3c" letter-spacing="1">{L.esc(title)}</text>')
-    viewport(out, 36, y + 36 + TB.H, 1448, GH - TB.H, sel)
-    under_the_hood(out, 36, y + 36 + GH, 1448, UH, tab)
-    TB.strip(out, 36, y + 36, 1448, uth=True)
-    y += GH + UH + 80
-width = 1520
-out.append('</svg>')
-out[0] = f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{y}" viewBox="0 0 {width} {y}">'
-out[2] = f'<rect width="{width}" height="{y}" fill="{L.BG}"/>'
-open(os.path.join(HERE, 'uth.svg'), 'w').write('\n'.join(out))
-subprocess.run(['rsvg-convert', '-z', '1.5', '-o', os.path.join(HERE, 'uth.png'), os.path.join(HERE, 'uth.svg')], check=True)
+if __name__ == '__main__':
+    out = ['HEAD', '<defs><filter id="desat" filterUnits="userSpaceOnUse" x="-50" y="-50" width="4000" height="20000"><feColorMatrix type="saturate" values="0"/></filter><marker id="arr" markerWidth="8" '
+           f'markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="{L.DIM}"/></marker></defs>', 'GROUND']
+    out.append(f'<text x="30" y="38" font-family="{L.MONO}" font-size="13" fill="#d99a3c" letter-spacing="1">ENGINE · UNDER THE HOOD · MOCKUP</text>')
+    y = 60
+    GH, UH = 300, 330
+    for title, tab, sel in (
+            ('1 · UNDER THE HOOD ON (U), UNDER THE GRAPH; ITS TOP EDGE DRAGS · SYSTEM: PIPEWIRE\'S CORE, SETTINGS, DEFAULTS, THE SESSION MANAGER', 'SYSTEM', None),
+            ('2 · OBJECTS: EVERY OBJECT PIPEWIRE LISTS; A ROW CLICKED SELECTS IT, ON THE GRAPH TOO', 'OBJECTS', ('node', 'spk')),
+            ('3 · PW-TOP: EACH DRIVER AND THE NODES IT RUNS, AS PW-TOP SHOWS THEM', 'PW-TOP', None),
+            ('4 · EVENTS: WHAT PIPEWIRE REPORTED, AS IT CAME', 'EVENTS', None),
+            ('5 · PROBLEMS: ONLY WHAT PIPEWIRE ITSELF CALLS ONE: ERRORS, XRUNS', 'PROBLEMS', None),
+            ('6 · PW-TOP WITH NO PROFILER: SAID SO', 'PW-TOP-NONE', None),
+            ('7 · MESSAGES: WHAT PATCHCORD SAID WHILE IT RUNS, WORD FOR WORD, ERRORS AND NOTICES, AFTER THEIR TOASTS ARE GONE', 'MESSAGES', None)):
+        out.append(f'<rect x="20" y="{y}" width="1480" height="{GH + UH + 60}" rx="8" fill="{L.BG}" stroke="{L.LINE}"/>')
+        out.append(f'<text x="36" y="{y + 22}" font-family="{L.MONO}" font-size="10.5" fill="#d99a3c" letter-spacing="1">{L.esc(title)}</text>')
+        viewport(out, 36, y + 36 + TB.H, 1448, GH - TB.H, sel)
+        under_the_hood(out, 36, y + 36 + GH, 1448, UH, tab)
+        TB.strip(out, 36, y + 36, 1448, uth=True)
+        y += GH + UH + 80
+    width = 1520
+    out.append('</svg>')
+    out[0] = f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{y}" viewBox="0 0 {width} {y}">'
+    out[2] = f'<rect width="{width}" height="{y}" fill="{L.BG}"/>'
+    open(os.path.join(HERE, 'uth.svg'), 'w').write('\n'.join(out))
+    subprocess.run(['rsvg-convert', '-z', '1.5', '-o', os.path.join(HERE, 'uth.png'), os.path.join(HERE, 'uth.svg')], check=True)
