@@ -417,6 +417,18 @@ fn behavior_engine_devices_02() {
     r.draw();
     r.click([600.0, 300.0]);
     assert!(!label_drawn(&r.draw(), "Analog Stereo Output"));
+    // opened, a click on the toolbar's +: closed, and zoomed in
+    r.click(field);
+    r.draw();
+    let zoom = r.app.view().zoom;
+    let [x, y, w, h] = r
+        .app
+        .toolbar()
+        .button(patchcord::ui::toolbar::Button::ZoomIn)
+        .expect("drawn");
+    r.click([x + w / 2.0, y + h / 2.0]);
+    assert!(!label_drawn(&r.draw(), "Analog Stereo Output"), "closed");
+    assert!(r.app.view().zoom > zoom, "and zoomed in");
     // the profile it has, chosen again: nothing asked
     r.click(field);
     let pic = r.draw();

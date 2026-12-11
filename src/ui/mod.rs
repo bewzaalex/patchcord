@@ -989,11 +989,16 @@ impl App {
     /// A press on what stands over the graph or beside it: the toolbar, a toast, a panel, the
     /// find field. True when one took it, so the graph under it gets nothing.
     fn pressed_over_graph(&mut self, at: [f32; 2]) -> bool {
-        // a list open in Devices: a click on it chooses, anywhere else closes it
-        // (BEHAVIOR-ENGINE-DEVICES-02)
+        // a list open in Devices: a click on it chooses, anywhere else closes it; on a
+        // toolbar's button, the button does what it does too (BEHAVIOR-ENGINE-DEVICES-02)
         if self.devices.list_open() {
             if let devices::Press::Ask(ask) = self.devices.press(at) {
                 self.ask_device(ask);
+            }
+            if !self.devices.list_open()
+                && let Some(action) = self.toolbar_button(at).and_then(|b| b.action())
+            {
+                self.act(action);
             }
             self.redraw();
             return true;
