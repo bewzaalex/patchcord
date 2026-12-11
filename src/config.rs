@@ -142,7 +142,7 @@ pub fn file_said(path: &Path, home: Option<&Path>) -> String {
 }
 
 /// `file_said` with this user's home directory.
-fn said(path: &Path) -> String {
+pub fn said(path: &Path) -> String {
     let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
     file_said(path, home.as_deref().filter(|h| h.is_absolute()))
 }
@@ -231,7 +231,7 @@ pub fn read_settings(path: &Path) -> Read<Settings> {
         Ok(Some(table)) => table,
         Ok(None) => {
             if let Err(e) = write_new(path, &settings_template()) {
-                eprintln!("Patchcord can't write {}: {e}", path.display());
+                eprintln!("Patchcord can't write {}: {e}", said(path));
             }
             return Read {
                 values: settings,

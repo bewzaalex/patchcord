@@ -373,7 +373,7 @@ fn quality_performance_start_01() {
     assert!(took <= START_TIME, "{took:?} over {START_TIME:?}");
 }
 
-/// This process's own memory, its anonymous pages, in MB.
+/// This process's own memory, its anonymous pages, in MiB.
 fn memory_anon() -> f64 {
     std::fs::read_to_string("/proc/self/status")
         .unwrap_or_default()
@@ -384,7 +384,7 @@ fn memory_anon() -> f64 {
         / 1024.0
 }
 
-/// The GPU memory this process holds, VRAM and GTT, from its DRM fdinfo, in MB.
+/// The GPU memory this process holds, VRAM and GTT, from its DRM fdinfo, in MiB.
 /// A size as the kernel writes it in fdinfo, in KiB: the number, then nothing (bytes), KiB or
 /// MiB, as it divides (seen here: all three on one machine).
 fn in_kib(written: &str) -> f64 {
@@ -464,7 +464,7 @@ fn memory_on_stress() -> (f64, f64, String) {
 
 /// Whether this test runs in a process of its own. If not, it is run again so, and true is
 /// returned once that run passed: what tests before it in this process took stays in its heap,
-/// and would be counted as Patchcord's (measured: 76.9 MB after the others, 40.3 MB alone).
+/// and would be counted as Patchcord's (measured: 76.9 MiB after the others, 40.3 MiB alone).
 fn ran_alone(test: &str) -> bool {
     const ALONE: &str = "PATCHCORD_TEST_ALONE";
     if std::env::var_os(ALONE).is_some() {
@@ -487,10 +487,10 @@ fn quality_performance_memory_01() {
     }
     let (anon, _, machine) = memory_on_stress();
     eprintln!("machine: {machine}");
-    eprintln!("stress, the panels open: own memory {anon:.1} MB");
+    eprintln!("stress, the panels open: own memory {anon:.1} MiB");
     assert!(
         anon <= MEMORY_ANON,
-        "own memory {anon:.1} MB over {MEMORY_ANON} MB"
+        "own memory {anon:.1} MiB over {MEMORY_ANON} MiB"
     );
 }
 
@@ -499,10 +499,10 @@ fn quality_performance_memory_01() {
 fn quality_performance_memory_03() {
     let (_, held, machine) = memory_on_stress();
     eprintln!("machine: {machine}");
-    eprintln!("stress, the panels open: GPU memory {held:.1} MB");
+    eprintln!("stress, the panels open: GPU memory {held:.1} MiB");
     assert!(
         held <= GPU_MEMORY,
-        "GPU memory {held:.1} MB over {GPU_MEMORY} MB"
+        "GPU memory {held:.1} MiB over {GPU_MEMORY} MiB"
     );
 }
 
@@ -558,10 +558,10 @@ fn quality_performance_memory_02() {
     }
     let grew = memory_anon() - before;
     eprintln!("machine: {}", machine(&gpu));
-    eprintln!("over {span:?}, {k} changes: own memory grew {grew:.1} MB");
+    eprintln!("over {span:?}, {k} changes: own memory grew {grew:.1} MiB");
     assert!(
         grew <= MEMORY_DRIFT,
-        "grew {grew:.1} MB over {MEMORY_DRIFT} MB"
+        "grew {grew:.1} MiB over {MEMORY_DRIFT} MiB"
     );
 }
 

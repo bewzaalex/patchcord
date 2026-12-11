@@ -1164,7 +1164,10 @@ impl App {
         if let Some(paths) = &self.paths
             && let Err(e) = self.state.write(&paths.state)
         {
-            eprintln!("Patchcord can't write {}: {e}", paths.state.display());
+            eprintln!(
+                "Patchcord can't write {}: {e}",
+                crate::config::said(&paths.state)
+            );
         }
     }
 
