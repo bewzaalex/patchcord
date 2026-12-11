@@ -47,7 +47,10 @@ is kept for it and is never a layer.
   MAY as in RFC 2119. Several MUSTs about one thing, such as how one part of the screen looks,
   MAY stand in one requirement; rules about two things are two requirements.
 - **Cases**: examples of what it means, the edge cases first.
-- **Acceptance**: how it is checked: a test, a reference image, or both. A requirement no
+- **Acceptance**: how it is checked: a test, a reference image, or both. «On the test graphs»
+  means `typical`, `stress` and `showcase` in `tests/graphs/`, made up as a real computer's
+  graph is (P-6); «the largest test graph» is `stress`. A test that checks a rule's cases on
+  small graphs of its own names no test graph. A requirement no
   one can check is not finished. A reference image is an approved mockup at
   `design/<layer>/<file>/` (PROC-8): one sheet may show many requirements, so a requirement
   names the sheet and, in «», the panel on it that shows the case.

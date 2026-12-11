@@ -16,7 +16,7 @@ Cases:
 - a click on a link between two blocks: the link;
 - a selected link, drawn over a block (UI-ENGINE-SELECT-03): a click on it there keeps it.
 
-Acceptance: test `behavior_engine_select_01` on the test graphs.
+Acceptance: test `behavior_engine_select_01`.
 
 ### BEHAVIOR-ENGINE-SELECT-02 — Letting go of a selection
 
@@ -55,7 +55,7 @@ Cases:
   same, PipeWire tells, making the link or refusing it (BEHAVIOR-ENGINE-LINK-03);
 - Patchcord's level meter: never takes it.
 
-Acceptance: test `behavior_engine_link_02` on the test graphs; reference
+Acceptance: test `behavior_engine_link_02`; reference
 `design/ui/engine/drag.png`, «1».
 
 ### BEHAVIOR-ENGINE-LINK-03 — Making it
@@ -262,7 +262,7 @@ Acceptance: test `behavior_engine_find_02` on the test graphs; reference
 Enter MUST select the next match, Shift+Enter the one before, round from the last to the first;
 the graph moves to show it. The field MUST then say which one it is: «1 of 2».
 
-Acceptance: test `behavior_engine_find_03` on the test graphs; reference
+Acceptance: test `behavior_engine_find_03`; reference
 `design/ui/engine/find.png`, «2».
 
 ## The inspector
@@ -299,7 +299,7 @@ Acceptance: test `behavior_engine_inspect_04`.
 A change PipeWire reports on the shown object MUST appear in the inspector within
 `graph-update`.
 
-Acceptance: test `behavior_engine_inspect_05` on the test graphs.
+Acceptance: test `behavior_engine_inspect_05`.
 
 ### BEHAVIOR-ENGINE-INSPECT-06 — Kept between runs
 
@@ -328,7 +328,7 @@ Acceptance: test `behavior_engine_uth_02`.
 A click on a row in OBJECTS MUST select that object: on the graph, if it is there, and in the
 inspector; so are selected objects the graph doesn't show (drivers, clients, metadata).
 
-Acceptance: test `behavior_engine_uth_03` on the test graphs.
+Acceptance: test `behavior_engine_uth_03`.
 
 ### BEHAVIOR-ENGINE-UTH-04 — Tab, scrolling, live
 

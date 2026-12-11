@@ -26,7 +26,7 @@ Cases:
 - Patchcord's own nodes: on the graph, as any other;
 - a node that is suspended or not running: shown.
 
-Acceptance: test `ui_engine_shown_01` on the test graph.
+Acceptance: test `ui_engine_shown_01`.
 
 ### UI-ENGINE-SHOWN-02 — Every port
 
@@ -35,7 +35,7 @@ Engine MUST show every port of every node it shows.
 Cases:
 - a sink's monitor ports: shown.
 
-Acceptance: test `ui_engine_shown_02` on the test graph.
+Acceptance: test `ui_engine_shown_02` on the test graphs.
 
 ### UI-ENGINE-SHOWN-03 — Every link
 
@@ -45,14 +45,14 @@ Cases:
 - a link that is paused or failed: shown;
 - a link between two ports of the same node: shown.
 
-Acceptance: test `ui_engine_shown_03` on the test graph.
+Acceptance: test `ui_engine_shown_03` on the test graphs.
 
 ### UI-ENGINE-SHOWN-04 — Every kind of media
 
 Engine MUST show nodes, ports and links of every media type: audio, MIDI, video, and a type
 it doesn't know.
 
-Acceptance: test `ui_engine_shown_04` on the test graph.
+Acceptance: test `ui_engine_shown_04`.
 
 ### UI-ENGINE-SHOWN-05 — Live
 
@@ -63,7 +63,7 @@ Cases:
 - a node, port or link added or removed;
 - a property or parameter changed.
 
-Acceptance: test `ui_engine_shown_05` on the test graph.
+Acceptance: test `ui_engine_shown_05`.
 
 ### UI-ENGINE-SHOWN-06 — The user's own action at once
 
@@ -78,7 +78,7 @@ Cases:
 - Delete on a link: the selection cleared at once; the line gone once PipeWire no longer lists
   it.
 
-Acceptance: test `ui_engine_shown_06` on the test graph.
+Acceptance: test `ui_engine_shown_06`.
 
 ### UI-ENGINE-SHOWN-07 — Still when nothing changes
 
@@ -89,7 +89,7 @@ Cases:
 - a program starts and its node, ports and links come in a burst: drawn once or a few times,
   not once a change.
 
-Acceptance: test `ui_engine_shown_07` on the test graph: frames drawn are counted.
+Acceptance: test `ui_engine_shown_07`: frames drawn are counted.
 
 ### UI-ENGINE-SHOWN-08 — What is inferred is told
 
@@ -270,7 +270,7 @@ Cases:
 - REAPER with `in1`, `in2`, `in10`, `MIDI Input 2`: in that order, not `MIDI Input 2` first
   nor `in10` before `in2`.
 
-Acceptance: test `ui_engine_block_06` on the test graphs.
+Acceptance: test `ui_engine_block_06`.
 
 ### UI-ENGINE-BLOCK-07 — Room under the last port
 
@@ -307,7 +307,7 @@ Cases:
 - a program's own position, such as `PROBE_FL`: AUX / other.
 - a port whose formats aren't known yet, `audio.channel` `FL`: front, as it will be once known.
 
-Acceptance: test `ui_engine_port_02` on the test graphs; reference `design/tokens/palette.png`.
+Acceptance: test `ui_engine_port_02`; reference `design/tokens/palette.png`.
 
 ### UI-ENGINE-PORT-03 — Where a port is clicked
 
@@ -347,7 +347,7 @@ Cases:
 - Firefox's `output_FL` to a sink: the front colour;
 - a microphone's `capture_MONO` to OBS's `input_FL` and `input_FR`: the mono colour.
 
-Acceptance: test `ui_engine_link_02` on the test graphs.
+Acceptance: test `ui_engine_link_02`.
 
 ### UI-ENGINE-LINK-03 — A link's state
 
@@ -362,7 +362,7 @@ Cases:
 - a link to a sink whose card is asleep: paused;
 - a link between ports with no common format: in error, «no common format».
 
-Acceptance: test `ui_engine_link_03` on the test graphs; reference `design/ui/engine/layout.png`,
+Acceptance: test `ui_engine_link_03`; reference `design/ui/engine/layout.png`,
 «links».
 
 ### UI-ENGINE-LINK-04 — A passive link
@@ -373,7 +373,7 @@ in whatever state it is.
 Cases:
 - a sink's monitor to a recorder, only listening: dashed; dashed and dimmed while paused.
 
-Acceptance: test `ui_engine_link_04` on the test graphs; reference `design/ui/engine/layout.png`,
+Acceptance: test `ui_engine_link_04`; reference `design/ui/engine/layout.png`,
 «links».
 
 ### UI-ENGINE-LINK-05 — Under blocks, clear of other ports
@@ -424,7 +424,7 @@ Cases:
 - a filter-chain whose sink a program plays into and whose output goes nowhere yet: one chain,
   in one frame.
 
-Acceptance: test `ui_engine_area_01` on the test graphs; reference `design/ui/engine/layout.png`,
+Acceptance: test `ui_engine_area_01`; reference `design/ui/engine/layout.png`,
 «the graph».
 
 ### UI-ENGINE-AREA-02 — Drivers are not drawn
@@ -464,7 +464,7 @@ Cases:
   sink and its source in one frame, no arrow;
 - a group of which one node has ports: no frame.
 
-Acceptance: test `ui_engine_area_03` on the test graphs; reference `design/ui/engine/layout.png`,
+Acceptance: test `ui_engine_area_03`; reference `design/ui/engine/layout.png`,
 «the graph», «a group», «a group of six».
 
 ### UI-ENGINE-AREA-04 — A node in error
@@ -476,7 +476,7 @@ whole in a tooltip with the pointer over it.
 Cases:
 - «error changing node state: Device or resource busy».
 
-Acceptance: test `ui_engine_area_04` on the test graphs; reference `design/ui/engine/layout.png`,
+Acceptance: test `ui_engine_area_04`; reference `design/ui/engine/layout.png`,
 «the graph».
 
 ## Layout
@@ -496,7 +496,7 @@ Cases:
   EQ's sink, then its output, then the Scarlett; the return is the loop;
 - a Bluetooth headset's internal stream, then its microphone, then what records it.
 
-Acceptance: test `ui_engine_layout_01` on the test graphs.
+Acceptance: test `ui_engine_layout_01`.
 
 ### UI-ENGINE-LAYOUT-02 — A group stays together
 

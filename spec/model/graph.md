@@ -41,14 +41,14 @@ Cases:
 - a loopback sound card (`snd_aloop`), a virtual machine's card, a virtual camera: hardware,
   as PipeWire reports them.
 
-Acceptance: test `model_graph_origin_01` on the test graphs.
+Acceptance: test `model_graph_origin_01`.
 
 ### MODEL-GRAPH-ORIGIN-02 — The system
 
 A client MUST count as the system when it is PipeWire's own (`application.process.binary` is
 `pipewire`) or WirePlumber (`wireplumber.daemon` is true).
 
-Acceptance: test `model_graph_origin_02` on the test graphs.
+Acceptance: test `model_graph_origin_02`.
 
 ## Relations
 
@@ -62,7 +62,7 @@ Cases:
 - a card with 13 outputs and 27 inputs: one device;
 - a Bluetooth headset whose nodes were made by different clients: one device.
 
-Acceptance: test `model_graph_rel_01` on the test graphs.
+Acceptance: test `model_graph_rel_01`.
 
 ### MODEL-GRAPH-REL-02 — The same group
 
@@ -100,7 +100,7 @@ Cases:
 - Easy Effects' sink and its effects, which have no `media.class`: not known; made by
   «easyeffects».
 
-Acceptance: test `model_graph_rel_02` on the test graphs.
+Acceptance: test `model_graph_rel_02`.
 
 ### MODEL-GRAPH-REL-03 — The same program
 
@@ -111,7 +111,7 @@ Cases:
 - EasyEffects: its sink, its source and every effect, in every version;
 - the system's nodes: not tied together by this relation.
 
-Acceptance: test `model_graph_rel_03` on the test graphs.
+Acceptance: test `model_graph_rel_03`.
 
 ## Names
 
@@ -133,7 +133,7 @@ Cases:
 - an AirPlay speaker: "Kitchen";
 - a node with no name at all (PipeWire allows it; none seen in the test graphs): its id only.
 
-Acceptance: test `model_graph_name_01` on the test graphs.
+Acceptance: test `model_graph_name_01`.
 
 ### MODEL-GRAPH-NAME-02 — What a node carries
 
@@ -147,7 +147,7 @@ Cases:
 - a headset's sink whose `media.name` is its name again: nothing below;
 - mpv whose description and media name are "mpv" too: nothing below.
 
-Acceptance: test `model_graph_name_02` on the test graphs.
+Acceptance: test `model_graph_name_02`.
 
 ### MODEL-GRAPH-NAME-03 — A node's id
 
@@ -157,7 +157,7 @@ Cases:
 - six streams of Teams, all "Teams for Linux": six ids;
 - two cameras, both "Integrated RGB Camera (V4L2)": two ids.
 
-Acceptance: test `model_graph_name_03` on the test graphs.
+Acceptance: test `model_graph_name_03`.
 
 ### MODEL-GRAPH-NAME-04 — A port's name
 
@@ -167,7 +167,7 @@ Cases:
 - a sink's port: "playback_FL"; its monitor: "monitor_FL";
 - a MIDI port: "Midi Through: Port-0 (playback)".
 
-Acceptance: test `model_graph_name_04` on the test graphs.
+Acceptance: test `model_graph_name_04`.
 
 ## Kinds
 
@@ -183,10 +183,10 @@ Cases:
 - a camera's `capture_1`: video;
 - a port whose formats aren't known yet: unknown, until they are.
 
-Acceptance: test `model_graph_kind_01` on the test graphs.
+Acceptance: test `model_graph_kind_01`.
 
 ### MODEL-GRAPH-KIND-02 — A link's media type
 
 A link's media type MUST be the media type of its output port.
 
-Acceptance: test `model_graph_kind_02` on the test graphs.
+Acceptance: test `model_graph_kind_02`.
