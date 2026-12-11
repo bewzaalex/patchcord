@@ -217,6 +217,7 @@ Acceptance: test `behavior_engine_nav_02`.
 ### BEHAVIOR-ENGINE-NAV-03 — The whole graph in sight
 
 F (fit) MUST zoom and move so the whole graph fits the graph's room (UI-ENGINE-TOOLBAR-01),
+under Devices' card where it is a card, so no block is fitted under it (UI-ENGINE-DEVICES-01),
 the zoom within `zoom-min` and `zoom-max` (BEHAVIOR-ENGINE-NAV-01);
 Ctrl+0 MUST set the zoom to 100 %, a scale of 1 (tokens.md), about the middle of the graph's
 room, as Ctrl+= and Ctrl+− zoom (BEHAVIOR-ENGINE-NAV-01).
