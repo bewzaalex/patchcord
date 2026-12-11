@@ -216,7 +216,7 @@ impl Sheet {
     /// to under the last row.
     pub fn table_height(&self, rows: usize) -> f32 {
         let last = TABLE_FIRST + rows.saturating_sub(1) as f32 * TABLE_ROW;
-        self.above_first() + if rows == 0 { 0.0 } else { last } + TABLE_ROW - 9.0
+        self.above_first() + if rows == 0 { 0.0 } else { last } + UNDER_LAST
     }
 }
 
@@ -224,6 +224,11 @@ impl Sheet {
 pub fn most_scroll(full: f32, seen: f32) -> f32 {
     (full - seen).max(0.0)
 }
+
+/// The scrollbar's thumb: its least height, how far in from the content's right, how wide.
+const THUMB_LEAST: f32 = 30.0;
+const THUMB_IN: f32 = 7.0;
+const THUMB_WIDTH: f32 = 4.0;
 
 /// The scrollbar's thumb, where content `full` tall is scrolled by `scroll`; None when it all
 /// fits.
@@ -233,9 +238,9 @@ pub fn thumb(sheet: &Sheet, full: f32, scroll: f32) -> Option<Rect> {
         return None;
     }
     let [x, top, w, _] = sheet.content;
-    let height = (seen * seen / full).max(30.0);
+    let height = (seen * seen / full).max(THUMB_LEAST);
     let y = top + (seen - height) * scroll / most_scroll(full, seen).max(1.0);
-    Some([x + w - 7.0, y, 4.0, height])
+    Some([x + w - THUMB_IN, y, THUMB_WIDTH, height])
 }
 
 /// How a panel's edge that drags stands: at rest, the pointer over it, or dragged.
@@ -644,6 +649,17 @@ const TABLE_FIRST: f32 = 22.0;
 /// The line under a table's heading, from the heading's baseline: what the rows go under.
 const HEADING_LINE: f32 = 7.0;
 const TABLE_ROW: f32 = 17.0;
+/// The rule under a table's heading, from the heading's baseline.
+const HEADING_RULE: f32 = 6.0;
+/// A row's top above its baseline; room under the last row's baseline.
+const ROW_ABOVE: f32 = 12.0;
+const UNDER_LAST: f32 = 8.0;
+/// A table's words end this far in from the sheet's right; a cell's this far before the next.
+pub const TABLE_RIGHT: f32 = 26.0;
+const CELL_GAP: f32 = 10.0;
+/// The selected row's mark: past the text each side; its bar at the left.
+const MARK_OUT: f32 = 8.0;
+const MARK_BAR: f32 = 3.0;
 
 /// A table on the sheet from `scroll` down: a heading row, then a row each, a cell cut with
 /// `…` where it is too long; the `selected` row marked. Only rows in sight are drawn.
@@ -657,7 +673,7 @@ pub fn table(
 ) {
     let [cx, top, cw, seen] = sheet.content;
     let x = sheet.text_x;
-    let width = sheet.content[2] - 26.0;
+    let width = sheet.content[2] - TABLE_RIGHT;
     // the heading stays where it is; the rows scroll under it, held below its line
     let heading = sheet.first_baseline;
     let rows_top = heading + HEADING_LINE;
@@ -670,9 +686,9 @@ pub fn table(
     }
     let cell_width = |i: usize| {
         if i + 1 == columns.len() {
-            (x + width - lefts[i] - 10.0).max(10.0)
+            (x + width - lefts[i] - CELL_GAP).max(CELL_GAP)
         } else {
-            columns[i].1 - 10.0
+            columns[i].1 - CELL_GAP
         }
     };
     let clip = Some(sheet.content);
@@ -689,7 +705,14 @@ pub fn table(
         );
     }
     let line = pic.plain(Look::solid(AREA_LINE));
-    pic.line(&[[x, heading + 6.0], [x + width, heading + 6.0]], 1.0, line);
+    pic.line(
+        &[
+            [x, heading + HEADING_RULE],
+            [x + width, heading + HEADING_RULE],
+        ],
+        1.0,
+        line,
+    );
     let marked = pic.plain(Look::of(crate::tokens::SELECTED, 0.18, [0.0, 0.0]));
     let bar = pic.plain(Look::solid(crate::tokens::SELECTED));
     pic.clip(Some(rows_clip));
@@ -699,13 +722,23 @@ pub fn table(
             continue;
         }
         if selected == Some(r) {
-            let [rx, ry, rw, rh] = [x - 8.0, y - 12.0, width + 16.0, TABLE_ROW];
+            let [rx, ry, rw, rh] = [
+                x - MARK_OUT,
+                y - ROW_ABOVE,
+                width + 2.0 * MARK_OUT,
+                TABLE_ROW,
+            ];
             pic.fan(
                 &[[rx, ry], [rx + rw, ry], [rx + rw, ry + rh], [rx, ry + rh]],
                 marked,
             );
             pic.fan(
-                &[[rx, ry], [rx + 3.0, ry], [rx + 3.0, ry + rh], [rx, ry + rh]],
+                &[
+                    [rx, ry],
+                    [rx + MARK_BAR, ry],
+                    [rx + MARK_BAR, ry + rh],
+                    [rx, ry + rh],
+                ],
                 bar,
             );
         }
@@ -731,7 +764,7 @@ pub fn table_row(sheet: &Sheet, scroll: f32, rows: usize, p: [f32; 2]) -> Option
     if !inside(p, sheet.content) || p[1] < rows_top {
         return None;
     }
-    let first_top = sheet.first_baseline - scroll + TABLE_FIRST - 12.0;
+    let first_top = sheet.first_baseline - scroll + TABLE_FIRST - ROW_ABOVE;
     let r = ((p[1] - first_top) / TABLE_ROW).floor();
     (r >= 0.0 && (r as usize) < rows).then_some(r as usize)
 }

@@ -1,0 +1,25 @@
+# The tests
+
+A test is named as the requirement it checks, in lower case with `_` (spec/README.md): its
+acceptance names it, and it checks every case the requirement gives. The tests below check no
+single requirement, so they carry names of their own; each says in its comment what it is for.
+
+Helpers, beside the tests that drive Patchcord whole:
+
+- `engine_link.rs` `own_ports_and_links`: which ports and links are Patchcord's own, as
+  `behavior_engine_link_05` takes them.
+- `quality_performance.rs` `fdinfo_sizes_read_in_kib`: the kernel's sizes read as it writes them,
+  for the GPU memory measured (QUALITY-PERFORMANCE-MEMORY-03).
+
+Run by hand, `#[ignore]`d, as each one's reason says:
+
+- `integration_desktop_render.rs` `the_selection_drawn_over_the_graph`: what turns `selected`,
+  drawn on a GPU over the graph and its text (UI-ENGINE-SELECT-01, 03).
+- `model_graph.rs` `model_graph_on_the_graph_base`: the model on every graph of the graph base,
+  on the maintainer's machine only (review area 7).
+- `pipewire_live.rs` `pipewire_live_*`: on the running PipeWire, only reading it, or asking what
+  changes nothing.
+- `quality_performance.rs` `quality_performance_idle_01_running`: IDLE-01 on the desktop, with
+  Patchcord's window open on the live graph; `a_change_on_stress_within_graph_update`: a change
+  on `stress` drawn within `graph-update` (UI-ENGINE-SHOWN-05).
+- `ui_engine_picture.rs` `ui_engine_picture`: a picture of Engine to look at, as `PICTURE_*` says.

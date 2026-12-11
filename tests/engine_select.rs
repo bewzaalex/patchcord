@@ -8,32 +8,13 @@ use patchcord::engine::geometry::{BLOCK_WIDTH, link_curve_of, on_curve, port_dot
 use patchcord::engine::hit::hit;
 use patchcord::engine::layout::Layout;
 use patchcord::engine::select::{Focus, Selection, find};
-use patchcord::model::Graph;
 use patchcord::render::picture::{Face, Look, Owner, Part, Picture};
 use patchcord::tokens::*;
 use serde_json::json;
 
-/// A program playing into a sink, a recorder of the sink's monitor, a node linked to nothing.
-fn playing_and_recorded() -> Graph {
-    Dump::new()
-        .client(9, json!({ "application.name": "Teams for Linux" }))
-        .running(10, Some(10), json!({ "device.id": 1, "media.class": "Audio/Sink", "node.description": "Speakers" }))
-        .audio(11, 10, "input", "playback_FL", "FL")
-        .audio(12, 10, "output", "monitor_FL", "FL")
-        .running(20, Some(10), json!({ "media.class": "Stream/Output/Audio", "client.id": 9, "media.name": "A call" }))
-        .audio(21, 20, "output", "output_FL", "FL")
-        .running(30, Some(10), json!({ "media.class": "Stream/Input/Audio", "client.id": 9 }))
-        .audio(31, 30, "input", "input_FL", "FL")
-        .link(40, (20, 21), (10, 11), "active")
-        .link(41, (10, 12), (30, 31), "active")
-        .node(50, json!({ "device.id": 2, "media.class": "Audio/Source", "node.description": "Microphone" }))
-        .audio(51, 50, "output", "capture_MONO", "MONO")
-        .graph()
-}
-
 #[test]
 fn ui_engine_select_01() {
-    let g = playing_and_recorded();
+    let g = common::playing_and_recorded();
     let f = Focus::of_selection(&g, Selection::Node(10));
     assert_eq!(f.chosen_node, Some(10));
     assert_eq!(
@@ -93,7 +74,7 @@ fn ui_engine_select_01() {
 
 #[test]
 fn ui_engine_select_02() {
-    let g = playing_and_recorded();
+    let g = common::playing_and_recorded();
     let f = Focus::of_selection(&g, Selection::Port(12));
     assert_eq!(
         f.chosen_ports.iter().copied().collect::<Vec<_>>(),
@@ -124,7 +105,7 @@ fn ui_engine_select_02() {
 
 #[test]
 fn ui_engine_select_03() {
-    let g = playing_and_recorded();
+    let g = common::playing_and_recorded();
     let f = Focus::of_selection(&g, Selection::Link(40));
     assert_eq!(f.chosen_links.iter().copied().collect::<Vec<_>>(), [40]);
     assert_eq!(
@@ -157,7 +138,7 @@ fn ui_engine_select_03() {
 
 #[test]
 fn behavior_engine_select_01() {
-    let g = playing_and_recorded();
+    let g = common::playing_and_recorded();
     let layout = Layout::afresh(&g);
     let at_dot = port_dot(&g, &layout, 11).unwrap();
     assert_eq!(
@@ -214,7 +195,7 @@ fn behavior_engine_select_01() {
 
 #[test]
 fn behavior_engine_select_02() {
-    let g = playing_and_recorded();
+    let g = common::playing_and_recorded();
     let layout = Layout::afresh(&g);
     let size = layout.size();
     assert_eq!(
@@ -254,7 +235,7 @@ fn behavior_engine_select_02() {
 
 #[test]
 fn behavior_engine_find_02() {
-    let g = playing_and_recorded();
+    let g = common::playing_and_recorded();
     let shown = || g.nodes.keys().copied();
     assert_eq!(
         find(&g, shown(), "teams"),
@@ -298,21 +279,6 @@ fn behavior_engine_find_02() {
     assert_eq!(r.app.find_said().as_deref(), Some("1 found"));
     r.key("z", false, false);
     assert_eq!(r.app.find_said().as_deref(), Some("none"));
-}
-
-#[test]
-fn behavior_engine_link_02_dimming() {
-    use patchcord::engine::link::takers;
-    let g = playing_and_recorded();
-    // carrying from the program's output: the sink's input is linked to it already
-    let f = Focus::of_carry(&g, 21, &takers(&g, 21), None);
-    assert!(!f.link_dimmed(40), "the carried port's link stays as it is");
-    assert!(
-        f.port_dimmed(10, 11),
-        "a port linked to it already can't take it: dimmed"
-    );
-    assert!(!f.port_dimmed(30, 31), "a port that can take it stays");
-    assert!(!f.port_dimmed(20, 21), "the carried port stays");
 }
 
 #[test]

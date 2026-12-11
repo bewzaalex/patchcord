@@ -72,4 +72,39 @@ fn integration_desktop_window_01() {
     assert!(!run.status.success(), "it doesn't start");
     let said = String::from_utf8_lossy(&run.stderr);
     assert!(said.contains("needs Wayland"), "and says why: {said}");
+
+    // a Wayland display named that can't be reached: said, exit 1, no panic
+    let runtime = std::env::temp_dir().join(format!("patchcord-window-{}", std::process::id()));
+    std::fs::create_dir_all(&runtime).unwrap();
+    let run = std::process::Command::new(env!("CARGO_BIN_EXE_patchcord"))
+        .env("WAYLAND_DISPLAY", "no-such-display")
+        .env("XDG_RUNTIME_DIR", &runtime)
+        .output()
+        .unwrap();
+    let _ = std::fs::remove_dir_all(&runtime);
+    let said = String::from_utf8_lossy(&run.stderr);
+    assert_eq!(run.status.code(), Some(1), "exits with 1: {said}");
+    assert!(said.contains("can't start"), "says what failed: {said}");
+    assert!(!said.contains("panicked"), "no panic: {said}");
+}
+
+#[test]
+fn integration_desktop_window_03() {
+    use patchcord::tokens::{WINDOW_LEAST_HEIGHT, WINDOW_SIZE};
+    use winit::dpi::{LogicalSize, Size};
+    // it opens window-size big
+    let opens = patchcord::ui::window_attributes();
+    assert_eq!(
+        opens.inner_size,
+        Some(Size::Logical(LogicalSize::new(
+            WINDOW_SIZE[0] as f64,
+            WINDOW_SIZE[1] as f64
+        )))
+    );
+    // no lower than window-least-height, no narrower than the toolbar at its narrowest
+    let mut r = common::Running::new(common::Dump::new());
+    r.draw();
+    let [w, h] = r.app.least_size();
+    assert_eq!(h, WINDOW_LEAST_HEIGHT);
+    assert_eq!(w, r.app.toolbar().least_width);
 }

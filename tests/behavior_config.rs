@@ -142,6 +142,31 @@ fn behavior_config_bad_01() {
     );
     assert_eq!(std::fs::read_to_string(&settings).unwrap(), theirs);
 
+    // a file under the home directory: written from «~», the user's name kept out (P-6)
+    use patchcord::config::file_said;
+    use std::path::Path;
+    let home = Path::new("/home/someone");
+    assert_eq!(
+        file_said(
+            Path::new("/home/someone/.config/patchcord/config.toml"),
+            Some(home)
+        ),
+        "~/.config/patchcord/config.toml"
+    );
+    assert_eq!(
+        file_said(Path::new("/home/someoneelse/config.toml"), Some(home)),
+        "/home/someoneelse/config.toml",
+        "another's home is not this one's"
+    );
+    assert_eq!(
+        file_said(Path::new("/etc/patchcord.toml"), Some(home)),
+        "/etc/patchcord.toml"
+    );
+    assert_eq!(
+        file_said(Path::new("/home/someone/x.toml"), None),
+        "/home/someone/x.toml"
+    );
+
     // a time longer than can be held: its default, said, not a crash
     std::fs::write(&settings, "[messages]\ntime = 1e20\n").unwrap();
     let read = read_settings(&settings);

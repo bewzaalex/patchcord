@@ -402,3 +402,21 @@ impl patchcord::ui::TextMeasure for Measure {
             .max(1)
     }
 }
+
+/// A program playing into a sink, a recorder of the sink's monitor, a node linked to nothing.
+pub fn playing_and_recorded() -> Graph {
+    Dump::new()
+        .client(9, json!({ "application.name": "Teams for Linux" }))
+        .running(10, Some(10), json!({ "device.id": 1, "media.class": "Audio/Sink", "node.description": "Speakers" }))
+        .audio(11, 10, "input", "playback_FL", "FL")
+        .audio(12, 10, "output", "monitor_FL", "FL")
+        .running(20, Some(10), json!({ "media.class": "Stream/Output/Audio", "client.id": 9, "media.name": "A call" }))
+        .audio(21, 20, "output", "output_FL", "FL")
+        .running(30, Some(10), json!({ "media.class": "Stream/Input/Audio", "client.id": 9 }))
+        .audio(31, 30, "input", "input_FL", "FL")
+        .link(40, (20, 21), (10, 11), "active")
+        .link(41, (10, 12), (30, 31), "active")
+        .node(50, json!({ "device.id": 2, "media.class": "Audio/Source", "node.description": "Microphone" }))
+        .audio(51, 50, "output", "capture_MONO", "MONO")
+        .graph()
+}

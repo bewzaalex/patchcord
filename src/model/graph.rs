@@ -406,10 +406,19 @@ impl Graph {
 
     /// Nodes of one group, by `node.link-group` (MODEL-GRAPH-REL-02).
     pub fn groups(&self) -> BTreeMap<String, BTreeSet<u32>> {
+        self.groups_among(self.nodes.keys())
+    }
+
+    /// The groups among these nodes, each with those of them in it: looked through these alone,
+    /// as layout asks it of each chain (MODEL-GRAPH-REL-02).
+    pub fn groups_among<'a>(
+        &self,
+        members: impl IntoIterator<Item = &'a u32>,
+    ) -> BTreeMap<String, BTreeSet<u32>> {
         let mut out: BTreeMap<String, BTreeSet<u32>> = BTreeMap::new();
-        for n in self.nodes.values() {
-            if let Some(g) = &n.group {
-                out.entry(g.clone()).or_default().insert(n.id);
+        for m in members {
+            if let Some(g) = self.nodes.get(m).and_then(|n| n.group.as_ref()) {
+                out.entry(g.clone()).or_default().insert(*m);
             }
         }
         out

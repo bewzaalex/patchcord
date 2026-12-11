@@ -45,9 +45,12 @@ pub fn clock() -> String {
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default();
     let secs = now.as_secs() as libc::time_t;
-    // SAFETY: localtime_r writes only into `tm`, which lives here.
+    // SAFETY: an all-zero `tm` is a valid one; localtime_r writes only into it, which lives
+    // here, and returns null where it can't
     let mut tm: libc::tm = unsafe { std::mem::zeroed() };
-    unsafe { libc::localtime_r(&secs, &mut tm) };
+    if unsafe { libc::localtime_r(&secs, &mut tm) }.is_null() {
+        return "--:--:--.---".into();
+    }
     format!(
         "{:02}:{:02}:{:02}.{:03}",
         tm.tm_hour,

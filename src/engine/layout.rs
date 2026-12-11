@@ -99,16 +99,15 @@ fn shown(graph: &Graph) -> impl Iterator<Item = &Node> {
         .filter(|n| !n.inputs.is_empty() || !n.outputs.is_empty())
 }
 
-/// The groups among these nodes, by `node.link-group`, those of two nodes or more.
+/// The groups among these nodes (`Graph::groups_among`, MODEL-GRAPH-REL-02), those of two of
+/// them or more.
 fn groups_of(graph: &Graph, members: &BTreeSet<u32>) -> BTreeMap<String, Vec<u32>> {
-    let mut groups: BTreeMap<String, Vec<u32>> = BTreeMap::new();
-    for m in members {
-        if let Some(g) = &graph.nodes[m].group {
-            groups.entry(g.clone()).or_default().push(*m);
-        }
-    }
-    groups.retain(|_, ms| ms.len() > 1);
-    groups
+    graph
+        .groups_among(members)
+        .into_iter()
+        .map(|(g, ms)| (g, ms.into_iter().collect::<Vec<u32>>()))
+        .filter(|(_, ms)| ms.len() > 1)
+        .collect()
 }
 
 /// Columns by how far the sound has come; links that close a loop left out (UI-ENGINE-LAYOUT-01).

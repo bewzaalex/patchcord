@@ -188,6 +188,11 @@ pub const SIZE_FIELD: f32 = 11.0;
 pub const SIZE_HEADING: f32 = 9.0;
 /// `line-width`: a line parting Engine's parts (UI-ENGINE-LINE-01)
 pub const LINE_WIDTH: f32 = 1.0;
+/// `find-edge`: the open find field's edge (BEHAVIOR-ENGINE-FIND-01)
+pub const FIND_EDGE: f32 = 1.2;
+/// `window-size`, `window-least-height` (INTEGRATION-DESKTOP-WINDOW-03)
+pub const WINDOW_SIZE: [f32; 2] = [1280.0, 800.0];
+pub const WINDOW_LEAST_HEIGHT: f32 = 200.0;
 pub const FIELD_HEIGHT: f32 = 20.0;
 
 /// `devices-margin`, `devices-row`, `devices-name-min`, `devices-profile-min`, `devices-route-min`

@@ -216,8 +216,15 @@ fn node_fields(
 
 /// A node read again: bound anew, PipeWire sends its info whole, as it is now. Where it differs
 /// from what PipeWire told before, what it changed without telling, it is taken and said as
-/// corrected (INTEGRATION-PIPEWIRE-READ-01, 02). Its parameters are not read again.
-pub fn read_again(registry: &RegistryRc, id: u32, shared: &Rc<Shared>) -> Option<Bound> {
+/// corrected (INTEGRATION-PIPEWIRE-READ-01, 02). Its parameters are not read again. Its first
+/// info read, it is marked `done`, to be let go: kept, it would bring every later info of the
+/// node a second time.
+pub fn read_again(
+    registry: &RegistryRc,
+    id: u32,
+    shared: &Rc<Shared>,
+    done: &Rc<RefCell<Vec<u32>>>,
+) -> Option<Bound> {
     let global = GlobalObject {
         id,
         permissions: pw::permissions::PermissionFlags::empty(),
@@ -227,13 +234,14 @@ pub fn read_again(registry: &RegistryRc, id: u32, shared: &Rc<Shared>) -> Option
     };
     let node: pw::node::Node = registry.bind(&global).ok()?;
     let node = Rc::new(node);
-    let (s, read) = (shared.clone(), std::cell::Cell::new(false));
+    let (s, read, done) = (shared.clone(), std::cell::Cell::new(false), done.clone());
     let listener = node
         .add_listener_local()
         .info(move |info| {
             if read.replace(true) {
                 return;
             }
+            done.borrow_mut().push(id);
             let mut store = s.store.borrow_mut();
             let Some(object) = store.objects.get_mut(&id) else {
                 return;

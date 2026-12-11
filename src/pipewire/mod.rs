@@ -3,7 +3,9 @@
 //! has, as it has it (UI-ENGINE-SHOWN-05); what PipeWire changes without telling read again
 //! once the graph is still (INTEGRATION-PIPEWIRE-READ-02); connected again when the connection
 //! is lost (INTEGRATION-PIPEWIRE-LOST-01); and what the user asks of it done there: a link made
-//! or taken away (BEHAVIOR-ENGINE-LINK-03, 04, BEHAVIOR-ENGINE-UNLINK-01).
+//! or taken away (BEHAVIOR-ENGINE-LINK-03, 04, BEHAVIOR-ENGINE-UNLINK-01); a device's profile or
+//! route, or the default, set as Devices asks, and nothing else (BEHAVIOR-ENGINE-DEVICES-02..04,
+//! INTEGRATION-PIPEWIRE-WRITE-01).
 
 mod bind;
 pub mod events;
@@ -379,7 +381,8 @@ struct Setting {
     sync: i32,
 }
 
-/// A `Profile` parameter: the profile by its index, to be saved.
+/// A `Profile` parameter: the profile by its index, to be saved (BEHAVIOR-ENGINE-DEVICES-02,
+/// INTEGRATION-PIPEWIRE-WRITE-01).
 fn profile_pod(index: u32) -> Option<Vec<u8>> {
     use pw::spa::pod::{Object, Property, Value};
     use pw::spa::sys as spa;
@@ -393,7 +396,8 @@ fn profile_pod(index: u32) -> Option<Vec<u8>> {
     })
 }
 
-/// A `Route` parameter: the port by its index, for the device's node at its place, to be saved.
+/// A `Route` parameter: the route by its index, for the device's node at its place, to be saved
+/// (BEHAVIOR-ENGINE-DEVICES-03, INTEGRATION-PIPEWIRE-WRITE-01).
 fn route_pod(index: u32, place: u32) -> Option<Vec<u8>> {
     use pw::spa::pod::{Object, Property, Value};
     use pw::spa::sys as spa;
@@ -425,6 +429,8 @@ struct Session {
     bound: RefCell<HashMap<u32, bind::Bound>>,
     /// The bindings of the last reading again (INTEGRATION-PIPEWIRE-READ-02), by node.
     read_again: RefCell<HashMap<u32, bind::Bound>>,
+    /// Nodes read again whose info has come, their bindings to go at the timer's next look.
+    read_done: Rc<RefCell<Vec<u32>>>,
     /// Links being made, until PipeWire binds them or refuses.
     making: RefCell<HashMap<u64, Making>>,
     /// Requests PipeWire has answered, whose proxies go at the next command.
@@ -461,6 +467,7 @@ impl Session {
         Session {
             bound: RefCell::default(),
             read_again: RefCell::default(),
+            read_done: Rc::default(),
             making: RefCell::default(),
             finished: Rc::default(),
             unlinking: RefCell::default(),
@@ -610,7 +617,8 @@ impl Session {
         }
     }
 
-    /// A device's parameter set, marked to be saved; the answer comes as `Done`.
+    /// A device's parameter set, marked to be saved; the answer comes as `Done`
+    /// (BEHAVIOR-ENGINE-DEVICES-02, 03, INTEGRATION-PIPEWIRE-WRITE-01).
     fn set_device(&self, request: u64, device: u32, id: ParamType, pod: Option<Vec<u8>>) {
         let proxy = self
             .bound
@@ -804,6 +812,13 @@ impl Session {
     /// Nodes read again once the graph has been still for `reread-after`; the bindings of the
     /// last reading go first.
     fn read_again_if_still(&self) {
+        // the bindings read already go now, outside their own calls
+        let done: Vec<u32> = self.read_done.borrow_mut().drain(..).collect();
+        let dropped: Vec<bind::Bound> = done
+            .iter()
+            .filter_map(|id| self.read_again.borrow_mut().remove(id))
+            .collect();
+        drop(dropped);
         let shared = &self.shared;
         let still = shared
             .changed_at
@@ -824,7 +839,7 @@ impl Session {
             .map(|(id, _)| *id)
             .collect();
         for id in nodes {
-            if let Some(b) = bind::read_again(&self.registry, id, shared) {
+            if let Some(b) = bind::read_again(&self.registry, id, shared, &self.read_done) {
                 self.read_again.borrow_mut().insert(id, b);
             }
         }

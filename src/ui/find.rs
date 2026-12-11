@@ -17,7 +17,7 @@ const TEXT_X: f32 = PAD + ICON + AFTER_ICON;
 const BEFORE_SAID: f32 = 14.0;
 /// `size-field`, as a field's words in Devices.
 pub(super) const TEXT_SIZE: f32 = crate::tokens::SIZE_FIELD;
-const SAID_SIZE: f32 = 9.0;
+const SAID_SIZE: f32 = crate::tokens::SIZE_DETAIL;
 /// The field's ground (`field-ground`, spec/tokens.md).
 const GROUND: Colour = crate::tokens::FIELD_GROUND;
 
@@ -153,7 +153,13 @@ impl Find {
 
         let ground = pic.plain(Look::solid(GROUND));
         let edge = pic.plain(Look::solid(SELECTED));
-        pic.rounded_box([x, y, width, HEIGHT], 5.0, ground, edge, 1.2);
+        pic.rounded_box(
+            [x, y, width, HEIGHT],
+            5.0,
+            ground,
+            edge,
+            crate::tokens::FIND_EDGE,
+        );
         // the magnifier: a ring and a handle, as the toolbar's icons are drawn
         let s = ICON / 16.0;
         let dim = pic.plain(Look::solid(TEXT_DIM));

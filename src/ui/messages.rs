@@ -18,6 +18,22 @@ pub const SIZE: f32 = 12.0;
 /// Under the lowest toast, and between two.
 const BOTTOM: f32 = 16.0;
 const GAP: f32 = 8.0;
+/// Over and under a toast's text; its first line's baseline below that.
+const TEXT_TOP: f32 = 12.0;
+const FIRST_BASELINE: f32 = 13.0;
+/// A toast's corners.
+const RADIUS: f32 = 7.0;
+/// The close cross: in from the right past `PAD`, down from `TEXT_TOP`; its arms, its line; how
+/// near it a click closes.
+const CROSS_IN: f32 = 6.0;
+const CROSS_DOWN: f32 = 9.0;
+const CROSS_ARM: f32 = 3.5;
+const CROSS_LINE: f32 = 1.6;
+const CROSS_REACH: f32 = 12.0;
+/// The ring of the time left, round the cross: its radius, its line, the pieces of a whole turn.
+const RING_RADIUS: f32 = 9.0;
+const RING_LINE: f32 = 2.0;
+const RING_PIECES: f32 = 40.0;
 const GROUND: Colour = crate::tokens::FIELD_GROUND;
 
 struct Toast {
@@ -216,7 +232,7 @@ impl Messages {
         // found by the toast's id: one may have gone since the frame drew them
         for d in &self.drawn {
             if let Some(close) = d.close
-                && (p[0] - close[0]).hypot(p[1] - close[1]) <= 12.0
+                && (p[0] - close[0]).hypot(p[1] - close[1]) <= CROSS_REACH
             {
                 let toast = d.toast;
                 self.shown.retain(|t| t.id != toast);
@@ -249,13 +265,13 @@ impl Messages {
         for t in self.shown.iter().rev() {
             // with no cross, its text takes the cross's room
             let room = if t.closable { room } else { room + CLOSE };
-            let height = SIZE * WRAPPED_LINE * lines(&t.text, room) as f32 + 24.0;
+            let height = SIZE * WRAPPED_LINE * lines(&t.text, room) as f32 + 2.0 * TEXT_TOP;
             let y = bottom - height;
             let spine = pic.plain(Look::solid(if t.error { ERROR } else { TEXT_DIM }));
-            pic.fan(&rounded_rect(x, y, width, height, 7.0), spine);
+            pic.fan(&rounded_rect(x, y, width, height, RADIUS), spine);
             let ground = pic.plain(Look::solid(GROUND));
             pic.fan(
-                &right_rounded(x + TOAST_SPINE, y, width - TOAST_SPINE, height, 7.0),
+                &right_rounded(x + TOAST_SPINE, y, width - TOAST_SPINE, height, RADIUS),
                 ground,
             );
             pic.labels.push(
@@ -264,33 +280,33 @@ impl Messages {
                     Face::Sans,
                     SIZE,
                     TEXT,
-                    [x + TOAST_SPINE + PAD, y + 12.0 + 13.0],
+                    [x + TOAST_SPINE + PAD, y + TEXT_TOP + FIRST_BASELINE],
                     room,
                 )
                 .wrapped(),
             );
-            let close = [x + width - PAD - 6.0, y + 12.0 + 9.0];
+            let close = [x + width - PAD - CROSS_IN, y + TEXT_TOP + CROSS_DOWN];
             if t.closable {
                 let cross = pic.plain(Look::solid(TEXT_DIM));
-                pic.cross(close, 3.5, 1.6, cross);
+                pic.cross(close, CROSS_ARM, CROSS_LINE, cross);
             }
             if !t.error {
                 let time_left = pic.plain(Look::solid(TEXT_DIM));
                 // the time left: a ring round the cross, its arc shrinking as the time does
                 let ring = pic.plain(Look::solid(AREA_LINE));
-                pic.line(&closed(circle(close, 9.0)), 2.0, ring);
+                pic.line(&closed(circle(close, RING_RADIUS)), RING_LINE, ring);
                 let left = t.left_now(now).as_secs_f32() / self.time.as_secs_f32();
-                // whole steps of the ring, then its end exactly where the time left puts it,
-                // so the arc shrinks smoothly, not a step at a time
-                let end = left * std::f32::consts::TAU;
-                let steps = (40.0 * left).floor() as usize;
-                let arc: Vec<[f32; 2]> = (0..=steps)
-                    .map(|k| k as f32 / 40.0 * std::f32::consts::TAU)
-                    // no second point where a whole step already ends
-                    .chain(Some(end).filter(|e| *e > steps as f32 / 40.0 * std::f32::consts::TAU))
-                    .map(|a| [close[0] + 9.0 * a.sin(), close[1] - 9.0 * a.cos()])
-                    .collect();
-                pic.line(&arc, 2.0, time_left);
+                // from the top, clockwise: whole pieces of the ring, then its end exactly where
+                // the time left puts it, so the arc shrinks smoothly, not a piece at a time
+                let top = -std::f32::consts::FRAC_PI_2;
+                let arc = crate::render::picture::arc(
+                    close,
+                    RING_RADIUS,
+                    top,
+                    top + left * std::f32::consts::TAU,
+                    std::f32::consts::TAU / RING_PIECES,
+                );
+                pic.line(&arc, RING_LINE, time_left);
             }
             drawn.push(Drawn {
                 toast: t.id,
@@ -306,14 +322,5 @@ impl Messages {
 
 /// A rectangle rounded on its right only: a toast's ground, beside its spine.
 fn right_rounded(x: f32, y: f32, w: f32, h: f32, r: f32) -> Vec<[f32; 2]> {
-    let mut edge = vec![[x, y]];
-    let corners = [([x + w - r, y + r], -1.0f32), ([x + w - r, y + h - r], 0.0)];
-    for (c, start) in corners {
-        for s in 0..=6 {
-            let a = (start + s as f32 / 6.0) * std::f32::consts::FRAC_PI_2;
-            edge.push([c[0] + a.cos() * r, c[1] + a.sin() * r]);
-        }
-    }
-    edge.push([x, y + h]);
-    edge
+    crate::render::picture::rounded_corners(x, y, w, h, [r, r, 0.0, 0.0])
 }

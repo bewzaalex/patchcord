@@ -203,6 +203,9 @@ const CURVE_STEPS: u16 = 12;
 const FIND_SAID: &str = "Find a node";
 /// The room an icon takes, around it, for the pointer: its ground.
 const AROUND: f32 = 4.0;
+/// That ground's top and bottom in from the strip's; its corners.
+const AROUND_INSET: f32 = 2.0;
+const AROUND_RADIUS: f32 = 4.0;
 
 /// The toolbar as last drawn: where each button is, and where the find field stands.
 #[derive(Default)]
@@ -236,16 +239,16 @@ impl Strip<'_, '_> {
         let Some(b) = button else { return };
         let rect = [
             self.x - AROUND,
-            2.0,
+            AROUND_INSET,
             width + 2.0 * AROUND,
-            TOOLBAR_HEIGHT - 4.0,
+            TOOLBAR_HEIGHT - 2.0 * AROUND_INSET,
         ];
         if let Some(pic) = &mut self.pic
             && self.hover == Some(b)
         {
             let ground = pic.plain(Look::solid(SHEET));
             pic.fan(
-                &rounded_rect(rect[0], rect[1], rect[2], rect[3], 4.0),
+                &rounded_rect(rect[0], rect[1], rect[2], rect[3], AROUND_RADIUS),
                 ground,
             );
         }

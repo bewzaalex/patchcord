@@ -18,8 +18,13 @@ use std::collections::VecDeque;
 /// SYSTEM's lines and the room under a section, as the approved mockup has them.
 const SYSTEM_LINE: f32 = 15.0;
 const SECTION_GAP: f32 = 12.0;
-/// Its tabs' top, from the panel's.
+/// Its tabs' top, from the panel's; their left, from its.
 const TABS_TOP: f32 = 12.0;
+const TABS_LEFT: f32 = 12.0;
+/// SYSTEM's three columns share the panel less this, its margins.
+const SYSTEM_MARGINS: f32 = 48.0;
+/// PW-TOP's words with no profiler, in Inter.
+const NOTE_SIZE: f32 = 12.0;
 
 const OBJECTS: [Column; 5] = [
     ("ID", 60.0),
@@ -215,19 +220,15 @@ fn driver_xruns(point: &Point) -> u32 {
 /// PROBLEMS: only what PipeWire itself calls one: a node or a link in `error`, with its
 /// reason; a driver's xruns from the profiler (UI-ENGINE-UTH-06).
 pub fn problem_rows(objects: &Objects, profile: &Profile) -> Vec<Vec<String>> {
-    let errors = objects
-        .all()
-        .filter(|o| matches!(o.kind, Kind::Node | Kind::Link))
-        .filter(|o| o.field("state").as_deref() == Some("error"))
-        .map(|o| {
-            vec![
-                format!("{:?}", o.kind),
-                o.id.to_string(),
-                "error".into(),
-                o.field("error").unwrap_or_default(),
-            ]
-        });
-    let xruns = profile.values().filter(|p| driver_xruns(p) > 0).map(|p| {
+    let errors = in_error(objects).map(|o| {
+        vec![
+            format!("{:?}", o.kind),
+            o.id.to_string(),
+            "error".into(),
+            o.field("error").unwrap_or_default(),
+        ]
+    });
+    let xruns = with_xruns(profile).map(|p| {
         vec![
             "Driver".into(),
             p.driver.id.to_string(),
@@ -236,6 +237,24 @@ pub fn problem_rows(objects: &Objects, profile: &Profile) -> Vec<Vec<String>> {
         ]
     });
     errors.chain(xruns).collect()
+}
+
+/// How many PROBLEMS holds, its rows not made: counted on every frame its tab's name is drawn.
+pub fn problem_count(objects: &Objects, profile: &Profile) -> usize {
+    in_error(objects).count() + with_xruns(profile).count()
+}
+
+/// The nodes and links PipeWire puts in error.
+fn in_error(objects: &Objects) -> impl Iterator<Item = &crate::model::Object> {
+    objects
+        .all()
+        .filter(|o| matches!(o.kind, Kind::Node | Kind::Link))
+        .filter(|o| o.field("state").as_deref() == Some("error"))
+}
+
+/// The drivers the profiler tells of xruns for.
+fn with_xruns(profile: &Profile) -> impl Iterator<Item = &Point> {
+    profile.values().filter(|p| driver_xruns(p) > 0)
 }
 
 /// How long a node waited or was busy in a cycle, as the profiler tells it: so many
@@ -584,15 +603,14 @@ impl UnderTheHood {
         }
         let [x, y, w, _] = panel;
         sheet::ground(pic, panel, false, self.frame.edge());
-        let objects_rows = object_rows(objects);
-        let problems = problem_rows(objects, profile);
+        // the tabs' counts on every frame; a tab's rows made only while it is shown
         let shown = self.frame.panel.tab.as_str();
         let names = [
             "SYSTEM".to_string(),
-            format!("OBJECTS {}", objects_rows.len()),
+            format!("OBJECTS {}", objects.all().count()),
             "PW-TOP".to_string(),
             format!("EVENTS {}", events.len()),
-            format!("PROBLEMS {}", problems.len()),
+            format!("PROBLEMS {}", problem_count(objects, profile)),
             format!("MESSAGES {}", said.len()),
         ];
         let tabs: Vec<(String, bool)> = names
@@ -603,12 +621,19 @@ impl UnderTheHood {
         // its tabs at its top, no caption over them (UI-ENGINE-UTH-01)
         let top = y + TABS_TOP;
         let sheet = Sheet::under_the_hood(panel, top);
-        let tab_places = sheet::tabs(pic, &sheet, [x + 12.0, top], sheet::UTH_TAB_HEIGHT, &tabs);
+        let tab_places = sheet::tabs(
+            pic,
+            &sheet,
+            [x + TABS_LEFT, top],
+            sheet::UTH_TAB_HEIGHT,
+            &tabs,
+        );
         let follow = self.frame.scroll.at_end();
         let mut rows_ids = Vec::new();
         pic.clip(Some(sheet.content));
         match shown {
             tab::OBJECTS => {
+                let objects_rows = object_rows(objects);
                 let selected_row =
                     selected.and_then(|s| objects_rows.iter().position(|(id, _)| *id == s));
                 let (ids, rows): (Vec<u32>, Vec<Vec<String>>) = objects_rows.into_iter().unzip();
@@ -649,6 +674,7 @@ impl UnderTheHood {
                 );
             }
             tab::PROBLEMS => {
+                let problems = problem_rows(objects, profile);
                 self.frame
                     .scroll
                     .fit(sheet, sheet.table_height(problems.len()));
@@ -668,10 +694,10 @@ impl UnderTheHood {
                     "PipeWire's profiler module isn't loaded, so there are no figures. Patchcord \
                      doesn't load it.",
                     crate::render::picture::Face::Sans,
-                    12.0,
+                    NOTE_SIZE,
                     TEXT_DIM,
                     [sheet.text_x, sheet.first_baseline],
-                    sheet.content[2] - 26.0,
+                    sheet.content[2] - sheet::TABLE_RIGHT,
                     Some(sheet.content),
                 );
             }
@@ -681,7 +707,7 @@ impl UnderTheHood {
                 sheet::table(pic, &sheet, &TOP, &rows, None, self.frame.scroll.offset);
             }
             _ => {
-                let column = (w - 48.0) / 3.0;
+                let column = (w - SYSTEM_MARGINS) / 3.0;
                 let columns = system_lines(&system(objects), column);
                 let full = columns
                     .iter()

@@ -11,7 +11,7 @@ Release:        1%{?dist}
 Summary:        PipeWire patchbay
 # Patchcord's own MIT; its fonts OFL-1.1; the crates built into it, as THIRD-PARTY-LICENSES
 # gives them. A licence added to packaging/licenses/about.toml is added here too.
-License:        MIT AND OFL-1.1 AND Apache-2.0 AND BSD-3-Clause AND ISC AND Unicode-3.0 AND Zlib
+License:        MIT AND OFL-1.1 AND Apache-2.0 AND (Apache-2.0 WITH LLVM-exception) AND BSD-3-Clause AND ISC AND Unicode-3.0 AND Zlib
 URL:            https://github.com/bewzaalex/patchcord
 Source0:        https://github.com/bewzaalex/patchcord/releases/download/v%{version}/%{name}-%{version}.tar.xz
 ExclusiveArch:  x86_64 aarch64

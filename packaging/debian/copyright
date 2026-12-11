@@ -16,7 +16,7 @@ License: OFL-1.1
 
 Files: vendor/*
 Copyright: The authors of each crate, as its own files say
-License: MIT and Apache-2.0 and BSD-3-Clause and ISC and Unicode-3.0 and Zlib
+License: MIT and Apache-2.0 and Apache-2.0 with LLVM exception and BSD-3-Clause and ISC and Unicode-3.0 and Zlib
 Comment: The crates built into Patchcord, each under its own licence: every
  licence's text, with the crates under it, in
  /usr/share/doc/patchcord/THIRD-PARTY-LICENSES.

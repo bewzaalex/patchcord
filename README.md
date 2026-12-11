@@ -58,7 +58,7 @@ All of them: [spec/behavior/keys.md](spec/behavior/keys.md).
 
 ## Building
 
-You need Rust 1.98 or later, PipeWire's development headers, libclang and pkg-config. On
+You need Rust 1.93 or later, PipeWire's development headers, libclang and pkg-config. On
 Debian or Ubuntu:
 
 ```sh

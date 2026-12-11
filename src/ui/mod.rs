@@ -793,7 +793,7 @@ impl App {
             press_on: None,
             carrying: None,
             to_pipewire,
-            window_size: [WINDOW_SIZE.0 as f32, WINDOW_SIZE.1 as f32],
+            window_size: crate::tokens::WINDOW_SIZE,
             scale: 1.0,
             wants_frame: false,
             next_request: 0,
@@ -1228,6 +1228,12 @@ impl App {
     }
 
     /// The toolbar as last drawn.
+    /// The least the window may be made: the toolbar at its narrowest, `window-least-height`
+    /// (UI-ENGINE-TOOLBAR-04, INTEGRATION-DESKTOP-WINDOW-03).
+    pub fn least_size(&self) -> [f32; 2] {
+        [self.toolbar.least_width, crate::tokens::WINDOW_LEAST_HEIGHT]
+    }
+
     pub fn toolbar(&self) -> &Toolbar {
         &self.toolbar
     }
@@ -1248,40 +1254,56 @@ impl TextMeasure for Renderer {
     }
 }
 
-/// The window's size when it opens, in logical pixels.
-const WINDOW_SIZE: (f64, f64) = (1280.0, 800.0);
+/// The window as it opens: `window-size` big, unless the desktop gives it another
+/// (INTEGRATION-DESKTOP-WINDOW-03).
+pub fn window_attributes() -> winit::window::WindowAttributes {
+    let [w, h] = crate::tokens::WINDOW_SIZE;
+    Window::default_attributes()
+        .with_title("Patchcord")
+        .with_inner_size(LogicalSize::new(w as f64, h as f64))
+        .with_name(APP_ID, "")
+}
+
+/// What stops Patchcord before its window is drawn: said on standard error, and it exits with
+/// 1, no panic (INTEGRATION-DESKTOP-WINDOW-01).
+fn cannot_start(what: impl std::fmt::Display) -> ! {
+    eprintln!("Patchcord can't start: {what}");
+    std::process::exit(1)
+}
 
 impl ApplicationHandler<PipeWireChanged> for App {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.surface.is_some() {
             return;
         }
-        let attributes = Window::default_attributes()
-            .with_title("Patchcord")
-            .with_inner_size(LogicalSize::new(WINDOW_SIZE.0, WINDOW_SIZE.1))
-            .with_name(APP_ID, "");
-        let window = Arc::new(event_loop.create_window(attributes).expect("a window"));
+        let window = Arc::new(
+            event_loop
+                .create_window(window_attributes())
+                .unwrap_or_else(|e| cannot_start(format!("no window: {e}"))),
+        );
         let instance =
             wgpu::Instance::new(wgpu::InstanceDescriptor::new_with_display_handle_from_env(
                 Box::new(event_loop.owned_display_handle()),
             ));
         let surface = instance
             .create_surface(window.clone())
-            .expect("a surface to draw on");
+            .unwrap_or_else(|e| cannot_start(format!("no surface to draw on: {e}")));
         let adapters = pollster::block_on(instance.enumerate_adapters(wgpu::Backends::all()))
             .into_iter()
             .filter(|a| a.is_surface_supported(&surface))
             .collect();
-        let adapter = crate::render::preferred_adapter(adapters).expect("a GPU, or lavapipe");
+        let adapter = crate::render::preferred_adapter(adapters).unwrap_or_else(|| {
+            cannot_start("no GPU, nor a software renderer, can draw in its window")
+        });
         let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
             memory_hints: crate::render::MEMORY_HINTS,
             ..Default::default()
         }))
-        .expect("a device");
+        .unwrap_or_else(|e| cannot_start(format!("the GPU can't be used: {e}")));
         let size = window.inner_size();
         let mut config = surface
             .get_default_config(&adapter, size.width.max(1), size.height.max(1))
-            .expect("a surface format");
+            .unwrap_or_else(|| cannot_start("the GPU can't draw in its window"));
         // colours as they are, blended as the mockups blend them
         config.format = config.format.remove_srgb_suffix();
         config.present_mode = wgpu::PresentMode::AutoVsync;
@@ -1383,11 +1405,12 @@ impl ApplicationHandler<PipeWireChanged> for App {
                     return;
                 };
                 let picture = self.window_picture(&mut s.renderer, window);
-                // never narrower than the toolbar at its narrowest (UI-ENGINE-TOOLBAR-04)
+                // never narrower than the toolbar at its narrowest (UI-ENGINE-TOOLBAR-04), nor
+                // lower than window-least-height (INTEGRATION-DESKTOP-WINDOW-03)
                 if self.toolbar.least_width != self.least_width_given {
                     self.least_width_given = self.toolbar.least_width;
-                    s.window
-                        .set_min_inner_size(Some(LogicalSize::new(self.least_width_given, 200.0)));
+                    let [w, h] = self.least_size();
+                    s.window.set_min_inner_size(Some(LogicalSize::new(w, h)));
                 }
                 if let wgpu::CurrentSurfaceTexture::Success(frame)
                 | wgpu::CurrentSurfaceTexture::Suboptimal(frame) =
@@ -1427,7 +1450,7 @@ pub fn run() {
     let fonts = crate::render::text::fonts_ready();
     let event_loop = EventLoop::<PipeWireChanged>::with_user_event()
         .build()
-        .expect("an event loop");
+        .unwrap_or_else(|e| cannot_start(format!("the Wayland display can't be reached: {e}")));
     event_loop.set_control_flow(ControlFlow::Wait);
     let proxy: EventLoopProxy<PipeWireChanged> = event_loop.create_proxy();
     let (tx, rx) = channel();

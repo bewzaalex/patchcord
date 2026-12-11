@@ -321,6 +321,15 @@ fn ui_engine_uth_06() {
         ],
         "only what PipeWire calls an error"
     );
+
+    {
+        let (objects, profile) = profiled();
+        assert_eq!(
+            problem_rows(&objects, &profile),
+            [["Driver", "47", "xruns", "3 (from the profiler, ERR)"]],
+            "a driver's errors from the profiler"
+        );
+    }
 }
 
 /// A driver running Firefox, as the profiler tells its cycle.
@@ -425,16 +434,6 @@ fn ui_engine_uth_04() {
         l.text
             .starts_with("PipeWire's profiler module isn't loaded")
     }));
-}
-
-#[test]
-fn ui_engine_uth_06_driver_errors() {
-    let (objects, profile) = profiled();
-    assert_eq!(
-        problem_rows(&objects, &profile),
-        [["Driver", "47", "xruns", "3 (from the profiler, ERR)"]],
-        "a driver's errors from the profiler"
-    );
 }
 
 #[test]

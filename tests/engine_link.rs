@@ -114,6 +114,22 @@ fn behavior_engine_link_02() {
         takers(&g, 72).into_iter().collect::<Vec<_>>(),
         Vec::<u32>::new()
     );
+
+    // dimmed while a link is carried: the ports that can take it and the carried port's
+    // links stay, the rest dimmed
+    {
+        use patchcord::engine::select::Focus;
+        let g = common::playing_and_recorded();
+        // carrying from the program's output: the sink's input is linked to it already
+        let f = Focus::of_carry(&g, 21, &takers(&g, 21), None);
+        assert!(!f.link_dimmed(40), "the carried port's link stays as it is");
+        assert!(
+            f.port_dimmed(10, 11),
+            "a port linked to it already can't take it: dimmed"
+        );
+        assert!(!f.port_dimmed(30, 31), "a port that can take it stays");
+        assert!(!f.port_dimmed(20, 21), "the carried port stays");
+    }
 }
 
 /// Which ports and links are Patchcord's own (BEHAVIOR-ENGINE-LINK-05, whose test drives

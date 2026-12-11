@@ -306,6 +306,7 @@ pub(super) fn bind(
     if proxy.is_null() {
         return None;
     }
+    // SAFETY: an all-zero spa_hook is a valid one, linked to nothing yet
     let mut hook: Box<spa::spa_hook> = Box::new(unsafe { std::mem::zeroed() });
     let data = Box::new(Listening {
         shared: shared.clone(),

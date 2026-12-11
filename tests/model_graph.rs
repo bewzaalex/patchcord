@@ -98,22 +98,21 @@ fn model_graph_origin_01() {
     ] {
         assert_eq!(origin_of(&g, id), want, "node {id}");
     }
-}
 
-#[test]
-fn model_graph_origin_01_patchcord() {
-    let objects = Objects::from_dump(&json!([
-        { "id": 60, "type": "PipeWire:Interface:Client", "info": { "props": { "application.name": "Patchcord" } } },
-        { "id": 61, "type": "PipeWire:Interface:Node", "info": { "props": { "client.id": 60, "media.class": "Stream/Input/Audio" } } }
-    ]).to_string()).unwrap();
-    assert_eq!(
-        Graph::from_objects(&objects, Some(60)).nodes[&61].origin,
-        Origin::Patchcord
-    );
-    assert_eq!(
-        Graph::from_objects(&objects, None).nodes[&61].origin,
-        Origin::Program
-    );
+    {
+        let objects = Objects::from_dump(&json!([
+            { "id": 60, "type": "PipeWire:Interface:Client", "info": { "props": { "application.name": "Patchcord" } } },
+            { "id": 61, "type": "PipeWire:Interface:Node", "info": { "props": { "client.id": 60, "media.class": "Stream/Input/Audio" } } }
+        ]).to_string()).unwrap();
+        assert_eq!(
+            Graph::from_objects(&objects, Some(60)).nodes[&61].origin,
+            Origin::Patchcord
+        );
+        assert_eq!(
+            Graph::from_objects(&objects, None).nodes[&61].origin,
+            Origin::Program
+        );
+    }
 }
 
 #[test]

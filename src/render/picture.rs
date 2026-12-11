@@ -459,22 +459,50 @@ fn look(e: &Element, focus: &Focus) -> Look {
     }
 }
 
-/// A rectangle's edge with corners rounded `r`, clockwise from the top right.
-pub fn rounded_rect(x: f32, y: f32, w: f32, h: f32, r: f32) -> Vec<P> {
+/// Pieces a rounded corner is drawn in.
+const CORNER_PIECES: f32 = 10.0;
+
+/// An arc of a circle round `c`, `r` across, from angle `from` to `to` (radians, as `cos` and
+/// `sin` turn: 0 at the right, a quarter turn down), a point every `step`, and one exactly at
+/// `to`: so an arc that ends between steps still ends where it should.
+pub fn arc(c: P, r: f32, from: f32, to: f32, step: f32) -> Vec<P> {
+    let whole = ((to - from) / step).floor().max(0.0) as usize;
+    let mut angles: Vec<f32> = (0..=whole).map(|k| from + k as f32 * step).collect();
+    if angles.last().is_some_and(|a| to - a > step * 1e-3) {
+        angles.push(to);
+    }
+    angles
+        .into_iter()
+        .map(|a| [c[0] + a.cos() * r, c[1] + a.sin() * r])
+        .collect()
+}
+
+/// A rectangle's edge, clockwise from the top right, each corner rounded by its own radius:
+/// the top right's, the bottom right's, the bottom left's, the top left's; a corner of 0 square.
+pub fn rounded_corners(x: f32, y: f32, w: f32, h: f32, radii: [f32; 4]) -> Vec<P> {
+    use std::f32::consts::FRAC_PI_2;
+    let [tr, br, bl, tl] = radii;
     let corners = [
-        [x + w - r, y + r],
-        [x + w - r, y + h - r],
-        [x + r, y + h - r],
-        [x + r, y + r],
+        ([x + w - tr, y + tr], tr),
+        ([x + w - br, y + h - br], br),
+        ([x + bl, y + h - bl], bl),
+        ([x + tl, y + tl], tl),
     ];
     let mut edge = Vec::new();
-    for (c, k) in corners.iter().enumerate() {
-        for s in 0..=10 {
-            let a = (c as f32 - 1.0 + s as f32 / 10.0) * std::f32::consts::FRAC_PI_2;
-            edge.push([k[0] + a.cos() * r, k[1] + a.sin() * r]);
+    for (k, (c, r)) in corners.into_iter().enumerate() {
+        if r == 0.0 {
+            edge.push(c);
+            continue;
         }
+        let from = (k as f32 - 1.0) * FRAC_PI_2;
+        edge.extend(arc(c, r, from, from + FRAC_PI_2, FRAC_PI_2 / CORNER_PIECES));
     }
     edge
+}
+
+/// A rectangle's edge with corners rounded `r`, clockwise from the top right.
+pub fn rounded_rect(x: f32, y: f32, w: f32, h: f32, r: f32) -> Vec<P> {
+    rounded_corners(x, y, w, h, [r; 4])
 }
 
 /// A link carried free of any port: out of its port's side, then on to the pointer, the pull
@@ -511,11 +539,15 @@ pub fn closed(mut edge: Vec<P>) -> Vec<P> {
     edge
 }
 
+/// Pieces a circle is drawn in.
+const CIRCLE_PIECES: f32 = 20.0;
+
+/// A circle's points, its first not repeated at its end (`closed` closes it).
 pub fn circle(c: P, r: f32) -> Vec<P> {
-    (0..20)
-        .map(|k| k as f32 * std::f32::consts::PI / 10.0)
-        .map(|a| [c[0] + a.cos() * r, c[1] + a.sin() * r])
-        .collect()
+    let step = std::f32::consts::TAU / CIRCLE_PIECES;
+    let mut points = arc(c, r, 0.0, std::f32::consts::TAU, step);
+    points.pop();
+    points
 }
 
 /// A port's pill: square against the frame, round at its other end (UI-ENGINE-PORT-03).
@@ -690,6 +722,13 @@ struct Mark {
     on_link: bool,
 }
 
+/// A block's words in from its sides; the baselines of its name, its id and class, and what it
+/// carries, from its top (UI-ENGINE-BLOCK-03, 05).
+const BLOCK_INSET: f32 = 12.0;
+const NAME_BASELINE: f32 = 17.0;
+const DETAIL_BASELINE: f32 = 31.0;
+const CARRIES_BASELINE: f32 = 42.0;
+
 /// A node's block; its error mark, if it is in error, left in `marks` to be drawn over all.
 fn block(pic: &mut Picture, graph: &Graph, layout: &Layout, node: &Node, marks: &mut Vec<Mark>) {
     let Some(place) = layout.places.get(&node.id) else {
@@ -717,8 +756,8 @@ fn block(pic: &mut Picture, graph: &Graph, layout: &Layout, node: &Node, marks: 
             Face::SansBold,
             SIZE_NAME,
             TEXT,
-            [x + 12.0, y + 17.0],
-            w - 24.0,
+            [x + BLOCK_INSET, y + NAME_BASELINE],
+            w - 2.0 * BLOCK_INSET,
             owner.clone(),
             true,
         ),
@@ -727,8 +766,8 @@ fn block(pic: &mut Picture, graph: &Graph, layout: &Layout, node: &Node, marks: 
             Face::SansBold,
             SIZE_NAME,
             TEXT_DIM,
-            [x + 12.0, y + 17.0],
-            w - 24.0,
+            [x + BLOCK_INSET, y + NAME_BASELINE],
+            w - 2.0 * BLOCK_INSET,
             owner.clone(),
             false,
         ),
@@ -739,8 +778,8 @@ fn block(pic: &mut Picture, graph: &Graph, layout: &Layout, node: &Node, marks: 
         Face::Mono,
         SIZE_DETAIL,
         TEXT_DIM,
-        [x + 12.0, y + 31.0],
-        w - 24.0,
+        [x + BLOCK_INSET, y + DETAIL_BASELINE],
+        w - 2.0 * BLOCK_INSET,
         owner.clone(),
         false,
     );
@@ -750,8 +789,8 @@ fn block(pic: &mut Picture, graph: &Graph, layout: &Layout, node: &Node, marks: 
             Face::SansItalic,
             SIZE_CARRIES,
             TEXT_DIM,
-            [x + 12.0, y + 42.0],
-            w - 24.0,
+            [x + BLOCK_INSET, y + CARRIES_BASELINE],
+            w - 2.0 * BLOCK_INSET,
             owner.clone(),
             false,
         );

@@ -132,6 +132,21 @@ fn number(value: &Value) -> Option<f64> {
         .or_else(|| value.as_float())
 }
 
+/// A file as a message says it: its whole path, the home directory written «~», so the user's
+/// name stays out of what is shown (UI-MESSAGES-TEXT-06..09, P-6).
+pub fn file_said(path: &Path, home: Option<&Path>) -> String {
+    match home.and_then(|h| path.strip_prefix(h).ok()) {
+        Some(rest) => format!("~/{}", rest.display()),
+        None => path.display().to_string(),
+    }
+}
+
+/// `file_said` with this user's home directory.
+fn said(path: &Path) -> String {
+    let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
+    file_said(path, home.as_deref().filter(|h| h.is_absolute()))
+}
+
 /// A setting that can't be used: UI-MESSAGES-TEXT-06.
 fn setting_set_aside(
     path: &Path,
@@ -143,7 +158,7 @@ fn setting_set_aside(
     format!(
         "In {}, {key} = {value} can't be used: it must be {allowed}. Patchcord uses {default} \
          until you change it.",
-        path.display()
+        said(path)
     )
 }
 
@@ -151,7 +166,7 @@ fn setting_set_aside(
 fn settings_unread(path: &Path, reason: &str) -> String {
     format!(
         "{} can't be read: {reason}. Patchcord uses its default settings until you fix the file.",
-        path.display()
+        said(path)
     )
 }
 
@@ -160,7 +175,7 @@ fn state_set_aside(path: &Path, key: &str, value: &Value, default: &str) -> Stri
     format!(
         "Patchcord's saved state in {} has {key} = {value}, which it can't use: {default} is \
          used, and the state is written anew when Patchcord quits.",
-        path.display()
+        said(path)
     )
 }
 
@@ -169,7 +184,7 @@ fn state_unread(path: &Path, reason: &str) -> String {
     format!(
         "Patchcord's saved state in {} can't be read: {reason}. It starts as on its first run, \
          and writes the state anew when it quits.",
-        path.display()
+        said(path)
     )
 }
 

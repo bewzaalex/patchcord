@@ -170,49 +170,70 @@ fn ui_engine_area_01() {
     assert_eq!(layout.chains.get(&90), Some(&90));
     assert_eq!(layout.chains.get(&92), Some(&90), "one chain");
     assert!(layout.not_linked.is_none());
-}
 
-/// Chains in rows: five pairs under a chain seven columns wide, two pairs a row, a column
-/// left empty between (UI-ENGINE-AREA-01).
-#[test]
-fn ui_engine_area_01_rows() {
-    let mut d = Dump::new();
-    // a chain of seven, running
-    for k in 0..7u32 {
-        let id = 100 + 10 * k;
-        d = d.running(id, Some(100), json!({ "node.name": format!("step {k}") }));
-        d = d.audio(id + 1, id, "input", "in_FL", "FL");
-        d = d.audio(id + 2, id, "output", "out_FL", "FL");
-        if k > 0 {
-            d = d.link(id + 3, (id - 10, id - 8), (id, id + 1), "active");
+    // Chains in rows: five pairs under a chain seven columns wide, two pairs a row, a column
+    // left empty between (UI-ENGINE-AREA-01).
+    {
+        let mut d = Dump::new();
+        // a chain of seven, running
+        for k in 0..7u32 {
+            let id = 100 + 10 * k;
+            d = d.running(id, Some(100), json!({ "node.name": format!("step {k}") }));
+            d = d.audio(id + 1, id, "input", "in_FL", "FL");
+            d = d.audio(id + 2, id, "output", "out_FL", "FL");
+            if k > 0 {
+                d = d.link(id + 3, (id - 10, id - 8), (id, id + 1), "active");
+            }
+        }
+        // five pairs
+        for k in 0..5u32 {
+            let (a, b) = (300 + 10 * k, 305 + 10 * k);
+            d = d
+                .node(a, json!({ "media.class": "Stream/Input/Audio" }))
+                .audio(a + 1, a, "output", "monitor_FL", "FL")
+                .node(b, json!({ "media.class": "Stream/Input/Audio" }))
+                .audio(b + 1, b, "input", "input_FL", "FL")
+                .link(b + 2, (a, a + 1), (b, b + 1), "active");
+        }
+        let layout = Layout::afresh(&d.graph());
+        let at = |id: u32| (layout.places[&id].x, layout.places[&id].y);
+        let column = |id: u32| ((at(id).0 - at(100).0) / 290.0).round() as i32;
+        assert_eq!(
+            (column(300), column(305)),
+            (0, 1),
+            "the first pair at the left"
+        );
+        assert_eq!(
+            (column(310), column(315)),
+            (3, 4),
+            "the next beside it, a column between"
+        );
+        assert_eq!(at(300).1, at(310).1, "in one row");
+        assert_eq!(column(320), 0, "the third begins the next row");
+        assert!(at(320).1 > at(300).1);
+    }
+
+    // The line over «not linked» stays under every chain and every group's frame
+    // (UI-ENGINE-AREA-01, 03).
+    {
+        for name in ["typical", "stress"] {
+            let g = test_graph(name);
+            let layout = Layout::afresh(&g);
+            let Some(line) = layout.not_linked else {
+                continue;
+            };
+            for (id, p) in layout
+                .places
+                .iter()
+                .filter(|(id, _)| layout.chains.contains_key(id))
+            {
+                assert!(p.y + p.height < line, "{name}: node {id} under the line");
+            }
+            for f in &layout.frames {
+                assert!(f.y + f.height < line, "{name}: a frame under the line");
+            }
         }
     }
-    // five pairs
-    for k in 0..5u32 {
-        let (a, b) = (300 + 10 * k, 305 + 10 * k);
-        d = d
-            .node(a, json!({ "media.class": "Stream/Input/Audio" }))
-            .audio(a + 1, a, "output", "monitor_FL", "FL")
-            .node(b, json!({ "media.class": "Stream/Input/Audio" }))
-            .audio(b + 1, b, "input", "input_FL", "FL")
-            .link(b + 2, (a, a + 1), (b, b + 1), "active");
-    }
-    let layout = Layout::afresh(&d.graph());
-    let at = |id: u32| (layout.places[&id].x, layout.places[&id].y);
-    let column = |id: u32| ((at(id).0 - at(100).0) / 290.0).round() as i32;
-    assert_eq!(
-        (column(300), column(305)),
-        (0, 1),
-        "the first pair at the left"
-    );
-    assert_eq!(
-        (column(310), column(315)),
-        (3, 4),
-        "the next beside it, a column between"
-    );
-    assert_eq!(at(300).1, at(310).1, "in one row");
-    assert_eq!(column(320), 0, "the third begins the next row");
-    assert!(at(320).1 > at(300).1);
 }
 
 #[test]
@@ -800,29 +821,6 @@ fn ui_engine_layout_06() {
             downs.len() <= 2,
             "{name}: the rows under, each moved as it is: {downs:?}"
         );
-    }
-}
-
-/// The line over «not linked» stays under every chain and every group's frame
-/// (UI-ENGINE-AREA-01, 03).
-#[test]
-fn ui_engine_area_01_not_linked_below() {
-    for name in ["typical", "stress"] {
-        let g = test_graph(name);
-        let layout = Layout::afresh(&g);
-        let Some(line) = layout.not_linked else {
-            continue;
-        };
-        for (id, p) in layout
-            .places
-            .iter()
-            .filter(|(id, _)| layout.chains.contains_key(id))
-        {
-            assert!(p.y + p.height < line, "{name}: node {id} under the line");
-        }
-        for f in &layout.frames {
-            assert!(f.y + f.height < line, "{name}: a frame under the line");
-        }
     }
 }
 
