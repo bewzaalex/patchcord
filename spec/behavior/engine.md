@@ -396,6 +396,16 @@ Acceptance: test `behavior_engine_devices_04`.
 A change PipeWire reports to a device, its nodes or the defaults MUST show within
 `graph-update`. A profile, a port or a default chosen is not a step Ctrl+Z undoes
 (BEHAVIOR-ENGINE-UNDO-01): a profile makes and takes away nodes, and their links can't be had back.
+A list open MUST show its device's or its node's choices as they are now, and MUST close,
+nothing chosen, when that device or node goes. A press MUST choose what was shown under it
+when it was pressed, of the device or node shown there, never another's.
+
+Cases:
+- a list open on a device's profiles, another device unplugged: the list stays, on the same
+  device;
+- a list open on a node's ports, its device switched to Off elsewhere: the list closes;
+- a press after a device went and before the card is drawn again: it chooses what was under
+  it, or nothing where its device is gone.
 
 Acceptance: test `behavior_engine_devices_05`.
 
