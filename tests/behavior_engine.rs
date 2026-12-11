@@ -145,6 +145,14 @@ fn behavior_engine_link_03() {
     let (from, to) = (r.dot(11), r.dot(31));
     r.press_and_move(from, [to[0] + 6.0, to[1] + 6.0]);
     assert_eq!(r.app.carried().unwrap().held, Some(31));
+    // link-snap, a size of the graph's, zoomed as it is (spec/tokens.md), is where it ends:
+    // just within, held; just past, not
+    let snap = LINK_SNAP * r.app.view().zoom;
+    r.app.pointer_moved([to[0] + snap - 1.0, to[1]]);
+    assert_eq!(r.app.carried().unwrap().held, Some(31), "just within");
+    r.app.pointer_moved([to[0] + snap + 1.0, to[1]]);
+    assert_eq!(r.app.carried().unwrap().held, None, "just past");
+    r.app.pointer_moved([to[0] + 6.0, to[1] + 6.0]);
     let g = r.app.graph();
     let layout = r.app.layout().unwrap();
     let dot = patchcord::engine::geometry::port_dot(g, layout, 31).unwrap();
@@ -267,6 +275,20 @@ fn behavior_engine_link_04() {
         (11, Some(31), Some(50)),
         "the end carried, the other fixed"
     );
+    // both ports of the old link stay lit while its end is carried
+    let g = r.app.graph();
+    let focus = patchcord::engine::select::Focus::of_carry(
+        g,
+        carried.from,
+        &patchcord::engine::link::takers(g, carried.from),
+        carried.moving,
+    );
+    for port in [11, 21] {
+        assert!(
+            !focus.port_dimmed(g.ports[&port].node, port),
+            "port {port} lit"
+        );
+    }
     r.app.release();
     let asked = r.asked();
     assert!(
@@ -293,12 +315,21 @@ fn behavior_engine_link_04() {
     settling["info"]["state"] = json!("negotiating");
     r.send(Update::Put(settling));
     assert!(r.asked().is_empty());
-    r.send(Update::Put(link_object(60, (10, 11), (30, 31))));
+    // reported paused (its sink asleep): it works, the old one goes as for active
+    let mut paused = link_object(60, (10, 11), (30, 31));
+    paused["info"]["state"] = json!("paused");
+    r.send(Update::Put(paused));
     let asked = r.asked();
     assert!(
         matches!(asked[..], [Command::Unlink { link: 50, .. }]),
-        "{asked:?}"
+        "paused: {asked:?}"
     );
+    r.send(Update::Done {
+        request: request(&asked[0]),
+        result: Ok(None),
+    });
+    r.send(Update::Put(link_object(60, (10, 11), (30, 31))));
+    assert!(r.asked().is_empty(), "asked once");
     r.send(Update::Remove(50));
     assert_eq!(
         r.app.selection(),
@@ -508,6 +539,45 @@ fn behavior_engine_edge_01() {
     let before = r.app.view().pan;
     r.app.settle(std::time::Instant::now());
     assert!(r.app.view().pan[0] > before[0], "near the left edge: right");
+    let left = r.app.view().pan[0] - before[0];
+    r.app.pointer_moved([x + 5.0, 400.0]);
+    let before = r.app.view().pan;
+    r.app.settle(std::time::Instant::now());
+    assert!(
+        r.app.view().pan[0] - before[0] > left,
+        "faster the nearer, at the left too"
+    );
+    // the top and the bottom edges: down and up
+    let [_, y, _, h] = r.app.graph_room();
+    r.app.pointer_moved([x + w / 2.0, y + 10.0]);
+    let before = r.app.view().pan;
+    r.app.settle(std::time::Instant::now());
+    assert!(
+        r.app.view().pan[1] > before[1],
+        "near the top: the graph moves down"
+    );
+    r.app.pointer_moved([x + w / 2.0, y + h - 10.0]);
+    let before = r.app.view().pan;
+    r.app.settle(std::time::Instant::now());
+    assert!(r.app.view().pan[1] < before[1], "near the bottom: up");
+    // edge-zone is where it ends: just within, moving; just past, still
+    r.app.pointer_moved([right - EDGE_ZONE + 1.0, y + h / 2.0]);
+    let before = r.app.view().pan;
+    r.app.settle(std::time::Instant::now());
+    assert!(r.app.view().pan[0] < before[0], "just within edge-zone");
+    r.app.pointer_moved([right - EDGE_ZONE - 1.0, y + h / 2.0]);
+    let before = r.app.view();
+    assert_eq!(r.app.settle(std::time::Instant::now()), None, "just past");
+    assert_eq!(r.app.view(), before);
+    r.app
+        .pointer_moved([x + EDGE_ZONE + 1.0, y + EDGE_ZONE + 1.0]);
+    let before = r.app.view();
+    assert_eq!(
+        r.app.settle(std::time::Instant::now()),
+        None,
+        "just past, at the left and the top"
+    );
+    assert_eq!(r.app.view(), before);
     // out of edge-zone: still
     r.app.pointer_moved([x + w / 2.0, 400.0]);
     let before = r.app.view();

@@ -282,6 +282,30 @@ fn behavior_engine_uth_04() {
         "pw-top",
         "the same tab"
     );
+    // listened to on PW-TOP and PROBLEMS only: OBJECTS, no more; PROBLEMS, again
+    r.settle();
+    r.asked();
+    let tab = |r: &mut common::Running, name: &str| {
+        let tab = r
+            .draw()
+            .labels
+            .into_iter()
+            .find(|l| l.text.starts_with(name))
+            .expect("the tab");
+        r.app.pointer_moved([tab.x + 10.0, tab.baseline - 4.0]);
+        r.app.press();
+        r.app.release();
+        r.settle();
+        r.asked()
+    };
+    assert!(
+        matches!(tab(&mut r, "OBJECTS")[..], [Command::Profiler(false)]),
+        "not on OBJECTS"
+    );
+    assert!(
+        matches!(tab(&mut r, "PROBLEMS")[..], [Command::Profiler(true)]),
+        "on PROBLEMS"
+    );
 }
 
 #[test]
