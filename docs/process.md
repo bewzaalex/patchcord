@@ -73,3 +73,7 @@ committed on its own, and that commit is its approval; a later change to it
 is a commit of its own again. The requirements that name it come in a later commit (PROC-2),
 and the code after them (PROC-6), so git shows what each change is for. Drafts are not
 committed.
+
+## PROC-9 — A release after a review
+
+A release is made only from a commit the review has passed (`docs/review.md`, REVIEW-1).
