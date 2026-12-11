@@ -380,13 +380,17 @@ Acceptance: test `behavior_engine_devices_01`.
 
 A profile clicked in a device's list MUST ask PipeWire to give the device that profile, for
 WirePlumber to keep (P-5), and the list closes. A profile PipeWire says is not available MUST
-NOT be asked for: clicked, nothing is asked and the list stays open. As WirePlumber chooses
-none that is not available, neither does the user here: HDMI with no screen has no route, and
-what plays to it goes nowhere. Esc, or a click anywhere else, MUST close a list with nothing
+NOT be asked for: clicked, nothing is asked and the list stays open. As WirePlumber, of itself,
+chooses none that is not available (0.5.15 `find-best-profile.lua`, `state-profile.lua`; only
+the user's own profile rules may name one), neither does the user here: HDMI with no screen has
+no route, and what plays to it goes nowhere. Esc, or a click anywhere else, MUST close a list with nothing
 chosen; a click on a toolbar's button does what it does too (BEHAVIOR-ENGINE-TOOLBAR-01). Where PipeWire refuses, nothing changes and Patchcord says why (UI-MESSAGES-TEXT-15).
 
 Cases:
 - Off chosen: the device's nodes go from the graph, its line stays, dim;
+- a device PipeWire makes without ACP or Bluetooth (ALSA with `api.alsa.use-acp` false, JACK,
+  compress-offload): its `Profile` carries no `save`, so WirePlumber doesn't keep the profile
+  chosen (0.5.15 `state-profile.lua`); it lasts until WirePlumber chooses again;
 - the profile it has chosen again: nothing asked, the list closes;
 - a click on the card where nothing is to be chosen: nothing;
 - HDMI's profile with no screen plugged in, not available: nothing asked, the list open.

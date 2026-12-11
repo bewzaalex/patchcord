@@ -35,6 +35,12 @@ then still for `reread-after`, Patchcord MUST read again the info of each node, 
 params. Where it differs from what Patchcord had, Patchcord MUST take what it read, and EVENTS
 MUST list it as corrected, with the fields and their new values (UI-ENGINE-UTH-05).
 
+Cases:
+- a node moved to another driver with no object added or removed and no state changed, as
+  PipeWire may do when it works the graph out again (1.6.9 `context.c`, `impl-node.c`
+  `pw_impl_node_set_driver`, which tells no client): not read again until the graph next
+  changes; Patchcord reads nothing again on a timer of its own.
+
 Acceptance: test `integration_pipewire_read_02`: a node's driver changed without a report,
 read again, corrected and listed.
 
