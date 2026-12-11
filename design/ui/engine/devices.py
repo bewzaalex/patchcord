@@ -228,7 +228,7 @@ def card(o, cx, cy, col, opened=None, bottom=10**6, devices=DEVICES, hover=None,
         yy += count * ROW
     if port_open is not None:
         # a node's ports, as its device offers them; one PipeWire says is not available
-        # (`available: no`) dim, said so in its words, and chosen as any other
+        # (`available: no`) dim, said so in its words, and not to be chosen
         i, k = port_open
         d = devices[i]
         outs = [n for n in d['nodes'] if n[0] == 'out']
@@ -358,7 +358,7 @@ for title, kw in (
         ('C · A PROFILE\'S ▾ CLICKED: THE PROFILES THE DEVICE OFFERS, OFF AMONG THEM', dict(on=True, opened=1)),
         ('D · THE INSPECTOR AND UNDER THE HOOD ON TOO: THE CARD IN THE GRAPH\'S ROOM\'S CORNER', dict(on=True, uth=True, inspector=True)),
         ('E · ONE PROFILE, TWO OUTPUTS: A LINE A NODE, EACH ITS OWN PORT', dict(on=True, devices=TWO)),
-        ('F · A NODE WITH MANY PORTS, ITS ▾ CLICKED: EVERY PORT; ONE PIPEWIRE SAYS IS NOT AVAILABLE, DIM, CHOSEN AS ANY', dict(on=True, devices=MANY, port_open=(1, 0))),
+        ('F · A NODE WITH MANY PORTS, ITS ▾ CLICKED: EVERY PORT; ONE PIPEWIRE SAYS IS NOT AVAILABLE, DIM, NOT TO BE CHOSEN', dict(on=True, devices=MANY, port_open=(1, 0))),
         ('G · A NARROW WINDOW: THE TOOLBAR ITS ICONS; EACH COLUMN SHRINKS BY ITS SHARE, ITS WORDS CUT, WHOLE UNDER THE POINTER', dict(on=True, hover=3, w=700, narrow=3)),
         ('I · THE INSPECTOR WIDE, DEVICES\' LEAST NOT BESIDE IT: A BAND ACROSS THE TOP, THE INSPECTOR UNDER IT', dict(on=True, uth=True, iw=640)),
         ('H · TWO DEVICES OF ONE NAME: THEIR NICKS AFTER IT; IN ORDER OF NAME, THEN DEVICE.NAME', dict(on=True, devices=SAME))):
