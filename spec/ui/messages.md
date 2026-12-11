@@ -57,3 +57,6 @@ instead; `{reconnect-time}` that token.
 | UI-MESSAGES-TEXT-12 | error | Can't undo the last change: the link from {node} {port} to {node} {port} is already gone. The change is taken off the undo list. | BEHAVIOR-ENGINE-UNDO-02 |
 | UI-MESSAGES-TEXT-13 | error | Can't redo the change: the link from {node} {port} to {node} {port} is already gone. The change is taken off the redo list. | BEHAVIOR-ENGINE-UNDO-02 |
 | UI-MESSAGES-TEXT-14 | error | PipeWire made the link from {node} {port} to {node} {port}, but put it in error: {reason}. It stays, drawn in error, until you take it away. | BEHAVIOR-ENGINE-LINK-03 |
+| UI-MESSAGES-TEXT-15 | error | PipeWire didn't give {device} the profile {profile}: {reason}. | BEHAVIOR-ENGINE-DEVICES-02 |
+| UI-MESSAGES-TEXT-16 | error | PipeWire didn't give {device}'s {input or output} the port {port}: {reason}. | BEHAVIOR-ENGINE-DEVICES-03 |
+| UI-MESSAGES-TEXT-17 | error | PipeWire didn't make {device}'s {input or output} the default: {reason}. | BEHAVIOR-ENGINE-DEVICES-04 |

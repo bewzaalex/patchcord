@@ -359,7 +359,7 @@ Acceptance: test `behavior_engine_devices_01`.
 A profile clicked in a device's list MUST ask PipeWire to give the device that profile, for
 WirePlumber to keep (P-5), and the list closes. Esc, or a click anywhere else, MUST close a
 list with nothing chosen. Where PipeWire refuses, nothing changes and Patchcord says why
-(UI-MESSAGES-TEXT-05).
+(UI-MESSAGES-TEXT-15).
 
 Cases:
 - Off chosen: the device's nodes go from the graph, its line stays, dim;
@@ -370,7 +370,8 @@ Acceptance: test `behavior_engine_devices_02`.
 ### BEHAVIOR-ENGINE-DEVICES-03 — A port chosen
 
 A port clicked in a node's list MUST ask PipeWire to make it the node's port, for WirePlumber
-to keep, a port not available as any other; the list closes.
+to keep, a port not available as any other; the list closes. Where PipeWire refuses, Patchcord
+says why (UI-MESSAGES-TEXT-16).
 
 Acceptance: test `behavior_engine_devices_03`.
 
@@ -379,7 +380,7 @@ Acceptance: test `behavior_engine_devices_03`.
 A click on a radio button that is off MUST ask for its node to be the default output, or input:
 its `node.name` written to `default.configured.audio.sink`, or `default.configured.audio.source`,
 in the `default` metadata, which WirePlumber follows and keeps (P-5). The button turns on as
-PipeWire says so.
+PipeWire says so. Where PipeWire refuses, Patchcord says why (UI-MESSAGES-TEXT-17).
 
 Acceptance: test `behavior_engine_devices_04`.
 
