@@ -833,11 +833,15 @@ the two one width. The card MUST be no wider than the graph's room less `devices
 side: where it would be, each column MUST give up room by its share of what it has over its
 least (`devices-name-min`, `devices-profile-min`, `devices-port-min`), words that don't fit cut
 with «…» and whole in a tooltip (UI-ENGINE-TIP-01).
+The band MUST be no wider than the window: where its columns at their least still don't fit,
+each MUST give up room below its least by its share of its width, words cut as above.
 
 Cases:
 - headphones' profile switched from HFP to A2DP, a longer name: no column moves;
 - a device plugged in with a longer name: the card grows, a change of the graph;
-- a narrow window: the columns narrower, cut words whole under the pointer.
+- a narrow window: the columns narrower, cut words whole under the pointer;
+- the window at its narrowest, Devices a band: every column in the window, narrower than its
+  least, nothing past the window's right edge.
 
 Acceptance: test `ui_engine_devices_03`; reference `design/ui/engine/devices.png`, «B», «G».
 
