@@ -34,6 +34,9 @@ git keeps its history.
 
 ## The repository
 
+- A rule for mockups, to be proposed (PROC-1): a mockup's script says every size and colour it
+  draws with that isn't a token in spec/tokens.md, named and in one place, so what goes into the
+  specification from it is seen at once and nothing is taken from it by eye.
 - Patchcord's own licence, chosen knowingly: MIT now, taken as the default, never weighed.
   To weigh: may someone make a closed program of it (MIT, MIT OR Apache-2.0: yes; MPL-2.0: its
   files stay open; GPL-3.0-or-later: no), a patent grant (Apache-2.0, MPL-2.0, GPL-3.0 have one),
@@ -62,6 +65,12 @@ git keeps its history.
 - The background with a glow.
 - A way to hide a panel.
 - Choosing a device's profile, and the port (route) of each of its nodes.
+- The inspector and Under the hood have frames more than they need.
+- The panels' sizes as shared tokens, not constants in code, and alike where they are alike: the
+  inspector's tabs 26 high, Under the hood's 24; a tab's words 10, the sheet's 9.5; a table row
+  17, a sheet's line 14. Devices takes what there is: titles as Under the hood's columns' (9,
+  mono), words 11 (as the find field's, a tooltip's), a field 20 high (as the find field), a
+  line 24.
 - A group's dashed frame and the dashed arrow inside it, between its nodes, drawn in one
   style: their dashes differ now.
 - A filter for the graph: choosing which nodes it shows. P-1 has Engine leave out nothing, so
