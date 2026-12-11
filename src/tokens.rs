@@ -186,9 +186,9 @@ pub const SHADOW_DROP: f32 = 6.0;
 pub const SIZE_FIELD: f32 = 11.0;
 pub const FIELD_HEIGHT: f32 = 20.0;
 
-/// `devices-margin`, `devices-row`, `devices-name-min`, `devices-profile-min`, `devices-port-min`
+/// `devices-margin`, `devices-row`, `devices-name-min`, `devices-profile-min`, `devices-route-min`
 pub const DEVICES_MARGIN: f32 = 14.0;
 pub const DEVICES_ROW: f32 = 24.0;
 pub const DEVICES_NAME_MIN: f32 = 90.0;
 pub const DEVICES_PROFILE_MIN: f32 = 130.0;
-pub const DEVICES_PORT_MIN: f32 = 100.0;
+pub const DEVICES_ROUTE_MIN: f32 = 100.0;

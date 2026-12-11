@@ -21,7 +21,7 @@ are planned ([docs/vision.md](docs/vision.md)). There is no release of it yet.
   PipeWire spells it.
 - Under the hood (U): every other object PipeWire has, its load (as `pw-top`), problems and
   events.
-- Devices (D): every sound device's profile, its ports and the default input and output, seen
+- Devices (D): every sound device's profile, its routes and the default input and output, seen
   at once and chosen there.
 - Says what it only infers, and from what: a node's origin, how sound goes inside a group.
 

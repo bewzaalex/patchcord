@@ -77,14 +77,14 @@ fn device_refused(ask: &Ask, reason: &str) -> String {
         } => {
             format!("PipeWire didn't give {device_name} the profile {profile}: {reason}.")
         }
-        Ask::Port {
+        Ask::Route {
             device_name,
             way: w,
-            port,
+            route,
             ..
         } => {
             format!(
-                "PipeWire didn't give {device_name}'s {} the port {port}: {reason}.",
+                "PipeWire didn't give {device_name}'s {} the route {route}: {reason}.",
                 way(*w)
             )
         }
@@ -193,12 +193,12 @@ impl App {
                     device,
                     index,
                 },
-                Ask::Port {
+                Ask::Route {
                     device,
                     index,
                     place,
                     ..
-                } => Command::Port {
+                } => Command::Route {
                     request,
                     device,
                     index,

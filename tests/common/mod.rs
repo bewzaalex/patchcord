@@ -26,7 +26,7 @@ pub fn request(c: &Command) -> u64 {
         Command::Link { request, .. }
         | Command::Unlink { request, .. }
         | Command::Profile { request, .. }
-        | Command::Port { request, .. }
+        | Command::Route { request, .. }
         | Command::Default { request, .. } => *request,
         Command::Profiler(_) => panic!("not a request"),
     }

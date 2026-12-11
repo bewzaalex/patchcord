@@ -1,11 +1,11 @@
-//! Every audio device's profile, its nodes' ports, and the default input and output, as
+//! Every audio device's profile, its nodes' routes, and the default input and output, as
 //! PipeWire has them (spec/ui/engine.md «Devices»): a device's `Profile` and `EnumProfile`, its
 //! `Route` and `EnumRoute` params, its nodes by `device.id`, and the `default` metadata.
 
 use super::{Graph, Object, Objects, name_parts};
 use serde_json::Value;
 
-/// A choice PipeWire offers: a profile or a port, by its index, as it names it.
+/// A choice PipeWire offers: a profile or a route, by its index, as it names it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Choice {
     pub index: u32,
@@ -23,22 +23,22 @@ pub enum Way {
     Out,
 }
 
-/// One of a device's nodes: its port, the ports it may have, whether it is the default.
+/// One of a device's nodes: its route, the routes it may have, whether it is the default.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DeviceNode {
     pub id: u32,
     /// `node.name`, as the `default` metadata names it.
     pub name: String,
-    /// Its name as its block says it (UI-ENGINE-BLOCK-03): said in its port's place where it
+    /// Its name as its block says it (UI-ENGINE-BLOCK-03): said in its route's place where it
     /// has none (UI-ENGINE-DEVICES-02).
     pub block: String,
     pub way: Way,
     /// The node's place on its device (`card.profile.device`): which `Route` is its.
     pub device_index: Option<u32>,
-    /// Its port now, as the device's `Route` for it says.
-    pub port: Option<Choice>,
-    /// Every port it may have in the device's profile now (`EnumRoute`).
-    pub ports: Vec<Choice>,
+    /// Its route now, as the device's `Route` for it says.
+    pub route: Option<Choice>,
+    /// Every route it may have in the device's profile now (`EnumRoute`).
+    pub routes: Vec<Choice>,
     pub default: bool,
 }
 
@@ -104,14 +104,14 @@ fn device(
             };
             let name = n.prop("node.name").unwrap_or_default();
             let device_index = n.prop_u32("card.profile.device");
-            // its port: the device's `Route` whose `device` is the node's place on it
-            let port = routes
+            // its route: the device's `Route` whose `device` is the node's place on it
+            let route = routes
                 .iter()
                 .find(|r| {
                     device_index.is_some() && r["device"].as_u64() == device_index.map(u64::from)
                 })
                 .and_then(|r| choice(r));
-            let ports = enum_routes
+            let routes = enum_routes
                 .iter()
                 .filter(|r| {
                     let has = |key: &str, i: Option<u32>| {
@@ -137,8 +137,8 @@ fn device(
                 block: graph.node_name(n.id),
                 way,
                 device_index,
-                port,
-                ports,
+                route,
+                routes,
                 default,
             })
         })

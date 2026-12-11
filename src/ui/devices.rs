@@ -1,4 +1,4 @@
-//! Devices: every audio device's profile, its nodes' ports, and the default input and output,
+//! Devices: every audio device's profile, its nodes' routes, and the default input and output,
 //! in a card over the graph's upper left corner, or a band across the top where it doesn't fit
 //! (spec/ui/engine.md «Devices»,
 //! spec/behavior/engine.md «Devices»; design/ui/engine/devices.png).
@@ -8,20 +8,20 @@ use crate::render::picture::{
     Face, Label, Look, Picture, Rect, circle, closed, corners, inside, rounded_rect,
 };
 use crate::tokens::{
-    AREA_LINE, DEVICES_MARGIN, DEVICES_NAME_MIN, DEVICES_PORT_MIN, DEVICES_PROFILE_MIN,
+    AREA_LINE, DEVICES_MARGIN, DEVICES_NAME_MIN, DEVICES_PROFILE_MIN, DEVICES_ROUTE_MIN,
     DEVICES_ROW, FIELD_HEIGHT, PANEL_GROUND, SELECTED, SHADOW, SHADOW_ALPHA, SHADOW_BLUR,
     SHADOW_DROP, SHEET, SIZE_FIELD, TEXT, TEXT_DIM,
 };
 
 /// The card's sizes as the approved mockup has them: the room at its sides and between its
-/// columns, a radio button's place before its port, the titles' line and the room under the
+/// columns, a radio button's place before its route, the titles' line and the room under the
 /// last line; a field's words from its left, ▾ from its right, the room ▾ takes; the radio
 /// button's ring and dot; the corners of the card and of a field or a list; where a word's
 /// baseline stands in a line, and a list's room above and below its lines.
 const SIDE: f32 = 12.0;
 const GAP: f32 = 12.0;
-const BEFORE_PORT: f32 = 30.0;
-const RADIO_FROM_PORT: f32 = 13.0;
+const BEFORE_ROUTE: f32 = 30.0;
+const RADIO_FROM_ROUTE: f32 = 13.0;
 const TITLES: f32 = 30.0;
 const TITLE_BASELINE: f32 = 19.0;
 const UNDER: f32 = 8.0;
@@ -39,16 +39,16 @@ const LIST_PAD: f32 = 4.0;
 /// A field's top in its line, and a list's room from its field.
 const FIELD_TOP: f32 = 2.0;
 const LIST_GAP: f32 = 2.0;
-/// What a profile or a port PipeWire says is not available says, and its room in a list.
+/// What a profile or a route PipeWire says is not available says, and its room in a list.
 const NOT_AVAILABLE: &str = "not available";
 const NOT_AVAILABLE_PAD: f32 = 24.0;
 
-/// A field to choose from: a device's profile, or a node's port (UI-ENGINE-DEVICES-04), by
+/// A field to choose from: a device's profile, or a node's route (UI-ENGINE-DEVICES-04), by
 /// their ids: as the devices change, it stays on the same one (BEHAVIOR-ENGINE-DEVICES-05).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Field {
     Profile { device: u32 },
-    Port { device: u32, node: u32 },
+    Route { device: u32, node: u32 },
 }
 
 /// What is asked of PipeWire, as the user chose it (BEHAVIOR-ENGINE-DEVICES-02..04).
@@ -60,13 +60,13 @@ pub enum Ask {
         device_name: String,
         profile: String,
     },
-    Port {
+    Route {
         device: u32,
         index: u32,
         place: u32,
         device_name: String,
         way: Way,
-        port: String,
+        route: String,
     },
     Default {
         sink: bool,
@@ -87,11 +87,11 @@ pub enum Press {
 struct Columns {
     name: f32,
     profile: f32,
-    port: f32,
+    route: f32,
 }
 
 impl Columns {
-    /// From every device's name, every profile any offers, every port either direction offers;
+    /// From every device's name, every profile any offers, every route either direction offers;
     /// in a room too narrow, each giving up its share of what it has over its least.
     fn of(
         devices: &[Device],
@@ -121,18 +121,22 @@ impl Columns {
                 .map(|p| p.description.clone()),
             measure,
         ) + FIELD_PAD;
-        let port = longest(
+        let route = longest(
             &mut devices.iter().flat_map(|d| &d.nodes).flat_map(|n| {
-                let ports = n.ports.iter().chain(&n.port).map(|p| p.description.clone());
-                // a node with no port: its name in its port's place
-                let name = n.port.is_none().then(|| n.block.clone());
-                ports.chain(name)
+                let routes = n
+                    .routes
+                    .iter()
+                    .chain(&n.route)
+                    .map(|p| p.description.clone());
+                // a node with no route: its name in its route's place
+                let name = n.route.is_none().then(|| n.block.clone());
+                routes.chain(name)
             }),
             measure,
         ) + FIELD_PAD;
-        let mut widths = [name.max(DEVICES_NAME_MIN.min(name)), profile, port];
-        let least = [DEVICES_NAME_MIN, DEVICES_PROFILE_MIN, DEVICES_PORT_MIN];
-        let fixed = 2.0 * SIDE + GAP + 2.0 * BEFORE_PORT;
+        let mut widths = [name.max(DEVICES_NAME_MIN.min(name)), profile, route];
+        let least = [DEVICES_NAME_MIN, DEVICES_PROFILE_MIN, DEVICES_ROUTE_MIN];
+        let fixed = 2.0 * SIDE + GAP + 2.0 * BEFORE_ROUTE;
         let room = room - 2.0 * DEVICES_MARGIN - fixed;
         let need = widths[0] + widths[1] + 2.0 * widths[2];
         if need > room {
@@ -152,11 +156,11 @@ impl Columns {
             let by = room.max(0.0) / need;
             widths = widths.map(|w| w * by);
         }
-        let [name, profile, port] = widths;
+        let [name, profile, route] = widths;
         Columns {
             name,
             profile,
-            port,
+            route,
         }
     }
 
@@ -164,13 +168,13 @@ impl Columns {
         SIDE + self.name + GAP
     }
     fn x_in(&self) -> f32 {
-        self.x_profile() + self.profile + BEFORE_PORT
+        self.x_profile() + self.profile + BEFORE_ROUTE
     }
     fn x_out(&self) -> f32 {
-        self.x_in() + self.port + BEFORE_PORT
+        self.x_in() + self.route + BEFORE_ROUTE
     }
     fn width(&self) -> f32 {
-        self.x_out() + self.port + SIDE
+        self.x_out() + self.route + SIDE
     }
 }
 
@@ -183,10 +187,10 @@ fn told_words(told: &str) -> String {
 fn least_width() -> f32 {
     2.0 * SIDE
         + GAP
-        + 2.0 * BEFORE_PORT
+        + 2.0 * BEFORE_ROUTE
         + DEVICES_NAME_MIN
         + DEVICES_PROFILE_MIN
-        + 2.0 * DEVICES_PORT_MIN
+        + 2.0 * DEVICES_ROUTE_MIN
 }
 
 /// A device's lines: as many as it has nodes of one direction, one at least.
@@ -243,7 +247,7 @@ impl Devices {
         // a list whose device or node went closes, nothing chosen (BEHAVIOR-ENGINE-DEVICES-05)
         let still = match self.open {
             Some(Field::Profile { device }) => self.device(device).is_some(),
-            Some(Field::Port { device, node }) => self.node(device, node).is_some(),
+            Some(Field::Route { device, node }) => self.node(device, node).is_some(),
             None => true,
         };
         if !still {
@@ -370,8 +374,8 @@ impl Devices {
         let titles = [
             ("DEVICE", SIDE),
             ("PROFILE", col.x_profile()),
-            ("DEFAULT INPUT", col.x_in() - BEFORE_PORT + GAP),
-            ("DEFAULT OUTPUT", col.x_out() - BEFORE_PORT + GAP),
+            ("DEFAULT INPUT", col.x_in() - BEFORE_ROUTE + GAP),
+            ("DEFAULT OUTPUT", col.x_out() - BEFORE_ROUTE + GAP),
         ];
         for (k, (title, dx)) in titles.iter().enumerate() {
             let next = titles.get(k + 1).map_or(col.width() - SIDE + GAP, |t| t.1);
@@ -399,7 +403,7 @@ impl Devices {
         self.shown = shown;
     }
 
-    /// A device's lines: its name, its profile, and for each node its radio button and port.
+    /// A device's lines: its name, its profile, and for each node its radio button and route.
     fn device_line(
         &mut self,
         pic: &mut Picture,
@@ -470,52 +474,52 @@ impl Devices {
                 let line = top + k as f32 * DEVICES_ROW;
                 radio(
                     pic,
-                    [x + dx - RADIO_FROM_PORT, line + DEVICES_ROW / 2.0 + 1.0],
+                    [x + dx - RADIO_FROM_ROUTE, line + DEVICES_ROW / 2.0 + 1.0],
                     node.default,
                 );
                 self.drawn.radios.push((
                     d.id,
                     node.id,
-                    [x + dx - BEFORE_PORT, line, BEFORE_PORT, DEVICES_ROW],
+                    [x + dx - BEFORE_ROUTE, line, BEFORE_ROUTE, DEVICES_ROW],
                 ));
-                // its port; with none, its name as its block says it, dim: it still takes
+                // its route; with none, its name as its block says it, dim: it still takes
                 // and gives sound
-                let (port, ink) = match &node.port {
+                let (route, ink) = match &node.route {
                     Some(p) => (p.description.as_str(), TEXT),
                     None => (node.block.as_str(), TEXT_DIM),
                 };
-                let to_choose = match node.port {
-                    Some(_) => node.ports.len() > 1,
-                    None => !node.ports.is_empty(),
+                let to_choose = match node.route {
+                    Some(_) => node.routes.len() > 1,
+                    None => !node.routes.is_empty(),
                 };
                 if to_choose {
                     self.field(
                         pic,
                         measure,
-                        Field::Port {
+                        Field::Route {
                             device: d.id,
                             node: node.id,
                         },
                         [x + dx, line],
-                        col.port,
-                        port,
+                        col.route,
+                        route,
                         ink,
                     );
                 } else {
                     // nothing to choose: said, where a chosen one's words stand
-                    let w = col.port - FIELD_WORDS;
+                    let w = col.route - FIELD_WORDS;
                     pic.labels.push(Label::new(
-                        port,
+                        route,
                         Face::Sans,
                         SIZE_FIELD,
                         ink,
                         [x + dx + FIELD_WORDS, line + BASELINE],
                         w,
                     ));
-                    if measure(port, Face::Sans, SIZE_FIELD) > w {
+                    if measure(route, Face::Sans, SIZE_FIELD) > w {
                         self.drawn
                             .cut
-                            .push(([x + dx, line, col.port, DEVICES_ROW], port.to_string()));
+                            .push(([x + dx, line, col.route, DEVICES_ROW], route.to_string()));
                     }
                 }
             }
@@ -576,7 +580,7 @@ impl Devices {
     }
 
     /// The open list, over all else (`Picture::float`): every choice, the one chosen now in
-    /// `selected`, the one under the pointer on `sheet`; a profile or a port not available dim,
+    /// `selected`, the one under the pointer on `sheet`; a profile or a route not available dim,
     /// said so
     /// (UI-ENGINE-DEVICES-04). Under its field, or over it where `bottom` comes first.
     pub fn draw_list(
@@ -594,15 +598,15 @@ impl Devices {
             Field::Profile { device } => self
                 .device(device)
                 .map(|d| (d.profiles.clone(), d.profile.as_ref().map(|p| p.index))),
-            Field::Port { device, node } => self
+            Field::Route { device, node } => self
                 .node(device, node)
-                .map(|(_, n)| (n.ports.clone(), n.port.as_ref().map(|p| p.index))),
+                .map(|(_, n)| (n.routes.clone(), n.route.as_ref().map(|p| p.index))),
         };
         let Some((choices, now)) = shown else {
             self.close();
             return;
         };
-        // a port's list as wide as its longest port and «not available»; a profile's as its
+        // a route's list as wide as its longest route and «not available»; a profile's as its
         // column, wider only where a profile not available and its words wouldn't fit
         let said =
             measure(NOT_AVAILABLE, Face::Mono, super::sheet::HEADING_SIZE) + NOT_AVAILABLE_PAD;
@@ -614,7 +618,7 @@ impl Devices {
         };
         let width = choices
             .iter()
-            .filter(|c| matches!(field, Field::Port { .. }) || c.not_available)
+            .filter(|c| matches!(field, Field::Route { .. }) || c.not_available)
             .map(|c| needs(c, measure))
             .fold(at[2], f32::max);
         let height = choices.len() as f32 * DEVICES_ROW + 2.0 * LIST_PAD;
@@ -796,24 +800,24 @@ impl Devices {
                     profile,
                 })
             }
-            Field::Port { device, node } => {
+            Field::Route { device, node } => {
                 let (d, n) = self.node(device, node)?;
-                if n.port.as_ref().map(|p| p.index) == Some(index) {
+                if n.route.as_ref().map(|p| p.index) == Some(index) {
                     return None;
                 }
-                let port = n
-                    .ports
+                let route = n
+                    .routes
                     .iter()
                     .find(|p| p.index == index)?
                     .description
                     .clone();
-                Some(Ask::Port {
+                Some(Ask::Route {
                     device: d.id,
                     index,
                     place: n.device_index?,
                     device_name: d.name.clone(),
                     way: n.way,
-                    port,
+                    route,
                 })
             }
         }

@@ -83,9 +83,9 @@ pub enum Command {
         device: u32,
         index: u32,
     },
-    /// A device's node, at its place on the device (`card.profile.device`), given a port, by
+    /// A device's node, at its place on the device (`card.profile.device`), given a route, by
     /// its index, for WirePlumber to keep (BEHAVIOR-ENGINE-DEVICES-03).
-    Port {
+    Route {
         request: u64,
         device: u32,
         index: u32,
@@ -596,7 +596,7 @@ impl Session {
                 device,
                 index,
             } => self.set_device(request, device, ParamType::Profile, profile_pod(index)),
-            Command::Port {
+            Command::Route {
                 request,
                 device,
                 index,

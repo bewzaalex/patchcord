@@ -174,7 +174,7 @@ fn ui_engine_devices_02() {
     assert_eq!((input.id, input.way), (49, Way::In));
     assert_eq!((output.id, output.way), (48, Way::Out));
     let ports = |n: &patchcord::model::DeviceNode| {
-        n.ports
+        n.routes
             .iter()
             .map(|p| p.description.clone())
             .collect::<Vec<_>>()
@@ -231,7 +231,7 @@ fn ui_engine_devices_02() {
     assert!(!arrow_after(pro), "nothing to choose: words, not a field");
     let hdmi = label(&pic, "Scarlett 2i2 USB Pro In");
     assert_eq!(hdmi.colour, TEXT_DIM);
-    assert!(arrow_after(hdmi), "ports to choose: a field");
+    assert!(arrow_after(hdmi), "routes to choose: a field");
     r.click(on(hdmi));
     let pic = r.draw();
     assert_eq!(
@@ -303,7 +303,7 @@ fn ui_engine_devices_03() {
 fn ui_engine_devices_04() {
     let list = listed(&graph());
     let output = &list[1].nodes[1];
-    let available: Vec<bool> = output.ports.iter().map(|p| p.not_available).collect();
+    let available: Vec<bool> = output.routes.iter().map(|p| p.not_available).collect();
     assert_eq!(available, [false, true], "unknown as any; no said so");
     // a port's list open: every port, the chosen in `selected`, one not available dim, said so
     let (mut r, pic) = shown();
@@ -450,7 +450,7 @@ fn behavior_engine_devices_03() {
     assert!(
         matches!(
             asked[..],
-            [Command::Port {
+            [Command::Route {
                 device: 43,
                 index: 4,
                 place: 4,
@@ -458,6 +458,15 @@ fn behavior_engine_devices_03() {
             }]
         ),
         "{asked:?}"
+    );
+    // refused: said why, the route named by its description (UI-MESSAGES-TEXT-16)
+    r.send(Update::Done {
+        request: common::request(&asked[0]),
+        result: Err("no".into()),
+    });
+    assert_eq!(
+        r.app.said(),
+        ["PipeWire didn't give Built-in Audio's output the route Line Out: no."]
     );
 }
 
