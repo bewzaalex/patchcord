@@ -53,11 +53,6 @@ def star(o, x, y, on):
     else:
         o.append(f'<circle cx="{cx}" cy="{cy}" r="5" fill="none" stroke="{L.DIM}" stroke-width="1.3"/>')
 
-ROW = 24
-SIZE = 10.5
-FIELD_PAD = 30     # a chosen value's field: its words, then ▾
-# the narrowest a column gets in a narrow window, its words cut with … and whole in a tooltip
-MIN_NAME, MIN_PROFILE, MIN_PORT = 90, 130, 100
 EDGE = 14          # the card from the graph's room's edges
 
 # the profiles each device offers (EnumProfile), as PipeWire names them
@@ -84,8 +79,11 @@ def glyph(o, kind, x, y, c):
         o.append(f'<rect x="{x}" y="{y + 4}" width="10" height="8" rx="1.5" {s}/><path d="M{x + 10},{y + 7} l4,-2 v6 l-4,-2" {s}/>')
 
 
-ROW = 24
-SIZE = 10.5
+# Sizes, as the panels' already are (ROADMAP: the panels' sizes as shared tokens):
+ROW = 24           # a line, and a list's line: as toolbar-height, Under the hood's tabs
+SIZE = 11          # words, font-sans: as the find field's, a tooltip's
+HEADING = 9        # a column's title, font-mono tracked: as Under the hood's columns'
+FIELD_H = 20       # a field to choose from: as the find field
 FIELD_PAD = 30     # a chosen value's field: its words, then ▾
 # the narrowest a column gets in a narrow window, its words cut with … and whole in a tooltip
 MIN_NAME, MIN_PROFILE, MIN_PORT = 90, 130, 100
@@ -100,6 +98,17 @@ PROFILES = {
     'Radeon HDMI / DisplayPort': ['Digital Stereo (HDMI)', 'Digital Surround 5.1 (HDMI)', 'Off'],
     'USB Webcam': ['Mono Input', 'Off'],
 }
+
+
+def shown_name(d, devices):
+    """A device's name, device.description; where another device has that name too, its
+    device.nick after it, or where that is the same too, its device.name."""
+    same = [e for e in devices if e['name'] == d['name']]
+    if len(same) < 2:
+        return d['name']
+    nicks = [e.get('nick') for e in same]
+    other = d.get('nick') if nicks.count(d.get('nick')) == 1 else d.get('device')
+    return f"{d['name']} · {other}"
 
 
 def words_w(s):
@@ -122,7 +131,7 @@ class Columns:
     to no less than its least."""
 
     def __init__(self, devices, room):
-        name = max(L.text_w(d['name'], SIZE) * 1.04 for d in devices)
+        name = max(L.text_w(shown_name(d, devices), SIZE) * 1.04 for d in devices)
         profile = max(words_w(p) for d in devices for p in PROFILES.get(d['name'], [d['profile']])) + FIELD_PAD
         port = max(words_w(n.rstrip(' -')) for d in devices for side, _, ports, _ in d['nodes'] for n in ports) + FIELD_PAD
         widths = [name, profile, port]
@@ -150,9 +159,9 @@ def soft_shadow(o, x, y, w, h, rx):
 
 def field(o, x, y, w, s, c=L.TEXT):
     """A chosen value: its words, cut to fit, then ▾, on sheet."""
-    o.append(f'<rect x="{x}" y="{y}" width="{w}" height="18" rx="3" fill="{SHEET}" stroke="{L.LINE}"/>')
-    t(o, x + 7, y + 13, cut(s, w - FIELD_PAD + 6), c, SIZE)
-    t(o, x + w - 11, y + 13, '▾', L.DIM, 10)
+    o.append(f'<rect x="{x}" y="{y + 2}" width="{w}" height="{FIELD_H}" rx="3" fill="{SHEET}" stroke="{L.LINE}"/>')
+    t(o, x + 7, y + 16, cut(s, w - FIELD_PAD + 6), c, SIZE)
+    t(o, x + w - 11, y + 16, '▾', L.DIM, 10)
 
 
 def devices_button(o, x, y, w, on, narrow=0):
@@ -190,23 +199,27 @@ def card(o, cx, cy, col, opened=None, bottom=10**6, devices=DEVICES, hover=None,
     # the radio buttons' columns titled for what they choose, from the buttons' left edge
     for name, dx in (('DEVICE', col.x_name), ('PROFILE', col.x_profile),
                      ('DEFAULT INPUT', col.x_in - 18), ('DEFAULT OUTPUT', col.x_out - 18)):
-        t(o, cx + dx, cy + 19, name, L.DIM, 8.5, L.MONO, ls=1)
+        t(o, cx + dx, cy + 19, name, L.DIM, HEADING, L.MONO, ls=1)
     yy = cy + 30
     rows = {}
     for i, d in enumerate(devices):
         off = d['profile'] == 'Off'
-        t(o, cx + col.x_name, yy + 13, cut(d['name'], col.name / 1.04), L.DIM if off else L.TEXT, SIZE, weight=600)
+        name = cut(shown_name(d, devices), col.name / 1.04)
+        own, _, told = name.partition(' · ')
+        t(o, cx + col.x_name, yy + 16, own, L.DIM if off else L.TEXT, SIZE, weight=600)
+        if told:  # what tells it from another of its name: dim, not bold
+            t(o, cx + col.x_name + L.text_w(own, SIZE) * 1.09, yy + 16, ' · ' + told, L.DIM, SIZE)
         field(o, cx + col.x_profile, yy, col.profile, d['profile'], L.DIM if off else L.TEXT)
         count, outs, ins = lines(d)
         for k in range(count):
             for dx, nodes in ((col.x_in, ins), (col.x_out, outs)):
                 if k < len(nodes):
                     side, port, ports, default = nodes[k]
-                    star(o, cx + dx - 18, yy + k * ROW + 14, default)
+                    star(o, cx + dx - 18, yy + k * ROW + 17, default)
                     if len(ports) > 1:  # a port to choose: as a profile is chosen
                         field(o, cx + dx, yy + k * ROW, col.port, port)
                     else:               # one port: said, where a chosen one's words stand
-                        t(o, cx + dx + 7, yy + k * ROW + 13, cut(port, col.port - 7), L.TEXT, SIZE)
+                        t(o, cx + dx + 7, yy + k * ROW + 16, cut(port, col.port - 7), L.TEXT, SIZE)
         rows[i] = yy
         yy += count * ROW
     if port_open is not None:
@@ -216,27 +229,27 @@ def card(o, cx, cy, col, opened=None, bottom=10**6, devices=DEVICES, hover=None,
         d = devices[i]
         outs = [n for n in d['nodes'] if n[0] == 'out']
         ports = outs[k][2]
-        lh = len(ports) * 22 + 8
+        lh = len(ports) * ROW + 8
         px, lw = cx + col.x_out, max(col.port, words_w('Digital Output (S/PDIF)') + 90)
-        ly = rows[i] + k * ROW + 20
+        ly = rows[i] + k * ROW + FIELD_H + 2
         if ly + lh > bottom:
             ly = rows[i] + k * ROW - 2 - lh
         soft_shadow(o, px, ly, lw, lh, 4)
         o.append(f'<rect x="{px}" y="{ly}" width="{lw}" height="{lh}" rx="4" fill="{PANEL}" stroke="{L.LINE}"/>')
         hovered = 2  # the pointer over Line Out: sheet under it
         for j, (name, plugged) in enumerate(ports_of(ports)):
-            iy = ly + 4 + j * 22
+            iy = ly + 4 + j * ROW
             if j == hovered:
-                o.append(f'<rect x="{px + 2}" y="{iy}" width="{lw - 4}" height="22" rx="3" fill="{SHEET}"/>')
+                o.append(f'<rect x="{px + 2}" y="{iy}" width="{lw - 4}" height="{ROW}" rx="3" fill="{SHEET}"/>')
             # the port chosen now: its words in yellow; one with nothing plugged in: dim
             c = L.SELECTED if name == outs[k][1] else (L.TEXT if plugged else L.DIM)
-            t(o, px + 10, iy + 15, name, c, 10.5)
+            t(o, px + 10, iy + 16, name, c, SIZE)
             if not plugged:
-                t(o, px + lw - 8, iy + 15, 'not available', L.DIM, 9, L.MONO, 'end')
-        L.cursor(px + 70, ly + 4 + hovered * 22 + 12, o)
+                t(o, px + lw - 8, iy + 16, 'not available', L.DIM, 9, L.MONO, 'end')
+        L.cursor(px + 70, ly + 4 + hovered * ROW + 12, o)
     if hover is not None:
         # cut: the whole name in a tooltip beside the pointer, over all (as a block's, UI-ENGINE-TIP-01)
-        hy, name = rows[hover], devices[hover]['name']
+        hy, name = rows[hover], shown_name(devices[hover], devices)
         tw = L.text_w(name, 11) + 20
         px = cx + col.x_name + col.name - 20
         o.append(f'<rect x="{px + 12}" y="{hy + 22}" width="{tw}" height="22" rx="4" fill="{TIP}" stroke="{L.LINE}"/>')
@@ -245,9 +258,9 @@ def card(o, cx, cy, col, opened=None, bottom=10**6, devices=DEVICES, hover=None,
     if opened is not None:
         # the profiles the device offers, Off among them
         items = PROFILES[devices[opened]['name']]
-        lh = len(items) * 22 + 8
+        lh = len(items) * ROW + 8
         # under its field; where the window ends first, over it
-        ly = rows[opened] + 20
+        ly = rows[opened] + FIELD_H + 2
         if ly + lh > bottom:
             ly = rows[opened] - 2 - lh
         lx = cx + col.x_profile
@@ -255,12 +268,12 @@ def card(o, cx, cy, col, opened=None, bottom=10**6, devices=DEVICES, hover=None,
         o.append(f'<rect x="{lx}" y="{ly}" width="{col.profile}" height="{lh}" rx="4" fill="{PANEL}" stroke="{L.LINE}"/>')
         hovered = min(3, len(items) - 1)  # the pointer over a profile: sheet under it
         for k, it in enumerate(items):
-            iy = ly + 4 + k * 22
+            iy = ly + 4 + k * ROW
             if k == hovered:
-                o.append(f'<rect x="{lx + 2}" y="{iy}" width="{col.profile - 4}" height="22" rx="3" fill="{SHEET}"/>')
+                o.append(f'<rect x="{lx + 2}" y="{iy}" width="{col.profile - 4}" height="{ROW}" rx="3" fill="{SHEET}"/>')
             # the profile the device has now: its words in yellow, as a chosen port's
-            t(o, lx + 10, iy + 15, it, L.SELECTED if it == devices[opened]['profile'] else L.TEXT, 10.5)
-        L.cursor(lx + 66, ly + 4 + hovered * 22 + 12, o)
+            t(o, lx + 10, iy + 16, it, L.SELECTED if it == devices[opened]['profile'] else L.TEXT, SIZE)
+        L.cursor(lx + 66, ly + 4 + hovered * ROW + 12, o)
     return ch
 
 
@@ -307,6 +320,13 @@ def ports_of(ports):
     return [(p.rstrip(' -'), not p.endswith(' -')) for p in ports]
 
 
+# two devices PipeWire names alike, a computer's sound and its HDMI (as 7 graphs of 80 in the
+# graph base): told apart by their nicks; ordered by name, then by device.name
+SAME = [dict(d) for d in DEVICES]
+SAME[1] = dict(SAME[1], nick='HDA Intel PCH', device='alsa_card.pci-0000_00_1b.0')
+SAME[3] = dict(SAME[3], name='Built-in Audio', nick='HDA Intel HDMI', device='alsa_card.pci-0000_00_03.0')
+SAME = sorted(SAME, key=lambda d: (d['name'].lower(), d.get('device', '')))
+
 W, H = 1180, 560
 out = ['HEAD', '<defs><filter id="desat" filterUnits="userSpaceOnUse" x="-50" y="-50" width="4000" height="20000">'
        '<feColorMatrix type="saturate" values="0"/></filter><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="4" '
@@ -321,7 +341,8 @@ for title, kw in (
         ('D · THE INSPECTOR AND UNDER THE HOOD ON TOO: THE CARD IN THE GRAPH\'S ROOM\'S CORNER', dict(on=True, uth=True, inspector=True)),
         ('E · ONE PROFILE, TWO OUTPUTS: A LINE A NODE, EACH ITS OWN PORT', dict(on=True, devices=TWO)),
         ('F · A NODE WITH MANY PORTS, ITS ▾ CLICKED: EVERY PORT; ONE PIPEWIRE SAYS IS NOT AVAILABLE, DIM, CHOSEN AS ANY', dict(on=True, devices=MANY, port_open=(1, 0))),
-        ('G · A NARROW WINDOW: THE TOOLBAR ITS ICONS; EACH COLUMN SHRINKS BY ITS SHARE, ITS WORDS CUT, WHOLE UNDER THE POINTER', dict(on=True, hover=3, w=700, narrow=3))):
+        ('G · A NARROW WINDOW: THE TOOLBAR ITS ICONS; EACH COLUMN SHRINKS BY ITS SHARE, ITS WORDS CUT, WHOLE UNDER THE POINTER', dict(on=True, hover=3, w=700, narrow=3)),
+        ('H · TWO DEVICES OF ONE NAME: THEIR NICKS AFTER IT; IN ORDER OF NAME, THEN DEVICE.NAME', dict(on=True, devices=SAME))):
     ww = kw.pop('w', W)
     out.append(f'<rect x="20" y="{y}" width="{W + 32}" height="{H + 50}" rx="8" fill="{L.BG}" stroke="{L.LINE}"/>')
     t(out, 36, y + 22, title, AMBER, 11, L.MONO, ls=1)
