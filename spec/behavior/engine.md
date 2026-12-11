@@ -357,7 +357,7 @@ Acceptance: test `behavior_engine_devices_01`.
 ### BEHAVIOR-ENGINE-DEVICES-02 — A profile chosen
 
 A profile clicked in a device's list MUST ask PipeWire to give the device that profile, for
-WirePlumber to keep (P-5), and the list closes. Esc, or a click anywhere else, MUST close a
+WirePlumber to keep (P-5), a profile not available as any other, and the list closes. Esc, or a click anywhere else, MUST close a
 list with nothing chosen. Where PipeWire refuses, nothing changes and Patchcord says why
 (UI-MESSAGES-TEXT-15).
 

@@ -113,7 +113,8 @@ round anything in it; the graph, the inspector and Under the hood stand under it
 left: the view; undo and redo; arrange, fit and 1:1; the zoom, − its number +; the find field;
 and at the right Devices, Under the hood, then the inspector, rightmost, as it stands at the
 window's right. A line in `area-line` parts each group from the next, and the strip from what is under
-it; its ground is `panel-ground`. The graph's room is the window less the toolbar and the panels:
+it; its ground is `panel-ground`. The graph's room is the window less the toolbar, the panels,
+and Devices where it is a band (UI-ENGINE-DEVICES-01):
 the graph fits that room, zooms about its middle, and is moved by a carried link near its edges
 (BEHAVIOR-ENGINE-NAV-01, NAV-03, EDGE-01).
 
@@ -168,8 +169,9 @@ Acceptance: test `ui_engine_toolbar_03`; reference `design/ui/engine/toolbar.png
 Where all of the toolbar doesn't fit the window's width, its parts MUST give up room in this
 order, each only while it still doesn't fit: the find field, closed, its magnifier alone; then
 arrange, fit and 1:1 their icons; then the panels and Devices their icons alone. The find field, open, is no
-wider than the room left to it, nor narrower than `find-min`. The window MUST NOT be made
-narrower than the toolbar at its narrowest with the find field open at `find-min`.
+wider than the room left to it, nor narrower than `find-min`; where that room is less than
+`find-min`, it MUST stand over the panels' and Devices' buttons. The window MUST NOT be made
+narrower than the toolbar at its narrowest with the find field closed.
 
 Cases:
 - the window at its narrowest, the find field opened: it fits, `find-min` wide, nothing under
@@ -610,7 +612,8 @@ come in later versions.
 ### UI-ENGINE-INSPECT-01 — Beside the graph
 
 The inspector, when on, MUST stand at the graph's right, `inspector-width` wide at first, the
-window's whole height under the toolbar (UI-ENGINE-TOOLBAR-01); above Under the hood when that
+window's whole height under the toolbar (UI-ENGINE-TOOLBAR-01), and under Devices where it is a
+band (UI-ENGINE-DEVICES-01); above Under the hood when that
 is on (UI-ENGINE-UTH-01). At its top, with no caption over it (the toolbar's button names the
 panel), the object's name, and under it what the object is: its type, its id, then what tells
 it apart; values as PipeWire spells them:
@@ -768,9 +771,14 @@ and chosen off the graph, so nothing on it moves as they are chosen.
 
 ### UI-ENGINE-DEVICES-01 — A card over the graph's corner
 
-Devices, when on, MUST be a card over the graph's lower left corner, `devices-margin` from the
-graph's room's left and bottom edges, fixed to the window: the graph moves and zooms under it.
-Its ground `panel-ground`, its edge `area-line`, under it `shadow`. It MUST list every device
+Devices, when on, MUST be a card over the graph's upper left corner, `devices-margin` from the
+graph's room's left and top edges, fixed to the window: the graph moves and zooms under it.
+Its ground `panel-ground`, its edge `area-line`, under it `shadow`. Where the card with each
+column at its least (UI-ENGINE-DEVICES-03) is wider than the graph's room less `devices-margin`
+each side, Devices MUST instead be a band across the window's whole width under the toolbar, as
+Under the hood is at its bottom: as high as its lines, its ground `panel-ground`, no shadow, one
+line in `area-line` under it (UI-ENGINE-LINE-01), its columns as wide as they need from its left;
+the graph, the inspector and Under the hood under it. It MUST list every device
 whose `media.class` is `Audio/Device`, a line each, in natural order of their names, case not
 counting, then of their `device.name`, which a device keeps from run to run; columns DEVICE,
 PROFILE, DEFAULT INPUT, DEFAULT OUTPUT, their titles as Under the hood's columns'; input left of
@@ -778,19 +786,27 @@ output, as sound goes (P-3).
 
 Cases:
 - no audio device: the card with its titles alone;
-- the inspector and Under the hood on: the card in the corner of the graph's room, over neither.
+- the inspector and Under the hood on: the card in the corner of the graph's room, over neither;
+- the inspector dragged wider: the card narrower, until its least no longer fits; then a band
+  at the top, the inspector under it.
 
-Acceptance: test `ui_engine_devices_01`; reference `design/ui/engine/devices.png`, «B», «D».
+Acceptance: test `ui_engine_devices_01`; reference `design/ui/engine/devices.png`, «B», «D»,
+«I».
 
 ### UI-ENGINE-DEVICES-02 — A device's line
 
 A device's line MUST say its name, as the inspector names a device (UI-ENGINE-INSPECT-01); where
 another device has that name too, after it « · » and its `device.nick`, or where that is the same
 too, its `device.name`, in `text-dim`, not bold; its profile, the description of its `Profile`
-param, in a field to choose from (UI-ENGINE-DEVICES-04); and for each of its nodes, under DEFAULT
-INPUT or DEFAULT OUTPUT by the node's direction, a radio button (UI-ENGINE-DEVICES-05), then its
-port, the description of its `Route`: in a field where the node has more than one port to
-choose, else its words alone. A device with more nodes of one direction than one MUST take a line
+param, in a field to choose from (UI-ENGINE-DEVICES-04); and for each of its nodes that is a sink
+or a source (`Audio/Sink`, `Audio/Source`; not WirePlumber's internal ones), under DEFAULT INPUT
+or DEFAULT OUTPUT by the node's direction, a radio button (UI-ENGINE-DEVICES-05), then its port,
+the description of its `Route`: in a field where the node has more than one port to choose, else
+its words alone. A port chooses which of a device's connectors a node's sound goes through; a
+node with none (its profile has no ports, as Pro Audio; its device has no connectors; or none of
+them is available, as HDMI with no screen) still takes and gives sound, so it MUST be shown: in
+its port's place its name as its block says (UI-ENGINE-BLOCK-03), in `text-dim`, in a field where
+it has ports to choose. A device with more nodes of one direction than one MUST take a line
 more for each, `devices-row` high; its name and profile on the first. A device whose profile is
 off MUST show its name and profile in `text-dim`, and nothing more. Words in `font-sans`,
 `size-field`; a name in its bold; a field `field-height` high.
@@ -801,7 +817,10 @@ Cases:
 - a computer's sound and its HDMI, both «Built-in Audio»: «Built-in Audio · HDA Intel PCH»,
   «Built-in Audio · HDA Intel HDMI»;
 - two halves of one USB device, both «SMSL USB AUDIO», their nicks alike: told apart by
-  `device.name`.
+  `device.name`;
+- a card in Pro Audio, its outputs with no port: each its radio button and its name, dim;
+- HDMI with no screen: its output's field says its name, dim, its ports in the list not
+  available.
 
 Acceptance: test `ui_engine_devices_02`; reference `design/ui/engine/devices.png`, «B», «E», «H».
 
@@ -828,9 +847,9 @@ A field to choose from MUST be on `sheet`, its edge `area-line`, its value then 
 list MUST open under it, or over it where the window ends first, on `panel-ground` with `shadow`,
 a line `devices-row` high: a profile's as wide as its column, a port's as wide as its longest port
 and «not available»; every profile the device offers, Off among them, or every port the node
-offers; the one chosen now in `selected`, the one under the pointer on `sheet`. A port PipeWire
-says is not available (`available` no) MUST be in `text-dim`, «not available» at its right in
-`font-mono`, `text-dim`; one whose availability is unknown is as any other.
+offers; the one chosen now in `selected`, the one under the pointer on `sheet`. A profile or a
+port PipeWire says is not available (`available` no) MUST be in `text-dim`, «not available» at its
+right in `font-mono`, `text-dim`; one whose availability is unknown is as any other.
 
 Acceptance: test `ui_engine_devices_04`; reference `design/ui/engine/devices.png`, «C», «F».
 

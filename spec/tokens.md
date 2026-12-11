@@ -57,7 +57,7 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `sheet` | #2a2d33 | a panel's tab shown, and its heading; under a toolbar button the pointer is over |
 | `tab-behind` | #1c1e22 | a panel's tab not shown |
 | `scrollbar` | #4a4e56 | a scrollbar's thumb |
-| `shadow` | #000000 at 80 %, blurred `shadow-blur`, `shadow-drop` below | under what floats over the graph: Devices and its lists |
+| `shadow` | #000000 at 80 %, its edge soft as a Gaussian blur `shadow-blur` wide, `shadow-drop` below; where `render.shadows` is false, none | under what floats over the graph: Devices and its lists |
 | `own-note` | #2a2618 | under the inspector's note that Patchcord runs what is selected |
 | `port-dot-ring` | #111215 | the ring round a port's dot |
 | `group-line` | #8b9098 | a group's dashed frame |
@@ -135,7 +135,7 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `frame-clear` | 12 px | the least room between a group's frame and a block outside it |
 | `toolbar-height` | 24 px | the toolbar |
 | `toolbar-icon` | 14 px | an icon in the toolbar, across |
-| `find-min` | 200 px | the find field, empty or short |
+| `find-min` | 140 px | the find field, empty or short |
 | `find-max` | 360 px | the find field at its widest |
 | `inspector-width` | 460 px | the inspector, the first time it opens |
 | `inspector-min` | 320 px | the inspector at its narrowest |
