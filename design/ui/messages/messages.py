@@ -78,7 +78,7 @@ LOST = ("Patchcord lost its connection to PipeWire: connection error. What is sh
 LONG = ("PipeWire didn't make the link from Firefox output_FL to USB Audio Device Analog Stereo "
         "playback_FL: link-factory: can't link ports 76 and 67: Operation not permitted.")
 for title, ww, toasts in (
-        ('1 · A MESSAGE: GOES BY ITSELF, A RING ROUND ITS CROSS SHOWING THE TIME LEFT; THE CROSS CLOSES IT SOONER', 1448,
+        ('1 · A NOTICE: GOES BY ITSELF, A RING ROUND ITS CROSS SHOWING THE TIME LEFT; THE CROSS CLOSES IT SOONER', 1448,
          [(NOTE, False, False, .55)]),
         ('2 · AN ERROR: NO RING, IT STAYS TILL CLOSED; THE SPINE\'S COLOUR SAYS ITS SEVERITY', 1448,
          [(GONE, True, False, None)]),

@@ -46,7 +46,6 @@ ORIGIN = PAL['origins']
 SELECTED = '#f5bf5b'
 SEL_INK = '#2a1d05'
 ERROR = '#ff3b3b'  # a link or a node in error; checked against the palette: nearest is «unknown», ΔE2000 15
-MEDIA = {'audio': '#8fb3e8', 'midi': '#f0a35e', 'video': '#e06c9f'}
 LINK_W, LINK_SEL_W = 1.8, 2.6
 DIM_ALPHA = .25
 LINK_PAUSED = .38

@@ -64,7 +64,7 @@ def edge(o, a, b, c, way, state):
 
 out = ['HEAD', '<defs><filter id="desat" filterUnits="userSpaceOnUse" x="-50" y="-50" width="4000" height="20000"><feColorMatrix type="saturate" values="0"/></filter><marker id="arr" markerWidth="8" '
        f'markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="{L.DIM}"/></marker></defs>', 'GROUND']
-out.append(f'<text x="30" y="38" font-family="{L.MONO}" font-size="13" fill="#d99a3c" letter-spacing="1">ENGINE · THE PANELS\' EDGES, THIN · DRAFTS</text>')
+out.append(f'<text x="30" y="38" font-family="{L.MONO}" font-size="13" fill="#d99a3c" letter-spacing="1">ENGINE · THE PANELS\' EDGES, THIN · MOCKUP</text>')
 y = 60
 for title, states in (
         ('1 · AT REST: EVERY LINE PARTING ENGINE\'S PARTS THIN, 1 IN AREA-LINE; A PANEL\'S EDGE THAT DRAGS, THREE DOTS BESIDE IT INSIDE THE PANEL', ('resting', 'resting')),

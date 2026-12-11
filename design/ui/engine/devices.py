@@ -135,7 +135,8 @@ class Columns:
     def __init__(self, devices, room):
         name = max(L.text_w(shown_name(d, devices), SIZE) * 1.04 for d in devices)
         profile = max(words_w(p) for d in devices for p in PROFILES.get(d['name'], [d['profile']])) + FIELD_PAD
-        port = max(words_w(n.rstrip(' -')) for d in devices for side, _, ports, _ in d['nodes'] for n in ports) + FIELD_PAD
+        port = max(words_w(n.rstrip(' -')) for d in devices for side, chosen, ports, _, *block in d['nodes']
+                   for n in ports + block) + FIELD_PAD
         widths = [name, profile, port]
         least = [MIN_NAME, MIN_PROFILE, MIN_PORT]
         fixed = 12 + 12 + 30 + 30 + 12  # the edges, the gaps, the ☆ before each port
@@ -207,9 +208,15 @@ def card(o, cx, cy, col, opened=None, bottom=10**6, devices=None, hover=None, po
         for k in range(count):
             for dx, nodes in ((col.x_in, ins), (col.x_out, outs)):
                 if k < len(nodes):
-                    side, port, ports, default = nodes[k]
+                    side, port, ports, default, *block = nodes[k]
                     star(o, cx + dx - 18, yy + k * ROW + 17, default)
-                    if len(ports) > 1:  # a port to choose: as a profile is chosen
+                    if port is None:    # no route: its name as its block says, dim; in a field
+                        name = block[0]  # where it has routes, though none can be chosen now
+                        if ports:
+                            field(o, cx + dx, yy + k * ROW, col.port, name, L.DIM)
+                        else:
+                            t(o, cx + dx + 7, yy + k * ROW + 16, cut(name, col.port - 7), L.DIM, SIZE)
+                    elif len(ports) > 1:  # a port to choose: as a profile is chosen
                         field(o, cx + dx, yy + k * ROW, col.port, port)
                     else:               # one port: said, where a chosen one's words stand
                         t(o, cx + dx + 7, yy + k * ROW + 16, cut(port, col.port - 7), L.TEXT, SIZE)
@@ -319,6 +326,16 @@ MANY[1] = dict(name='Built-in Audio', profile='Analog Stereo Duplex', icon='card
 MANY = order(MANY)
 
 
+# nodes with no route: the Scarlett in Pro Audio, which has no routes, its nodes named
+# «<card> Pro» (as 7 graphs of the graph base have them); HDMI with no screen plugged in, its
+# one route not available
+NONE = [dict(d) for d in RAW]
+NONE[0] = dict(NONE[0], profile='Pro Audio',
+               nodes=[('out', None, [], True, 'Scarlett 2i2 USB Pro'), ('in', None, [], False, 'Scarlett 2i2 USB Pro')])
+NONE[3] = dict(NONE[3], nodes=[('out', None, ['HDMI / DisplayPort -'], False, 'Radeon HDMI / DisplayPort 1 Output')])
+NONE = order(NONE)
+
+
 def ports_of(ports):
     """A port's name, and whether PipeWire says it is available («-» at its end: `no`;
     `yes` and `unknown` alike)."""
@@ -347,8 +364,9 @@ for title, kw in (
         ('E · ONE PROFILE, TWO OUTPUTS: A LINE A NODE, EACH ITS OWN PORT', dict(on=True, devices=TWO)),
         ('F · A NODE WITH MANY PORTS, ITS ▾ CLICKED: EVERY PORT; ONE PIPEWIRE SAYS IS NOT AVAILABLE, DIM, NOT TO BE CHOSEN', dict(on=True, devices=MANY, port_open=(at(MANY, 'Built-in Audio'), 0))),
         ('G · A NARROW WINDOW: THE TOOLBAR ITS ICONS; EACH COLUMN SHRINKS BY ITS SHARE, ITS WORDS CUT, WHOLE UNDER THE POINTER', dict(on=True, hover=at(DEVICES, 'Radeon HDMI / DisplayPort'), w=700, narrow=3)),
+        ('H · TWO DEVICES OF ONE NAME: THEIR NICKS AFTER IT; IN ORDER OF NAME, THEN DEVICE.NAME', dict(on=True, devices=SAME)),
         ('I · THE INSPECTOR WIDE, DEVICES\' LEAST NOT BESIDE IT: A BAND ACROSS THE TOP, THE INSPECTOR UNDER IT', dict(on=True, uth=True, iw=640)),
-        ('H · TWO DEVICES OF ONE NAME: THEIR NICKS AFTER IT; IN ORDER OF NAME, THEN DEVICE.NAME', dict(on=True, devices=SAME))):
+        ('J · NODES WITH NO ROUTE: THEIR NAMES AS THEIR BLOCKS SAY, DIM; IN A FIELD WHERE ROUTES ARE OFFERED (HDMI, NO SCREEN), ALONE WHERE NONE (PRO AUDIO)', dict(on=True, devices=NONE))):
     ww = kw.pop('w', W)
     out.append(f'<rect x="20" y="{y}" width="{W + 32}" height="{H + 50}" rx="8" fill="{L.BG}" stroke="{L.LINE}"/>')
     t(out, 36, y + 22, title, AMBER, 11, L.MONO, ls=1)

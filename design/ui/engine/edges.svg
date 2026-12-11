@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1520" height="1060" viewBox="0 0 1520 1060">
 <defs><filter id="desat" filterUnits="userSpaceOnUse" x="-50" y="-50" width="4000" height="20000"><feColorMatrix type="saturate" values="0"/></filter><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8b9098"/></marker></defs>
 <rect width="1520" height="1060" fill="#1d1f23"/>
-<text x="30" y="38" font-family="JetBrains Mono, monospace" font-size="13" fill="#d99a3c" letter-spacing="1">ENGINE · THE PANELS' EDGES, THIN · DRAFTS</text>
+<text x="30" y="38" font-family="JetBrains Mono, monospace" font-size="13" fill="#d99a3c" letter-spacing="1">ENGINE · THE PANELS' EDGES, THIN · MOCKUP</text>
 <rect x="20" y="60" width="1480" height="480" rx="8" fill="#23262b" stroke="#3a3e46"/>
 <text x="36" y="82" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">1 · AT REST: EVERY LINE PARTING ENGINE'S PARTS THIN, 1 IN AREA-LINE; A PANEL'S EDGE THAT DRAGS, THREE DOTS BESIDE IT INSIDE THE PANEL</text>
 <clipPath id="w36_96"><rect x="36" y="96" width="1448" height="420" rx="6"/></clipPath>

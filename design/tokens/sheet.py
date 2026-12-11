@@ -87,7 +87,7 @@ for i, (k, c) in enumerate(PT.items()):
     out.append(f'<text x="{x + 34}" y="{y + 44}" font-family="{MONO}" font-size="8" fill="{c}">{c}</text>')
 # rackmounts
 y = 290
-out.append(f'<text x="30" y="{y}" font-family="{MONO}" font-size="10" fill="{DIM}">IN RACK · A RACKMOUNT (ITS BODY: A STAND-IN, CHOSEN WITH RACK) · A FRAME A NODE, IN ITS ORIGIN\'S COLOUR · PORT RINGS IN THEIRS</text>')
+out.append(f'<text x="30" y="{y}" font-family="{MONO}" font-size="10" fill="{DIM}">IN RACK · NOT SPECIFIED YET: A STAND-IN UNTIL RACK IS; ITS BODY, PLATES AND FRAMES\' COLOURS ARE NO TOKENS</text>')
 y += 14
 rows = [
     [(30, 560, 'WH-1000XM4 · one device, and its internal half', [
