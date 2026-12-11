@@ -189,13 +189,17 @@ def card_height(devices):
     return 30 + sum(lines(d)[0] for d in devices) * ROW + 8
 
 
-def card(o, cx, cy, col, opened=None, bottom=10**6, devices=DEVICES, hover=None, port_open=None):
+def card(o, cx, cy, col, opened=None, bottom=10**6, devices=DEVICES, hover=None, port_open=None, docked=0):
     """Every device a line: its name, its profile chosen, its output's and input's port, ★ on the
     default ones; a device with two outputs, or two inputs, a line more for each. opened: the
     device whose profile's list is open; hover: the device whose cut name the pointer is over."""
     ch = card_height(devices)
-    soft_shadow(o, cx, cy, col.width, ch, 6)
-    o.append(f'<rect x="{cx}" y="{cy}" width="{col.width}" height="{ch}" rx="6" fill="{PANEL}" stroke="{L.LINE}"/>')
+    if docked:  # a band across the window, as Under the hood is at its bottom; one line under it
+        o.append(f'<rect x="{cx}" y="{cy}" width="{docked}" height="{ch}" fill="{PANEL}"/>')
+        o.append(f'<line x1="{cx}" y1="{cy + ch}" x2="{cx + docked}" y2="{cy + ch}" stroke="{L.LINE}"/>')
+    else:
+        soft_shadow(o, cx, cy, col.width, ch, 6)
+        o.append(f'<rect x="{cx}" y="{cy}" width="{col.width}" height="{ch}" rx="6" fill="{PANEL}" stroke="{L.LINE}"/>')
     # the radio buttons' columns titled for what they choose, from the buttons' left edge
     for name, dx in (('DEVICE', col.x_name), ('PROFILE', col.x_profile),
                      ('DEFAULT INPUT', col.x_in - 18), ('DEFAULT OUTPUT', col.x_out - 18)):
@@ -277,26 +281,40 @@ def card(o, cx, cy, col, opened=None, bottom=10**6, devices=DEVICES, hover=None,
     return ch
 
 
+def least_width():
+    """The card with each column at its least (UI-ENGINE-DEVICES-03)."""
+    return 2 * 12 + 12 + 2 * 30 + MIN_NAME + MIN_PROFILE + 2 * MIN_PORT
+
+
 def window(o, x, y, w, h, on, opened=None, uth=False, inspector=False, devices=DEVICES, hover=None, port_open=None,
-           narrow=0):
-    iw = 320 if inspector else 0
+           narrow=0, iw=None):
+    """Devices over the graph's upper left corner; where its least doesn't fit beside the
+    inspector, a band across the top, the graph and the inspector under it."""
+    iw = iw if iw is not None else (320 if inspector else 0)
     uh = 170 if uth else 0
-    gw, gh = w - iw, h - TB.H - uh
-    viewport(o, x, y + TB.H, gw, gh)
-    if inspector:
-        o.append(f'<rect x="{x + gw}" y="{y + TB.H}" width="{iw}" height="{gh}" fill="{PANEL}" stroke="{L.LINE}"/>')
-        t(o, x + gw + 18, y + TB.H + 30, 'Scarlett 2i2 USB Analog Stereo', L.TEXT, 13, weight=700)
-        t(o, x + gw + 18, y + TB.H + 48, 'node 47 · Audio/Sink', L.DIM, 9.5, L.MONO)
+    gw = w - iw
+    ch = card_height(devices)
+    docked = on and gw - 2 * EDGE < least_width()
+    top = y + TB.H + (ch if docked else 0)
+    gh = y + h - uh - top
+    viewport(o, x, top, gw, gh)
+    if iw:
+        # one line between parts (UI-ENGINE-LINE-01): its left edge; its top the band's line
+        o.append(f'<rect x="{x + gw}" y="{top}" width="{iw}" height="{gh}" fill="{PANEL}"/>')
+        o.append(f'<line x1="{x + gw}" y1="{top}" x2="{x + gw}" y2="{top + gh}" stroke="{L.LINE}"/>')
+        t(o, x + gw + 18, top + 26, 'Scarlett 2i2 USB Analog Stereo', L.TEXT, 13, weight=700)
+        t(o, x + gw + 18, top + 44, 'node 47 · Audio/Sink', L.DIM, 9.5, L.MONO)
     if uth:
         uy = y + h - uh
         o.append(f'<rect x="{x}" y="{uy}" width="{w}" height="{uh}" fill="{PANEL}" stroke="{L.LINE}"/>')
         t(o, x + 24, uy + 28, 'SYSTEM   OBJECTS 114   PW-TOP   EVENTS 7   PROBLEMS 0   MESSAGES 0', L.DIM, 9, L.MONO, ls=1)
-    if on:
-        ch = card_height(devices)
-        col = Columns(devices, gw)
-        card(o, x + EDGE, y + TB.H + gh - ch - EDGE, col, opened, bottom=y + TB.H + gh, devices=devices, hover=hover,
-             port_open=port_open)
-    TB.strip(o, x, y, w, uth=uth, inspector=inspector, narrow=narrow)
+    if on and docked:
+        card(o, x, y + TB.H, Columns(devices, w + 2 * EDGE), opened, bottom=y + h, devices=devices, hover=hover,
+             port_open=port_open, docked=w)
+    elif on:
+        card(o, x + EDGE, y + TB.H + EDGE, Columns(devices, gw), opened, bottom=y + h, devices=devices,
+             hover=hover, port_open=port_open)
+    TB.strip(o, x, y, w, uth=uth, inspector=bool(iw), narrow=narrow)
     devices_button(o, x, y, w, on, narrow)
 
 
@@ -336,12 +354,13 @@ t(out, 30, 38, 'ENGINE · DEVICES · MOCKUP', AMBER, 13, L.MONO, ls=1)
 y = 60
 for title, kw in (
         ('A · DEVICES OFF: ITS BUTTON IN THE TOOLBAR, BESIDE THE PANELS\'', dict(on=False)),
-        ('B · DEVICES ON (D): A CARD OVER THE GRAPH\'S LOWER LEFT CORNER, FIXED TO THE WINDOW', dict(on=True)),
+        ('B · DEVICES ON (D): A CARD OVER THE GRAPH\'S UPPER LEFT CORNER, UNDER THE TOOLBAR, FIXED TO THE WINDOW', dict(on=True)),
         ('C · A PROFILE\'S ▾ CLICKED: THE PROFILES THE DEVICE OFFERS, OFF AMONG THEM', dict(on=True, opened=1)),
         ('D · THE INSPECTOR AND UNDER THE HOOD ON TOO: THE CARD IN THE GRAPH\'S ROOM\'S CORNER', dict(on=True, uth=True, inspector=True)),
         ('E · ONE PROFILE, TWO OUTPUTS: A LINE A NODE, EACH ITS OWN PORT', dict(on=True, devices=TWO)),
         ('F · A NODE WITH MANY PORTS, ITS ▾ CLICKED: EVERY PORT; ONE PIPEWIRE SAYS IS NOT AVAILABLE, DIM, CHOSEN AS ANY', dict(on=True, devices=MANY, port_open=(1, 0))),
         ('G · A NARROW WINDOW: THE TOOLBAR ITS ICONS; EACH COLUMN SHRINKS BY ITS SHARE, ITS WORDS CUT, WHOLE UNDER THE POINTER', dict(on=True, hover=3, w=700, narrow=3)),
+        ('I · THE INSPECTOR WIDE, DEVICES\' LEAST NOT BESIDE IT: A BAND ACROSS THE TOP, THE INSPECTOR UNDER IT', dict(on=True, uth=True, iw=640)),
         ('H · TWO DEVICES OF ONE NAME: THEIR NICKS AFTER IT; IN ORDER OF NAME, THEN DEVICE.NAME', dict(on=True, devices=SAME))):
     ww = kw.pop('w', W)
     out.append(f'<rect x="20" y="{y}" width="{W + 32}" height="{H + 50}" rx="8" fill="{L.BG}" stroke="{L.LINE}"/>')
