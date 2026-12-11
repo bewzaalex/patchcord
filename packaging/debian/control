@@ -5,7 +5,7 @@ Maintainer: Alex Bevza <bewza_alex@ukr.net>
 Rules-Requires-Root: no
 # The compiler the distribution has that is new enough (INTEGRATION-PACKAGING-BUILD-01): its
 # usual one, else its newer one under a name of its own (Ubuntu 24.04: cargo-1.97; Debian 13:
-# cargo-web). A Vulkan driver for the tests that draw.
+# cargo-web).
 Build-Depends: debhelper-compat (= 13),
                cargo (>= 1.93) | cargo-1.97 | cargo-web,
                rustc (>= 1.93) | rustc-1.97 | rustc-web,
@@ -13,7 +13,6 @@ Build-Depends: debhelper-compat (= 13),
                libclang-dev,
                clang,
                pkgconf,
-               mesa-vulkan-drivers,
 Standards-Version: 4.7.0
 Homepage: https://github.com/bewzaalex/patchcord
 Vcs-Git: https://github.com/bewzaalex/patchcord.git

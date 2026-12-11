@@ -1,0 +1,16 @@
+# The licences Patchcord's crates may be under (cargo-about): a crate under any other stops the
+# source archive from being made. Where a crate offers a choice («MIT OR Apache-2.0»), the first
+# of its licences in this list is taken.
+accepted = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+]
+# what is built into the binaries packages hold
+targets = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
+ignore-dev-dependencies = true

@@ -1,0 +1,51 @@
+# Patchcord for Arch (spec/integration/packaging.md). Built from the release's source archive,
+# crates vendored, without the network (INTEGRATION-PACKAGING-BUILD-02); its pkgver and its
+# sum are written into it by the release workflow.
+# Maintainer: Alex Bevza <bewza_alex at ukr dot net>
+
+pkgname=patchcord
+pkgver=0.0.0
+pkgrel=1
+pkgdesc='PipeWire patchbay (Wayland only)'
+arch=('x86_64' 'aarch64')
+url='https://github.com/bewzaalex/patchcord'
+# Patchcord's own MIT and its fonts' OFL-1.1: the program's own, as Arch has it; the crates'
+# licences in THIRD-PARTY-LICENSES beside them
+license=('MIT' 'OFL-1.1')
+# what Patchcord opens itself as it runs, which makepkg doesn't see
+# (INTEGRATION-PACKAGING-CONTENT-02)
+depends=('gcc-libs' 'glibc' 'libpipewire' 'wayland' 'libxkbcommon' 'vulkan-icd-loader' 'libglvnd'
+         'hicolor-icon-theme')
+makedepends=('cargo' 'clang')
+optdepends=('vulkan-driver: drawing on the GPU'
+            'pipewire: the graph Patchcord shows')
+# makepkg's LTO makes the C that libspa-sys compiles GCC's LTO objects, which Rust's linker
+# (lld) can't read: libspa_rs_types undefined. Built without debug information: no debug package.
+options=('!lto' '!debug')
+source=("https://github.com/bewzaalex/patchcord/releases/download/v$pkgver/$pkgname-$pkgver.tar.xz")
+sha256sums=('SKIP')
+
+build() {
+  cd "$pkgname-$pkgver"
+  export CARGO_TARGET_DIR=target
+  cargo build --release --offline --frozen
+}
+
+check() {
+  cd "$pkgname-$pkgver"
+  export CARGO_TARGET_DIR=target
+  cargo test --release --offline --frozen
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  install -Dm755 target/release/patchcord "$pkgdir/usr/bin/patchcord"
+  install -Dm644 assets/io.github.bewzaalex.Patchcord.desktop \
+    "$pkgdir/usr/share/applications/io.github.bewzaalex.Patchcord.desktop"
+  install -Dm644 assets/icons/io.github.bewzaalex.Patchcord.svg \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/io.github.bewzaalex.Patchcord.svg"
+  install -Dm644 assets/man/patchcord.1 "$pkgdir/usr/share/man/man1/patchcord.1"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" LICENSE THIRD-PARTY-LICENSES \
+    assets/fonts/Inter-LICENSE.txt assets/fonts/JetBrainsMono-LICENSE.txt
+}

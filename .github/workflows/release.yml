@@ -1,0 +1,267 @@
+# A version released: its tag `vX.Y.Z` makes every package of it, checks them, and puts them on its
+# GitHub release (spec/integration/packaging.md). Nothing is released unless every one is made and
+# checked (INTEGRATION-PACKAGING-BUILD-03). Run by hand, it makes and checks them all from the branch
+# and releases nothing: a rehearsal.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # The source archive every package is built from, crates vendored, their licences' texts in it
+  # (INTEGRATION-PACKAGING-BUILD-02, CONTENT-01); the PKGBUILD and the Flatpak's manifest with its
+  # sum written in.
+  source:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: The tag names Cargo.toml's version
+        id: version
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "the tag is $GITHUB_REF_NAME, Cargo.toml says $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: cargo-about
+        run: cargo install --locked --features cli cargo-about@0.9.3
+
+      - name: The source archive
+        run: |
+          version=${{ steps.version.outputs.version }}
+          dir=patchcord-$version
+          git archive --prefix="$dir/" HEAD | tar -x
+          cd "$dir"
+          mkdir .cargo && cargo vendor --locked vendor > .cargo/config.toml
+          # stops on a crate under a licence packaging/licenses/about.toml doesn't accept
+          cargo about generate -c packaging/licenses/about.toml \
+              packaging/licenses/about.hbs -o THIRD-PARTY-LICENSES
+          # dpkg-buildpackage asks for debian/ at the root
+          cp -r packaging/debian debian
+          cd ..
+          # dated as the last commit: the same archive each time
+          mkdir out
+          tar --sort=name --mtime="@$(git log -1 --format=%ct)" --owner=0 --group=0 \
+              -cJf "out/$dir.tar.xz" "$dir"
+
+      - name: The PKGBUILD and the Flatpak's manifest, the archive's sum in them
+        run: |
+          version=${{ steps.version.outputs.version }}
+          sum=$(sha256sum "out/patchcord-$version.tar.xz" | cut -d' ' -f1)
+          sed -e "s/^pkgver=.*/pkgver=$version/" -e "s/^sha256sums=.*/sha256sums=('$sum')/" \
+              packaging/arch/PKGBUILD > out/PKGBUILD
+          sed -e "s|^\(        url: \).*|\1https://github.com/bewzaalex/patchcord/releases/download/v$version/patchcord-$version.tar.xz|" \
+              -e "s|^\(        sha256: \).*|\1'$sum'|" \
+              packaging/flatpak/io.github.bewzaalex.Patchcord.yml > out/io.github.bewzaalex.Patchcord.yml
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source
+          path: out/
+
+  # A .deb or an .rpm for each distribution's release, each architecture
+  # (INTEGRATION-PACKAGING-TARGETS-01): built in that release, with its own compiler and libraries
+  # (BUILD-01), without the network: cargo --offline (BUILD-02).
+  package:
+    needs: source
+    strategy:
+      fail-fast: true
+      matrix:
+        # The list of the releases packaged for (INTEGRATION-PACKAGING-TARGETS-02): each one's
+        # support ends as its distribution announces it. Added by hand as a distribution releases.
+        # Not built: Ubuntu 22.04 LTS. Its PipeWire 0.3.48 is older than the pipewire crate
+        # builds against.
+        target:
+          - { name: Ubuntu 24.04 LTS, id: ubuntu-24.04, image: 'ubuntu:24.04', format: deb, support-ends: 2029-05-31 }
+          - { name: Ubuntu 26.04 LTS, id: ubuntu-26.04, image: 'ubuntu:26.04', format: deb, support-ends: 2031-05-29 }
+          - { name: Debian 13, id: debian-13, image: 'debian:13', format: deb, support-ends: 2028-08-09 }
+          - { name: Fedora 44, id: fedora-44, image: 'fedora:44', format: rpm, support-ends: 2027-06-02 }
+          - { name: Fedora 45, id: fedora-45, image: 'fedora:45', format: rpm, support-ends: 2027-12-08 }
+        arch:
+          - { name: amd64, runner: ubuntu-24.04 }
+          - { name: arm64, runner: ubuntu-24.04-arm }
+    name: ${{ matrix.target.name }} ${{ matrix.arch.name }}
+    runs-on: ${{ matrix.arch.runner }}
+    container: ${{ matrix.target.image }}
+    steps:
+      - name: Still supported
+        run: |
+          if [ "$(date +%F)" \> "${{ matrix.target.support-ends }}" ]; then
+            echo "${{ matrix.target.name }}: support ended ${{ matrix.target.support-ends }}; take it out of the list"
+            exit 1
+          fi
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: source
+
+      - name: Unpacked
+        run: tar -xJf patchcord-${{ needs.source.outputs.version }}.tar.xz
+
+      - name: .deb
+        if: matrix.target.format == 'deb'
+        working-directory: patchcord-${{ needs.source.outputs.version }}
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y --no-install-recommends dpkg-dev debhelper lintian
+          # its version tells its release apart: ~ubuntu24.04, ~debian13 (CONTENT-01)
+          . /etc/os-release
+          version=${{ needs.source.outputs.version }}
+          printf 'patchcord (%s-1~%s%s) unstable; urgency=medium\n\n  * Patchcord %s.\n\n -- Alex Bevza <bewza_alex@ukr.net>  %s\n' \
+              "$version" "$ID" "$VERSION_ID" "$version" "$(date -R)" > debian/changelog
+          apt-get build-dep -y ./
+          dpkg-buildpackage -b -us -uc
+          lintian --fail-on error ../*.deb
+          mkdir ../packages && mv ../*.deb ../packages/
+
+      - name: .rpm
+        if: matrix.target.format == 'rpm'
+        working-directory: patchcord-${{ needs.source.outputs.version }}
+        run: |
+          dnf install -y rpm-build rpmlint 'dnf-command(builddep)'
+          version=${{ needs.source.outputs.version }}
+          sed -e "s/^Version:\(\s*\).*/Version:\1$version/" -e '/^%changelog/q' \
+              packaging/fedora/patchcord.spec > patchcord.spec
+          printf '* %s Alex Bevza <bewza_alex@ukr.net> - %s-1\n- Patchcord %s.\n' \
+              "$(LC_ALL=C date '+%a %b %d %Y')" "$version" "$version" >> patchcord.spec
+          mkdir -p ~/rpmbuild/SOURCES && cp ../patchcord-$version.tar.xz ~/rpmbuild/SOURCES/
+          dnf builddep -y patchcord.spec
+          rpmbuild -bb patchcord.spec
+          rpmlint -r packaging/fedora/patchcord.rpmlintrc patchcord.spec ~/rpmbuild/RPMS/*/*.rpm
+          mkdir ../packages && mv ~/rpmbuild/RPMS/*/*.rpm ../packages/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package ${{ matrix.target.id }} ${{ matrix.arch.name }}
+          path: packages/
+
+  # Each package installed into a clean container of its release from its archive alone, and
+  # asked its version (INTEGRATION-PACKAGING-CHECK-01).
+  installed:
+    needs: [source, package]
+    strategy:
+      matrix:
+        target:
+          - { id: ubuntu-24.04, image: 'ubuntu:24.04' }
+          - { id: ubuntu-26.04, image: 'ubuntu:26.04' }
+          - { id: debian-13, image: 'debian:13' }
+          - { id: fedora-44, image: 'fedora:44' }
+          - { id: fedora-45, image: 'fedora:45' }
+        arch:
+          - { name: amd64, runner: ubuntu-24.04 }
+          - { name: arm64, runner: ubuntu-24.04-arm }
+    name: installed on ${{ matrix.target.id }} ${{ matrix.arch.name }}
+    runs-on: ${{ matrix.arch.runner }}
+    container: ${{ matrix.target.image }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: package ${{ matrix.target.id }} ${{ matrix.arch.name }}
+      - name: Installed, and answers
+        run: |
+          if command -v apt-get >/dev/null; then
+            apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y ./*.deb
+          else
+            dnf install -y ./*.rpm
+          fi
+          patchcord --version | grep -x "Patchcord ${{ needs.source.outputs.version }}"
+
+  # The PKGBUILD built in Arch, installed and asked its version; checked by namcap. Arch's image
+  # is amd64 only.
+  arch:
+    needs: source
+    runs-on: ubuntu-24.04
+    container: archlinux:latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: source
+      - name: Built, checked, installed
+        run: |
+          pacman -Syu --noconfirm --needed base-devel namcap
+          useradd -m builder
+          mkdir /build && cp PKGBUILD patchcord-*.tar.xz /build/ && chown -R builder /build
+          cd /build
+          namcap PKGBUILD
+          . ./PKGBUILD
+          pacman -S --noconfirm --needed "${makedepends[@]}" "${depends[@]}"
+          su builder -c 'makepkg --noconfirm'
+          namcap *.pkg.tar.zst | tee namcap.log
+          ! grep -q ' E: ' namcap.log
+          pacman -U --noconfirm *.pkg.tar.zst
+          patchcord --version | grep -x "Patchcord ${{ needs.source.outputs.version }}"
+
+  # The Flatpak, for each architecture: built and its tests run in the SDK, installed and asked its
+  # version.
+  flatpak:
+    needs: source
+    strategy:
+      matrix:
+        arch:
+          - { name: x86_64, runner: ubuntu-24.04 }
+          - { name: aarch64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.arch.runner }}
+    container:
+      image: fedora:45
+      # flatpak-builder's sandbox (bubblewrap) needs it
+      options: --privileged
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: source
+      - name: Built, installed, answers
+        run: |
+          dnf install -y flatpak flatpak-builder
+          flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          # the archive beside it, not yet on the release
+          sed -i -e "s|^\(        \)url: .*|\1path: patchcord-${{ needs.source.outputs.version }}.tar.xz|" \
+              io.github.bewzaalex.Patchcord.yml
+          flatpak-builder --install-deps-from=flathub --repo=repo --force-clean build \
+              io.github.bewzaalex.Patchcord.yml
+          mkdir packages
+          flatpak build-bundle repo \
+              "packages/patchcord-${{ needs.source.outputs.version }}-${{ matrix.arch.name }}.flatpak" \
+              io.github.bewzaalex.Patchcord
+          flatpak install -y --noninteractive packages/*.flatpak
+          flatpak run io.github.bewzaalex.Patchcord --version \
+              | grep -x "Patchcord ${{ needs.source.outputs.version }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flatpak ${{ matrix.arch.name }}
+          path: packages/
+
+  # Everything on the version's GitHub release, with their SHA-256 sums (HANDED-01)
+  release:
+    needs: [source, installed, arch, flatpak]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: On the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir files
+          find artifacts -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.flatpak' \
+              -o -name '*.tar.xz' -o -name 'PKGBUILD' \) -exec cp {} files/ \;
+          cd files && sha256sum * > SHA256SUMS && cd ..
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+              --title "Patchcord ${{ needs.source.outputs.version }}" --verify-tag files/*

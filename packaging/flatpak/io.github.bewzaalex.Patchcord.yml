@@ -1,0 +1,40 @@
+# Patchcord as a Flatpak, for every distribution not packaged natively
+# (spec/integration/packaging.md, INTEGRATION-PACKAGING-TARGETS-01). Built from the release's source
+# archive, crates vendored, without the network (INTEGRATION-PACKAGING-BUILD-02); the archive's
+# url and sum are written into it by the release workflow.
+id: io.github.bewzaalex.Patchcord
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+  # libclang, for the bindings to PipeWire (bindgen): the SDK has none of its own
+  - org.freedesktop.Sdk.Extension.llvm23
+command: patchcord
+finish-args:
+  # a Wayland window, drawn on the GPU (INTEGRATION-DESKTOP-WINDOW-01, RENDER-01)
+  - --socket=wayland
+  - --device=dri
+  # PipeWire's own socket: the whole graph, as a patchbay needs it
+  - --filesystem=xdg-run/pipewire-0
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin:/usr/lib/sdk/llvm23/bin
+  prepend-ld-library-path: /usr/lib/sdk/llvm23/lib
+modules:
+  - name: patchcord
+    buildsystem: simple
+    build-options:
+      env:
+        CARGO_HOME: /run/build/patchcord/cargo-home
+        LIBCLANG_PATH: /usr/lib/sdk/llvm23/lib
+    build-commands:
+      - cargo build --release --offline --frozen
+      - cargo test --release --offline --frozen
+      - install -Dm755 target/release/patchcord /app/bin/patchcord
+      - install -Dm644 assets/io.github.bewzaalex.Patchcord.desktop /app/share/applications/io.github.bewzaalex.Patchcord.desktop
+      - install -Dm644 assets/icons/io.github.bewzaalex.Patchcord.svg /app/share/icons/hicolor/scalable/apps/io.github.bewzaalex.Patchcord.svg
+      - install -Dm644 -t /app/share/licenses/io.github.bewzaalex.Patchcord LICENSE THIRD-PARTY-LICENSES assets/fonts/Inter-LICENSE.txt assets/fonts/JetBrainsMono-LICENSE.txt
+    sources:
+      - type: archive
+        url: https://github.com/bewzaalex/patchcord/releases/download/v0.0.0/patchcord-0.0.0.tar.xz
+        sha256: '0000000000000000000000000000000000000000000000000000000000000000'
