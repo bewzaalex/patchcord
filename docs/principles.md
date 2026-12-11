@@ -56,8 +56,9 @@ them away itself, as it runs those nodes (BEHAVIOR-ENGINE-LINK-05).
 ## P-6 — Private by default
 
 What Patchcord makes for others to see (a picture, a report, a log, a screenshot in the
-repository) shows no private data: no MAC addresses, no serial numbers, no names of the
-user's own devices or of the user.
+repository) shows no private data: no MAC addresses, no serial numbers, no host name, no names
+the user gave their devices, and no name of the user. A device's make and model, as its maker
+names it («WH-1000XM4», «Scarlett 2i2 4th Gen»), is not private: many people own one.
 
 ## P-7 — Measure before making faster
 
