@@ -155,6 +155,15 @@ fn ui_engine_devices_01() {
             .count();
         assert_eq!(soft, usize::from(shadows), "shadows {shadows}");
     }
+
+    // a wheel or a pinch over the card: the graph neither moved nor zoomed
+    let (mut r, pic) = shown();
+    let over = on(label(&pic, "Scarlett 2i2 USB"));
+    r.app.pointer_moved(over);
+    let view = r.app.view();
+    r.app.wheel(patchcord::ui::Wheel::Lines(2.0));
+    r.app.pinch(0.2);
+    assert_eq!(r.app.view(), view, "nothing to the graph");
 }
 
 #[test]

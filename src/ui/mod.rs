@@ -1104,8 +1104,10 @@ impl App {
     }
 
     /// A touchpad's pinch, over the graph (BEHAVIOR-ENGINE-NAV-01).
+    /// A touchpad's pinch zooms the graph about the pointer, never over Devices' card
+    /// (BEHAVIOR-ENGINE-NAV-01, UI-ENGINE-DEVICES-01).
     pub fn pinch(&mut self, delta: f32) {
-        if self.on_graph(self.pointer_at) {
+        if self.on_graph(self.pointer_at) && !self.devices.over(self.pointer_at) {
             self.view.zoom_at(self.pointer_at, 1.0 + delta);
             self.redraw();
         }

@@ -112,6 +112,12 @@ git keeps its history.
 - The channel from the PipeWire thread to the window has no bound: a window that stalls while
   the graph keeps changing lets it grow.
 - 1:1 (`View::actual_size`) sometimes gives a zoom of 0.99999994, not exactly 1.
+- No test fails when `Layout::kept` no longer refuses a change that brings a block nearer a
+  group's frame; no graph found yet where that breaks UI-ENGINE-LAYOUT-02: a group's case for
+  ui_engine_layout_06, once one is (review of d62c290).
+- `layout::walk` and `pod::value` recurse as deep as a chain or a parameter goes: a chain of
+  many thousands of nodes could overflow the stack; no real graph is near it (review of
+  d62c290).
 - Fit on a graph too wide even at `zoom-min` keeps it centred, cutting its left: its first
   column and «not linked» out of sight. A graph too tall keeps its top.
 - The find field draws its magnifier itself, its line 1.3 wide where the toolbar's icons have
