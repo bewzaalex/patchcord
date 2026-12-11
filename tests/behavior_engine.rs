@@ -259,6 +259,56 @@ fn behavior_engine_link_03() {
     assert_eq!(r.app.carried().unwrap().held, Some(11));
     r.named(NamedKey::Escape);
     r.app.release();
+
+    // Devices' card: no port held whose dot is under it, nor with the pointer over it; tried
+    // at its bottom edge, the dot and the pointer each on one side of it
+    r.key("d", false, false);
+    let pic = r.draw();
+    let bottom = pic
+        .drawn()
+        .iter()
+        .filter(|d| d.look == Look::solid(PANEL_GROUND))
+        .filter(|d| d.points.iter().all(|p| p[1] > TOOLBAR_HEIGHT))
+        .flat_map(|d| d.points.iter().map(|p| p[1]))
+        .fold(0.0, f32::max);
+    assert!(bottom > TOOLBAR_HEIGHT, "Devices' card drawn");
+    let x = pic
+        .labels
+        .iter()
+        .find(|l| l.text == "DEVICE")
+        .expect("its title")
+        .x
+        + 10.0;
+    let at = |r: &mut Running, dot_y: f32| {
+        r.app.pointer_moved([640.0, 400.0]);
+        let dot = r.dot(11);
+        r.app.wheel(Wheel::Pixels([x - dot[0], dot_y - dot[1]]));
+        r.dot(11)
+    };
+    // the dot under the card, the pointer just below it, within link-snap
+    let dot = at(&mut r, bottom - 2.0);
+    r.press_and_move(r.dot(31), [dot[0], bottom + 2.0]);
+    assert_eq!(
+        r.app.carried().unwrap().held,
+        None,
+        "its dot under the card"
+    );
+    r.named(NamedKey::Escape);
+    r.app.release();
+    // the dot just below the card, the pointer over it
+    let dot = at(&mut r, bottom + 2.0);
+    r.press_and_move(r.dot(31), [dot[0], bottom - 2.0]);
+    assert_eq!(
+        r.app.carried().unwrap().held,
+        None,
+        "the pointer over the card"
+    );
+    // the same, both below the card: held
+    r.app.pointer_moved([dot[0], bottom + 3.0]);
+    assert_eq!(r.app.carried().unwrap().held, Some(11), "both in sight");
+    r.named(NamedKey::Escape);
+    r.app.release();
+    assert!(r.asked().is_empty());
 }
 
 #[test]

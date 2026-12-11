@@ -516,9 +516,15 @@ impl App {
     /// hidden under the toolbar or a panel (BEHAVIOR-ENGINE-LINK-03).
     pub(super) fn carry_to(&mut self) {
         let at = self.view.to_scene(self.pointer_at);
-        let pointer_on_graph = self.on_graph(self.pointer_at);
+        // in the graph's room, and not under Devices' card or a list of it (P-1: never held to
+        // what isn't shown; BEHAVIOR-ENGINE-LINK-03)
+        let devices = &self.devices;
+        let pointer_on_graph = self.on_graph(self.pointer_at) && !devices.over(self.pointer_at);
         let (room, view) = (self.graph_room(), self.view);
-        let seen = |dot: [f32; 2]| super::in_room(view.to_window(dot), room);
+        let seen = |dot: [f32; 2]| {
+            let at = view.to_window(dot);
+            super::in_room(at, room) && !devices.over(at)
+        };
         let Some(layout) = &self.layout else { return };
         let Some(c) = &mut self.carrying else { return };
         c.at = at;
