@@ -832,8 +832,9 @@ fn radio(pic: &mut Picture, mid: [f32; 2], on: bool) {
 
 /// A soft shadow under what floats over the graph: its shape `shadow-drop` below, its edge
 /// soft as a Gaussian blur `shadow-blur` wide (sigma half of it, as CSS's blur), worked out
-/// for each pixel on the GPU (spec/tokens.md `shadow`). One quad: the old way, an image blurred
-/// on the CPU, cost frames.
+/// for each pixel on the GPU (spec/tokens.md `shadow`). One quad: measured on `stress` with
+/// Devices on, as fast as no shadow within noise; rings of growing alpha, tried before it, took
+/// a link carried 36 to 44 ms a frame with llvmpipe, this 28 to 32 (f8ba8eb).
 fn shadow(pic: &mut Picture, [x, y, w, h]: Rect, radius: f32) {
     let sigma = SHADOW_BLUR / 2.0;
     let caster = [x, y + SHADOW_DROP, w, h];

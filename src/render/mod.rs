@@ -117,7 +117,10 @@ pub struct Renderer {
     /// The text of what floats over the window's own (`Picture::float`).
     floating_text: TextRenderer,
     /// The window's text, shaped once and kept while it is shown: a panel's lines stay the
-    /// same from frame to frame, while a notice's ring asks for a frame each 16 ms.
+    /// same from frame to frame, while a notice's ring asks for a frame each 16 ms. Measured on
+    /// `stress` with the inspector, Under the hood and Devices open, the same frame drawn again
+    /// (P-7): on the reference machine's GPU 2.9 ms a frame kept, 4.2 ms shaped each time
+    /// (median, three runs each); with llvmpipe 24.2 ms against 25.7 ms.
     window_shaped: HashMap<ShapeKey, Shaped>,
     viewport: Viewport,
     /// `text.hinting`
