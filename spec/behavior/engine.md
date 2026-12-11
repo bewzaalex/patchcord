@@ -383,7 +383,7 @@ WirePlumber to keep (P-5), and the list closes. A profile PipeWire says is not a
 NOT be asked for: clicked, nothing is asked and the list stays open. As WirePlumber chooses
 none that is not available, neither does the user here: HDMI with no screen has no route, and
 what plays to it goes nowhere. Esc, or a click anywhere else, MUST close a list with nothing
-chosen. Where PipeWire refuses, nothing changes and Patchcord says why (UI-MESSAGES-TEXT-15).
+chosen; a click on a toolbar's button does what it does too (BEHAVIOR-ENGINE-TOOLBAR-01). Where PipeWire refuses, nothing changes and Patchcord says why (UI-MESSAGES-TEXT-15).
 
 Cases:
 - Off chosen: the device's nodes go from the graph, its line stays, dim;
