@@ -853,7 +853,9 @@ a line `devices-row` high: a profile's as wide as its column, a port's as wide a
 and «not available»; every profile the device offers, Off among them, or every port the node
 offers; the one chosen now in `selected`, the one under the pointer on `sheet`. A profile or a
 port PipeWire says is not available (`available` no) MUST be in `text-dim`, «not available» at its
-right in `font-mono`, `text-dim`; one whose availability is unknown is as any other.
+right in `font-mono`, `text-dim`, and MUST NOT be on `sheet` under the pointer: it can't be
+chosen (BEHAVIOR-ENGINE-DEVICES-02, 03). One chosen now that is not available is in `selected`
+as any chosen; one whose availability is unknown is as any other.
 
 Acceptance: test `ui_engine_devices_04`; reference `design/ui/engine/devices.png`, «C», «F».
 

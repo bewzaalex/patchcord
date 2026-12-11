@@ -357,21 +357,28 @@ Acceptance: test `behavior_engine_devices_01`.
 ### BEHAVIOR-ENGINE-DEVICES-02 — A profile chosen
 
 A profile clicked in a device's list MUST ask PipeWire to give the device that profile, for
-WirePlumber to keep (P-5), a profile not available as any other, and the list closes. Esc, or a click anywhere else, MUST close a
-list with nothing chosen. Where PipeWire refuses, nothing changes and Patchcord says why
-(UI-MESSAGES-TEXT-15).
+WirePlumber to keep (P-5), and the list closes. A profile PipeWire says is not available MUST
+NOT be asked for: clicked, nothing is asked and the list stays open. As WirePlumber chooses
+none that is not available, neither does the user here: HDMI with no screen has no port, and
+what plays to it goes nowhere. Esc, or a click anywhere else, MUST close a list with nothing
+chosen. Where PipeWire refuses, nothing changes and Patchcord says why (UI-MESSAGES-TEXT-15).
 
 Cases:
 - Off chosen: the device's nodes go from the graph, its line stays, dim;
-- the profile it has chosen again: nothing asked.
+- the profile it has chosen again: nothing asked;
+- HDMI's profile with no screen plugged in, not available: nothing asked, the list open.
 
 Acceptance: test `behavior_engine_devices_02`.
 
 ### BEHAVIOR-ENGINE-DEVICES-03 — A port chosen
 
 A port clicked in a node's list MUST ask PipeWire to make it the node's port, for WirePlumber
-to keep, a port not available as any other; the list closes. Where PipeWire refuses, Patchcord
-says why (UI-MESSAGES-TEXT-16).
+to keep; the list closes. A port PipeWire says is not available MUST NOT be asked for: clicked,
+nothing is asked and the list stays open. Where PipeWire refuses, Patchcord says why
+(UI-MESSAGES-TEXT-16).
+
+Cases:
+- headphones not plugged in, their port not available: nothing asked, the list open.
 
 Acceptance: test `behavior_engine_devices_03`.
 
