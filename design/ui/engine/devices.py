@@ -230,7 +230,11 @@ def card(o, cx, cy, col, opened=None, bottom=10**6, devices=None, hover=None, po
         outs = [n for n in d['nodes'] if n[0] == 'out']
         ports = outs[k][2]
         lh = len(ports) * ROW + 8
-        px, lw = cx + col.x_out, max(col.port, words_w('Digital Output (S/PDIF)') + 90)
+        # as wide as its field, wider only where a route, and «not available» beside one that
+        # is, wouldn't fit: its words, 7 each side, 4 more, and «not available» 24 from them
+        said = L.mono_w('not available', 9) + 24
+        px = cx + col.x_out
+        lw = max([col.port] + [words_w(n) + (0 if ok else said) + 2 * 7 + 4 for n, ok in ports_of(ports)])
         ly = rows[i] + k * ROW + FIELD_H + 2
         if ly + lh > bottom:
             ly = rows[i] + k * ROW - 2 - lh
