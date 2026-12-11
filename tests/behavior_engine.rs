@@ -152,6 +152,12 @@ fn behavior_engine_link_03() {
     assert_eq!(r.app.carried().unwrap().held, Some(31), "just within");
     r.app.pointer_moved([to[0] + snap + 1.0, to[1]]);
     assert_eq!(r.app.carried().unwrap().held, None, "just past");
+    // two ports within link-snap: held to the nearest
+    let (fl, fr) = (r.dot(31), r.dot(32));
+    let between = [fl[0] + (fr[0] - fl[0]) * 0.7, fl[1] + (fr[1] - fl[1]) * 0.7];
+    assert!((between[1] - fl[1]).abs() < snap, "both within link-snap");
+    r.app.pointer_moved(between);
+    assert_eq!(r.app.carried().unwrap().held, Some(32), "the nearest");
     r.app.pointer_moved([to[0] + 6.0, to[1] + 6.0]);
     let g = r.app.graph();
     let layout = r.app.layout().unwrap();
@@ -726,6 +732,38 @@ fn behavior_engine_nav_03() {
     assert_eq!(r.app.view().zoom, 1.0);
     assert!(near_point(r.in_window(there), middle), "about the middle");
 
+    // F within zoom-min and zoom-max (NAV-01): one small node at most zoom-max; a chain far
+    // wider than the window at least zoom-min
+    let mut r = Running::new(
+        Dump::new()
+            .node(10, json!({ "media.class": "Audio/Sink" }))
+            .audio(11, 10, "input", "playback_FL", "FL"),
+    );
+    r.key("f", false, false);
+    assert_eq!(
+        r.app.view().zoom,
+        patchcord::tokens::ZOOM_MAX,
+        "at most zoom-max"
+    );
+    let mut long = Dump::new();
+    for k in 0..40u32 {
+        let n = 100 + k * 10;
+        long = long
+            .node(n, json!({ "media.class": "Audio/Sink" }))
+            .audio(n + 1, n, "input", "in", "FL")
+            .audio(n + 2, n, "output", "out", "FL");
+        if k > 0 {
+            long = long.link(n + 3, (n - 10, n - 8), (n, n + 1), "active");
+        }
+    }
+    let mut r = Running::new(long);
+    r.key("f", false, false);
+    assert_eq!(
+        r.app.view().zoom,
+        patchcord::tokens::ZOOM_MIN,
+        "at least zoom-min"
+    );
+
     // a big graph, then most of it gone: F fits what is left, not where the gone nodes stood
     r = Running::new(common::test_dump("showcase"));
     for id in [
@@ -1088,6 +1126,9 @@ fn behavior_engine_find_03() {
     assert_eq!(r.app.selection(), Some(Selection::Node(60)));
     assert!(in_sight(&r, 60), "moved to show it");
     assert_eq!(r.app.find_said().as_deref(), Some("1 of 2"));
+    // a found node selected: dimmed as any selection is, the other match with the rest
+    assert!(!r.app.focus().dimmed(60));
+    assert!(r.app.focus().dimmed(70), "the other match dimmed");
     r.named(NamedKey::Enter);
     assert_eq!(r.app.selection(), Some(Selection::Node(70)));
     assert!(in_sight(&r, 70));
@@ -1104,6 +1145,10 @@ fn behavior_engine_find_03() {
         Some(Selection::Node(70)),
         "Shift+Enter: the one before"
     );
+    // typing again drops the selection: what is found shows, both matches as they are
+    r.named(NamedKey::Backspace);
+    assert_eq!(r.app.selection(), None, "typing drops the selection");
+    assert!(!r.app.focus().dimmed(60) && !r.app.focus().dimmed(70));
     // the second match goes: the field says what is left, never «2 of 1»
     r.send(Update::Remove(71));
     r.send(Update::Remove(70));

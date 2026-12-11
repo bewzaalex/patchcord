@@ -398,12 +398,7 @@ impl App {
                 _ => None,
             };
         }
-        let focus = match (&self.carrying, self.selection, &self.find) {
-            (Some(c), _, _) => Focus::of_carry(&self.graph, c.from(), c.takers(), c.moving()),
-            (None, Some(s), _) => Focus::of_selection(&self.graph, s),
-            (None, None, Some(f)) if !f.text.is_empty() => Focus::of_search(&f.matches),
-            _ => Focus::default(),
-        };
+        let focus = self.focus();
         let mut chosen = Picture::chosen(&self.graph, layout, &focus);
         if let Some(c) = &self.carrying {
             chosen.append(Picture::carried(
@@ -419,6 +414,17 @@ impl App {
             s.renderer.set_focus(focus, chosen);
         }
         self.redraw();
+    }
+
+    /// What stays as it is and what is dimmed now: a link carried, else the selection, else
+    /// what the find field found (UI-ENGINE-SELECT, BEHAVIOR-ENGINE-FIND-02, 03).
+    pub fn focus(&self) -> Focus {
+        match (&self.carrying, self.selection, &self.find) {
+            (Some(c), _, _) => Focus::of_carry(&self.graph, c.from(), c.takers(), c.moving()),
+            (None, Some(s), _) => Focus::of_selection(&self.graph, s),
+            (None, None, Some(f)) if !f.text.is_empty() => Focus::of_search(&f.matches),
+            _ => Focus::default(),
+        }
     }
 
     fn select(&mut self, selection: Option<Selection>) {
