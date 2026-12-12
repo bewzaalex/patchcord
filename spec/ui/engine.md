@@ -223,13 +223,35 @@ Cases:
 
 Acceptance: test `ui_engine_line_02`; reference `design/ui/engine/devices.png`, «B», «D», «K».
 
+### UI-ENGINE-LIGHT-01 — The graph's room lit
+
+The graph's room MUST be lit by `scene-light`: brightest at `scene-light-middle`, darker toward
+its edges, reaching `scene-light-reach`; an oval as the room is, so it looks the same in any
+window. It MUST be fixed to the room, not to the graph: the graph moved or zoomed, it stays; the
+room changed (the window resized, a panel shown or hidden, its edge dragged), it is the new
+room's. The panels over the graph are not lit. What on the graph is drawn in the ground's
+colour, so nothing under it shows through, MUST take the light where it stands: a dimmed block's
+body, `block` faded onto it (UI-ENGINE-SELECT); the ground under a dimmed port's dot; an error
+mark's ring and cross. Where `render.scene_light` is false, the room is `background` alone, and
+they take `background`.
+
+Cases:
+- the graph moved and zoomed: the light where it was;
+- the inspector shown: the light the narrower room's, its middle moved with it;
+- a dimmed block at the light's middle and one at its edge: each its body the light where it
+  stands, faded with `block`;
+- `render.scene_light` false: `background`, no light.
+
+Acceptance: test `ui_engine_light_01`; reference `design/ui/engine/devices.png`;
+`design/ui/engine/inspector.png`, «1», dimmed blocks on the light.
+
 ## The block
 
 ### UI-ENGINE-BLOCK-01 — One block a node
 
-Each node on the graph MUST be drawn as one block in `block`, on the graph's `background`,
-`block-width` wide (tokens.md): `block-head` for what it says (UI-ENGINE-BLOCK-03), then
-`port-row` a row of ports.
+Each node on the graph MUST be drawn as one block in `block`, on the graph's ground
+(UI-ENGINE-LIGHT-01), `block-width` wide (tokens.md): `block-head` for what it says
+(UI-ENGINE-BLOCK-03), then `port-row` a row of ports.
 
 Acceptance: test `ui_engine_block_01` on the test graphs.
 

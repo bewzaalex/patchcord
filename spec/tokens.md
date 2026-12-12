@@ -43,7 +43,8 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 
 | Token | Value | Meaning |
 |---|---|---|
-| `background` | #1d1f23 | behind the graph |
+| `background` | #1d1f23 | behind the graph, where `render.scene_light` is false |
+| `scene-light` | #302f31 at its middle, #1e1f22 at 55 % of its reach, #111214 at its reach and beyond | the graph's room lit: a warm light a little above its middle, darker toward its edges (UI-ENGINE-LIGHT-01) |
 | `block` | #2b2e34 | inside a block |
 | `text` | #e3e5e8 | names, port names |
 | `text-dim` | #8b9098 | id and class, what a node carries, a nameless node's id |
@@ -166,3 +167,5 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `devices-route-min` | 100 px | each of its DEFAULT INPUT and OUTPUT at its narrowest |
 | `shadow-blur` | 10 px | how soft a shadow is: its blur's standard deviation |
 | `shadow-drop` | 6 px | how far below a list of Devices its shadow falls |
+| `scene-light-middle` | 50 %, 45 % | where `scene-light` is brightest: across the graph's room's width, down its height |
+| `scene-light-reach` | 70 % | how far `scene-light` reaches from its middle: of the room's width across, of its height up and down |
