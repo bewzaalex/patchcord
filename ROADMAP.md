@@ -23,16 +23,13 @@ git keeps its history.
   shipped beside it; or always the system's own, the packages depending on the distribution's
   font packages. A change to the specification, then to packaging.
 - Packaging, beside spec/integration/packaging.md:
-  - The release workflow rehearsed (2026-12-12): every package made and checked, amd64 and
-    arm64; its release job runs on a tag only, so first with the first version, the ~ written
-    _ in the files' names with it.
   - The install checks (deb-installed, rpm-installed) take the version from prepare only to
     compare `patchcord --version` with it, so GitHub draws a line from prepare to each across
     the graph: they could take it from the package itself (`dpkg-deb -f`, `rpm -qp`), each
     then needing only its own package's job.
   - The release workflow doesn't yet check each package's file list against
     INTEGRATION-PACKAGING-CONTENT-01's table, as its acceptance says: to be added before the
-    rehearsal.
+    next release.
   - Later: PipeWire, WirePlumber and a headless Wayland compositor inside the container, so
     INTEGRATION-PACKAGING-CONTENT-02 is checked without a hand.
   - Later: the PKGBUILD published to the AUR, the Flatpak to Flathub.
@@ -83,6 +80,10 @@ git keeps its history.
   its clicks (review question 9).
 - A filter for the graph: choosing which nodes it shows. P-1 has Engine leave out nothing, so
   how it stays honest (what is hidden, and that it is) to be settled first.
+- A legend: what Engine's colours, lines and marks mean (origins, media types, dashed and
+  passive links, errors, groups' frames), at hand in the window.
+- A report for diagnostics: what Patchcord sees of PipeWire saved to a file for a bug report,
+  with nothing private in it (P-6).
 - Telling Patchcord's own nodes and links from others' (MODEL-GRAPH-ORIGIN-01 rule 1, now a
   placeholder), to be settled with the meters. Found so far: `application.process.id` is set
   by the client itself, and in Flatpak it is 2 for every program (seen live: a Flatpak
