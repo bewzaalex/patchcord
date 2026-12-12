@@ -101,9 +101,11 @@ Acceptance: the release workflow: each package's file list checked against this 
 
 A package MUST depend on every library Patchcord needs, those it opens itself as it runs
 included, which the distribution's tools don't find: Wayland's client and EGL libraries,
-`xkbcommon`, the Vulkan loader, EGL, fontconfig. It MUST recommend, not depend on, a Vulkan driver and the
-PipeWire server: a user may have a driver of their own, and Patchcord installs without
-PipeWire running.
+`xkbcommon`, the Vulkan loader, EGL, fontconfig. Where the distribution's fontconfig brings no
+font, it MUST depend on one as the distribution has it (Arch: `ttf-font`); where it brings no
+monospace font, it MUST recommend the distribution's own (Fedora: `default-fonts-core-mono`).
+It MUST recommend, not depend on, a Vulkan driver and the PipeWire server: a user may have a
+driver of their own, and Patchcord installs without PipeWire running.
 
 Acceptance: by hand: Patchcord installed into a clean container of each release, nothing
 else installed by hand, then started in a Wayland session (INTEGRATION-PACKAGING-CHECK-01).
