@@ -133,7 +133,14 @@ Acceptance: the release workflow, for each package.
 
 A version's packages, its source archive, its PKGBUILD and its Flatpak MUST be put on its
 GitHub release, with a file of their SHA-256 sums. They are not published elsewhere: no apt or
-dnf repository, no AUR, no Flathub.
+dnf repository, no AUR, no Flathub. Each file MUST be named as its kind's standard has it
+(`.deb`: `package_version_architecture.deb`; `.rpm`: `name-version-release.architecture.rpm`),
+but for a `~`, which GitHub doesn't keep in a file's name, written `_`; the version inside the
+package stays as it is (CONTENT-01).
+
+Cases:
+- Ubuntu 26.04's `.deb`, version `0.9.0-1~ubuntu26.04`: on the release as
+  `patchcord_0.9.0-1_ubuntu26.04_amd64.deb`, its sum under that name.
 
 Acceptance: the release workflow; by hand: the release's files listed. Seen: each package,
 the archive, the PKGBUILD, the Flatpak, the sums.
