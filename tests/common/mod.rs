@@ -6,15 +6,44 @@ use patchcord::engine::layout::Layout;
 use patchcord::model::{Graph, Objects};
 use patchcord::pipewire::{Command, Update};
 use patchcord::render::picture::Picture;
-use patchcord::render::text::MONO_ADVANCE;
 use patchcord::ui::under_the_hood::UnderTheHood;
 use serde_json::{Value, json};
+
+/// The tests' own fontconfig: it knows only Inter and JetBrains Mono, the fonts the tests and
+/// mockups are drawn with, kept in tests/fonts for them alone (INTEGRATION-DESKTOP-FONTS-01).
+pub fn fonts_conf() -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fonts/fonts.conf")
+}
+
+/// The fonts the tests' fontconfig chooses, as Patchcord's start chooses the system's.
+pub fn choice() -> patchcord::render::fonts::Choice {
+    static CHOICE: std::sync::OnceLock<patchcord::render::fonts::Choice> =
+        std::sync::OnceLock::new();
+    CHOICE
+        .get_or_init(|| {
+            patchcord::render::fonts::choose(Some(&fonts_conf()), None, None)
+                .expect("the tests' fonts")
+        })
+        .clone()
+}
+
+/// The fonts chosen, as Patchcord chooses them at its start: text measured in them.
+pub fn ready() {
+    patchcord::render::text::measure_mono(&choice());
+}
+
+/// The tests' fonts, ready to shape text.
+pub fn font_system() -> glyphon::FontSystem {
+    ready();
+    patchcord::render::text::font_system_of(&choice())
+}
 
 /// The window the tests draw in, and Patchcord runs in.
 pub const WINDOW: [f32; 2] = [1280.0, 800.0];
 
 /// A graph laid out afresh, whole, and drawn.
 pub fn picture(g: &Graph) -> (Layout, Picture) {
+    ready();
     let layout = Layout::afresh_whole(g);
     let pic = Picture::of(g, &layout);
     (layout, pic)
@@ -97,14 +126,17 @@ impl Dump {
         self.object(id, "Link", json!({}), json!({ "output-node-id": from.0, "output-port-id": from.1, "input-node-id": to.0, "input-port-id": to.1, "state": state }))
     }
     pub fn objects(&self) -> Objects {
+        ready();
         Objects::from_dump(&Value::Array(self.0.clone()).to_string()).unwrap()
     }
     pub fn graph(self) -> Graph {
+        ready();
         let objects = Objects::from_dump(&Value::Array(self.0).to_string()).unwrap();
         Graph::from_objects(&objects, None)
     }
     /// The graph, with the client `own` as Patchcord's own.
     pub fn graph_with_own(self, own: u32) -> Graph {
+        ready();
         let objects = Objects::from_dump(&Value::Array(self.0).to_string()).unwrap();
         Graph::from_objects(&objects, Some(own))
     }
@@ -112,6 +144,7 @@ impl Dump {
 
 /// The objects of one of the test graphs in tests/graphs.
 pub fn test_objects(name: &str) -> Objects {
+    ready();
     Objects::from_dump(&test_graph_text(name)).unwrap()
 }
 
@@ -126,6 +159,7 @@ fn test_graph_text(name: &str) -> String {
 
 /// One of the test graphs in tests/graphs, object by object.
 pub fn test_dump(name: &str) -> Dump {
+    ready();
     match serde_json::from_str(&test_graph_text(name)).unwrap() {
         Value::Array(objects) => Dump(objects),
         _ => panic!("{name}: not a list of objects"),
@@ -197,6 +231,7 @@ impl Running {
         notices: Vec<String>,
         paths: Option<patchcord::config::Paths>,
     ) -> Running {
+        ready();
         use patchcord::config::State;
         let (updates, receiver) = std::sync::mpsc::channel();
         let asked = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
@@ -384,12 +419,15 @@ fn unidentified() -> winit::keyboard::PhysicalKey {
     winit::keyboard::PhysicalKey::Unidentified(winit::keyboard::NativeKeyCode::Unidentified)
 }
 
-/// Text measured without fonts: every letter 0.6 of its size wide.
+/// Text measured without shaping: every letter `MEASURE_ADVANCE` of its size wide.
 pub struct Measure;
+
+/// JetBrains Mono's advance, 600 of 1000: the tests' stand-in for a shaped width.
+pub const MEASURE_ADVANCE: f32 = 0.6;
 
 impl patchcord::ui::TextMeasure for Measure {
     fn measure(&mut self, text: &str, _: patchcord::render::picture::Face, size: f32) -> f32 {
-        text.chars().count() as f32 * size * MONO_ADVANCE
+        text.chars().count() as f32 * size * MEASURE_ADVANCE
     }
     fn lines(
         &mut self,
@@ -398,7 +436,7 @@ impl patchcord::ui::TextMeasure for Measure {
         size: f32,
         width: f32,
     ) -> usize {
-        ((text.chars().count() as f32 * size * MONO_ADVANCE / width.max(1.0)).ceil() as usize)
+        ((text.chars().count() as f32 * size * MEASURE_ADVANCE / width.max(1.0)).ceil() as usize)
             .max(1)
     }
 }

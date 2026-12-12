@@ -62,7 +62,7 @@ fn device(software: bool) -> (wgpu::Device, wgpu::Queue, String) {
 fn renderer(software: bool) -> (Renderer, String) {
     let (device, queue, name) = device(software);
     let format = wgpu::TextureFormat::Rgba8Unorm;
-    let fonts = patchcord::render::text::font_system();
+    let fonts = common::font_system();
     (
         Renderer::with_fonts(device, queue, format, fonts, false, !software),
         name,
@@ -380,9 +380,12 @@ fn quality_performance_layout_01() {
 #[test]
 #[ignore = "needs a GPU; run in release"]
 fn quality_performance_start_01() {
-    // as the program starts: the fonts on a thread of their own first, the rest meanwhile
+    // as the program starts: the system's fonts chosen, their mono letters measured, the rest of
+    // them made ready on a thread of their own, the rest meanwhile
     let started = Instant::now();
-    let fonts = patchcord::render::text::fonts_ready();
+    let choice = patchcord::render::fonts::choose(None, None, None).expect("the system's fonts");
+    patchcord::render::text::measure_mono(&choice);
+    let fonts = patchcord::render::text::fonts_ready(choice);
     let scene = Scene::of("typical");
     let (device, queue, gpu) = device(false);
     let fonts = fonts.join().expect("the fonts");

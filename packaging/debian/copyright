@@ -6,11 +6,11 @@ Files: *
 Copyright: Alex Bevza
 License: MIT
 
-Files: assets/fonts/Inter-*
+Files: tests/fonts/Inter-*
 Copyright: The Inter Project Authors
 License: OFL-1.1
 
-Files: assets/fonts/JetBrainsMono-*
+Files: tests/fonts/JetBrainsMono-*
 Copyright: The JetBrains Mono Project Authors
 License: OFL-1.1
 

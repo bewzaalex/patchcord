@@ -481,11 +481,12 @@ impl App {
         // in the graph's room, and not under Devices' card or a list of it (P-1: never held to
         // what isn't shown; BEHAVIOR-ENGINE-LINK-03)
         let devices = &self.devices;
-        let pointer_on_graph = self.on_graph(self.pointer_at) && !devices.over(self.pointer_at);
-        let (room, view) = (self.graph_room(), self.view);
+        let pointer_on_graph =
+            self.on_graph(self.pointer_at) && !self.over_devices(self.pointer_at);
+        let (room, view, zoom) = (self.graph_room(), self.view, self.zoom);
         let seen = |dot: [f32; 2]| {
             let at = view.to_window(dot);
-            super::in_room(at, room) && !devices.over(at)
+            super::in_room(at, room) && !devices.over([at[0] / zoom, at[1] / zoom])
         };
         let Some(layout) = &self.layout else { return };
         let Some(c) = &mut self.carrying else { return };

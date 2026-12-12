@@ -15,6 +15,9 @@ Run by hand, `#[ignore]`d, as each one's reason says:
 
 - `integration_desktop_render.rs` `the_selection_drawn_over_the_graph`: what turns `selected`,
   drawn on a GPU over the graph and its text (UI-ENGINE-SELECT-01, 03).
+- `integration_desktop_fonts.rs` `integration_desktop_fonts_01_system`: on the system's own
+  fontconfig, the fonts `fc-match` names and what they lack from the fonts sorted after them;
+  it needs a desktop font with Chinese and one with an emoji, as CI installs.
 - `model_graph.rs` `model_graph_on_the_graph_base`: the model on every graph of the graph base,
   on the maintainer's machine only (review area 7).
 - `pipewire_live.rs` `pipewire_live_*`: on the running PipeWire, only reading it, or asking what

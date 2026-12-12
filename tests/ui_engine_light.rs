@@ -8,8 +8,8 @@ use patchcord::engine::layout::Layout;
 use patchcord::engine::select::{Focus, Selection};
 use patchcord::engine::view::View;
 use patchcord::model::Graph;
+use patchcord::render::Renderer;
 use patchcord::render::picture::{Look, Owner, Part, Picture, Rect};
-use patchcord::render::{Renderer, text};
 use patchcord::tokens::*;
 use patchcord::ui::Wheel;
 use serde_json::json;
@@ -168,7 +168,7 @@ fn frame(g: &Graph, view: &View, focus: Option<Focus>, room: Option<Rect>, scale
     let (device, queue) = pollster::block_on(adapter.request_device(&Default::default())).unwrap();
     let format = wgpu::TextureFormat::Rgba8Unorm;
     let mut renderer =
-        Renderer::with_fonts(device, queue, format, text::font_system(), false, false);
+        Renderer::with_fonts(device, queue, format, common::font_system(), false, false);
     let layout = Layout::afresh(g);
     renderer.set_picture(Picture::of(g, &layout));
     if let Some(f) = focus {

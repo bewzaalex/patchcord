@@ -195,6 +195,12 @@ pub const SCENE_LIGHT_REACH: f32 = 0.7;
 
 /// `size-field`, `field-height`: a field's words, and its height
 pub const SIZE_FIELD: f32 = 11.0;
+/// `font-size`: the window's text, which the rest of the window's sizes follow
+/// (INTEGRATION-DESKTOP-FONTS-03)
+pub const FONT_SIZE: f32 = 11.0;
+/// `font.size`'s least and most (spec/behavior/config.md)
+pub const FONT_SIZE_LEAST: f32 = 6.0;
+pub const FONT_SIZE_MOST: f32 = 32.0;
 /// `size-heading`: a table's column titles, `font-mono`, letters spread a tenth of the size
 pub const SIZE_HEADING: f32 = 9.0;
 /// `line-width`: a line parting Engine's parts (UI-ENGINE-LINE-01)

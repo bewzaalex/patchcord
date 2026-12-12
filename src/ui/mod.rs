@@ -152,6 +152,12 @@ pub struct App {
     render_smoothing: bool,
     /// The fonts being made ready, until the renderer takes them.
     fonts: Option<std::thread::JoinHandle<glyphon::FontSystem>>,
+    /// What the window shows over the graph is drawn at: `font-size`'s share of 11 px. The
+    /// window's own parts are laid out in its units, the window's pixels over it; the graph in
+    /// the window's pixels (INTEGRATION-DESKTOP-FONTS-03).
+    zoom: f32,
+    /// The fonts fontconfig chose at the start, to make them again should the thread fail.
+    choice: Option<crate::render::fonts::Choice>,
 }
 
 impl App {
@@ -161,17 +167,29 @@ impl App {
     /// block is fitted under it (BEHAVIOR-ENGINE-NAV-03, P-1).
     fn fit_room(&self) -> Rect {
         let [x, y, w, h] = self.graph_room();
-        let cover = self.devices.card_cover(w).min(h);
+        let cover = (self.devices.card_cover(w / self.zoom) * self.zoom).min(h);
         [x, y + cover, w, h - cover]
     }
 
     /// Whether a point of the window is on Devices' card or its list.
     pub fn over_devices(&self, at: [f32; 2]) -> bool {
-        self.devices.over(at)
+        self.devices.over(self.ui(at))
     }
 
-    pub fn graph_room(&self) -> Rect {
-        let [w, h] = self.window_size;
+    /// A point of the window in the units its own parts are laid out in (INTEGRATION-DESKTOP-
+    /// FONTS-03).
+    fn ui(&self, [x, y]: [f32; 2]) -> [f32; 2] {
+        [x / self.zoom, y / self.zoom]
+    }
+
+    /// The window's size in those units.
+    fn ui_size(&self) -> [f32; 2] {
+        self.ui(self.window_size)
+    }
+
+    /// The graph's room in the units the window's parts are laid out in.
+    fn room_ui(&self) -> Rect {
+        let [w, h] = self.ui_size();
         let top = self.under_toolbar(w);
         [
             0.0,
@@ -179,6 +197,11 @@ impl App {
             w - self.inspector.width(w),
             (h - top - self.under_the_hood.height(h)).max(0.0),
         ]
+    }
+
+    /// The graph's room in the window's pixels, where the graph is drawn.
+    pub fn graph_room(&self) -> Rect {
+        self.room_ui().map(|v| v * self.zoom)
     }
 
     /// Where the graph and the inspector begin in a window `width` wide: under the toolbar,
@@ -231,6 +254,7 @@ impl App {
     /// The theme's resize cursor over an edge that drags, its default pointer elsewhere
     /// (INTEGRATION-DESKTOP-CURSOR-02); set only when it changes.
     fn set_pointer_shape(&mut self, at: [f32; 2]) {
+        let at = self.ui(at);
         // the dots on a panel's edge lighter with the pointer over it (UI-ENGINE-LINE-01)
         if self.inspector.frame.hover_edge(Some(at))
             | self.under_the_hood.frame.hover_edge(Some(at))
@@ -653,6 +677,8 @@ impl App {
     /// that answers alike. The window's size is passed in, the surface being out of `self`
     /// while this is drawn.
     pub fn window_picture(&mut self, text: &mut dyn TextMeasure, window: [f32; 2]) -> Picture {
+        // laid out in the window's own units, drawn `zoom` times as large
+        let window = self.ui(window);
         let mut pic = Picture::default();
         let under = self.under_the_hood.place(window);
         let id = self.selected_id();
@@ -661,7 +687,7 @@ impl App {
             .place(window, self.under_toolbar(window[0]), under[1]);
         // the panels' one shadow on the graph, each panel's before any panel, so none falls on
         // another (UI-ENGINE-LINE-02)
-        let room = self.graph_room();
+        let room = self.room_ui();
         // the graph's room lit, its ground under the graph (UI-ENGINE-LIGHT-01)
         if self.scene_light {
             pic.lit(room);
@@ -748,9 +774,9 @@ impl App {
         self.devices.draw_list(&mut pic, &mut measure, window);
         if let Some(tip) = &self.tip {
             pic.float();
-            draw_tip(&mut pic, text, tip, self.pointer_at, window);
+            draw_tip(&mut pic, text, tip, self.ui(self.pointer_at), window);
         }
-        pic
+        pic.zoomed(self.zoom)
     }
 }
 
@@ -837,6 +863,7 @@ impl App {
         paths: Option<Paths>,
         notices: Vec<String>,
     ) -> App {
+        let zoom = settings.font_size / crate::tokens::FONT_SIZE;
         let mut messages = Messages::new(settings.message_time);
         for n in notices {
             messages.notice(n);
@@ -875,8 +902,8 @@ impl App {
             messages,
             select_when_seen: None,
             paths,
-            inspector: Inspector::new(state.inspector.clone()),
-            under_the_hood: UnderTheHood::new(state.under_the_hood.clone()),
+            inspector: Inspector::new(state.inspector.clone()).zoomed(zoom),
+            under_the_hood: UnderTheHood::new(state.under_the_hood.clone()).zoomed(zoom),
             devices: devices::Devices::new(state.devices, settings.render_shadows),
             shadows: settings.render_shadows,
             scene_light: settings.render_scene_light,
@@ -886,6 +913,8 @@ impl App {
             pointer_shape: CursorIcon::Default,
             lost: None,
             fonts: None,
+            choice: None,
+            zoom,
             text_hinting: settings.text_hinting,
             render_smoothing: settings.render_smoothing,
             state,
@@ -907,7 +936,7 @@ impl App {
         // a notice's time stands still only with the pointer on it, in the window
         // (BEHAVIOR-MESSAGES-LIFE-01)
         let pointer = if self.pointer_in {
-            self.pointer_at
+            self.ui(self.pointer_at)
         } else {
             [f32::NEG_INFINITY; 2]
         };
@@ -956,8 +985,8 @@ impl App {
         if self.press.is_some() {
             self.drag_on_graph(at, moved);
         }
-        self.hover_toolbar(at);
-        if self.devices.hover(at) {
+        self.hover_toolbar(self.ui(at));
+        if self.devices.hover(self.ui(at)) {
             self.redraw();
         }
         let tip = self.tip_at(at);
@@ -969,7 +998,7 @@ impl App {
 
     /// A panel's edge, or its scrollbar's thumb, dragged: true when one was.
     fn drag_panel_edges(&mut self, at: [f32; 2]) -> bool {
-        let window = self.window_size;
+        let (at, window) = (self.ui(at), self.ui_size());
         let dragged = self.inspector.frame.drag_to(at, window)
             || self.under_the_hood.frame.drag_to(at, window);
         if dragged {
@@ -1013,8 +1042,8 @@ impl App {
         if let Some(button) = self.toolbar.hover {
             return Some(toolbar::tooltip(button, &self.toolbar_state(None)));
         }
-        if self.devices.over(at) {
-            return self.devices.tip_at(at);
+        if self.over_devices(at) {
+            return self.devices.tip_at(self.ui(at));
         }
         if self.press.is_some() || !self.on_graph(at) {
             return None;
@@ -1043,19 +1072,21 @@ impl App {
     /// The left button pressed where the pointer is.
     pub fn press(&mut self) {
         let at = self.pointer_at;
+        let u = self.ui(at);
         // the find field closes at a press outside it, but on the toolbar's buttons, which do
         // what they do with it open; the press goes on to what is there (BEHAVIOR-ENGINE-FIND-04)
-        if self.find.as_ref().is_some_and(|f| !f.over(at)) && self.toolbar_button(at).is_none() {
+        if self.find.as_ref().is_some_and(|f| !f.over(u)) && self.toolbar_button(u).is_none() {
             self.close_find();
             self.redraw();
         }
-        if !self.pressed_over_graph(at) {
+        if !self.pressed_over_graph(u) {
             self.press_graph(at);
         }
     }
 
     /// A press on what stands over the graph or beside it: the toolbar, a toast, a panel, the
-    /// find field. True when one took it, so the graph under it gets nothing.
+    /// find field, `at` in the window's own units. True when one took it, so the graph under it
+    /// gets nothing.
     fn pressed_over_graph(&mut self, at: [f32; 2]) -> bool {
         // a list open in Devices: a click on it chooses, anywhere else closes it; on a
         // toolbar's button, the button does what it does too (BEHAVIOR-ENGINE-DEVICES-02)
@@ -1147,14 +1178,15 @@ impl App {
     /// Over a panel, it scrolls; over the graph, a wheel's steps zoom about the pointer and a
     /// touchpad's swipe moves the graph (BEHAVIOR-ENGINE-NAV-01, 02).
     pub fn wheel(&mut self, wheel: Wheel) {
+        let u = self.ui(self.pointer_at);
         let (on_inspector, on_under) = (
-            self.inspector.frame.over(self.pointer_at),
-            self.under_the_hood.frame.over(self.pointer_at),
+            self.inspector.frame.over(u),
+            self.under_the_hood.frame.over(u),
         );
         if on_inspector || on_under {
             let (lines, pixels) = match wheel {
                 Wheel::Lines(y) => (y, 0.0),
-                Wheel::Pixels([_, y]) => (0.0, -y),
+                Wheel::Pixels([_, y]) => (0.0, -y / self.zoom),
             };
             if on_inspector {
                 self.inspector.frame.wheel(lines, pixels);
@@ -1165,7 +1197,7 @@ impl App {
             return;
         }
         // over the toolbar or Devices, nothing: they aren't the graph
-        if self.pointer_at[1] < TOOLBAR_HEIGHT || self.devices.over(self.pointer_at) {
+        if u[1] < TOOLBAR_HEIGHT || self.devices.over(u) {
             return;
         }
         match wheel {
@@ -1180,7 +1212,7 @@ impl App {
     /// A touchpad's pinch zooms the graph about the pointer, never over Devices' card
     /// (BEHAVIOR-ENGINE-NAV-01, UI-ENGINE-DEVICES-01).
     pub fn pinch(&mut self, delta: f32) {
-        if self.on_graph(self.pointer_at) && !self.devices.over(self.pointer_at) {
+        if self.on_graph(self.pointer_at) && !self.over_devices(self.pointer_at) {
             self.view.zoom_at(self.pointer_at, 1.0 + delta);
             self.redraw();
         }
@@ -1394,7 +1426,10 @@ impl ApplicationHandler<PipeWireChanged> for App {
         surface.configure(&device, &config);
         let fonts = match self.fonts.take().map(|f| f.join()) {
             Some(Ok(fonts)) => fonts,
-            _ => crate::render::text::font_system(),
+            _ => match &self.choice {
+                Some(choice) => crate::render::text::font_system_of(choice),
+                None => cannot_start("no fonts were chosen"),
+            },
         };
         let (hinting, smoothing) = self.render_settings();
         let renderer =
@@ -1531,7 +1566,6 @@ pub fn run() {
         eprintln!("Patchcord needs Wayland: WAYLAND_DISPLAY is not set.");
         std::process::exit(1);
     }
-    let fonts = crate::render::text::fonts_ready();
     let event_loop = EventLoop::<PipeWireChanged>::with_user_event()
         .build()
         .unwrap_or_else(|e| cannot_start(format!("the Wayland display can't be reached: {e}")));
@@ -1552,8 +1586,22 @@ pub fn run() {
         notices.extend(r.notices);
         r.values
     });
+    // the system's fonts, chosen before anything is laid out: a text's width is measured in
+    // them (INTEGRATION-DESKTOP-FONTS-01); made ready on a thread of their own
+    let choice = crate::render::fonts::choose(
+        None,
+        settings.font_sans.as_deref(),
+        settings.font_mono.as_deref(),
+    )
+    .unwrap_or_else(|e| cannot_start(e));
+    crate::render::text::measure_mono(&choice);
+    if let Some(p) = &paths {
+        notices.extend(config::fonts_set_aside(&p.settings, &choice.set_aside));
+    }
+    let fonts = crate::render::text::fonts_ready(choice.clone());
     let to_pipewire = Box::new(move |c: Command| commands.send(c).is_ok());
     let mut app = App::new(rx, to_pipewire, &settings, state, paths, notices);
     app.fonts = Some(fonts);
+    app.choice = Some(choice);
     event_loop.run_app(&mut app).expect("the event loop");
 }

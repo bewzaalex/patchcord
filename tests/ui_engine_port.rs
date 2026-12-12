@@ -6,7 +6,7 @@ use common::{Dump, bounds, near, picture};
 use patchcord::engine::geometry::{BLOCK_WIDTH, PILL_TEXT, pill_width, port_dot, widest_pill};
 use patchcord::model::Graph;
 use patchcord::render::picture::{Drawn, Face, Look, Owner, Part, Picture};
-use patchcord::render::text::{font_system, shape};
+use patchcord::render::text::shape;
 use patchcord::tokens::*;
 use serde_json::json;
 
@@ -226,7 +226,7 @@ fn ui_engine_port_04() {
     let [l, _, _, _] = bounds(&pill(&pic, 2, 21));
     assert!(l >= place.x + BLOCK_WIDTH - half - 0.01);
     // its name in the pill, in the mono face, cut to fit with `…`, whole in a tooltip
-    let mut fonts = font_system();
+    let mut fonts = common::font_system();
     for (node, port, both) in [(1, 10, false), (2, 20, true), (2, 21, true)] {
         let label = pic
             .labels

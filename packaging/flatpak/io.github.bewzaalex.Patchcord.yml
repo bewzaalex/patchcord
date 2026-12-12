@@ -33,7 +33,7 @@ modules:
       - install -Dm755 target/release/patchcord /app/bin/patchcord
       - install -Dm644 assets/io.github.bewzaalex.Patchcord.desktop /app/share/applications/io.github.bewzaalex.Patchcord.desktop
       - install -Dm644 assets/icons/io.github.bewzaalex.Patchcord.svg /app/share/icons/hicolor/scalable/apps/io.github.bewzaalex.Patchcord.svg
-      - install -Dm644 -t /app/share/licenses/io.github.bewzaalex.Patchcord LICENSE THIRD-PARTY-LICENSES assets/fonts/Inter-LICENSE.txt assets/fonts/JetBrainsMono-LICENSE.txt
+      - install -Dm644 -t /app/share/licenses/io.github.bewzaalex.Patchcord LICENSE THIRD-PARTY-LICENSES
     sources:
       - type: archive
         url: https://github.com/bewzaalex/patchcord/releases/download/v0.0.0/patchcord-0.0.0.tar.xz

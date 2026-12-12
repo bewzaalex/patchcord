@@ -396,6 +396,39 @@ impl Picture {
         self.under_graph = self.vertices.len() as u32;
     }
 
+    /// The whole picture drawn `k` times as large, about the window's top left: what the window
+    /// shows over the graph, laid out at `font-size`'s share of 11 px (INTEGRATION-DESKTOP-
+    /// FONTS-03). Its points, lines' lengths, text, clips, light and shadows all with it.
+    pub fn zoomed(mut self, k: f32) -> Picture {
+        if k == 1.0 {
+            return self;
+        }
+        let r = |[x, y, w, h]: Rect| [x * k, y * k, w * k, h * k];
+        for v in &mut self.vertices {
+            v.x *= k;
+            v.y *= k;
+            v.along *= k;
+        }
+        for e in &mut self.elements {
+            e.look.dash = e.look.dash.map(|d| d * k);
+            e.look.soft = e.look.soft.map(|s| s * k);
+            e.look.caster = r(e.look.caster);
+        }
+        for l in self.labels.iter_mut().chain(&mut self.mark_labels) {
+            l.size *= k;
+            l.x *= k;
+            l.baseline *= k;
+            l.width *= k;
+            l.clip = l.clip.map(r);
+        }
+        for (_, clip) in &mut self.clips {
+            *clip = clip.map(r);
+        }
+        self.light = self.light.map(r);
+        self.size = self.size.map(|s| s * k);
+        self
+    }
+
     /// What is drawn from here on is held to `rect`; None lets it go again.
     pub fn clip(&mut self, rect: Option<Rect>) {
         self.clips.push((self.vertices.len() as u32, rect));
@@ -1105,11 +1138,9 @@ fn group_frame(pic: &mut Picture, f: &crate::engine::layout::Frame) {
     let owner = Owner::Frame(f.members.clone());
     let FrameKind::Group(g) = &f.kind;
     let title = group_title(f.maker.as_deref(), g);
-    // JetBrains Mono's letters are each `MONO_ADVANCE` of its size wide, so the title's width is
-    // known before it is shaped
+    // the title's width measured in `font-mono` before it is shaped
     let room = f.width - 2.0 * TITLE_INSET;
-    let wide =
-        (title.chars().count() as f32 * SIZE_TITLE * crate::render::text::MONO_ADVANCE).min(room);
+    let wide = crate::render::text::mono_width(&title, SIZE_TITLE).min(room);
     let (gap_from, gap_to) = (f.x + TITLE_INSET - 6.0, f.x + TITLE_INSET + wide + 6.0);
     let mut edge = vec![[gap_to, f.y]];
     edge.extend(rounded_rect(f.x, f.y, f.width, f.height, 8.0));

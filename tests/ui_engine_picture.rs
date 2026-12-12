@@ -8,7 +8,7 @@
 //! PICTURE_UTH=system|objects|pw-top|events|problems (Under the hood on, on that tab),
 //! PICTURE_UTH_SCROLL=lines; PICTURE_DEVICES=card|open:<a field's words> (Devices on, that
 //! field's list open); PICTURE_SIZE=WxH (device pixels), PICTURE_SCALE=s,
-//! PICTURE_OUT=path (target/engine.ppm unless said): the README's screenshots
+//! PICTURE_FONT_SIZE=px (`font.size`), PICTURE_OUT=path (target/engine.ppm unless said): the README's screenshots
 //! (tools/screenshots.py).
 
 mod common;
@@ -108,7 +108,8 @@ fn ui_engine_picture() {
     let adapter = pollster::block_on(instance.request_adapter(&Default::default())).unwrap();
     let (device, queue) = pollster::block_on(adapter.request_device(&Default::default())).unwrap();
     let format = wgpu::TextureFormat::Rgba8Unorm;
-    let mut renderer = Renderer::new(device, queue, format);
+    let mut renderer =
+        Renderer::with_fonts(device, queue, format, common::font_system(), false, true);
     renderer.set_picture(Picture::of(&g, &layout));
     let selection = std::env::var("PICTURE_SELECT").ok().and_then(|s| {
         let (kind, id) = s.split_once(':')?;
@@ -159,7 +160,13 @@ fn ui_engine_picture() {
         view_formats: &[],
     });
     let mut window = Picture::default();
-    let size = [w as f32 / scale, h as f32 / scale];
+    // PICTURE_FONT_SIZE: the window's parts laid out in its own units, drawn at that size's
+    // share of 11 px; the graph in pixels (INTEGRATION-DESKTOP-FONTS-03)
+    let k = std::env::var("PICTURE_FONT_SIZE")
+        .ok()
+        .and_then(|s| s.parse::<f32>().ok())
+        .map_or(1.0, |s| s / patchcord::tokens::FONT_SIZE);
+    let size = [w as f32 / scale / k, h as f32 / scale / k];
     let mut under = [0.0, size[1], size[0], 0.0];
     let selected = selection.map(|s| match s {
         Selection::Node(id) | Selection::Port(id) | Selection::Link(id) | Selection::Object(id) => {
@@ -181,13 +188,15 @@ fn ui_engine_picture() {
             let mut panel = state.under_the_hood.clone();
             panel.on = true;
             panel.tab = tab;
-            patchcord::ui::under_the_hood::UnderTheHood::new(panel).place(size)
+            patchcord::ui::under_the_hood::UnderTheHood::new(panel)
+                .zoomed(k)
+                .place(size)
         });
         let inspector_w = std::env::var("PICTURE_INSPECT").ok().map_or(0.0, |tab| {
             let mut panel = state.inspector.clone();
             panel.on = true;
             panel.tab = tab;
-            Inspector::new(panel).width(size[0])
+            Inspector::new(panel).zoomed(k).width(size[0])
         });
         let graph_width = size[0] - inspector_w;
         let room_bottom = uth.map_or(size[1], |u| u[1]);
@@ -236,7 +245,7 @@ fn ui_engine_picture() {
         let mut panel = patchcord::config::State::default().under_the_hood;
         panel.on = true;
         panel.tab = tab;
-        let mut uth = patchcord::ui::under_the_hood::UnderTheHood::new(panel);
+        let mut uth = patchcord::ui::under_the_hood::UnderTheHood::new(panel).zoomed(k);
         under = uth.place(size);
         let events = std::collections::VecDeque::new();
         // a first drawing finds how tall it is, to scroll it as the wheel would
@@ -275,7 +284,7 @@ fn ui_engine_picture() {
         let mut panel = patchcord::config::State::default().inspector;
         panel.on = true;
         panel.tab = tab;
-        let mut inspector = Inspector::new(panel);
+        let mut inspector = Inspector::new(panel).zoomed(k);
         // under the toolbar, and Devices' band (UI-ENGINE-INSPECT-01)
         let top = TOOLBAR_HEIGHT + band(size[0] - inspector.width(size[0]));
         let place = inspector.place(size, top, under[1]);
@@ -307,7 +316,10 @@ fn ui_engine_picture() {
     let graph_width = size[0] - inspector_width;
     let top = TOOLBAR_HEIGHT + band(graph_width);
     if zoom <= 0.0 {
-        view.fit(layout.bounds(), [0.0, top, graph_width, under[1] - top]);
+        view.fit(
+            layout.bounds(),
+            [0.0, top * k, graph_width * k, (under[1] - top) * k],
+        );
     }
     // Devices, a field's list open if asked (UI-ENGINE-DEVICES)
     // Devices as a band last, its line whole over the inspector (UI-ENGINE-LINE-01)
@@ -347,7 +359,7 @@ fn ui_engine_picture() {
         [w, h],
         scale,
         &view,
-        window,
+        window.zoomed(k),
     );
     let buffer = renderer.device().create_buffer(&wgpu::BufferDescriptor {
         label: None,

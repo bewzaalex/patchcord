@@ -538,6 +538,13 @@ impl UnderTheHood {
         }
     }
 
+    /// Laid out in a window drawn `zoom` times as large, its size kept in the window's pixels
+    /// (INTEGRATION-DESKTOP-FONTS-03).
+    pub fn zoomed(mut self, zoom: f32) -> UnderTheHood {
+        self.frame.zoomed(zoom);
+        self
+    }
+
     /// U (BEHAVIOR-ENGINE-UTH-01).
     pub fn toggle(&mut self) {
         self.frame.toggle();

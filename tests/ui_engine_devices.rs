@@ -476,8 +476,7 @@ fn ui_engine_devices_04() {
     assert!(said.baseline == hdmi.baseline && said.x > hdmi.x + 150.0);
 
     // the output's list near the window's right edge: moved left, whole in the window
-    let size =
-        |l: &Label| l.text.chars().count() as f32 * l.size * patchcord::render::text::MONO_ADVANCE;
+    let size = |l: &Label| l.text.chars().count() as f32 * l.size * common::MEASURE_ADVANCE;
     for width in (600..=1280).step_by(40) {
         let window = [width as f32, 800.0];
         let mut r = Running::new(graph());
@@ -527,8 +526,7 @@ fn ui_engine_devices_04() {
         .find(|l| l.text == "Analog Stereo Duplex")
         .expect("the PCH's profile")
         .clone();
-    let long_size =
-        long.chars().count() as f32 * field.size * patchcord::render::text::MONO_ADVANCE;
+    let long_size = long.chars().count() as f32 * field.size * common::MEASURE_ADVANCE;
     assert!(
         long_size > field.width,
         "the column narrowed, the long profile wouldn't fit it"

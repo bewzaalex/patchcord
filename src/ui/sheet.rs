@@ -8,7 +8,7 @@ pub use crate::render::picture::inside;
 use crate::render::picture::{
     Face, Label, Look, Picture, Rect, circle, closed, corners, rounded_rect,
 };
-use crate::render::text::{MONO_ADVANCE, TRACKING};
+use crate::render::text::TRACKING;
 use crate::tokens::{
     AREA_LINE, Colour, GRIP_INSET, LINE_WIDTH, SCROLLBAR, SELECTED, SHADOW, SHADOW_ALPHA,
     SHADOW_BLUR, SHEET, TAB_BEHIND, TEXT, TEXT_DIM,
@@ -29,13 +29,14 @@ pub const UTH_TAB_HEIGHT: f32 = 24.0;
 /// A wheel's step, in lines.
 const WHEEL_LINES: f32 = 3.0;
 
-/// How wide a text of mono letters is at `size`.
+/// How wide a text of mono letters is at `size`, measured in `font-mono`.
 pub fn mono_width(text: &str, size: f32) -> f32 {
-    text.chars().count() as f32 * size * MONO_ADVANCE
+    crate::render::text::mono_width(text, size)
 }
 
+/// The same, its letters spread `TRACKING` of its size.
 fn tracked_width(text: &str, size: f32) -> f32 {
-    text.chars().count() as f32 * size * (MONO_ADVANCE + TRACKING)
+    mono_width(text, size) + text.chars().count() as f32 * size * TRACKING
 }
 
 /// A value as a line shows it: a string as it is, anything else as JSON, `null`, `true`.
@@ -93,9 +94,9 @@ pub fn wrap(text: &str, columns: usize) -> Vec<String> {
     lines
 }
 
-/// The letters of the sheet's text that fit in `width`.
+/// The letters of the sheet's text that fit in `width`, each as wide as `font-mono`'s 0.
 pub fn columns(width: f32) -> usize {
-    (width / (SIZE * MONO_ADVANCE)).floor().max(1.0) as usize
+    (width / mono_width("0", SIZE)).floor().max(1.0) as usize
 }
 
 /// A line of the sheet, laid out: where it starts from the sheet's text edge, its pieces, how
@@ -464,6 +465,9 @@ pub struct PanelFrame {
     side: Side,
     /// `inspector-min`, `uth-min`; the most is half the window.
     least: f32,
+    /// What the window is drawn at, `font-size`'s share of 11 px: its size kept in the
+    /// window's pixels, whatever it (INTEGRATION-DESKTOP-FONTS-03).
+    zoom: f32,
     resizing: bool,
     /// Whether the pointer is over its edge, to light the dots there (UI-ENGINE-LINE-01).
     edge_hovered: bool,
@@ -478,10 +482,17 @@ impl PanelFrame {
             scroll: Scroll::default(),
             side,
             least,
+            zoom: 1.0,
             resizing: false,
             edge_hovered: false,
             drawn_at: [0.0; 4],
         }
+    }
+
+    /// Laid out in a window drawn `zoom` times as large: its size, kept in the window's pixels,
+    /// given and taken in the window's own units (INTEGRATION-DESKTOP-FONTS-03).
+    pub fn zoomed(&mut self, zoom: f32) {
+        self.zoom = zoom;
     }
 
     /// On, size and tab, as kept between runs (BEHAVIOR-ENGINE-INSPECT-06, UTH-05).
@@ -507,8 +518,7 @@ impl PanelFrame {
         if !self.panel.on {
             return 0.0;
         }
-        self.panel
-            .size
+        (self.panel.size / self.zoom)
             .max(self.least)
             .min(self.across(window) / 2.0)
     }
@@ -570,7 +580,7 @@ impl PanelFrame {
                 Side::Right => (p[0], window[0]),
                 Side::Bottom => (p[1], window[1]),
             };
-            self.panel.size = (across - at).max(self.least).min(across / 2.0);
+            self.panel.size = (across - at).max(self.least).min(across / 2.0) * self.zoom;
             return true;
         }
         self.scroll.drag(p)

@@ -1,7 +1,7 @@
 //! What Patchcord keeps between runs: the user's settings, which it reads and never writes once
 //! the file is there, and its own state, written when it quits (spec/behavior/config.md).
 
-use crate::tokens::UNDO_STEPS;
+use crate::tokens::{FONT_SIZE, FONT_SIZE_LEAST, FONT_SIZE_MOST, UNDO_STEPS};
 use crate::tokens::{INSPECTOR_WIDTH, MESSAGE_TIME, UTH_HEIGHT};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -44,6 +44,12 @@ pub struct Settings {
     pub undo_steps: usize,
     /// `messages.time`
     pub message_time: Duration,
+    /// `font.sans`: a family named, or the system's `sans-serif`
+    pub font_sans: Option<String>,
+    /// `font.mono`: a family named, or the system's `monospace`
+    pub font_mono: Option<String>,
+    /// `font.size`
+    pub font_size: f32,
     /// `text.hinting`
     pub text_hinting: bool,
     /// `render.shadows`
@@ -59,6 +65,9 @@ impl Default for Settings {
         Settings {
             undo_steps: UNDO_STEPS,
             message_time: MESSAGE_TIME,
+            font_sans: None,
+            font_mono: None,
+            font_size: FONT_SIZE,
             text_hinting: false,
             render_shadows: true,
             render_scene_light: true,
@@ -83,6 +92,18 @@ pub fn settings_template() -> String {
          # how long a notice stays, in seconds from 1\n\
          # time = {}\n\
          \n\
+         [font]\n\
+         # the family of the font for names and words, one installed in the system; the\n\
+         # system's sans-serif when empty\n\
+         # sans = \"\"\n\
+         \n\
+         # the family of the font for ids, ports and titles, one installed in the system; the\n\
+         # system's monospace when empty\n\
+         # mono = \"\"\n\
+         \n\
+         # how large the window's text is, in pixels from {} to {}; the graph's follows its zoom\n\
+         # size = {}\n\
+         \n\
          [text]\n\
          # whether text is fitted to the screen's pixels: true may look sharper at scale 1, but\n\
          # every zoom step then takes some four times longer, and on a big graph zooming stutters\n\
@@ -100,7 +121,10 @@ pub fn settings_template() -> String {
          # about half the GPU memory and draws somewhat faster\n\
          # smoothing = true\n",
         UNDO_STEPS,
-        MESSAGE_TIME.as_secs()
+        MESSAGE_TIME.as_secs(),
+        FONT_SIZE_LEAST,
+        FONT_SIZE_MOST,
+        FONT_SIZE
     )
 }
 
@@ -167,6 +191,28 @@ fn setting_set_aside(
          until you change it.",
         said(path)
     )
+}
+
+/// A family the settings name that the system doesn't have, set aside when the fonts are
+/// chosen: UI-MESSAGES-TEXT-06 (INTEGRATION-DESKTOP-FONTS-01).
+pub fn fonts_set_aside(path: &Path, set_aside: &[(&str, String)]) -> Vec<String> {
+    set_aside
+        .iter()
+        .map(|(key, family)| {
+            let generic = if *key == "font.sans" {
+                "sans-serif"
+            } else {
+                "monospace"
+            };
+            setting_set_aside(
+                path,
+                key,
+                &Value::String(family.clone()),
+                "a font family installed in the system",
+                &format!("the system's {generic}"),
+            )
+        })
+        .collect()
 }
 
 /// Settings that can't be read: UI-MESSAGES-TEXT-07.
@@ -255,7 +301,7 @@ pub fn read_settings(path: &Path) -> Read<Settings> {
     };
     // a section that isn't a table, as `undo = 5`: its settings can't be read from it
     // (BEHAVIOR-CONFIG-BAD-01)
-    for section in ["undo", "messages", "text", "render"] {
+    for section in ["undo", "messages", "font", "text", "render"] {
         if let Some(v) = table.get(section)
             && !v.is_table()
         {
@@ -292,6 +338,43 @@ pub fn read_settings(path: &Path) -> Read<Settings> {
                 v,
                 "a number of seconds from 1",
                 &MESSAGE_TIME.as_secs().to_string(),
+            )),
+        }
+    }
+    for (key, family) in [
+        ("font.sans", &mut settings.font_sans),
+        ("font.mono", &mut settings.font_mono),
+    ] {
+        if let Some(v) = at(&table, key) {
+            // empty: the system's own, as when not set
+            match v.as_str().map(str::trim) {
+                Some("") => *family = None,
+                Some(name) => *family = Some(name.to_string()),
+                None => notices.push(setting_set_aside(
+                    path,
+                    key,
+                    v,
+                    "the name of a font family",
+                    if key == "font.sans" {
+                        "the system's sans-serif"
+                    } else {
+                        "the system's monospace"
+                    },
+                )),
+            }
+        }
+    }
+    if let Some(v) = at(&table, "font.size") {
+        match number(v) {
+            Some(s) if (FONT_SIZE_LEAST as f64..=FONT_SIZE_MOST as f64).contains(&s) => {
+                settings.font_size = s as f32
+            }
+            _ => notices.push(setting_set_aside(
+                path,
+                "font.size",
+                v,
+                &format!("a number of pixels from {FONT_SIZE_LEAST} to {FONT_SIZE_MOST}"),
+                &FONT_SIZE.to_string(),
             )),
         }
     }

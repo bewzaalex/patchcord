@@ -272,6 +272,13 @@ impl Inspector {
         }
     }
 
+    /// Laid out in a window drawn `zoom` times as large, its size kept in the window's pixels
+    /// (INTEGRATION-DESKTOP-FONTS-03).
+    pub fn zoomed(mut self, zoom: f32) -> Inspector {
+        self.frame.zoomed(zoom);
+        self
+    }
+
     /// I (BEHAVIOR-ENGINE-INSPECT-01).
     pub fn toggle(&mut self) {
         self.frame.toggle();

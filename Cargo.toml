@@ -19,6 +19,10 @@ bytemuck = { version = "1", features = ["derive"] }
 libc = "0.2"
 pollster = "1"
 toml = "1"
+yeslogic-fontconfig-sys = { version = "6.0.2", features = ["dlopen"] }
+sys-locale = "0.3.2"
+unicode-script = "0.5.9"
+ttf-parser = "0.25.1"
 
 # A panic anywhere ends Patchcord whole. Most of the PipeWire thread runs in callbacks called from
 # C, where a panic aborts the process anyway; elsewhere it would end only that thread and leave

@@ -3,6 +3,7 @@
 //! glyphon. Over the graph, what is `selected`; over that, what the window shows (the find
 //! field, a tooltip). A frame is drawn only when asked (UI-ENGINE-SHOWN-07).
 
+pub mod fonts;
 pub mod picture;
 pub mod text;
 
@@ -263,10 +264,6 @@ impl Renderer {
     /// Samples a pixel the frame is drawn with (INTEGRATION-DESKTOP-RENDER-02).
     pub fn samples(&self) -> u32 {
         self.samples
-    }
-
-    pub fn new(device: wgpu::Device, queue: wgpu::Queue, format: wgpu::TextureFormat) -> Renderer {
-        Renderer::with_fonts(device, queue, format, text::font_system(), false, true)
     }
 
     /// A renderer with fonts made ready before (`text::fonts_ready`), its text hinted as

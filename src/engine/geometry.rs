@@ -99,10 +99,10 @@ pub fn widest_pill(both_sides: bool) -> f32 {
 pub const PILL_TEXT: f32 = 10.0;
 
 /// A port's pill's width: from the frame's line to `pill-pad` past the end of its name, no
-/// wider than `widest_pill` (UI-ENGINE-PORT-03, 04). JetBrains Mono's advance is 0.6 of its size.
+/// wider than `widest_pill` (UI-ENGINE-PORT-03, 04); its name measured in `font-mono`.
 pub fn pill_width(name: &str, both_sides: bool) -> f32 {
     use crate::tokens::{PILL_PAD, SIZE_PORT};
-    let text = name.chars().count() as f32 * SIZE_PORT * crate::render::text::MONO_ADVANCE;
+    let text = crate::render::text::mono_width(name, SIZE_PORT);
     (PILL_TEXT + text + PILL_PAD).min(widest_pill(both_sides))
 }
 

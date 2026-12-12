@@ -13,6 +13,7 @@ Build-Depends: debhelper-compat (= 13),
                libclang-dev,
                clang,
                pkgconf,
+               libfontconfig1,
 Standards-Version: 4.7.0
 Homepage: https://github.com/bewzaalex/patchcord
 Vcs-Git: https://github.com/bewzaalex/patchcord.git
@@ -28,6 +29,7 @@ Depends: ${shlibs:Depends}, ${misc:Depends},
          libxkbcommon0,
          libvulkan1,
          libegl1,
+         libfontconfig1,
 Recommends: mesa-vulkan-drivers, pipewire
 Description: PipeWire patchbay
  Patchcord shows what is linked to what in PipeWire, and changes it: every

@@ -66,6 +66,9 @@ fn behavior_config_settings_01() {
     for setting in [
         "# steps = 100",
         "# time = 6",
+        "# sans = \"\"",
+        "# mono = \"\"",
+        "# size = 11",
         "# hinting = false",
         "# shadows = true",
         "# scene_light = true",
@@ -82,12 +85,15 @@ fn behavior_config_settings_01() {
     );
 
     // the user sets them; Patchcord reads them and doesn't write the file again
-    let theirs = "[undo]\nsteps = 20\n\n[messages]\ntime = 2.5\n\n[text]\nhinting = true\n\n[render]\nshadows = false\nscene_light = false\nsmoothing = false\n";
+    let theirs = "[undo]\nsteps = 20\n\n[messages]\ntime = 2.5\n\n[font]\nsans = \"Inter\"\nmono = \"Iosevka\"\nsize = 15.4\n\n[text]\nhinting = true\n\n[render]\nshadows = false\nscene_light = false\nsmoothing = false\n";
     std::fs::write(&path, theirs).unwrap();
     let read = read_settings(&path);
     assert!(read.values.text_hinting);
     assert!(!read.values.render_shadows);
     assert!(!read.values.render_scene_light);
+    assert_eq!(read.values.font_sans.as_deref(), Some("Inter"));
+    assert_eq!(read.values.font_mono.as_deref(), Some("Iosevka"));
+    assert_eq!(read.values.font_size, 15.4);
     assert!(!read.values.render_smoothing);
     assert_eq!(read.values.undo_steps, 20);
     assert_eq!(read.values.message_time, Duration::from_millis(2500));
@@ -167,6 +173,61 @@ fn behavior_config_bad_01() {
     assert_eq!(
         file_said(Path::new("/home/someone/x.toml"), None),
         "/home/someone/x.toml"
+    );
+
+    // font.size out of 6..32, or not a number; a family not a name; an empty family: the
+    // system's, as when not set, nothing said
+    for (theirs, said) in [
+        (
+            "[font]\nsize = 5\n",
+            "font.size = 5 can't be used: it must be a number of pixels from 6 to 32. Patchcord uses 11",
+        ),
+        ("[font]\nsize = 33\n", "font.size = 33 can't be used"),
+        (
+            "[font]\nsize = \"big\"\n",
+            "font.size = \"big\" can't be used",
+        ),
+        (
+            "[font]\nmono = 4\n",
+            "font.mono = 4 can't be used: it must be the name of a font family. Patchcord uses the system's monospace",
+        ),
+    ] {
+        std::fs::write(&settings, theirs).unwrap();
+        let read = read_settings(&settings);
+        assert_eq!(
+            read.values.font_size,
+            patchcord::tokens::FONT_SIZE,
+            "{theirs}"
+        );
+        assert_eq!(read.values.font_mono, None, "{theirs}");
+        assert_eq!(read.notices.len(), 1, "{theirs}: {:?}", read.notices);
+        assert!(
+            read.notices[0].contains(said),
+            "{theirs}: {}",
+            read.notices[0]
+        );
+    }
+    for edge in ["6", "32"] {
+        std::fs::write(&settings, format!("[font]\nsize = {edge}\n")).unwrap();
+        let read = read_settings(&settings);
+        assert!(read.notices.is_empty(), "{edge}: within");
+    }
+    std::fs::write(&settings, "[font]\nsans = \"\"\n").unwrap();
+    let read = read_settings(&settings);
+    assert_eq!(
+        (read.values.font_sans, read.notices.len()),
+        (None, 0),
+        "empty: the system's"
+    );
+
+    // a family the system doesn't have, set aside when the fonts are chosen: said
+    assert_eq!(
+        patchcord::config::fonts_set_aside(&settings, &[("font.sans", "No Such Family".into())]),
+        [format!(
+            "In {}, font.sans = \"No Such Family\" can't be used: it must be a font family \
+             installed in the system. Patchcord uses the system's sans-serif until you change it.",
+            settings.display()
+        )]
     );
 
     // a time longer than can be held: its default, said, not a crash

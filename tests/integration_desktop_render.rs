@@ -7,8 +7,8 @@ mod common;
 use patchcord::engine::layout::Layout;
 use patchcord::engine::view::View;
 use patchcord::model::Graph;
+use patchcord::render::Renderer;
 use patchcord::render::picture::Picture;
-use patchcord::render::{Renderer, text};
 
 /// A frame of the typical graph drawn with smoothing as said; the renderer, to ask after it.
 fn drawn(smoothing: bool) -> Renderer {
@@ -17,8 +17,14 @@ fn drawn(smoothing: bool) -> Renderer {
     let adapter = pollster::block_on(instance.request_adapter(&Default::default())).unwrap();
     let (device, queue) = pollster::block_on(adapter.request_device(&Default::default())).unwrap();
     let format = wgpu::TextureFormat::Rgba8Unorm;
-    let mut renderer =
-        Renderer::with_fonts(device, queue, format, text::font_system(), false, smoothing);
+    let mut renderer = Renderer::with_fonts(
+        device,
+        queue,
+        format,
+        common::font_system(),
+        false,
+        smoothing,
+    );
     let g = Graph::from_objects(&common::test_objects("typical"), None);
     renderer.set_picture(Picture::of(&g, &Layout::afresh(&g)));
     let size = [640, 400];
@@ -99,7 +105,7 @@ fn pixels_with(
     .ok()?;
     let format = wgpu::TextureFormat::Rgba8Unorm;
     let mut renderer =
-        Renderer::with_fonts(device, queue, format, text::font_system(), false, true);
+        Renderer::with_fonts(device, queue, format, common::font_system(), false, true);
     let g = Graph::from_objects(&common::test_objects("typical"), None);
     let layout = Layout::afresh_whole(&g);
     renderer.set_picture(Picture::of(&g, &layout));

@@ -1,53 +1,74 @@
-//! Text: shaped by HarfBuzz through cosmic-text, drawn by glyphon, in the fonts Patchcord carries
-//! (Inter and JetBrains Mono, spec/tokens.md); a character they lack from a font of the
-//! desktop's that has it (INTEGRATION-DESKTOP-FONTS-01).
+//! Text: shaped by HarfBuzz through cosmic-text, drawn by glyphon, in the system's fonts as
+//! fontconfig chooses them; a character they lack from the next font fontconfig sorts that has
+//! it (INTEGRATION-DESKTOP-FONTS-01).
 
+use super::fonts::{Choice, FaceFile};
 use super::picture::{Face, Label};
-use glyphon::cosmic_text::CacheKeyFlags;
+use glyphon::cosmic_text::{CacheKeyFlags, Fallback};
 use glyphon::{Attrs, Buffer, Color, Family, FontSystem, Metrics, Shaping, Style, Weight, fontdb};
+use unicode_script::Script;
 
-const FONTS: [&[u8]; 5] = [
-    include_bytes!("../../assets/fonts/Inter-Regular.ttf"),
-    include_bytes!("../../assets/fonts/Inter-SemiBold.ttf"),
-    include_bytes!("../../assets/fonts/Inter-Italic.ttf"),
-    include_bytes!("../../assets/fonts/JetBrainsMono-Regular.ttf"),
-    include_bytes!("../../assets/fonts/JetBrainsMono-SemiBold.ttf"),
-];
+/// The fonts fontconfig sorts, for what the faces lack, in its order.
+struct Sorted(Vec<&'static str>);
 
-/// The families of the fonts Patchcord carries.
-const OUR_FAMILIES: [&str; 2] = ["Inter", "JetBrains Mono"];
-
-/// Patchcord's fonts, chosen by name; the desktop's behind them for what they lack. A copy of
-/// one of its families installed in the system is left out, so the text is drawn the same with
-/// it or without it, whatever its version (INTEGRATION-DESKTOP-FONTS-01).
-pub fn font_system() -> FontSystem {
-    let ours = FONTS.map(|f| fontdb::Source::Binary(std::sync::Arc::new(f.to_vec())));
-    let mut fs = FontSystem::new_with_fonts(ours);
-    let installed: Vec<fontdb::ID> = fs
-        .db()
-        .faces()
-        .filter(|f| !matches!(f.source, fontdb::Source::Binary(_)))
-        .filter(|f| {
-            f.families
-                .iter()
-                .any(|(name, _)| OUR_FAMILIES.contains(&name.as_str()))
-        })
-        .map(|f| f.id)
-        .collect();
-    for id in installed {
-        fs.db_mut().remove_face(id);
+impl Fallback for Sorted {
+    fn common_fallback(&self) -> &[&'static str] {
+        &self.0
     }
-    fs
+    fn forbidden_fallback(&self) -> &[&'static str] {
+        &[]
+    }
+    fn script_fallback(&self, _script: Script, _locale: &str) -> &[&'static str] {
+        &[]
+    }
+}
+
+/// The fonts fontconfig chose, and nothing else: `font-sans` and `font-mono` its best matches,
+/// drawn as the generic families; what they lack from the fonts it sorts after them. A copy of
+/// one of their families elsewhere is left out, so the face drawn is the one it chose.
+pub fn font_system_of(choice: &Choice) -> FontSystem {
+    let mut db = fontdb::Database::new();
+    let ours: Vec<&FaceFile> = choice.sans.iter().chain(&choice.mono).collect();
+    let mut loaded: Vec<&std::path::Path> = Vec::new();
+    for face in &ours {
+        if !loaded.contains(&face.path.as_path()) {
+            let _ = db.load_font_file(&face.path);
+            loaded.push(&face.path);
+        }
+    }
+    let families: Vec<&str> = ours.iter().map(|f| f.family.as_str()).collect();
+    let mut sorted = Vec::new();
+    for face in &choice.fallback {
+        if families.contains(&face.family.as_str()) || loaded.contains(&face.path.as_path()) {
+            continue;
+        }
+        let _ = db.load_font_file(&face.path);
+        loaded.push(&face.path);
+        if !sorted.iter().any(|f: &&str| *f == face.family) {
+            // made once, at the start, kept while Patchcord runs, as cosmic-text asks
+            sorted.push(&*Box::leak(face.family.clone().into_boxed_str()));
+        }
+    }
+    db.set_sans_serif_family(&choice.sans[0].family);
+    db.set_monospace_family(&choice.mono[0].family);
+    let locale = sys_locale::get_locale().unwrap_or_else(|| "en-US".into());
+    FontSystem::new_with_locale_and_db_and_fallback(locale, db, Sorted(sorted))
+}
+
+/// The system's fonts, as the settings name them (None: the system's own).
+pub fn font_system(sans: Option<&str>, mono: Option<&str>) -> Result<(FontSystem, Choice), String> {
+    let choice = super::fonts::choose(None, sans, mono)?;
+    Ok((font_system_of(&choice), choice))
 }
 
 /// The fonts made ready on a thread of their own, from the program's start: finding the
 /// desktop's fonts and shaping a first text in each face take some 270 ms, measured, which
 /// would otherwise stand between the start and the first frame (QUALITY-PERFORMANCE-START-01).
-pub fn fonts_ready() -> std::thread::JoinHandle<FontSystem> {
+pub fn fonts_ready(choice: Choice) -> std::thread::JoinHandle<FontSystem> {
     std::thread::Builder::new()
         .name("fonts".into())
-        .spawn(|| {
-            let mut fs = font_system();
+        .spawn(move || {
+            let mut fs = font_system_of(&choice);
             for face in [
                 Face::Sans,
                 Face::SansBold,
@@ -68,8 +89,75 @@ pub fn fonts_ready() -> std::thread::JoinHandle<FontSystem> {
 /// How far `MonoTracked` spreads its letters, in parts of its size.
 pub const TRACKING: f32 = 0.1;
 
-/// How wide a letter of JetBrains Mono is, in parts of its size: every one is 600 of 1000.
-pub const MONO_ADVANCE: f32 = 0.6;
+/// How wide `font-mono`'s letters are, read from the fonts fontconfig chose: its own, then
+/// those sorted after it for a letter it lacks. Chosen once, at the start, before anything is
+/// laid out (INTEGRATION-DESKTOP-FONTS-01).
+pub struct MonoWidths {
+    /// Each face, read when a letter first asks for it: `font-mono`'s at once, those after it
+    /// only for a letter it lacks, so a large font that is never needed is never read.
+    faces: Vec<(
+        FaceFile,
+        std::sync::OnceLock<Option<ttf_parser::Face<'static>>>,
+    )>,
+}
+
+impl MonoWidths {
+    /// From `choice`'s files; what is read of them kept while Patchcord runs.
+    pub fn of(choice: &Choice) -> MonoWidths {
+        let faces: Vec<_> = std::iter::once(&choice.mono[0])
+            .chain(&choice.fallback)
+            .map(|f| (f.clone(), std::sync::OnceLock::new()))
+            .collect();
+        let widths = MonoWidths { faces };
+        widths.face(0);
+        widths
+    }
+
+    /// The `k`th face, read the first time it is asked for.
+    fn face(&self, k: usize) -> Option<&ttf_parser::Face<'static>> {
+        let (file, face) = &self.faces[k];
+        face.get_or_init(|| {
+            let data: &'static [u8] = Box::leak(std::fs::read(&file.path).ok()?.into_boxed_slice());
+            ttf_parser::Face::parse(data, file.index).ok()
+        })
+        .as_ref()
+    }
+
+    /// A letter's width at `size`: from the first face that has it; none, nothing.
+    fn letter(&self, c: char, size: f32) -> f32 {
+        (0..self.faces.len())
+            .filter_map(|k| self.face(k))
+            .find_map(|face| {
+                let glyph = face.glyph_index(c)?;
+                let advance = face.glyph_hor_advance(glyph)? as f32;
+                Some(advance / face.units_per_em() as f32 * size)
+            })
+            .unwrap_or(0.0)
+    }
+
+    /// How wide `text` is at `size`.
+    pub fn width(&self, text: &str, size: f32) -> f32 {
+        text.chars().map(|c| self.letter(c, size)).sum()
+    }
+}
+
+static MONO: std::sync::OnceLock<MonoWidths> = std::sync::OnceLock::new();
+
+/// `font-mono`'s widths, from the fonts chosen; once a run, the first chosen kept.
+pub fn measure_mono(choice: &Choice) {
+    let _ = MONO.set(MonoWidths::of(choice));
+}
+
+/// How wide a text in `font-mono` is at `size`, measured in its font.
+///
+/// # Panics
+///
+/// Before the fonts are chosen (`measure_mono`): a width never assumed.
+pub fn mono_width(text: &str, size: f32) -> f32 {
+    MONO.get()
+        .expect("the fonts chosen before text is measured")
+        .width(text, size)
+}
 
 /// What a face asks of the glyphs drawn in it: hinted only when the setting `text.hinting`
 /// says so (INTEGRATION-DESKTOP-FONTS-02).
@@ -85,16 +173,12 @@ pub fn flags(hinting: bool) -> CacheKeyFlags {
 pub fn attrs(face: Face, hinting: bool) -> Attrs<'static> {
     let a = Attrs::new().cache_key_flags(flags(hinting));
     match face {
-        Face::Sans => a.family(Family::Name("Inter")),
-        Face::SansBold => a.family(Family::Name("Inter")).weight(Weight::SEMIBOLD),
-        Face::SansItalic => a.family(Family::Name("Inter")).style(Style::Italic),
-        Face::Mono => a.family(Family::Name("JetBrains Mono")),
-        Face::MonoBold => a
-            .family(Family::Name("JetBrains Mono"))
-            .weight(Weight::SEMIBOLD),
-        Face::MonoTracked => a
-            .family(Family::Name("JetBrains Mono"))
-            .letter_spacing(TRACKING),
+        Face::Sans => a.family(Family::SansSerif),
+        Face::SansBold => a.family(Family::SansSerif).weight(Weight::SEMIBOLD),
+        Face::SansItalic => a.family(Family::SansSerif).style(Style::Italic),
+        Face::Mono => a.family(Family::Monospace),
+        Face::MonoBold => a.family(Family::Monospace).weight(Weight::SEMIBOLD),
+        Face::MonoTracked => a.family(Family::Monospace).letter_spacing(TRACKING),
     }
 }
 

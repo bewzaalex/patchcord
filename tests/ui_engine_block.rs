@@ -8,7 +8,7 @@ use patchcord::engine::hit::hit;
 use patchcord::engine::layout::Layout;
 use patchcord::engine::select::Selection;
 use patchcord::render::picture::{Face, Label, Look, Owner, Part, Picture};
-use patchcord::render::text::{font_system, shape};
+use patchcord::render::text::shape;
 use patchcord::tokens::*;
 use serde_json::json;
 
@@ -170,7 +170,7 @@ fn ui_engine_block_04() {
         .audio(21, 20, "input", "playback_FL", "FL")
         .graph();
     let (_, pic) = picture(&g);
-    let mut fonts = font_system();
+    let mut fonts = common::font_system();
     let name = |node| texts(&pic, node)[0].clone();
     let cut = shape(&mut fonts, &name(10), false);
     assert!(name(10).tip, "the whole name in a tooltip");
