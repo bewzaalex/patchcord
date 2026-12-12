@@ -276,7 +276,14 @@ Acceptance: test `behavior_engine_find_02` on the test graphs; reference
 
 Enter MUST select the next match, Shift+Enter the one before, round from the last to the first;
 the graph moves to show it, dimmed as for any selection (UI-ENGINE-SELECT-01), the other matches
-with the rest. Typing MUST drop the selection, so what is found shows again. The field MUST then say which one it is: «1 of 2».
+with the rest. The matches MUST go as text is read: by their blocks' tops, top first, a block
+level with another by its left, left first. Typing MUST drop the selection, so what is found
+shows again. The field MUST then say which one it is: «1 of 2».
+
+Cases:
+- three matches, two level, one lower: the left of the two, the right, then the lower, wherever
+  it stands across;
+- Shift+Enter from the first: the lower one, the last.
 
 Acceptance: test `behavior_engine_find_03`; reference
 `design/ui/engine/find.png`, «2».
