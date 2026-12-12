@@ -266,7 +266,7 @@ fn behavior_engine_link_03() {
     r.named(NamedKey::Escape);
     r.app.release();
 
-    // Devices' card: no port held whose dot is under it, nor with the pointer over it; tried
+    // Devices' panel: no port held whose dot is under it, nor with the pointer over it; tried
     // at its bottom edge, the dot and the pointer each on one side of it
     r.key("d", false, false);
     let pic = r.draw();
@@ -274,10 +274,10 @@ fn behavior_engine_link_03() {
         .drawn()
         .iter()
         .filter(|d| d.look == Look::solid(PANEL_GROUND))
-        .filter(|d| d.points.iter().all(|p| p[1] > TOOLBAR_HEIGHT))
+        .filter(|d| d.points.iter().all(|p| p[1] >= TOOLBAR_HEIGHT - 0.5))
         .flat_map(|d| d.points.iter().map(|p| p[1]))
         .fold(0.0, f32::max);
-    assert!(bottom > TOOLBAR_HEIGHT, "Devices' card drawn");
+    assert!(bottom > TOOLBAR_HEIGHT, "Devices' panel drawn");
     let x = pic
         .labels
         .iter()

@@ -35,6 +35,20 @@ fn ui_engine_line_01() {
         looks_near(&pic, dot, 8.0).contains(&Look::solid(TEXT_DIM)),
         "a dot in text-dim, grip-inset inside the edge"
     );
+    // no line at the window's edges: the panels' lines only where they part them from the graph
+    // a line along an edge: every point of it by the same edge
+    let along_edge = |points: &[[f32; 2]]| {
+        !points.is_empty()
+            && (points.iter().all(|p| p[0] <= 1.0)
+                || points.iter().all(|p| p[0] >= WINDOW[0] - 1.0)
+                || points.iter().all(|p| p[1] >= WINDOW[1] - 1.0))
+    };
+    assert!(
+        !pic.drawn()
+            .iter()
+            .any(|d| d.look == Look::solid(AREA_LINE) && along_edge(&d.points)),
+        "no line along the window's edges"
+    );
     // no strip over the edge: nothing in `sheet` drawn across it
     assert!(
         !pic.drawn().iter().any(|d| d.look == Look::solid(SHEET)
@@ -110,4 +124,60 @@ fn ui_engine_line_01() {
     assert!(!pic.drawn().iter().any(|d| d.look == Look::solid(SELECTED)
         && !d.points.is_empty()
         && d.points.iter().all(|p| (p[0] - x).abs() <= 1.0)));
+}
+
+#[test]
+fn ui_engine_line_02() {
+    use patchcord::config::Settings;
+    // the inspector, Under the hood and Devices on: one shadow each, with no drop, as soft as
+    // shadow-blur, each under its panel, all drawn before any panel, so none falls on another
+    let soft = |pic: &Picture| -> Vec<(usize, Look)> {
+        pic.drawn()
+            .into_iter()
+            .enumerate()
+            .filter(|(_, d)| d.look.soft[0] > 0.0)
+            .map(|(k, d)| (k, d.look))
+            .collect()
+    };
+    let grounds = |pic: &Picture| -> Vec<(usize, [f32; 4])> {
+        pic.drawn()
+            .into_iter()
+            .enumerate()
+            .filter(|(_, d)| d.look == Look::solid(PANEL_GROUND) && d.points.len() > 3)
+            .map(|(k, d)| (k, common::bounds(&d.points)))
+            .collect()
+    };
+    let devices = common::test_dump("typical");
+    let mut r = Running::new(devices);
+    for key in ["i", "u", "d"] {
+        r.key(key, false, false);
+    }
+    let pic = r.draw();
+    let shadows = soft(&pic);
+    assert_eq!(shadows.len(), 3, "one each: {shadows:?}");
+    let first_ground = grounds(&pic).first().map(|g| g.0).expect("a panel");
+    for (k, look) in &shadows {
+        assert!(*k < first_ground, "drawn before any panel");
+        assert_eq!(look.soft[0], SHADOW_BLUR, "as soft as shadow-blur");
+        let [x, y, w, h] = look.caster;
+        // with no drop: its caster is its panel, where it stands
+        assert!(
+            grounds(&pic).iter().any(|(_, b)| (b[0] - x).abs() < 0.5
+                && (b[1] - y).abs() < 0.5
+                && (b[2] - (x + w)).abs() < 0.5
+                && (b[3] - (y + h)).abs() < 0.5),
+            "its caster a panel's place, no drop: {:?}",
+            look.caster
+        );
+    }
+    // where render.shadows is false, none
+    let settings = Settings {
+        render_shadows: false,
+        ..Settings::default()
+    };
+    let mut r = Running::with(common::test_dump("typical"), true, &settings);
+    for key in ["i", "u", "d"] {
+        r.key(key, false, false);
+    }
+    assert!(soft(&r.draw()).is_empty(), "no shadow");
 }

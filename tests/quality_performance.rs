@@ -153,6 +153,37 @@ impl Panels {
         let window = [size[0] as f32 / SCALE, size[1] as f32 / SCALE];
         let mut pic = Picture::default();
         let under = self.under.place(window);
+        let graph_width = window[0] - self.inspector.width(window[0]);
+        let top = self.devices.band(graph_width);
+        let place = self.inspector.place(window, top, under[1]);
+        // the panels' one shadow first, under them all, as the program draws it (UI-ENGINE-LINE-02)
+        {
+            let mut measure = |t: &str, face, size| renderer.measure(t, face, size);
+            let devices = self
+                .devices
+                .shape(&mut measure, 0.0, window[0], graph_width, under[1]);
+            for (rect, radius) in [(under, 0.0), (place, 0.0)].into_iter().chain(devices) {
+                patchcord::ui::sheet::shadow(&mut pic, rect, radius, 0.0);
+            }
+        }
+        // in the program's order: Devices in the corner first, the inspector, Under the hood,
+        // Devices as a band last
+        let banded = self.devices.band(graph_width) > 0.0;
+        let mut measure = |t: &str, face, size| renderer.measure(t, face, size);
+        if !banded {
+            self.devices.draw(
+                &mut pic,
+                &mut measure,
+                0.0,
+                window[0],
+                graph_width,
+                under[1],
+            );
+        }
+        let mut lines =
+            |text: &str, width: f32| renderer.lines(text, Face::Sans, inspector::NOTE_SIZE, width);
+        self.inspector
+            .draw(&mut pic, &mut lines, place, objects, graph, selected);
         self.under.draw(
             &mut pic,
             under,
@@ -164,16 +195,17 @@ impl Panels {
             },
             selected,
         );
-        let graph_width = window[0] - self.inspector.width(window[0]);
-        let top = self.devices.band(graph_width);
-        let place = self.inspector.place(window, top, under[1]);
-        let mut lines =
-            |text: &str, width: f32| renderer.lines(text, Face::Sans, inspector::NOTE_SIZE, width);
-        self.inspector
-            .draw(&mut pic, &mut lines, place, objects, graph, selected);
         let mut measure = |t: &str, face, size| renderer.measure(t, face, size);
-        self.devices
-            .draw(&mut pic, &mut measure, 0.0, window[0], graph_width);
+        if banded {
+            self.devices.draw(
+                &mut pic,
+                &mut measure,
+                0.0,
+                window[0],
+                graph_width,
+                under[1],
+            );
+        }
         pic
     }
 }

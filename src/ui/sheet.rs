@@ -10,8 +10,8 @@ use crate::render::picture::{
 };
 use crate::render::text::{MONO_ADVANCE, TRACKING};
 use crate::tokens::{
-    AREA_LINE, Colour, GRIP_INSET, LINE_WIDTH, SCROLLBAR, SELECTED, SHEET, TAB_BEHIND, TEXT,
-    TEXT_DIM,
+    AREA_LINE, Colour, GRIP_INSET, LINE_WIDTH, SCROLLBAR, SELECTED, SHADOW, SHADOW_ALPHA,
+    SHADOW_BLUR, SHEET, TAB_BEHIND, TEXT, TEXT_DIM,
 };
 use serde_json::Value;
 
@@ -255,25 +255,25 @@ pub enum Edge {
 const GRIP_DOT: f32 = 1.4;
 const GRIP_STEP: f32 = 6.0;
 
-/// The panel's ground and its border, the thin line every part of Engine is parted by; on the
-/// edge that drags, its left edge when `upright`, else its top edge, three dots `grip-inset`
+/// The panel's ground and one line, the edge that parts it from the graph and drags: its left
+/// edge when `upright`, else its top edge; none at the window's edges. Three dots `grip-inset`
 /// inside it, lighter with the pointer over it, the edge in `selected` while dragged
 /// (UI-ENGINE-LINE-01).
 pub fn ground(pic: &mut Picture, panel: Rect, upright: bool, edge: Edge) {
     let [x, y, w, h] = panel;
     let ground = pic.plain(Look::solid(GROUND));
     pic.fan(&corners(panel), ground);
-    let line = pic.plain(Look::solid(AREA_LINE));
-    pic.line(&closed(corners(panel).to_vec()), LINE_WIDTH, line);
     let (from, to) = if upright {
         ([x, y], [x, y + h])
     } else {
         ([x, y], [x + w, y])
     };
-    if edge == Edge::Dragged {
-        let dragged = pic.plain(Look::solid(SELECTED));
-        pic.line(&[from, to], LINE_WIDTH, dragged);
-    }
+    let line = pic.plain(Look::solid(if edge == Edge::Dragged {
+        SELECTED
+    } else {
+        AREA_LINE
+    }));
+    pic.line(&[from, to], LINE_WIDTH, line);
     let dot = pic.plain(Look::solid(if edge == Edge::Resting {
         TEXT_DIM
     } else {
@@ -287,6 +287,32 @@ pub fn ground(pic: &mut Picture, panel: Rect, upright: bool, edge: Edge) {
         };
         pic.fan(&circle(at, GRIP_DOT), dot);
     }
+}
+
+/// A soft shadow under what stands over the graph: its shape, `drop` below, its corners of
+/// `radius`, its edge soft as a Gaussian of deviation `shadow-blur`, worked out for each pixel
+/// on the GPU (spec/tokens.md `shadow`). The panels' have no drop, and as they never overlap,
+/// theirs drawn each before any panel are one shape's (UI-ENGINE-LINE-02). One quad: measured
+/// on `stress` with Devices on, as fast as no shadow within noise; rings of growing alpha, tried
+/// before it, took a link carried 36 to 44 ms a frame with llvmpipe, this 28 to 32 (f8ba8eb).
+/// Every panel casting it, measured on `stress` with all three panels on, three runs each
+/// against 08ea52a's: frames 0.3 to 1 ms slower on the GPU (carry p95 9.0 to 9.3 ms, against 7.1
+/// to 8.4), 1 to 2 with llvmpipe (zoom 18.3 to 18.9, against 16.8 to 18.2), all within budget.
+pub fn shadow(pic: &mut Picture, [x, y, w, h]: Rect, radius: f32, drop: f32) {
+    let sigma = SHADOW_BLUR;
+    let caster = [x, y + drop, w, h];
+    let look = pic.plain(Look::shadow(SHADOW, SHADOW_ALPHA, caster, radius, sigma));
+    // as far out as the Gaussian reaches: three sigmas
+    let reach = 3.0 * sigma;
+    pic.fan(
+        &corners([
+            caster[0] - reach,
+            caster[1] - reach,
+            w + 2.0 * reach,
+            h + 2.0 * reach,
+        ]),
+        look,
+    );
 }
 
 /// A label of the window's, never dimmed.

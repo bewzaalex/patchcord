@@ -132,6 +132,8 @@ pub struct App {
     inspector: Inspector,
     under_the_hood: UnderTheHood,
     devices: devices::Devices,
+    /// `render.shadows`: whether the panels and Devices' lists cast a shadow (UI-ENGINE-LINE-02).
+    shadows: bool,
     /// What PipeWire reported, the last `events-kept` of it (UI-ENGINE-UTH-05).
     events: VecDeque<Event>,
     /// The profiler's latest cycle of each driver (UI-ENGINE-UTH-04), and whether it is
@@ -624,6 +626,26 @@ impl App {
         }
     }
 
+    /// Devices, in the graph's corner or a band across the top (UI-ENGINE-DEVICES-01).
+    fn draw_devices(
+        &mut self,
+        pic: &mut Picture,
+        text: &mut dyn TextMeasure,
+        window: [f32; 2],
+        graph_width: f32,
+        room: Rect,
+    ) {
+        let mut measure = |t: &str, face: Face, size: f32| text.measure(t, face, size);
+        self.devices.draw(
+            pic,
+            &mut measure,
+            TOOLBAR_HEIGHT,
+            window[0],
+            graph_width,
+            room[1] + room[3],
+        );
+    }
+
     /// What the window shows over the graph: the panels, the find field, the messages, a
     /// tooltip. `text` measures text as it will be drawn: the renderer, or in a test anything
     /// that answers alike. The window's size is passed in, the surface being out of `self`
@@ -635,6 +657,38 @@ impl App {
         let place = self
             .inspector
             .place(window, self.under_toolbar(window[0]), under[1]);
+        // the panels' one shadow on the graph, each panel's before any panel, so none falls on
+        // another (UI-ENGINE-LINE-02)
+        let room = self.graph_room();
+        let graph_width = window[0] - self.inspector.width(window[0]);
+        if self.shadows {
+            let mut measure = |t: &str, face: Face, size: f32| text.measure(t, face, size);
+            let devices = self.devices.shape(
+                &mut measure,
+                TOOLBAR_HEIGHT,
+                window[0],
+                graph_width,
+                room[1] + room[3],
+            );
+            let panels = [
+                (self.inspector.frame.panel().on, place, 0.0),
+                (self.under_the_hood.frame.panel().on, under, 0.0),
+            ];
+            for (rect, radius) in panels
+                .into_iter()
+                .filter(|(on, r, _)| *on && r[2] > 0.0 && r[3] > 0.0)
+                .map(|(_, r, radius)| (r, radius))
+                .chain(devices)
+            {
+                sheet::shadow(&mut pic, rect, radius, 0.0);
+            }
+        }
+        // Devices in the graph's corner first, so the inspector's and Under the hood's lines,
+        // where it meets them, are drawn whole over it (UI-ENGINE-DEVICES-01, LINE-01)
+        let banded = self.devices.band(graph_width) > 0.0;
+        if !banded {
+            self.draw_devices(&mut pic, text, window, graph_width, room);
+        }
         let mut note_lines =
             |t: &str, width: f32| text.lines(t, Face::Sans, inspector::NOTE_SIZE, width);
         self.inspector.draw(
@@ -654,17 +708,10 @@ impl App {
             profile: &self.profile,
         };
         self.under_the_hood.draw(&mut pic, under, &contents, id);
-        // Devices over the graph's corner, or a band over the inspector (UI-ENGINE-DEVICES-01)
-        {
-            let mut measure = |t: &str, face: Face, size: f32| text.measure(t, face, size);
-            let graph_width = window[0] - self.inspector.width(window[0]);
-            self.devices.draw(
-                &mut pic,
-                &mut measure,
-                TOOLBAR_HEIGHT,
-                window[0],
-                graph_width,
-            );
+        // a band over the inspector last, so its line under it is whole over the inspector's
+        // ground (UI-ENGINE-LINE-01)
+        if banded {
+            self.draw_devices(&mut pic, text, window, graph_width, room);
         }
         // the toolbar over all, the find field open in it (UI-ENGINE-TOOLBAR-01, FIND-01)
         let mut measure = |t: &str, face: Face, size: f32| text.measure(t, face, size);
@@ -825,6 +872,7 @@ impl App {
             inspector: Inspector::new(state.inspector.clone()),
             under_the_hood: UnderTheHood::new(state.under_the_hood.clone()),
             devices: devices::Devices::new(state.devices, settings.render_shadows),
+            shadows: settings.render_shadows,
             events: VecDeque::new(),
             profile: under_the_hood::Profile::new(),
             profiler_on: false,

@@ -1,16 +1,16 @@
 //! Devices: every audio device's profile, its nodes' routes, and the default input and output,
-//! in a card over the graph's upper left corner, or a band across the top where it doesn't fit
+//! in a panel in the graph's upper left corner, or a band across the top where it doesn't fit
 //! (spec/ui/engine.md «Devices»,
 //! spec/behavior/engine.md «Devices»; design/ui/engine/devices.png).
 
 use crate::model::{Choice, Device, DeviceNode, Way};
 use crate::render::picture::{
-    Face, Label, Look, Picture, Rect, circle, closed, corners, inside, rounded_rect,
+    Face, Label, Look, Picture, Rect, circle, closed, inside, rounded_corners, rounded_rect,
 };
 use crate::tokens::{
-    AREA_LINE, DEVICES_MARGIN, DEVICES_NAME_MIN, DEVICES_PROFILE_MIN, DEVICES_ROUTE_MIN,
-    DEVICES_ROW, FIELD_HEIGHT, PANEL_GROUND, SELECTED, SHADOW, SHADOW_ALPHA, SHADOW_BLUR,
-    SHADOW_DROP, SHEET, SIZE_FIELD, TEXT, TEXT_DIM,
+    AREA_LINE, DEVICES_NAME_MIN, DEVICES_PROFILE_MIN, DEVICES_ROUTE_MIN, DEVICES_ROW, FIELD_HEIGHT,
+    LINE_WIDTH, PANEL_GROUND, PANEL_RADIUS, SELECTED, SHADOW_DROP, SHEET, SIZE_FIELD, TEXT,
+    TEXT_DIM,
 };
 
 /// The card's sizes as the approved mockup has them: the room at its sides and between its
@@ -31,7 +31,6 @@ const FIELD_PAD: f32 = 30.0;
 const RING: f32 = 5.0;
 const DOT: f32 = 2.4;
 const RING_LINE: f32 = 1.3;
-const CARD_RADIUS: f32 = 6.0;
 const FIELD_RADIUS: f32 = 3.0;
 const LIST_RADIUS: f32 = 4.0;
 const BASELINE: f32 = 16.0;
@@ -143,7 +142,7 @@ impl Columns {
         let mut widths = [name.max(DEVICES_NAME_MIN.min(name)), profile, route];
         let least = [DEVICES_NAME_MIN, DEVICES_PROFILE_MIN, DEVICES_ROUTE_MIN];
         let fixed = 2.0 * SIDE + GAP + 2.0 * BEFORE_ROUTE;
-        let room = room - 2.0 * DEVICES_MARGIN - fixed;
+        let room = room - fixed;
         let need = widths[0] + widths[1] + 2.0 * widths[2];
         if need > room {
             let spare = [0, 1, 2].map(|i| (widths[i] - least[i]).max(0.0));
@@ -224,7 +223,8 @@ type ListLine = (Rect, Option<u32>);
 
 pub struct Devices {
     pub on: bool,
-    /// `render.shadows`: whether the card and its lists cast a shadow.
+    /// `render.shadows`: whether its lists cast a shadow; the panel's is the panels'
+    /// (UI-ENGINE-LINE-02).
     shadows: bool,
     open: Option<Field>,
     /// The devices as last drawn, for what a press chooses.
@@ -272,20 +272,20 @@ impl Devices {
         Some((d, d.nodes.iter().find(|n| n.id == node)?))
     }
 
-    /// How high the card is: its titles, its lines, the room under them.
+    /// How high the panel is: its titles, its lines, the room under them.
     fn height(&self) -> f32 {
         let rows: usize = self.shown.iter().map(lines).sum();
         TITLES + rows as f32 * DEVICES_ROW + UNDER
     }
 
     /// Whether it is a band across the top: on, and its least wider than the graph's room
-    /// `graph_width` wide less `devices-margin` each side (UI-ENGINE-DEVICES-01).
+    /// `graph_width` wide (UI-ENGINE-DEVICES-01).
     fn banded(&self, graph_width: f32) -> bool {
-        self.on && graph_width - 2.0 * DEVICES_MARGIN < least_width()
+        self.on && graph_width < least_width()
     }
 
     /// How much of the window's top it takes under the toolbar: the band's height, or
-    /// nothing as a card (UI-ENGINE-DEVICES-01, UI-ENGINE-TOOLBAR-01).
+    /// nothing as a panel in the corner (UI-ENGINE-DEVICES-01, UI-ENGINE-TOOLBAR-01).
     pub fn band(&self, graph_width: f32) -> f32 {
         if self.banded(graph_width) {
             self.height()
@@ -294,14 +294,56 @@ impl Devices {
         }
     }
 
-    /// How far down the graph's room a card covers it, from the room's top: nothing where
+    /// How far down the graph's room the panel covers it, from the room's top: nothing where
     /// Devices is off or a band (BEHAVIOR-ENGINE-NAV-03).
     pub fn card_cover(&self, graph_width: f32) -> f32 {
         if self.on && !self.banded(graph_width) {
-            DEVICES_MARGIN + self.height()
+            self.height()
         } else {
             0.0
         }
+    }
+
+    /// Where it stands, under the toolbar whose bottom is `top`, in a window `window_width` wide
+    /// whose graph's room is `graph_width` wide and ends at `room_bottom`: a panel against the
+    /// room's left and top, or a band across the window where its least doesn't fit; and its
+    /// free corner's radius, none for a band or where it reaches another panel
+    /// (UI-ENGINE-DEVICES-01).
+    fn placed(
+        &self,
+        measure: &mut dyn FnMut(&str, Face, f32) -> f32,
+        top: f32,
+        window_width: f32,
+        graph_width: f32,
+        room_bottom: f32,
+    ) -> (Rect, f32, Columns) {
+        let height = self.height();
+        if self.banded(graph_width) {
+            // its columns from its left, as wide as they need, in the window's width
+            let col = Columns::of(&self.shown, measure, window_width);
+            return ([0.0, top, window_width, height], 0.0, col);
+        }
+        let col = Columns::of(&self.shown, measure, graph_width);
+        let rect = [0.0, top, col.width(), height];
+        let meets = rect[2] >= graph_width - 0.5 || top + height >= room_bottom - 0.5;
+        (rect, if meets { 0.0 } else { PANEL_RADIUS }, col)
+    }
+
+    /// Its shape as it casts the panels' shadow, where it is on: its place and its corner's
+    /// radius (UI-ENGINE-LINE-02).
+    pub fn shape(
+        &self,
+        measure: &mut dyn FnMut(&str, Face, f32) -> f32,
+        top: f32,
+        window_width: f32,
+        graph_width: f32,
+        room_bottom: f32,
+    ) -> Option<(Rect, f32)> {
+        self.on.then(|| {
+            let (rect, radius, _) =
+                self.placed(measure, top, window_width, graph_width, room_bottom);
+            (rect, radius)
+        })
     }
 
     /// D, or its button (BEHAVIOR-ENGINE-DEVICES-01).
@@ -332,9 +374,9 @@ impl Devices {
     }
 
     /// Drawn under the toolbar, whose bottom is `top`, in a window `window_width` wide whose
-    /// graph's room, as a card leaves it, is `graph_width` wide: a card over the room's upper
-    /// left corner, or where its least doesn't fit, a band across the window
-    /// (UI-ENGINE-DEVICES-01..05).
+    /// graph's room is `graph_width` wide and ends at `room_bottom`: a panel against the room's
+    /// left and top, or where its least doesn't fit, a band across the window
+    /// (UI-ENGINE-DEVICES-01..05). Its shadow is drawn with the other panels' (`shape`).
     pub fn draw(
         &mut self,
         pic: &mut Picture,
@@ -342,49 +384,35 @@ impl Devices {
         top: f32,
         window_width: f32,
         graph_width: f32,
+        room_bottom: f32,
     ) {
         self.drawn = Drawn::default();
         if !self.on {
             return;
         }
-        let height = self.height();
-        let banded = self.banded(graph_width);
-        let (x, y, col) = if banded {
-            // its columns from its left, as wide as they need, in the window's width
-            let col = Columns::of(&self.shown, measure, window_width + 2.0 * DEVICES_MARGIN);
-            (0.0, top, col)
-        } else {
-            let col = Columns::of(&self.shown, measure, graph_width);
-            (DEVICES_MARGIN, top + DEVICES_MARGIN, col)
+        let (card, radius, col) = self.placed(measure, top, window_width, graph_width, room_bottom);
+        let [x, y, w, h] = card;
+        // square against the room's edges; its free corner, the lower right, rounded, square
+        // where it reaches another panel (radius 0)
+        let shape = rounded_corners(x, y, w, h, [0.0, radius, 0.0, 0.0]);
+        let ground = pic.plain(Look::solid(PANEL_GROUND));
+        pic.fan(&shape, ground);
+        // one line at its right and bottom, none at the window's edges nor where another
+        // panel's line stands (UI-ENGINE-LINE-01): a band's under it alone
+        let meets_right = self.banded(graph_width) || w >= graph_width - 0.5;
+        let meets_bottom = y + h >= room_bottom - 0.5;
+        let edge = pic.plain(Look::solid(AREA_LINE));
+        // the shape from its top right round to its bottom left: its right, its corner, its bottom
+        let right_and_bottom = &shape[..shape.len() - 1];
+        let line: Vec<[f32; 2]> = match (meets_right, meets_bottom) {
+            (false, false) => right_and_bottom.to_vec(),
+            (true, false) => vec![[x + w, y + h], [x, y + h]],
+            (false, true) => vec![[x + w, y], [x + w, y + h]],
+            (true, true) => Vec::new(),
         };
-        let card = if banded {
-            // as Under the hood is at the bottom: no shadow, one line under it, where the
-            // inspector's top edge is drawn too (UI-ENGINE-LINE-01)
-            let band = [x, y, window_width, height];
-            let ground = pic.plain(Look::solid(PANEL_GROUND));
-            pic.fan(&corners(band), ground);
-            let edge = pic.plain(Look::solid(AREA_LINE));
-            pic.line(
-                &[[x, y + height], [x + window_width, y + height]],
-                crate::tokens::LINE_WIDTH,
-                edge,
-            );
-            band
-        } else {
-            let card = [x, y, col.width(), height];
-            if self.shadows {
-                shadow(pic, card, CARD_RADIUS);
-            }
-            let ground = pic.plain(Look::solid(PANEL_GROUND));
-            pic.fan(&rounded_rect(x, y, card[2], height, CARD_RADIUS), ground);
-            let edge = pic.plain(Look::solid(AREA_LINE));
-            pic.line(
-                &closed(rounded_rect(x, y, card[2], height, CARD_RADIUS)),
-                1.0,
-                edge,
-            );
-            card
-        };
+        if !line.is_empty() {
+            pic.line(&line, LINE_WIDTH, edge);
+        }
         self.drawn.card = Some(card);
         // each title cut, as words are, where its column is narrower than it
         let titles = [
@@ -643,7 +671,7 @@ impl Devices {
         let rect = [x, y, width, height];
         pic.float();
         if self.shadows {
-            shadow(pic, rect, LIST_RADIUS);
+            super::sheet::shadow(pic, rect, LIST_RADIUS, SHADOW_DROP);
         }
         let ground = pic.plain(Look::solid(PANEL_GROUND));
         pic.fan(
@@ -845,26 +873,4 @@ fn radio(pic: &mut Picture, mid: [f32; 2], on: bool) {
     if on {
         pic.fan(&circle(mid, DOT), ink);
     }
-}
-
-/// A soft shadow under what floats over the graph: its shape `shadow-drop` below, its edge
-/// soft as a Gaussian blur `shadow-blur` wide (sigma half of it, as CSS's blur), worked out
-/// for each pixel on the GPU (spec/tokens.md `shadow`). One quad: measured on `stress` with
-/// Devices on, as fast as no shadow within noise; rings of growing alpha, tried before it, took
-/// a link carried 36 to 44 ms a frame with llvmpipe, this 28 to 32 (f8ba8eb).
-fn shadow(pic: &mut Picture, [x, y, w, h]: Rect, radius: f32) {
-    let sigma = SHADOW_BLUR / 2.0;
-    let caster = [x, y + SHADOW_DROP, w, h];
-    let look = pic.plain(Look::shadow(SHADOW, SHADOW_ALPHA, caster, radius, sigma));
-    // as far out as the Gaussian reaches: three sigmas
-    let reach = 3.0 * sigma;
-    pic.fan(
-        &corners([
-            caster[0] - reach,
-            caster[1] - reach,
-            w + 2.0 * reach,
-            h + 2.0 * reach,
-        ]),
-        look,
-    );
 }

@@ -8,7 +8,7 @@ use common::{Dump, Running, WINDOW};
 use patchcord::model::{Graph, Way, devices};
 use patchcord::pipewire::{Command, Update};
 use patchcord::render::picture::{Label, Picture};
-use patchcord::tokens::{SELECTED, TEXT_DIM, TOOLBAR_HEIGHT};
+use patchcord::tokens::{AREA_LINE, PANEL_GROUND, SELECTED, TEXT_DIM, TOOLBAR_HEIGHT};
 use patchcord::ui::TextMeasure;
 use serde_json::json;
 use winit::keyboard::NamedKey;
@@ -106,14 +106,15 @@ fn ui_engine_devices_01() {
             ("Scarlett 2i2 USB", None),
         ]
     );
-    // as the user sees it: a card over the graph's upper left corner, its titles
+    // as the user sees it: a panel in the graph's upper left corner, its titles
     let (mut r, pic) = shown();
     let [x, y, _, _] = r.app.graph_room();
-    assert_eq!(y, TOOLBAR_HEIGHT, "a card takes no room from the graph");
+    assert_eq!(y, TOOLBAR_HEIGHT, "the panel takes no room from the graph");
     let title = label(&pic, "DEVICE");
     assert!(
-        title.x - x > 14.0 && title.x - x < 40.0,
-        "near the room's left edge"
+        title.x - x > 8.0 && title.x - x < 16.0,
+        "against the room's left edge, its own side room alone: {}",
+        title.x - x
     );
     for t in ["PROFILE", "DEFAULT INPUT", "DEFAULT OUTPUT"] {
         assert_eq!(label(&pic, t).baseline, title.baseline);
@@ -139,22 +140,79 @@ fn ui_engine_devices_01() {
         title.baseline > TOOLBAR_HEIGHT && last < y && y - last < 24.0,
         "the graph's room under its last line: {y}"
     );
-    // a soft shadow under the card, none where `render.shadows` is false
-    let dump = graph();
-    let objects = dump.objects();
-    for shadows in [true, false] {
-        let mut d = patchcord::ui::devices::Devices::new(true, shadows);
-        d.refresh(&objects, &Graph::from_objects(&objects, None));
-        let mut pic = Picture::default();
-        let mut measure = |t: &str, f, size| common::Measure.measure(t, f, size);
-        d.draw(&mut pic, &mut measure, TOOLBAR_HEIGHT, WINDOW[0], WINDOW[0]);
-        let soft = pic
-            .looks(&Default::default())
+    // a panel against the graph's room's left and top, its free corner rounded, one line at its
+    // right and bottom; where it reaches the inspector, square, the line there the inspector's
+    let panel = |pic: &Picture| {
+        pic.drawn()
+            .into_iter()
+            .filter(|d| d.look == patchcord::render::picture::Look::solid(PANEL_GROUND))
+            .map(|d| (common::bounds(&d.points), d.points.len()))
+            .find(|(b, _)| b[0].abs() < 0.5 && (b[1] - TOOLBAR_HEIGHT).abs() < 0.5)
+            .expect("Devices' panel in the room's upper left corner")
+    };
+    // Devices' own right line: an area-line from its top right that goes no lower than it
+    let own_right = |pic: &Picture, b: [f32; 4]| {
+        pic.drawn().into_iter().any(|d| {
+            d.look == patchcord::render::picture::Look::solid(AREA_LINE)
+                && d.points
+                    .iter()
+                    .any(|p| (p[0] - b[2]).abs() < 1.0 && (p[1] - b[1]).abs() < 1.0)
+                && d.points.iter().all(|p| p[1] <= b[3] + 1.0)
+        })
+    };
+    let mut r = Running::new(graph());
+    r.key("d", false, false);
+    let pic = r.draw();
+    let (b, vertices) = panel(&pic);
+    assert!(
+        b[2] < WINDOW[0] - 1.0,
+        "as wide as its columns, not the window"
+    );
+    // a fan: a triangle from its middle to each edge's two points; four corners alone, twelve
+    assert!(
+        vertices > 12,
+        "its free corner rounded: {vertices} vertices"
+    );
+    assert!(own_right(&pic, b), "its own line at its right");
+    // the inspector on, the window narrowed till the panel is as wide as the room left
+    r.key("i", false, false);
+    let met = (700..=1280).rev().step_by(10).find_map(|width| {
+        let pic = r.draw_in([width as f32, WINDOW[1]]);
+        let room = r.app.graph_room();
+        let (b, vertices) = panel(&pic);
+        // the inspector's line there drawn after Devices' ground, whole from the room's top, so
+        // it is one line with the rest (UI-ENGINE-LINE-01)
+        let drawn = pic.drawn();
+        let ground = drawn
             .iter()
-            .filter(|l| l.soft[0] > 0.0)
-            .count();
-        assert_eq!(soft, usize::from(shadows), "shadows {shadows}");
-    }
+            .position(|d| {
+                d.look == patchcord::render::picture::Look::solid(PANEL_GROUND)
+                    && common::bounds(&d.points)[1] >= TOOLBAR_HEIGHT - 0.5
+                    && common::bounds(&d.points)[0].abs() < 0.5
+            })
+            .expect("Devices' ground");
+        let whole_after = drawn.iter().enumerate().any(|(k, d)| {
+            let l = common::bounds(&d.points);
+            k > ground
+                && d.look == patchcord::render::picture::Look::solid(AREA_LINE)
+                && (l[0] - room[2]).abs() < 1.0
+                && (l[2] - room[2]).abs() < 1.0
+                && l[1] <= TOOLBAR_HEIGHT + 0.5
+                && l[3] > b[3] + 1.0
+        });
+        ((b[2] - room[2]).abs() < 0.5 && room[1] < TOOLBAR_HEIGHT + 0.5)
+            .then(|| (width, vertices, own_right(&pic, b), whole_after))
+    });
+    let (width, vertices, own, whole_after) = met.expect("a window where it meets the inspector");
+    assert!(
+        whole_after,
+        "{width}: the inspector's line whole over Devices"
+    );
+    assert!(
+        vertices <= 12,
+        "{width}: square where it meets the inspector: {vertices}"
+    );
+    assert!(!own, "{width}: no line of its own there: the inspector's");
 
     // F with the card on: every block fitted under it, none under the card (NAV-03, P-1)
     // a graph taller than wide: fitted to the whole room, its top would stand in the room's

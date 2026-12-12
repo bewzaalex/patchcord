@@ -23,6 +23,47 @@ use patchcord::tokens::{TOOLBAR_HEIGHT, ZOOM_MAX, ZOOM_MIN};
 use patchcord::ui::inspector::Inspector;
 use patchcord::ui::toolbar::{State, Toolbar};
 
+/// Devices drawn, a field's list opened first where `how` says `open:<its words>`
+/// (UI-ENGINE-DEVICES).
+fn draw_devices(
+    d: &mut patchcord::ui::devices::Devices,
+    how: &str,
+    window: &mut Picture,
+    renderer: &mut Renderer,
+    size: [f32; 2],
+    graph_width: f32,
+    room_bottom: f32,
+) {
+    let mut measure = |t: &str, face, size| renderer.measure(t, face, size);
+    if let Some(field) = how.strip_prefix("open:") {
+        // a first drawing finds the field, to open it as a click would
+        let mut first = Picture::default();
+        d.draw(
+            &mut first,
+            &mut measure,
+            TOOLBAR_HEIGHT,
+            size[0],
+            graph_width,
+            room_bottom,
+        );
+        let at = first
+            .labels
+            .iter()
+            .find(|l| l.text == field)
+            .map(|l| [l.x + 4.0, l.baseline - 4.0])
+            .expect("the field to open");
+        d.press(at);
+    }
+    d.draw(
+        window,
+        &mut measure,
+        TOOLBAR_HEIGHT,
+        size[0],
+        graph_width,
+        room_bottom,
+    );
+}
+
 fn objects() -> Objects {
     match std::env::var("PICTURE_GRAPH").as_deref() {
         Ok("live") => {
@@ -125,6 +166,69 @@ fn ui_engine_picture() {
             id
         }
     });
+    // Devices on, if asked: a band at the top where its panel doesn't fit (UI-ENGINE-DEVICES-01)
+    let how = std::env::var("PICTURE_DEVICES").ok();
+    let mut devices = how.as_ref().map(|_| {
+        let mut d = patchcord::ui::devices::Devices::new(true, true);
+        d.refresh(&objects, &g);
+        d
+    });
+    // the panels' one shadow first, under them all (UI-ENGINE-LINE-02)
+    {
+        let state = patchcord::config::State::default();
+        let uth = std::env::var("PICTURE_UTH").ok().map(|tab| {
+            let mut panel = state.under_the_hood.clone();
+            panel.on = true;
+            panel.tab = tab;
+            patchcord::ui::under_the_hood::UnderTheHood::new(panel).place(size)
+        });
+        let inspector_w = std::env::var("PICTURE_INSPECT").ok().map_or(0.0, |tab| {
+            let mut panel = state.inspector.clone();
+            panel.on = true;
+            panel.tab = tab;
+            Inspector::new(panel).width(size[0])
+        });
+        let graph_width = size[0] - inspector_w;
+        let room_bottom = uth.map_or(size[1], |u| u[1]);
+        let band = devices.as_ref().map_or(0.0, |d| d.band(graph_width));
+        let top = TOOLBAR_HEIGHT + band;
+        let mut measure = |t: &str, face, size| renderer.measure(t, face, size);
+        let shapes = uth
+            .map(|u| (u, 0.0))
+            .into_iter()
+            .chain((inspector_w > 0.0).then(|| {
+                (
+                    [size[0] - inspector_w, top, inspector_w, room_bottom - top],
+                    0.0,
+                )
+            }))
+            .chain(devices.as_ref().and_then(|d| {
+                d.shape(
+                    &mut measure,
+                    TOOLBAR_HEIGHT,
+                    size[0],
+                    graph_width,
+                    room_bottom,
+                )
+            }));
+        for (rect, radius) in shapes {
+            patchcord::ui::sheet::shadow(&mut window, rect, radius, 0.0);
+        }
+        // Devices in the corner first, as the program draws it, the panels' lines over it
+        if let (Some(d), Some(how)) = (&mut devices, &how)
+            && band == 0.0
+        {
+            draw_devices(
+                d,
+                how,
+                &mut window,
+                &mut renderer,
+                size,
+                graph_width,
+                room_bottom,
+            );
+        }
+    }
     if let Ok(tab) = std::env::var("PICTURE_UTH") {
         let mut panel = patchcord::config::State::default().under_the_hood;
         panel.on = true;
@@ -162,13 +266,6 @@ fn ui_engine_picture() {
             selected,
         );
     }
-    // Devices on, if asked: a band at the top where its card doesn't fit (UI-ENGINE-DEVICES-01)
-    let how = std::env::var("PICTURE_DEVICES").ok();
-    let mut devices = how.as_ref().map(|_| {
-        let mut d = patchcord::ui::devices::Devices::new(true, true);
-        d.refresh(&objects, &g);
-        d
-    });
     let band = |graph_width: f32| devices.as_ref().map_or(0.0, |d| d.band(graph_width));
     let mut inspector_width = 0.0;
     if let Ok(tab) = std::env::var("PICTURE_INSPECT") {
@@ -210,32 +307,19 @@ fn ui_engine_picture() {
         view.fit(layout.bounds(), [0.0, top, graph_width, under[1] - top]);
     }
     // Devices, a field's list open if asked (UI-ENGINE-DEVICES)
-    if let (Some(d), Some(how)) = (&mut devices, &how) {
-        let mut measure = |t: &str, face, size| renderer.measure(t, face, size);
-        if let Some(field) = how.strip_prefix("open:") {
-            // a first drawing finds the field, to open it as a click would
-            let mut first = Picture::default();
-            d.draw(
-                &mut first,
-                &mut measure,
-                TOOLBAR_HEIGHT,
-                size[0],
-                graph_width,
-            );
-            let at = first
-                .labels
-                .iter()
-                .find(|l| l.text == field)
-                .map(|l| [l.x + 4.0, l.baseline - 4.0])
-                .expect("the field to open");
-            d.press(at);
-        }
-        d.draw(
+    // Devices as a band last, its line whole over the inspector (UI-ENGINE-LINE-01)
+    let banded = band(graph_width) > 0.0;
+    if let (Some(d), Some(how)) = (&mut devices, &how)
+        && banded
+    {
+        draw_devices(
+            d,
+            how,
             &mut window,
-            &mut measure,
-            TOOLBAR_HEIGHT,
-            size[0],
+            &mut renderer,
+            size,
             graph_width,
+            under[1],
         );
     }
     // the toolbar over all (UI-ENGINE-TOOLBAR-01)

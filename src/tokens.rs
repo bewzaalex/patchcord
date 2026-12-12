@@ -195,8 +195,9 @@ pub const WINDOW_SIZE: [f32; 2] = [1280.0, 800.0];
 pub const WINDOW_LEAST_HEIGHT: f32 = 200.0;
 pub const FIELD_HEIGHT: f32 = 20.0;
 
-/// `devices-margin`, `devices-row`, `devices-name-min`, `devices-profile-min`, `devices-route-min`
-pub const DEVICES_MARGIN: f32 = 14.0;
+/// `panel-radius`: Devices' free corner (UI-ENGINE-DEVICES-01)
+pub const PANEL_RADIUS: f32 = 6.0;
+/// `devices-row`, `devices-name-min`, `devices-profile-min`, `devices-route-min`
 pub const DEVICES_ROW: f32 = 24.0;
 pub const DEVICES_NAME_MIN: f32 = 90.0;
 pub const DEVICES_PROFILE_MIN: f32 = 130.0;
