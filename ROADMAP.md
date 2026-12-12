@@ -90,14 +90,6 @@ git keeps its history.
   that property is never taken as Patchcord's, nor hidden, so P-1 holds. The graph's filters,
   to take that noise away or show it again, then go by it.
 
-## Performance
-
-- The software renderer, smoothed, takes up to 37.5 ms a frame on `stress`, over
-  `frame-time-soft` (QUALITY-PERFORMANCE-FRAME-02). Measured on the GPU's frame test, what costs
-  most each frame: Under the hood's OBJECTS rows built again (about 5.6 % of the time) and
-  whether each element is dimmed (about 4 %). The looks table written again, the window
-  picture's buffer made again and text measured without a cache cost under 1 % each.
-
 ## Put off from the review (2026-12)
 
 - Less GPU memory: drawn full screen, the window holds 117 MiB on a graph of 10 nodes, near

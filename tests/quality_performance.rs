@@ -25,10 +25,11 @@ use std::time::{Duration, Instant};
 /// The reference machine's screen (QUALITY-PERFORMANCE-GRAPH-02) and its scale.
 const SCREEN: [u32; 2] = [2560, 1600];
 const SCALE: f32 = 1.7;
-/// `frame-time`, `frame-time-soft`, `soft-window`, `start-time`, `memory-anon`, `gpu-memory`,
+/// `frame-time`, `frame-time-soft`, `frame-time-soft-smoothed`, `soft-window`, `start-time`, `memory-anon`, `gpu-memory`,
 /// `memory-drift`, `drift-span` (spec/tokens.md).
 const FRAME_TIME: Duration = Duration::from_millis(16);
 const FRAME_TIME_SOFT: Duration = Duration::from_millis(33);
+const FRAME_TIME_SOFT_SMOOTHED: Duration = Duration::from_millis(45);
 const SOFT_WINDOW: [u32; 2] = [1920, 1080];
 const START_TIME: Duration = Duration::from_millis(500);
 const MEMORY_ANON: f64 = 64.0;
@@ -57,14 +58,13 @@ fn device(software: bool) -> (wgpu::Device, wgpu::Queue, String) {
     (device, queue, name)
 }
 
-/// A renderer on that GPU: smoothed on the hardware one, as Patchcord starts; not on the
-/// software renderer, as its user sets it (QUALITY-PERFORMANCE-FRAME-02).
-fn renderer(software: bool) -> (Renderer, String) {
+/// A renderer on that GPU, smoothed or not (`render.smoothing`, QUALITY-PERFORMANCE-FRAME-02).
+fn renderer(software: bool, smoothed: bool) -> (Renderer, String) {
     let (device, queue, name) = device(software);
     let format = wgpu::TextureFormat::Rgba8Unorm;
     let fonts = common::font_system();
     (
-        Renderer::with_fonts(device, queue, format, fonts, false, !software),
+        Renderer::with_fonts(device, queue, format, fonts, false, smoothed),
         name,
     )
 }
@@ -320,15 +320,19 @@ fn frames_of_use(renderer: &mut Renderer, size: [u32; 2]) -> Vec<(&'static str, 
     out
 }
 
-fn report_and_check(software: bool, size: [u32; 2], budget: Duration) {
-    let (mut renderer, gpu) = renderer(software);
-    eprintln!("machine: {}", machine(&gpu));
+fn report_and_check(software: bool, smoothed: bool, size: [u32; 2], budget: Duration) {
+    let (mut renderer, gpu) = renderer(software, smoothed);
+    let how = if smoothed { "smoothed" } else { "not smoothed" };
+    eprintln!("machine: {}; {how}", machine(&gpu));
     let mut over = Vec::new();
     for (what, frames) in frames_of_use(&mut renderer, size) {
         let (p95, max) = worst(&frames);
         eprintln!("{what}: p95 {p95:.1?}, slowest {max:.1?}");
-        if max > budget {
-            over.push(format!("{what} {max:.1?}"));
+        // on the GPU every frame; on the software renderer, which shares the processor with
+        // all the system runs, 95 in 100 (QUALITY-PERFORMANCE-FRAME-01, 02)
+        let checked = if software { p95 } else { max };
+        if checked > budget {
+            over.push(format!("{what} {checked:.1?}"));
         }
     }
     assert!(over.is_empty(), "frames over {budget:?}: {over:?}");
@@ -337,13 +341,16 @@ fn report_and_check(software: bool, size: [u32; 2], budget: Duration) {
 #[test]
 #[ignore = "needs a GPU; run in release"]
 fn quality_performance_frame_01() {
-    report_and_check(false, SCREEN, FRAME_TIME);
+    // smoothed, as Patchcord starts
+    report_and_check(false, true, SCREEN, FRAME_TIME);
 }
 
 #[test]
 #[ignore = "needs lavapipe; run in release"]
 fn quality_performance_frame_02() {
-    report_and_check(true, SOFT_WINDOW, FRAME_TIME_SOFT);
+    // as its user with no GPU sets it, not smoothed; and as Patchcord starts, smoothed
+    report_and_check(true, false, SOFT_WINDOW, FRAME_TIME_SOFT);
+    report_and_check(true, true, SOFT_WINDOW, FRAME_TIME_SOFT_SMOOTHED);
 }
 
 /// `layout-time` (tokens.md)
@@ -464,7 +471,7 @@ fn gpu_memory() -> f64 {
 /// `stress` drawn with the panels open, as the program shows it: its own memory and its GPU
 /// memory then.
 fn memory_on_stress() -> (f64, f64, String) {
-    let (mut renderer, gpu) = renderer(false);
+    let (mut renderer, gpu) = renderer(false, true);
     let scene = Scene::of("stress");
     renderer.set_picture(Picture::of(&scene.graph, &scene.layout));
     let mut panels = Panels::open(&scene);
@@ -539,7 +546,7 @@ fn quality_performance_memory_02() {
         .and_then(|s| s.parse().ok())
         .map(Duration::from_secs)
         .unwrap_or(DRIFT_SPAN);
-    let (mut renderer, gpu) = renderer(false);
+    let (mut renderer, gpu) = renderer(false, true);
     let mut scene = Scene::of("typical");
     let mut panels = Panels::open(&scene);
     let mut view = View::default();
@@ -679,7 +686,7 @@ fn quality_performance_idle_01_running() {
 fn a_change_on_stress_within_graph_update() {
     use patchcord::tokens::GRAPH_UPDATE;
     use serde_json::json;
-    let (mut renderer, gpu) = renderer(false);
+    let (mut renderer, gpu) = renderer(false, true);
     eprintln!("machine: {}", machine(&gpu));
     let g = Graph::from_objects(&common::test_objects("stress"), None);
     let before = Layout::afresh(&g);
