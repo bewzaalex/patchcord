@@ -358,6 +358,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: packaging/release-notes.md
+          sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v8
         with:
           path: artifacts
@@ -372,4 +376,5 @@ jobs:
           for f in files/*~*; do [ -e "$f" ] && mv "$f" "$(echo "$f" | tr '~' '_')"; done
           cd files && sha256sum * > SHA256SUMS && cd ..
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
-              --title "Patchcord ${{ needs.prepare.outputs.version }}" --verify-tag files/*
+              --title "Patchcord ${{ needs.prepare.outputs.version }}" \
+              --notes-file packaging/release-notes.md --verify-tag files/*

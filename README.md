@@ -5,7 +5,7 @@ A PipeWire patchbay for Linux: see what is linked to what in PipeWire, and chang
 Patchcord is being built again from its specification. Today it has one view, **Engine**:
 PipeWire's graph as a block diagram of every node with ports, its ports and its links, linked
 by hand, with everything else PipeWire knows a panel away. The other views, Mixer and Rack,
-are planned ([docs/vision.md](docs/vision.md)). There is no release of it yet.
+are planned ([docs/vision.md](docs/vision.md)); 0.7 had them, 0.8 doesn't yet.
 
 ![Engine: chains of nodes laid out left to right, groups in dashed frames](docs/screenshots/engine.png)
 
@@ -55,6 +55,18 @@ All of them: [spec/behavior/keys.md](spec/behavior/keys.md).
 
 - Linux with PipeWire, on a Wayland desktop.
 - A GPU with Vulkan; where there is none, OpenGL; where there is no GPU, a software renderer.
+
+## Installing
+
+Every version's packages are on its [GitHub release](https://github.com/bewzaalex/patchcord/releases),
+for amd64 and arm64, with their SHA-256 sums:
+
+- Ubuntu 24.04 and 26.04, Debian 13: `sudo apt install ./patchcord_0.8.0-1_ubuntu24.04_amd64.deb`
+  (the file for your release);
+- Fedora 44 and 45: `sudo dnf install ./patchcord-0.8.0-1.fc44.x86_64.rpm`;
+- Arch: the `PKGBUILD`, then `makepkg -si` beside it;
+- anywhere else, the Flatpak, with Flathub added for its runtime:
+  `flatpak install ./patchcord-0.8.0-x86_64.flatpak`.
 
 ## Building
 
