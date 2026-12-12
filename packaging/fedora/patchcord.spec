@@ -32,6 +32,8 @@ Requires:       libwayland-egl.so.1()(64bit)
 Requires:       libxkbcommon.so.0()(64bit)
 Requires:       libvulkan.so.1()(64bit)
 Requires:       libfontconfig.so.1()(64bit)
+# fontconfig brings Noto Sans alone: a monospace font for ids, ports and titles
+Recommends:     default-fonts-core-mono
 Requires:       libEGL.so.1()(64bit)
 Recommends:     mesa-vulkan-drivers
 Recommends:     pipewire

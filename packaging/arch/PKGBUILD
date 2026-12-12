@@ -14,7 +14,7 @@ license=('MIT')
 # what Patchcord opens itself as it runs, which makepkg doesn't see
 # (INTEGRATION-PACKAGING-CONTENT-02)
 depends=('gcc-libs' 'glibc' 'libpipewire' 'wayland' 'libxkbcommon' 'vulkan-icd-loader' 'libglvnd'
-         'fontconfig' 'hicolor-icon-theme')
+         'fontconfig' 'ttf-font' 'hicolor-icon-theme')
 makedepends=('cargo' 'clang')
 optdepends=('vulkan-driver: drawing on the GPU'
             'pipewire: the graph Patchcord shows')
