@@ -202,7 +202,9 @@ def draw_tab(out, x, w, cx, cy, active):
 
 def viewport(out, x, y, w, h, sel):
     out.append(f'<defs><clipPath id="vp{y}"><rect x="{x}" y="{y}" width="{w}" height="{h}"/></clipPath></defs>')
-    out.append(f'<g clip-path="url(#vp{y})"><rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{L.BG}"/><g transform="translate(0,4)">')
+    out.append(f'<g clip-path="url(#vp{y})">')
+    L.lit(out, x, y, w, h, f'vp{y}')
+    out.append('<g transform="translate(0,4)">')
     L.scene(x, y + 10, out, sel=sel, **L.GRAPH)
     out.append('</g></g>')
 

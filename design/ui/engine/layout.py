@@ -45,6 +45,21 @@ BG, PANEL, BLOCK, LINE, TEXT, DIM = '#1d1f23', '#23262b', '#2b2e34', '#3a3e46', 
 ORIGIN = PAL['origins']
 SELECTED = '#f5bf5b'
 SEL_INK = '#2a1d05'
+# scene-light: the graph's room lit, a light a little above its middle, warm, darker toward its
+# edges; an oval as the room is, fixed to it, not to the graph (approved: B4)
+LIGHT_CENTRE, LIGHT_RADIUS = (.5, .45), .7
+LIGHT_STOPS = [(0, '#302f31'), (.55, '#1e1f22'), (1, '#111214')]
+
+
+def lit(out, x, y, w, h, key):
+    """The graph's room's ground, lit (scene-light)."""
+    stops = ''.join(f'<stop offset="{o}" stop-color="{c}"/>' for o, c in LIGHT_STOPS)
+    cx, cy = LIGHT_CENTRE
+    out.append(f'<defs><radialGradient id="light{key}" cx="{cx:.0%}" cy="{cy:.0%}" r="{LIGHT_RADIUS:.0%}">'
+               f'{stops}</radialGradient></defs>')
+    out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="url(#light{key})"/>')
+
+
 ERROR = '#ff3b3b'  # a link or a node in error; checked against the palette: nearest is «unknown», ΔE2000 15
 LINK_W, LINK_SEL_W = 1.8, 2.6
 DIM_ALPHA = .25

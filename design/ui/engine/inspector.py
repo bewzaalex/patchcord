@@ -167,7 +167,9 @@ METERED = dict(L.GRAPH, nodes={**L.GRAPH['nodes'], 'meter': METER},
 def viewport(out, x, y, w, h, sel, shift, graph=L.GRAPH):
     """A piece of the approved graph, as Engine shows it beside the inspector."""
     out.append(f'<defs><clipPath id="vp{y}"><rect x="{x}" y="{y}" width="{w}" height="{h}"/></clipPath></defs>')
-    out.append(f'<g clip-path="url(#vp{y})"><rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{L.BG}"/><g transform="translate({shift},0)">')
+    out.append(f'<g clip-path="url(#vp{y})">')
+    L.lit(out, x, y, w, h, f'vp{y}')
+    out.append(f'<g transform="translate({shift},0)">')
     L.scene(x, y + 10, out, sel=sel, **graph)
     out.append('</g></g>')
 

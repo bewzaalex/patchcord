@@ -51,8 +51,9 @@ def t(o, x, y, s, c=L.TEXT, size=11, family=None, anchor='start', weight=None, l
 def viewport(o, x, y, w, h, shift=-200):
     """A piece of the approved graph, as Engine shows it."""
     o.append(f'<defs><clipPath id="vp{x}{y}"><rect x="{x}" y="{y}" width="{w}" height="{h}"/></clipPath></defs>')
-    o.append(f'<g clip-path="url(#vp{x}{y})"><rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{L.BG}"/>'
-             f'<g transform="translate({shift},0)">')
+    o.append(f'<g clip-path="url(#vp{x}{y})">')
+    L.lit(o, x, y, w, h, f'vp{x}{y}')
+    o.append(f'<g transform="translate({shift},0)">')
     L.scene(x, y + 10, o, **L.GRAPH)
     o.append('</g></g>')
 
