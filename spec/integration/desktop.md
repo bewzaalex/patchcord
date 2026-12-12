@@ -136,16 +136,29 @@ Acceptance: test `integration_desktop_cursor_02`.
 
 ## FONTS
 
-### INTEGRATION-DESKTOP-FONTS-01 — Fonts of its own first
+### INTEGRATION-DESKTOP-FONTS-01 — The system's fonts
 
-Patchcord MUST draw text with the fonts it carries (`font-sans`, `font-mono`). A character they
-don't have MUST be drawn from a font of the desktop's that has it.
+Patchcord MUST draw text in the fonts fontconfig gives, the system's own, and MUST carry none of
+its own. `font-sans` MUST be fontconfig's best match for the family `font.sans` names, or for
+`sans-serif` where it names none; `font-mono` for `font.mono`, or `monospace`; each face (as it
+is, semibold, italic) the best match of that family at that weight and slant. A family named
+that fontconfig doesn't have (its best match another family) MUST be set aside as a value that
+doesn't do (BEHAVIOR-CONFIG-BAD-01): the system's used, the user told. A character the font
+lacks MUST be drawn from the next font fontconfig sorts for it that has it. How wide text is
+MUST be measured in the font it is drawn in, never assumed: a letter of one monospace font is
+not as wide as another's.
 
 Cases:
-- the fonts not installed in the system: text is drawn the same;
-- a name in Chinese, or with an emoji: those characters from a font of the desktop's.
+- nothing set: the fonts `fc-match sans-serif` and `fc-match monospace` name;
+- `font.mono` an installed family: its faces;
+- `font.sans` a family not installed: the system's `sans-serif`, the user told;
+- a name in Chinese, or with an emoji: those characters from the next font that has them;
+- a monospace font narrower than another: a port's pill, a group's title and Under the hood's
+  columns as wide as its text in it.
 
-Acceptance: test `integration_desktop_fonts_01`.
+Acceptance: test `integration_desktop_fonts_01`, on a fontconfig of its own (`FONTCONFIG_FILE`)
+that knows only the fonts the tests and mockups are drawn with, Inter and JetBrains Mono, kept
+in the repository for them alone and in no package.
 
 ### INTEGRATION-DESKTOP-FONTS-02 — Hinted or not, as the user sets
 
@@ -158,6 +171,21 @@ hinted, over `frame-time` (QUALITY-PERFORMANCE-FRAME-01), and 15 ms not hinted. 
 
 Acceptance: test `integration_desktop_fonts_02`: every face the text is drawn in asks for
 hinting as the setting says.
+
+### INTEGRATION-DESKTOP-FONTS-03 — The window's text as large as the user sets
+
+The window's text MUST be `font-size` large, and every size of the window's that holds text
+MUST follow it, in proportion to its token at `font-size`'s 11 px: the sizes of its text, and the
+heights of the toolbar, a tab, a line, a row, a field, a tooltip and a toast. What is laid
+across (a panel's width, a column's least, `find-min`, `toast-min`) MUST stay as it is. The
+graph's text is not the window's: it MUST stay as its block is, as large as the graph is zoomed.
+
+Cases:
+- `font.size` 11, or nothing set: the window as the tokens give it;
+- `font.size` 15.4: its text and its lines' heights 1.4 times their tokens; the inspector as
+  wide; the graph's blocks and their text as they were.
+
+Acceptance: test `integration_desktop_fonts_03`.
 
 ## ENTRY
 

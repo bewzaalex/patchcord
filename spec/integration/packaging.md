@@ -90,7 +90,7 @@ rules have it: `X.Y.Z-1~ubuntu24.04`, `X.Y.Z-1~debian13`, `X.Y.Z-1.fc44`. It MUS
 | its desktop entry | `/usr/share/applications/io.github.bewzaalex.Patchcord.desktop` |
 | its icon | `/usr/share/icons/hicolor/scalable/apps/io.github.bewzaalex.Patchcord.svg` |
 | a short manual: how it starts, its keys, its files | `/usr/share/man/man1/patchcord.1` |
-| its licence, and the texts of the licences of all built into it: each crate's built for Linux, the fonts' | where the distribution keeps licences |
+| its licence, and the texts of the licences of all built into it: each crate's built for Linux | where the distribution keeps licences |
 | the README | where the distribution keeps documentation |
 
 Its description MUST say that Patchcord runs on Wayland only (INTEGRATION-DESKTOP-WINDOW-01).
@@ -101,7 +101,7 @@ Acceptance: the release workflow: each package's file list checked against this 
 
 A package MUST depend on every library Patchcord needs, those it opens itself as it runs
 included, which the distribution's tools don't find: Wayland's client and EGL libraries,
-`xkbcommon`, the Vulkan loader, EGL. It MUST recommend, not depend on, a Vulkan driver and the
+`xkbcommon`, the Vulkan loader, EGL, fontconfig. It MUST recommend, not depend on, a Vulkan driver and the
 PipeWire server: a user may have a driver of their own, and Patchcord installs without
 PipeWire running.
 

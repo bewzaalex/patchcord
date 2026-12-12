@@ -18,10 +18,6 @@ git keeps its history.
   other programs' meters (`stream.monitor`). Until then a meter is laid out as any node.
 - Mixer.
 - AppStream metainfo.
-- The fonts: Inter and JetBrains Mono built into the binary as now (`font-sans`, `font-mono` in
-  spec/tokens.md; the mockups and the picture tests are drawn with them), their OFL licences
-  shipped beside it; or always the system's own, the packages depending on the distribution's
-  font packages. A change to the specification, then to packaging.
 - Packaging, beside spec/integration/packaging.md:
   - The install checks (deb-installed, rpm-installed) take the version from prepare only to
     compare `patchcord --version` with it, so GitHub draws a line from prepare to each across
