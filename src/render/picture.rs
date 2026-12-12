@@ -522,6 +522,9 @@ fn look(e: &Element, focus: &Focus) -> Look {
     }
     match e.part {
         Part::Plain => e.look.faded(),
+        // a group's frame and its arrows keep their dashes, so a group dimmed still reads as
+        // one; every other line dotted
+        Part::Line if e.look.dash == GROUP_DASH => Look::of(TEXT_DIM, DIM, GROUP_DASH),
         Part::Line => Look::of(TEXT_DIM, DIM, DIM_DASH),
         Part::Ground => Look::on_ground(BLOCK, DIM),
         Part::Dot(_) => Look::of(TEXT_DIM, DIM, [0.0, 0.0]),
@@ -1164,7 +1167,7 @@ fn group_frame(pic: &mut Picture, f: &crate::engine::layout::Frame) {
 fn group_arrow(pic: &mut Picture, from: u32, to: u32, curve: &[P; 4]) {
     let owner = Owner::Arrow(from, to);
     let t = curve[3];
-    let look = pic.element(&owner, Part::Line, Look::of(TEXT_DIM, 1.0, ARROW_DASH));
+    let look = pic.element(&owner, Part::Line, Look::of(TEXT_DIM, 1.0, GROUP_DASH));
     let points: Vec<P> = (0..=16).map(|k| on_curve(curve, k as f32 / 16.0)).collect();
     pic.line(&points, 1.0, look);
     let head = pic.element(&owner, Part::Plain, Look::solid(TEXT_DIM));

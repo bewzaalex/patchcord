@@ -67,8 +67,6 @@ git keeps its history.
   17, a sheet's line 14. Devices takes what there is: titles as Under the hood's columns' (9,
   mono), words 11 (as the find field's, a tooltip's), a field 20 high (as the find field), a
   line 24.
-- A group's dashed frame and the dashed arrow inside it, between its nodes, drawn in one
-  style: their dashes differ now.
 - Devices' panel taller than the graph's room (many devices, Under the hood tall): it should
   scroll within the room, as the panels do; now it is drawn on over Under the hood and takes
   its clicks (review question 9).

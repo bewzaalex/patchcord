@@ -70,6 +70,67 @@ fn ui_engine_select_01() {
             .all(|l| *l == Look::of(TEXT_DIM, DIM, DIM_DASH)),
         "the microphone's frame grey, faded, dotted"
     );
+
+    // a group's frame and its arrow: dashed group-dash; dimmed, faded and grey, their dashes
+    // kept, so the group still reads as one; a link dimmed beside them dotted
+    let g = Dump::new()
+        .client(5, json!({ "application.name": "pipewire" }))
+        .node(10, json!({ "node.link-group": "filter-chain-12", "media.class": "Audio/Sink", "client.id": 5 }))
+        .audio(11, 10, "input", "playback_FL", "FL")
+        .node(20, json!({ "node.link-group": "filter-chain-12", "media.class": "Stream/Output/Audio", "client.id": 5 }))
+        .audio(21, 20, "output", "output_FL", "FL")
+        .node(30, json!({ "media.class": "Stream/Output/Audio" }))
+        .audio(31, 30, "output", "output_FL", "FL")
+        .link(40, (30, 31), (10, 11), "active")
+        .node(50, json!({ "device.id": 2, "media.class": "Audio/Source" }))
+        .audio(51, 50, "output", "capture_MONO", "MONO")
+        .graph();
+    let pic = Picture::of(&g, &Layout::afresh(&g));
+    let lines_of = |looks: &[Look], frame: bool| -> Vec<Look> {
+        pic.drawn()
+            .iter()
+            .zip(looks)
+            .filter(|(d, _)| d.part == Part::Line)
+            .filter(|(d, _)| match d.owner {
+                Owner::Frame(_) => frame,
+                Owner::Arrow(..) => !frame,
+                _ => false,
+            })
+            .map(|(_, l)| *l)
+            .collect()
+    };
+    let as_is = pic.looks(&Focus::default());
+    assert_eq!(
+        lines_of(&as_is, true),
+        [Look::of(GROUP_LINE, 1.0, GROUP_DASH)],
+        "its frame"
+    );
+    assert_eq!(
+        lines_of(&as_is, false),
+        [Look::of(TEXT_DIM, 1.0, GROUP_DASH)],
+        "its arrow"
+    );
+    let other = Focus::of_selection(&g, Selection::Node(50));
+    let dimmed = pic.looks(&other);
+    for (frame, what) in [(true, "its frame"), (false, "its arrow")] {
+        assert_eq!(
+            lines_of(&dimmed, frame),
+            [Look::of(TEXT_DIM, DIM, GROUP_DASH)],
+            "{what} dimmed: faded, grey, its dashes kept"
+        );
+    }
+    let link = pic
+        .drawn()
+        .iter()
+        .zip(&dimmed)
+        .find(|(d, _)| *d.owner == Owner::Link(40) && d.part == Part::Line)
+        .map(|(_, l)| *l)
+        .expect("the link");
+    assert_eq!(
+        link,
+        Look::of(TEXT_DIM, DIM, DIM_DASH),
+        "a link dimmed, dotted"
+    );
 }
 
 #[test]

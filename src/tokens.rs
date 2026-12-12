@@ -88,9 +88,8 @@ pub const PILL_FAR: f32 = 48.0;
 /// `link-width`, `link-dash`
 pub const LINK_WIDTH: f32 = 1.8;
 pub const LINK_DASH: [f32; 2] = [6.0, 4.0];
-/// `group-dash`, `arrow-dash`
+/// `group-dash`: a group's frame and its arrows
 pub const GROUP_DASH: [f32; 2] = [5.0, 4.0];
-pub const ARROW_DASH: [f32; 2] = [3.0, 3.0];
 
 /// `link-hit`, `link-width-selected`, `frame-line-selected`
 pub const LINK_HIT: f32 = 6.0;
