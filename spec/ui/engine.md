@@ -812,14 +812,17 @@ and chosen off the graph, so nothing on it moves as they are chosen.
 ### UI-ENGINE-DEVICES-01 — A panel in the graph's corner
 
 Devices, when on, MUST be a panel over the graph's upper left corner, against the graph's room's
-left and top edges, as wide and as high as its columns and lines, fixed to the window: the graph
+left and top edges, as wide as its columns and as high as its lines, no lower than the room's
+bottom, its lines scrolling under its titles where they don't fit (BEHAVIOR-ENGINE-DEVICES-06),
+fixed to the window: the graph
 moves and zooms under it, and a wheel or a touchpad's pinch over the panel MUST NOT move or zoom
 it. Its ground `panel-ground`; one line in `area-line` at its right and bottom
 (UI-ENGINE-LINE-01); its free corner, the lower right, rounded `panel-radius`, square where the
 panel reaches another, the line there that panel's own; its shadow the panels' (UI-ENGINE-LINE-02).
 Where the panel with each column at its least (UI-ENGINE-DEVICES-03) is wider than the graph's
 room, Devices MUST instead be a band across the window's whole width under the toolbar, as
-Under the hood is at its bottom: as high as its lines, its ground `panel-ground`, one line in
+Under the hood is at its bottom: as high as its lines, no higher than half the window, scrolled
+as the panel is, its ground `panel-ground`, one line in
 `area-line` under it, its columns as wide as they need from its left; the graph, the inspector
 and Under the hood under it. It MUST list every device
 whose `media.class` is `Audio/Device`, a line each, in natural order of their names, case not
@@ -833,10 +836,14 @@ Cases:
 - the inspector and Under the hood on: the panel in the corner of the graph's room, over neither;
 - the inspector dragged wider: the panel narrower, until it is as wide as the room left and
   meets the inspector, one line between, no corner rounded; once its least no longer fits, a
-  band at the top, the inspector under it.
+  band at the top, the inspector under it;
+- more lines than the room holds: the panel down to the room's bottom, meeting Under the hood
+  there, no corner rounded; its titles at its top, its lines under them scrolled, a scrollbar
+  at its right;
+- a band with more lines than half the window holds: half the window high, scrolled the same.
 
 Acceptance: test `ui_engine_devices_01`; reference `design/ui/engine/devices.png`, «B», «D»,
-«I», «K».
+«I», «K», «L», «M», «N».
 
 ### UI-ENGINE-DEVICES-02 — A device's line
 

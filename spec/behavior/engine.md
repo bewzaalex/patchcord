@@ -226,7 +226,8 @@ Acceptance: test `behavior_engine_nav_02`.
 ### BEHAVIOR-ENGINE-NAV-03 — The whole graph in sight
 
 F (fit) MUST zoom and move so the whole graph fits the graph's room (UI-ENGINE-TOOLBAR-01),
-under Devices' panel where it is one, not a band, so no block is fitted under it (UI-ENGINE-DEVICES-01),
+under Devices' panel where it is one, not a band, so no block is fitted under it (UI-ENGINE-DEVICES-01);
+where the panel reaches the room's bottom, beside it,
 the zoom within `zoom-min` and `zoom-max` (BEHAVIOR-ENGINE-NAV-01);
 Ctrl+0 MUST set the zoom to 100 %, a scale of 1 (tokens.md), about the middle of the graph's
 room, as Ctrl+= and Ctrl+− zoom (BEHAVIOR-ENGINE-NAV-01).
@@ -456,6 +457,20 @@ Cases:
   it, or nothing where its device is gone.
 
 Acceptance: test `behavior_engine_devices_05`.
+
+### BEHAVIOR-ENGINE-DEVICES-06 — Its own scrolling
+
+Where Devices' lines don't fit (UI-ENGINE-DEVICES-01), they MUST scroll under its titles with
+the wheel over it, apart from the graph, which doesn't zoom then, as the inspector's do
+(BEHAVIOR-ENGINE-INSPECT-04): a scrollbar at its right, its thumb in `scrollbar`, dragged as
+theirs is; no further than its last line. A line scrolled out of sight MUST take no press.
+
+Cases:
+- the wheel down over it: its lines up under its titles, the graph as it was;
+- scrolled to its last line: the wheel down again does nothing;
+- a press where a line is hidden under the titles: the titles', not the line's.
+
+Acceptance: test `behavior_engine_devices_06`.
 
 ## The toolbar
 
