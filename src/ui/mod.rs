@@ -134,6 +134,8 @@ pub struct App {
     devices: devices::Devices,
     /// `render.shadows`: whether the panels and Devices' lists cast a shadow (UI-ENGINE-LINE-02).
     shadows: bool,
+    /// `render.scene_light`: whether the graph's room is lit (UI-ENGINE-LIGHT-01).
+    scene_light: bool,
     /// What PipeWire reported, the last `events-kept` of it (UI-ENGINE-UTH-05).
     events: VecDeque<Event>,
     /// The profiler's latest cycle of each driver (UI-ENGINE-UTH-04), and whether it is
@@ -660,6 +662,10 @@ impl App {
         // the panels' one shadow on the graph, each panel's before any panel, so none falls on
         // another (UI-ENGINE-LINE-02)
         let room = self.graph_room();
+        // the graph's room lit, its ground under the graph (UI-ENGINE-LIGHT-01)
+        if self.scene_light {
+            pic.lit(room);
+        }
         let graph_width = window[0] - self.inspector.width(window[0]);
         if self.shadows {
             let mut measure = |t: &str, face: Face, size: f32| text.measure(t, face, size);
@@ -873,6 +879,7 @@ impl App {
             under_the_hood: UnderTheHood::new(state.under_the_hood.clone()),
             devices: devices::Devices::new(state.devices, settings.render_shadows),
             shadows: settings.render_shadows,
+            scene_light: settings.render_scene_light,
             events: VecDeque::new(),
             profile: under_the_hood::Profile::new(),
             profiler_on: false,

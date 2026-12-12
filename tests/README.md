@@ -23,3 +23,5 @@ Run by hand, `#[ignore]`d, as each one's reason says:
   Patchcord's window open on the live graph; `a_change_on_stress_within_graph_update`: a change
   on `stress` drawn within `graph-update` (UI-ENGINE-SHOWN-05).
 - `ui_engine_picture.rs` `ui_engine_picture`: a picture of Engine to look at, as `PICTURE_*` says.
+- `ui_engine_light.rs` `ui_engine_light_01_drawn`: the light on the graph's room drawn on a GPU,
+  pixel by pixel as the specification gives it (UI-ENGINE-LIGHT-01).

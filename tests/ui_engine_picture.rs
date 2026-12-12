@@ -173,7 +173,8 @@ fn ui_engine_picture() {
         d.refresh(&objects, &g);
         d
     });
-    // the panels' one shadow first, under them all (UI-ENGINE-LINE-02)
+    // the graph's room lit, then the panels' one shadow, under them all (UI-ENGINE-LIGHT-01,
+    // LINE-02)
     {
         let state = patchcord::config::State::default();
         let uth = std::env::var("PICTURE_UTH").ok().map(|tab| {
@@ -192,6 +193,8 @@ fn ui_engine_picture() {
         let room_bottom = uth.map_or(size[1], |u| u[1]);
         let band = devices.as_ref().map_or(0.0, |d| d.band(graph_width));
         let top = TOOLBAR_HEIGHT + band;
+        // the graph's room lit, first, as the program draws it (UI-ENGINE-LIGHT-01)
+        window.lit([0.0, top, graph_width, room_bottom - top]);
         let mut measure = |t: &str, face, size| renderer.measure(t, face, size);
         let shapes = uth
             .map(|u| (u, 0.0))

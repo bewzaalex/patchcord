@@ -8,7 +8,7 @@ pub mod text;
 
 use crate::engine::select::Focus;
 use crate::engine::view::View;
-use crate::tokens::BACKGROUND;
+use crate::tokens::{BACKGROUND, SCENE_LIGHT, SCENE_LIGHT_MIDDLE, SCENE_LIGHT_REACH};
 use glyphon::{
     Cache, ColorMode, FontSystem, Resolution, SwashCache, TextArea, TextAtlas, TextBounds,
     TextRenderer, Viewport,
@@ -45,6 +45,13 @@ pub const MEMORY_HINTS: wgpu::MemoryHints = wgpu::MemoryHints::Manual {
 struct Transform {
     scale: [f32; 2],
     offset: [f32; 2],
+    /// The graph's room lit, in the frame's pixels; width 0: not lit (UI-ENGINE-LIGHT-01).
+    room: [f32; 4],
+    /// `scene-light-middle`, `scene-light-reach`, then padding.
+    middle: [f32; 4],
+    background: [f32; 4],
+    /// `scene-light`'s colours, each with where it stands.
+    stops: [[f32; 4]; 3],
 }
 
 /// Triangles on the GPU and how many.
@@ -165,6 +172,10 @@ struct WindowPart {
     labels: Vec<Label>,
     /// From which vertex and which label on it floats over the rest, its text too.
     over_from: (u32, usize),
+    /// The graph's room lit; its ground, the vertices up to `under_graph`, drawn before the
+    /// graph (UI-ENGINE-LIGHT-01).
+    light: Option<Rect>,
+    under_graph: u32,
 }
 
 /// The vertices `from` to `to` of some triangles, as far as there are.
@@ -500,8 +511,8 @@ impl Renderer {
         view: &View,
         window: Picture,
     ) {
-        self.write_transforms(size, scale, view);
         let window = self.take_window(window);
+        self.write_transforms(size, scale, view, window.light);
         self.prepare_text(size, scale, view, &window.labels, window.over_from.1);
         let msaa = self.samples_view(size);
         let mut encoder = self.device.create_command_encoder(&Default::default());
@@ -526,6 +537,12 @@ impl Renderer {
                 })],
                 ..Default::default()
             });
+            // the room's ground, lit, under the graph (UI-ENGINE-LIGHT-01)
+            if window.under_graph > 0 {
+                pass.set_pipeline(&self.pipeline);
+                pass.set_bind_group(0, &self.window_bind, &[]);
+                draw_part(&mut pass, &window.triangles, 0, window.under_graph);
+            }
             self.draw_graph(&mut pass);
             self.draw_window(&mut pass, &window, scale, size);
         }
@@ -534,25 +551,39 @@ impl Renderer {
     }
 
     /// Where the scene and the window are drawn on the screen: the view's zoom and place, the
-    /// window's scale.
-    fn write_transforms(&mut self, [w, h]: [u32; 2], scale: f32, view: &View) {
+    /// window's scale; and the light on the graph's room, in the frame's pixels, so it stays
+    /// with the room, not the graph (UI-ENGINE-LIGHT-01).
+    /// The light worked out for each pixel of the room: measured on `stress` with all three
+    /// panels on, three runs each against 5f81348's (P-7), frames 0.3 to 1.4 ms slower on the GPU
+    /// (carry p95 9.1 to 9.5 ms, against 8.1 to 9.2), 1 to 5 with llvmpipe (select 27.4 to 28.1,
+    /// against 22.8 to 24.5), within budget.
+    fn write_transforms(&mut self, [w, h]: [u32; 2], scale: f32, view: &View, light: Option<Rect>) {
         let k = [2.0 * scale / w as f32, -2.0 * scale / h as f32];
+        let [r, g, b] = BACKGROUND.0;
+        let lit = Transform {
+            scale: k,
+            offset: [-1.0, 1.0],
+            room: light.map_or([0.0; 4], |room| room.map(|v| v * scale)),
+            middle: [
+                SCENE_LIGHT_MIDDLE[0],
+                SCENE_LIGHT_MIDDLE[1],
+                SCENE_LIGHT_REACH,
+                0.0,
+            ],
+            background: [r, g, b, 1.0],
+            stops: SCENE_LIGHT.map(|(at, c)| [c.0[0], c.0[1], c.0[2], at]),
+        };
         self.queue.write_buffer(
             &self.scene_transform,
             0,
             bytemuck::bytes_of(&Transform {
                 scale: [view.zoom * k[0], view.zoom * k[1]],
                 offset: [view.pan[0] * k[0] - 1.0, view.pan[1] * k[1] + 1.0],
+                ..lit
             }),
         );
-        self.queue.write_buffer(
-            &self.window_transform,
-            0,
-            bytemuck::bytes_of(&Transform {
-                scale: k,
-                offset: [-1.0, 1.0],
-            }),
-        );
+        self.queue
+            .write_buffer(&self.window_transform, 0, bytemuck::bytes_of(&lit));
     }
 
     /// What the window shows over the graph, taken in: its triangles to the GPU, its looks
@@ -560,6 +591,7 @@ impl Renderer {
     fn take_window(&mut self, window: Picture) -> WindowPart {
         let mut window = window;
         let clips = std::mem::take(&mut window.clips);
+        let (light, under_graph) = (window.light, window.under_graph);
         let over_from = window
             .over_from
             .unwrap_or((window.vertices.len() as u32, window.labels.len()));
@@ -582,6 +614,8 @@ impl Renderer {
             clips,
             labels: window_labels,
             over_from,
+            light,
+            under_graph,
         }
     }
 
@@ -743,7 +777,7 @@ impl Renderer {
     ) {
         let over = window.over_from.0;
         for (from, to, text) in [
-            (0, over, &self.window_text),
+            (window.under_graph, over, &self.window_text),
             (over, u32::MAX, &self.floating_text),
         ] {
             if let Some(Triangles(buffer, count)) = &window.triangles {

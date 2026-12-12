@@ -48,6 +48,8 @@ pub struct Settings {
     pub text_hinting: bool,
     /// `render.shadows`
     pub render_shadows: bool,
+    /// `render.scene_light`
+    pub render_scene_light: bool,
     /// `render.smoothing`
     pub render_smoothing: bool,
 }
@@ -59,6 +61,7 @@ impl Default for Settings {
             message_time: MESSAGE_TIME,
             text_hinting: false,
             render_shadows: true,
+            render_scene_light: true,
             render_smoothing: true,
         }
     }
@@ -88,6 +91,10 @@ pub fn settings_template() -> String {
          [render]\n\
          # whether what floats over the graph, Devices and its lists, casts a soft shadow\n\
          # shadows = true\n\
+         \n\
+         # whether the graph's room is lit, brighter a little above its middle: false shows it\n\
+         # in one colour\n\
+         # scene_light = true\n\
          \n\
          # whether edges of lines and frames are smoothed: false shows them stepped, but takes\n\
          # about half the GPU memory and draws somewhat faster\n\
@@ -306,6 +313,18 @@ pub fn read_settings(path: &Path) -> Read<Settings> {
             None => notices.push(setting_set_aside(
                 path,
                 "render.shadows",
+                v,
+                "true or false",
+                "true",
+            )),
+        }
+    }
+    if let Some(v) = at(&table, "render.scene_light") {
+        match v.as_bool() {
+            Some(b) => settings.render_scene_light = b,
+            None => notices.push(setting_set_aside(
+                path,
+                "render.scene_light",
                 v,
                 "true or false",
                 "true",

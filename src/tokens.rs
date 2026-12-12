@@ -181,6 +181,17 @@ pub const SHADOW: Colour = hex(0x000000);
 pub const SHADOW_ALPHA: f32 = 0.8;
 pub const SHADOW_BLUR: f32 = 10.0;
 pub const SHADOW_DROP: f32 = 6.0;
+/// `scene-light`: its colours from its middle out, each where it stands, a share of its reach
+/// (UI-ENGINE-LIGHT-01)
+pub const SCENE_LIGHT: [(f32, Colour); 3] = [
+    (0.0, hex(0x302f31)),
+    (0.55, hex(0x1e1f22)),
+    (1.0, hex(0x111214)),
+];
+/// `scene-light-middle`: across the graph's room's width, down its height
+pub const SCENE_LIGHT_MIDDLE: [f32; 2] = [0.5, 0.45];
+/// `scene-light-reach`: of the room's width across, of its height up and down
+pub const SCENE_LIGHT_REACH: f32 = 0.7;
 
 /// `size-field`, `field-height`: a field's words, and its height
 pub const SIZE_FIELD: f32 = 11.0;

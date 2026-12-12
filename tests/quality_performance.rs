@@ -156,6 +156,8 @@ impl Panels {
         let graph_width = window[0] - self.inspector.width(window[0]);
         let top = self.devices.band(graph_width);
         let place = self.inspector.place(window, top, under[1]);
+        // the graph's room lit, first, as the program draws it (UI-ENGINE-LIGHT-01)
+        pic.lit([0.0, top, graph_width, under[1] - top]);
         // the panels' one shadow first, under them all, as the program draws it (UI-ENGINE-LINE-02)
         {
             let mut measure = |t: &str, face, size| renderer.measure(t, face, size);

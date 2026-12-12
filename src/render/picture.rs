@@ -34,6 +34,9 @@ pub struct Look {
     pub soft: [f32; 2],
     /// The box that casts it: x, y, width, height, where the triangles are.
     pub caster: [f32; 4],
+    /// How much of the ground under the graph shows through it, as one opaque colour: the
+    /// light where it stands, or `background` (UI-ENGINE-LIGHT-01); the rest the GPU's padding.
+    pub ground: [f32; 4],
 }
 
 impl Look {
@@ -57,10 +60,26 @@ impl Look {
             ..Look::of(c, alpha, [0.0, 0.0])
         }
     }
+    /// The ground under the graph, where it stands: what must look like it, so nothing under
+    /// it shows through (UI-ENGINE-LIGHT-01).
+    pub fn ground() -> Look {
+        Look {
+            ground: [1.0, 0.0, 0.0, 0.0],
+            ..Look::default()
+        }
+    }
+    /// `c` at `alpha` over the ground where it stands, as one opaque colour.
+    pub fn on_ground(c: Colour, alpha: f32) -> Look {
+        Look {
+            ground: [1.0 - alpha, 0.0, 0.0, 0.0],
+            ..Look::of(c, alpha, [0.0, 0.0])
+        }
+    }
     /// Faded to `dim`, its colour kept.
     fn faded(self) -> Look {
         Look {
             colour: self.colour.map(|c| c * DIM),
+            ground: self.ground.map(|g| g * DIM),
             ..self
         }
     }
@@ -234,6 +253,10 @@ pub struct Picture {
     /// The window's: from which vertex and which label on what floats over all else, its own
     /// text over the rest's (a list open in Devices, a tooltip); None, nothing does.
     pub over_from: Option<(u32, usize)>,
+    /// The window's: the graph's room, lit (UI-ENGINE-LIGHT-01); its ground the first
+    /// `under_graph` vertices, drawn before the graph. None: `background` alone.
+    pub light: Option<Rect>,
+    pub under_graph: u32,
 }
 
 type P = [f32; 2];
@@ -360,6 +383,19 @@ impl Picture {
         }
     }
 
+    /// The graph's room lit by `scene-light` (UI-ENGINE-LIGHT-01): its ground, drawn before the
+    /// graph, so the first thing the window's picture has.
+    pub fn lit(&mut self, room: Rect) {
+        debug_assert!(
+            self.vertices.is_empty(),
+            "the room's ground before all else"
+        );
+        let look = self.plain(Look::ground());
+        self.fan(&corners(room), look);
+        self.light = Some(room);
+        self.under_graph = self.vertices.len() as u32;
+    }
+
     /// What is drawn from here on is held to `rect`; None lets it go again.
     pub fn clip(&mut self, rect: Option<Rect>) {
         self.clips.push((self.vertices.len() as u32, rect));
@@ -454,7 +490,7 @@ fn look(e: &Element, focus: &Focus) -> Look {
     match e.part {
         Part::Plain => e.look.faded(),
         Part::Line => Look::of(TEXT_DIM, DIM, DIM_DASH),
-        Part::Ground => Look::solid(BLOCK.over(BACKGROUND, DIM)),
+        Part::Ground => Look::on_ground(BLOCK, DIM),
         Part::Dot(_) => Look::of(TEXT_DIM, DIM, [0.0, 0.0]),
     }
 }
@@ -638,7 +674,7 @@ fn error_mark(pic: &mut Picture, mark: &Mark) {
         on_link,
     } = mark;
     let in_error = pic.element(owner, Part::Plain, Look::solid(ERROR));
-    let ground = pic.element(owner, Part::Plain, Look::solid(BACKGROUND));
+    let ground = pic.element(owner, Part::Plain, Look::ground());
     // a link's mark small, on its line; a node's larger, ringed in the ground, as the approved
     // mockup has them (design/ui/engine/layout.png, «links», «the graph»)
     let (r, arm, stroke) = if *on_link {
@@ -832,7 +868,7 @@ fn block(pic: &mut Picture, graph: &Graph, layout: &Layout, node: &Node, marks: 
             ));
             // an opaque ground under the dot, never dimmed: a dimmed dot fades onto it, not onto
             // the links and the frame's line under it (as a dimmed block's body, UI-ENGINE-SELECT)
-            let ground = pic.plain(Look::solid(BACKGROUND));
+            let ground = pic.plain(Look::ground());
             pic.fan(&circle([edge, py], PORT_DOT / 2.0 + 0.9), ground);
             let ring = pic.element(&mine, Part::Plain, Look::solid(PORT_DOT_RING));
             pic.fan(&circle([edge, py], PORT_DOT / 2.0 + 0.9), ring);
