@@ -10,10 +10,10 @@
 <line x1="36" y1="903" x2="1456" y2="903" stroke="#3a3e46"/>
 <path d="M648,126 H646 A8,8 0 0 0 638,134 V224 A8,8 0 0 0 646,232 H1166 A8,8 0 0 0 1174,224 V134 A8,8 0 0 0 1166,126 H896.5" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
 <text x="654" y="129.2" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">PIPEWIRE · FILTER-CHAIN · INTERNALLY LINKED</text>
-<path d="M880,162 C906,162 906,162 930,162" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
+<path d="M880,162 C906,162 906,162 930,162" stroke="#8b9098" stroke-dasharray="5 4" fill="none" marker-end="url(#arr)"/>
 <path d="M68,483 H66 A8,8 0 0 0 58,491 V564 A8,8 0 0 0 66,572 H586 A8,8 0 0 0 594,564 V491 A8,8 0 0 0 586,483 H311.0" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
 <text x="74" y="486.2" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">WIREPLUMBER · LOOPBACK · INTERNALLY LINKED</text>
-<path d="M300,519 C326,519 326,519 350,519" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
+<path d="M300,519 C326,519 326,519 350,519" stroke="#8b9098" stroke-dasharray="5 4" fill="none" marker-end="url(#arr)"/>
 <path d="M296,193.5 C471.0,193.5 471.0,193.5 646,193.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
 <path d="M296,210.5 C471.0,210.5 471.0,210.5 646,210.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
 <path d="M1166,193.5 C1206,193.5 1186,305.5 1226,305.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
@@ -412,10 +412,10 @@
 <line x1="36" y1="1403" x2="1456" y2="1403" stroke="#3a3e46"/>
 <path d="M648,626 H646 A8,8 0 0 0 638,634 V724 A8,8 0 0 0 646,732 H1166 A8,8 0 0 0 1174,724 V634 A8,8 0 0 0 1166,626 H896.5" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
 <text x="654" y="629.2" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">PIPEWIRE · FILTER-CHAIN · INTERNALLY LINKED</text>
-<path d="M880,662 C906,662 906,662 930,662" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
+<path d="M880,662 C906,662 906,662 930,662" stroke="#8b9098" stroke-dasharray="5 4" fill="none" marker-end="url(#arr)"/>
 <path d="M68,983 H66 A8,8 0 0 0 58,991 V1064 A8,8 0 0 0 66,1072 H586 A8,8 0 0 0 594,1064 V991 A8,8 0 0 0 586,983 H311.0" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
 <text x="74" y="986.2" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">WIREPLUMBER · LOOPBACK · INTERNALLY LINKED</text>
-<path d="M300,1019 C326,1019 326,1019 350,1019" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
+<path d="M300,1019 C326,1019 326,1019 350,1019" stroke="#8b9098" stroke-dasharray="5 4" fill="none" marker-end="url(#arr)"/>
 <path d="M296,693.5 C471.0,693.5 471.0,693.5 646,693.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
 <path d="M296,710.5 C471.0,710.5 471.0,710.5 646,710.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
 <path d="M1166,693.5 C1206,693.5 1186,805.5 1226,805.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>

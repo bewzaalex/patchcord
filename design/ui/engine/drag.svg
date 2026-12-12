@@ -8,10 +8,10 @@
 <line x1="40" y1="925" x2="1460" y2="925" stroke="#3a3e46"/>
 <path d="M652,148 H650 A8,8 0 0 0 642,156 V246 A8,8 0 0 0 650,254 H1170 A8,8 0 0 0 1178,246 V156 A8,8 0 0 0 1170,148 H900.5" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
 <text x="658" y="151.2" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">PIPEWIRE · FILTER-CHAIN · INTERNALLY LINKED</text>
-<path d="M884,184 C910,184 910,184 934,184" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
+<path d="M884,184 C910,184 910,184 934,184" stroke="#8b9098" stroke-dasharray="5 4" fill="none" marker-end="url(#arr)"/>
 <path d="M72,505 H70 A8,8 0 0 0 62,513 V586 A8,8 0 0 0 70,594 H590 A8,8 0 0 0 598,586 V513 A8,8 0 0 0 590,505 H315.0" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
 <text x="78" y="508.2" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">WIREPLUMBER · LOOPBACK · INTERNALLY LINKED</text>
-<path d="M304,541 C330,541 330,541 354,541" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
+<path d="M304,541 C330,541 330,541 354,541" stroke="#8b9098" stroke-dasharray="5 4" fill="none" marker-end="url(#arr)"/>
 <path d="M300,215.5 C475.0,215.5 475.0,215.5 650,215.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
 <path d="M300,232.5 C475.0,232.5 475.0,232.5 650,232.5" stroke="#8b9098" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3"/>
 <path d="M1170,215.5 C1210,215.5 1190,327.5 1230,327.5" stroke="#8b9098" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3"/>
@@ -326,10 +326,10 @@
 <line x1="40" y1="1946" x2="1460" y2="1946" stroke="#3a3e46"/>
 <path d="M652,1169 H650 A8,8 0 0 0 642,1177 V1267 A8,8 0 0 0 650,1275 H1170 A8,8 0 0 0 1178,1267 V1177 A8,8 0 0 0 1170,1169 H900.5" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
 <text x="658" y="1172.2" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">PIPEWIRE · FILTER-CHAIN · INTERNALLY LINKED</text>
-<path d="M884,1205 C910,1205 910,1205 934,1205" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
+<path d="M884,1205 C910,1205 910,1205 934,1205" stroke="#8b9098" stroke-dasharray="5 4" fill="none" marker-end="url(#arr)"/>
 <path d="M72,1526 H70 A8,8 0 0 0 62,1534 V1607 A8,8 0 0 0 70,1615 H590 A8,8 0 0 0 598,1607 V1534 A8,8 0 0 0 590,1526 H315.0" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
 <text x="78" y="1529.2" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">WIREPLUMBER · LOOPBACK · INTERNALLY LINKED</text>
-<path d="M304,1562 C330,1562 330,1562 354,1562" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
+<path d="M304,1562 C330,1562 330,1562 354,1562" stroke="#8b9098" stroke-dasharray="5 4" fill="none" marker-end="url(#arr)"/>
 <path d="M300,1236.5 C475.0,1236.5 475.0,1236.5 650,1236.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
 <path d="M300,1253.5 C475.0,1253.5 475.0,1253.5 650,1253.5" stroke="#8b9098" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3"/>
 <path d="M1170,1236.5 C1210,1236.5 1190,1348.5 1230,1348.5" stroke="#8b9098" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3"/>
@@ -645,12 +645,12 @@
 <line x1="40" y1="2967" x2="1460" y2="2967" stroke="#3a3e46"/>
 <path d="M652,2190 H650 A8,8 0 0 0 642,2198 V2288 A8,8 0 0 0 650,2296 H1170 A8,8 0 0 0 1178,2288 V2198 A8,8 0 0 0 1170,2190 H900.5" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
 <text x="658" y="2193.2" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">PIPEWIRE · FILTER-CHAIN · INTERNALLY LINKED</text>
-<path d="M884,2226 C910,2226 910,2226 934,2226" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
+<path d="M884,2226 C910,2226 910,2226 934,2226" stroke="#8b9098" stroke-dasharray="5 4" fill="none" marker-end="url(#arr)"/>
 <g opacity="0.25">
 <path d="M72,2547 H70 A8,8 0 0 0 62,2555 V2628 A8,8 0 0 0 70,2636 H590 A8,8 0 0 0 598,2628 V2555 A8,8 0 0 0 590,2547 H315.0" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
 <text x="78" y="2550.2" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">WIREPLUMBER · LOOPBACK · INTERNALLY LINKED</text>
 </g>
-<path d="M304,2583 C330,2583 330,2583 354,2583" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)" opacity="0.25"/>
+<path d="M304,2583 C330,2583 330,2583 354,2583" stroke="#8b9098" stroke-dasharray="5 4" fill="none" marker-end="url(#arr)" opacity="0.25"/>
 <path d="M300,2274.5 C475.0,2274.5 475.0,2274.5 650,2274.5" stroke="#8b9098" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3"/>
 <path d="M1170,2257.5 C1210,2257.5 1190,2369.5 1230,2369.5" stroke="#8b9098" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3"/>
 <path d="M1170,2274.5 C1210,2274.5 1190,2386.5 1230,2386.5" stroke="#8b9098" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3"/>
@@ -1010,10 +1010,10 @@
 <line x1="40" y1="3988" x2="1460" y2="3988" stroke="#3a3e46"/>
 <path d="M652,3211 H650 A8,8 0 0 0 642,3219 V3309 A8,8 0 0 0 650,3317 H1170 A8,8 0 0 0 1178,3309 V3219 A8,8 0 0 0 1170,3211 H900.5" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
 <text x="658" y="3214.2" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">PIPEWIRE · FILTER-CHAIN · INTERNALLY LINKED</text>
-<path d="M884,3247 C910,3247 910,3247 934,3247" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
+<path d="M884,3247 C910,3247 910,3247 934,3247" stroke="#8b9098" stroke-dasharray="5 4" fill="none" marker-end="url(#arr)"/>
 <path d="M72,3568 H70 A8,8 0 0 0 62,3576 V3649 A8,8 0 0 0 70,3657 H590 A8,8 0 0 0 598,3649 V3576 A8,8 0 0 0 590,3568 H315.0" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
 <text x="78" y="3571.2" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">WIREPLUMBER · LOOPBACK · INTERNALLY LINKED</text>
-<path d="M304,3604 C330,3604 330,3604 354,3604" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
+<path d="M304,3604 C330,3604 330,3604 354,3604" stroke="#8b9098" stroke-dasharray="5 4" fill="none" marker-end="url(#arr)"/>
 <path d="M300,3295.5 C475.0,3295.5 475.0,3295.5 650,3295.5" stroke="#8b9098" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3"/>
 <path d="M1170,3278.5 C1210,3278.5 1190,3390.5 1230,3390.5" stroke="#8b9098" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3"/>
 <path d="M1170,3295.5 C1210,3295.5 1190,3407.5 1230,3407.5" stroke="#8b9098" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3"/>

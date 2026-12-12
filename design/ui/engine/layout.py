@@ -908,7 +908,7 @@ def scene(x0, y0, out, nodes, links, groups, asleep=(), unlinked=(), back=(), se
             for d in ds:
                 ex, ey = pos[d][0], pos[d][1] + 24
                 g = f' opacity="{DIM_ALPHA}"' if gd else ''
-                out.append(f'<path d="M{sx + 4},{sy} C{sx + 30},{sy} {ex - 30},{ey} {ex - 6},{ey}" stroke="{DIM}" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"{g}/>')
+                out.append(f'<path d="M{sx + 4},{sy} C{sx + 30},{sy} {ex - 30},{ey} {ex - 6},{ey}" stroke="{DIM}" stroke-dasharray="5 4" fill="none" marker-end="url(#arr)"{g}/>')
 
     # links under the blocks; a loop's way back swings round just under the lower of its blocks
     sags = {}
