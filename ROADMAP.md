@@ -65,7 +65,6 @@ git keeps its history.
 - Copying text from Under the hood and from the inspector.
 - The background with a glow.
 - A way to hide a panel.
-- The inspector and Under the hood have frames more than they need.
 - The inspector's and Under the hood's content in a narrow window: how it fits and reads there,
   to be looked at.
 - The panels' sizes as shared tokens, not constants in code, and alike where they are alike: the
