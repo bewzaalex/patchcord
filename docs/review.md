@@ -7,7 +7,8 @@ The review finds and proposes; it changes nothing itself.
 ## REVIEW-1 — Before every release
 
 A release is made only from a commit the review has looked at, with no blocker and no major
-finding open (REVIEW-6). A review MAY be run at any other time too.
+finding open (REVIEW-6), and with what REVIEW-8 runs done. A review MAY be run at any other
+time too.
 
 ## REVIEW-2 — What it looks at
 
@@ -73,3 +74,18 @@ proposed. The maintainer decides each. A fix follows the rules as any change doe
 specification first, in a commit of its own (PROC-2, PROC-6), then the code; a refactoring the
 review proposes is done only as the maintainer agrees. A minor finding left as it is goes to
 `ROADMAP.md` with why. The report itself is not committed.
+
+## REVIEW-8 — What runs only before a release
+
+What a plain `cargo test` and CI leave out is run before a release, on the reference machine
+(QUALITY-PERFORMANCE-GRAPH-02):
+
+- every test marked `#[ignore]`, as its reason says, the speed tests in release and alone, as
+  area 6 runs them; `quality_performance_memory_02` once over the whole `drift-span`;
+- of those, a test that changes the live graph (its reason says so) only as the maintainer
+  agrees, each time (CLAUDE.md);
+- every `Acceptance: by hand:`, its steps done as written;
+- the release workflow rehearsed (`workflow_dispatch`): every package built and checked, its
+  licences' file made, each distribution's image used, nothing released.
+
+What fails is a finding, weighed as REVIEW-6.
