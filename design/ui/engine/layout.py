@@ -51,13 +51,24 @@ LIGHT_CENTRE, LIGHT_RADIUS = (.5, .45), .7
 LIGHT_STOPS = [(0, '#302f31'), (.55, '#1e1f22'), (1, '#111214')]
 
 
-def lit(out, x, y, w, h, key):
-    """The graph's room's ground, lit (scene-light)."""
+# what lies under the graph where it must look like its ground: a dimmed block's body, the
+# ground under a dimmed port's dot, an error mark's ring and cross; `background`, or the light
+# where the room is lit (lit() sets it)
+GROUND = BG
+
+
+def lit(out, x, y, w, h, key, at=(0, 0)):
+    """The graph's room's ground, lit (scene-light); `at`: how far the graph drawn over it is
+    moved, so what takes the ground's colour takes the light where it stands."""
+    global GROUND
     stops = ''.join(f'<stop offset="{o}" stop-color="{c}"/>' for o, c in LIGHT_STOPS)
     cx, cy = LIGHT_CENTRE
     out.append(f'<defs><radialGradient id="light{key}" cx="{cx:.0%}" cy="{cy:.0%}" r="{LIGHT_RADIUS:.0%}">'
-               f'{stops}</radialGradient></defs>')
+               f'{stops}</radialGradient>'
+               f'<radialGradient id="lightg{key}" gradientUnits="userSpaceOnUse" cx="{cx}" cy="{cy}" r="{LIGHT_RADIUS}" '
+               f'gradientTransform="translate({x - at[0]},{y - at[1]}) scale({w},{h})">{stops}</radialGradient></defs>')
     out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="url(#light{key})"/>')
+    GROUND = f'url(#lightg{key})'
 
 
 ERROR = '#ff3b3b'  # a link or a node in error; checked against the palette: nearest is «unknown», ΔE2000 15
@@ -145,10 +156,14 @@ def block(n, x, y, out, joined_top=False, joined_bottom=False, sel=(), chosen=Fa
     if dim:  # under a dimmed block, an opaque ground: links under it and its dots stay hidden, as when bright
         # the ground: the block's fill faded onto the panel, as a faded block looked, but solid, so
         # nothing under it shows through
-        out.append(f'<rect x="{x}" y="{y}" width="{W}" height="{h}" rx="6" fill="{mix(BG, BLOCK, DIM_ALPHA)}"/>')
+        if GROUND == BG:
+            out.append(f'<rect x="{x}" y="{y}" width="{W}" height="{h}" rx="6" fill="{mix(BG, BLOCK, DIM_ALPHA)}"/>')
+        else:  # on the light: the block's fill faded onto the light where it stands
+            out.append(f'<rect x="{x}" y="{y}" width="{W}" height="{h}" rx="6" fill="{GROUND}"/>'
+                       f'<rect x="{x}" y="{y}" width="{W}" height="{h}" rx="6" fill="{BLOCK}" opacity="{DIM_ALPHA}"/>')
         for side, ports in (('in', n['ins']), ('out', n['outs'])):
             for p in ports:
-                out.append(f'<circle cx="{x if side == "in" else x + W}" cy="{port_y(n, y, side, p)}" r="5.5" fill="{BG}"/>')
+                out.append(f'<circle cx="{x if side == "in" else x + W}" cy="{port_y(n, y, side, p)}" r="5.5" fill="{GROUND}"/>')
         # faded to dim, its colours kept; its frame's line and its dots grey, as Patchcord draws
         # them (UI-ENGINE-SELECT)
         out.append(f'<g opacity="{DIM_ALPHA}">')
@@ -208,8 +223,8 @@ def block(n, x, y, out, joined_top=False, joined_bottom=False, sel=(), chosen=Fa
         while text_w(shown, 10) + 16 > room and len(shown) > 4:
             shown = shown[:-2] + '…' if not shown.endswith('…') else shown[:-2] + '…'
         tw = text_w(shown, 10) + 16
-        out.append(f'<circle cx="{mx}" cy="{my}" r="11" fill="{ERROR}" stroke="{BG}" stroke-width="2"/>')
-        out.append(f'<path d="M{mx - 4.5},{my - 4.5} L{mx + 4.5},{my + 4.5} M{mx + 4.5},{my - 4.5} L{mx - 4.5},{my + 4.5}" stroke="{BG}" stroke-width="2.4" stroke-linecap="round"/>')
+        out.append(f'<circle cx="{mx}" cy="{my}" r="11" fill="{ERROR}" stroke="{GROUND}" stroke-width="2"/>')
+        out.append(f'<path d="M{mx - 4.5},{my - 4.5} L{mx + 4.5},{my + 4.5} M{mx + 4.5},{my - 4.5} L{mx - 4.5},{my + 4.5}" stroke="{GROUND}" stroke-width="2.4" stroke-linecap="round"/>')
         out.append(f'<rect x="{mx - tw / 2}" y="{my + 15}" width="{tw}" height="17" rx="4" fill="#0f1013" stroke="{ERROR}"/>')
         out.append(f'<text x="{mx}" y="{my + 27}" font-family="{SANS}" font-size="10" fill="{ERROR}" text-anchor="middle">{esc(shown)}</text>')
         if hover_err:  # the pointer over the reason: all of it, in a tooltip
@@ -321,7 +336,7 @@ def links_panel(x0, y0, out):
         if error:
             mx = (x1 + x2) / 2
             out.append(f'<circle cx="{mx}" cy="{y1}" r="7" fill="{ERROR}"/>')
-            out.append(f'<path d="M{mx - 3},{y1 - 3} L{mx + 3},{y1 + 3} M{mx + 3},{y1 - 3} L{mx - 3},{y1 + 3}" stroke="{BG}" stroke-width="1.8"/>')
+            out.append(f'<path d="M{mx - 3},{y1 - 3} L{mx + 3},{y1 + 3} M{mx + 3},{y1 - 3} L{mx - 3},{y1 + 3}" stroke="{GROUND}" stroke-width="1.8"/>')
             out.append(f'<text x="{mx}" y="{y1 + 20}" font-family="{MONO}" font-size="8.5" fill="{ERROR}" text-anchor="middle">{note}</text>')
         out.append(f'<text x="{bx + W + 25}" y="{y + 30}" font-family="{MONO}" font-size="9.5" fill="{DIM}">{esc(label)}</text>')
         y += height(a) + (34 if error else 20)

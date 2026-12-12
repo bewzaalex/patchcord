@@ -168,9 +168,10 @@ def viewport(out, x, y, w, h, sel, shift, graph=L.GRAPH):
     """A piece of the approved graph, as Engine shows it beside the inspector."""
     out.append(f'<defs><clipPath id="vp{y}"><rect x="{x}" y="{y}" width="{w}" height="{h}"/></clipPath></defs>')
     out.append(f'<g clip-path="url(#vp{y})">')
-    L.lit(out, x, y, w, h, f'vp{y}')
+    L.lit(out, x, y, w, h, f'vp{y}', (shift, 0))
     out.append(f'<g transform="translate({shift},0)">')
     L.scene(x, y + 10, out, sel=sel, **graph)
+    L.GROUND = L.BG
     out.append('</g></g>')
 
 

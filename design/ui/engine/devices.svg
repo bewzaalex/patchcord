@@ -6,7 +6,7 @@
 <text x="36" y="82" font-family="JetBrains Mono, monospace" font-size="11" fill="#d99a3c" text-anchor="start" letter-spacing="1">A · DEVICES OFF: ITS BUTTON IN THE TOOLBAR, BESIDE THE PANELS'</text>
 <defs><clipPath id="vp36120"><rect x="36" y="120" width="1180" height="536"/></clipPath></defs>
 <g clip-path="url(#vp36120)">
-<defs><radialGradient id="lightvp36120" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
+<defs><radialGradient id="lightvp36120" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgvp36120" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(236,120) scale(1180,536)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
 <rect x="36" y="120" width="1180" height="536" fill="url(#lightvp36120)"/>
 <g transform="translate(-200,0)">
 <text x="36" y="899" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
@@ -219,8 +219,8 @@
 <path d="M585.2,839.5 H514.5 A8,8 0 0 0 514.5,855.5 H585.2 Z" fill="#363a41"/>
 <circle cx="586" cy="847.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="576" y="851.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
-<circle cx="471.0" cy="812.0" r="11" fill="#ff3b3b" stroke="#1d1f23" stroke-width="2"/>
-<path d="M466.5,807.5 L475.5,816.5 M475.5,807.5 L466.5,816.5" stroke="#1d1f23" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="471.0" cy="812.0" r="11" fill="#ff3b3b" stroke="url(#lightgvp36120)" stroke-width="2"/>
+<path d="M466.5,807.5 L475.5,816.5 M475.5,807.5 L466.5,816.5" stroke="url(#lightgvp36120)" stroke-width="2.4" stroke-linecap="round"/>
 <rect x="368.625" y="827.0" width="204.75" height="17" rx="4" fill="#0f1013" stroke="#ff3b3b"/>
 <text x="471.0" y="839.0" font-family="Inter, sans-serif" font-size="10" fill="#ff3b3b" text-anchor="middle">error changing node state: Device or reso…</text>
 <rect x="66" y="933" width="230" height="86" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
@@ -288,7 +288,7 @@
 <text x="36" y="712" font-family="JetBrains Mono, monospace" font-size="11" fill="#d99a3c" text-anchor="start" letter-spacing="1">B · DEVICES ON (D): A PANEL IN THE GRAPH'S UPPER LEFT CORNER, AGAINST ITS LEFT AND TOP, AS WIDE AS ITS COLUMNS</text>
 <defs><clipPath id="vp36750"><rect x="36" y="750" width="1180" height="536"/></clipPath></defs>
 <g clip-path="url(#vp36750)">
-<defs><radialGradient id="lightvp36750" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
+<defs><radialGradient id="lightvp36750" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgvp36750" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(236,750) scale(1180,536)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
 <rect x="36" y="750" width="1180" height="536" fill="url(#lightvp36750)"/>
 <g transform="translate(-200,0)">
 <text x="36" y="1529" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
@@ -501,8 +501,8 @@
 <path d="M585.2,1469.5 H514.5 A8,8 0 0 0 514.5,1485.5 H585.2 Z" fill="#363a41"/>
 <circle cx="586" cy="1477.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="576" y="1481.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
-<circle cx="471.0" cy="1442.0" r="11" fill="#ff3b3b" stroke="#1d1f23" stroke-width="2"/>
-<path d="M466.5,1437.5 L475.5,1446.5 M475.5,1437.5 L466.5,1446.5" stroke="#1d1f23" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="471.0" cy="1442.0" r="11" fill="#ff3b3b" stroke="url(#lightgvp36750)" stroke-width="2"/>
+<path d="M466.5,1437.5 L475.5,1446.5 M475.5,1437.5 L466.5,1446.5" stroke="url(#lightgvp36750)" stroke-width="2.4" stroke-linecap="round"/>
 <rect x="368.625" y="1457.0" width="204.75" height="17" rx="4" fill="#0f1013" stroke="#ff3b3b"/>
 <text x="471.0" y="1469.0" font-family="Inter, sans-serif" font-size="10" fill="#ff3b3b" text-anchor="middle">error changing node state: Device or reso…</text>
 <rect x="66" y="1563" width="230" height="86" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
@@ -618,7 +618,7 @@
 <text x="36" y="1342" font-family="JetBrains Mono, monospace" font-size="11" fill="#d99a3c" text-anchor="start" letter-spacing="1">C · A PROFILE'S ▾ CLICKED: THE PROFILES THE DEVICE OFFERS, OFF AMONG THEM</text>
 <defs><clipPath id="vp361380"><rect x="36" y="1380" width="1180" height="536"/></clipPath></defs>
 <g clip-path="url(#vp361380)">
-<defs><radialGradient id="lightvp361380" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
+<defs><radialGradient id="lightvp361380" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgvp361380" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(236,1380) scale(1180,536)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
 <rect x="36" y="1380" width="1180" height="536" fill="url(#lightvp361380)"/>
 <g transform="translate(-200,0)">
 <text x="36" y="2159" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
@@ -831,8 +831,8 @@
 <path d="M585.2,2099.5 H514.5 A8,8 0 0 0 514.5,2115.5 H585.2 Z" fill="#363a41"/>
 <circle cx="586" cy="2107.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="576" y="2111.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
-<circle cx="471.0" cy="2072.0" r="11" fill="#ff3b3b" stroke="#1d1f23" stroke-width="2"/>
-<path d="M466.5,2067.5 L475.5,2076.5 M475.5,2067.5 L466.5,2076.5" stroke="#1d1f23" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="471.0" cy="2072.0" r="11" fill="#ff3b3b" stroke="url(#lightgvp361380)" stroke-width="2"/>
+<path d="M466.5,2067.5 L475.5,2076.5 M475.5,2067.5 L466.5,2076.5" stroke="url(#lightgvp361380)" stroke-width="2.4" stroke-linecap="round"/>
 <rect x="368.625" y="2087.0" width="204.75" height="17" rx="4" fill="#0f1013" stroke="#ff3b3b"/>
 <text x="471.0" y="2099.0" font-family="Inter, sans-serif" font-size="10" fill="#ff3b3b" text-anchor="middle">error changing node state: Device or reso…</text>
 <rect x="66" y="2193" width="230" height="86" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
@@ -958,7 +958,7 @@
 <text x="36" y="1972" font-family="JetBrains Mono, monospace" font-size="11" fill="#d99a3c" text-anchor="start" letter-spacing="1">D · THE INSPECTOR AND UNDER THE HOOD ON TOO: THE PANEL IN THE GRAPH'S ROOM'S CORNER</text>
 <defs><clipPath id="vp362010"><rect x="36" y="2010" width="860" height="366"/></clipPath></defs>
 <g clip-path="url(#vp362010)">
-<defs><radialGradient id="lightvp362010" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
+<defs><radialGradient id="lightvp362010" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgvp362010" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(236,2010) scale(860,366)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
 <rect x="36" y="2010" width="860" height="366" fill="url(#lightvp362010)"/>
 <g transform="translate(-200,0)">
 <text x="36" y="2789" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
@@ -1171,8 +1171,8 @@
 <path d="M585.2,2729.5 H514.5 A8,8 0 0 0 514.5,2745.5 H585.2 Z" fill="#363a41"/>
 <circle cx="586" cy="2737.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="576" y="2741.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
-<circle cx="471.0" cy="2702.0" r="11" fill="#ff3b3b" stroke="#1d1f23" stroke-width="2"/>
-<path d="M466.5,2697.5 L475.5,2706.5 M475.5,2697.5 L466.5,2706.5" stroke="#1d1f23" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="471.0" cy="2702.0" r="11" fill="#ff3b3b" stroke="url(#lightgvp362010)" stroke-width="2"/>
+<path d="M466.5,2697.5 L475.5,2706.5 M475.5,2697.5 L466.5,2706.5" stroke="url(#lightgvp362010)" stroke-width="2.4" stroke-linecap="round"/>
 <rect x="368.625" y="2717.0" width="204.75" height="17" rx="4" fill="#0f1013" stroke="#ff3b3b"/>
 <text x="471.0" y="2729.0" font-family="Inter, sans-serif" font-size="10" fill="#ff3b3b" text-anchor="middle">error changing node state: Device or reso…</text>
 <rect x="66" y="2823" width="230" height="86" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
@@ -1404,7 +1404,7 @@
 <text x="36" y="2602" font-family="JetBrains Mono, monospace" font-size="11" fill="#d99a3c" text-anchor="start" letter-spacing="1">E · ONE PROFILE, TWO OUTPUTS: A LINE A NODE, EACH ITS OWN PORT</text>
 <defs><clipPath id="vp362640"><rect x="36" y="2640" width="1180" height="536"/></clipPath></defs>
 <g clip-path="url(#vp362640)">
-<defs><radialGradient id="lightvp362640" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
+<defs><radialGradient id="lightvp362640" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgvp362640" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(236,2640) scale(1180,536)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
 <rect x="36" y="2640" width="1180" height="536" fill="url(#lightvp362640)"/>
 <g transform="translate(-200,0)">
 <text x="36" y="3419" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
@@ -1617,8 +1617,8 @@
 <path d="M585.2,3359.5 H514.5 A8,8 0 0 0 514.5,3375.5 H585.2 Z" fill="#363a41"/>
 <circle cx="586" cy="3367.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="576" y="3371.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
-<circle cx="471.0" cy="3332.0" r="11" fill="#ff3b3b" stroke="#1d1f23" stroke-width="2"/>
-<path d="M466.5,3327.5 L475.5,3336.5 M475.5,3327.5 L466.5,3336.5" stroke="#1d1f23" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="471.0" cy="3332.0" r="11" fill="#ff3b3b" stroke="url(#lightgvp362640)" stroke-width="2"/>
+<path d="M466.5,3327.5 L475.5,3336.5 M475.5,3327.5 L466.5,3336.5" stroke="url(#lightgvp362640)" stroke-width="2.4" stroke-linecap="round"/>
 <rect x="368.625" y="3347.0" width="204.75" height="17" rx="4" fill="#0f1013" stroke="#ff3b3b"/>
 <text x="471.0" y="3359.0" font-family="Inter, sans-serif" font-size="10" fill="#ff3b3b" text-anchor="middle">error changing node state: Device or reso…</text>
 <rect x="66" y="3453" width="230" height="86" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
@@ -1738,7 +1738,7 @@
 <text x="36" y="3232" font-family="JetBrains Mono, monospace" font-size="11" fill="#d99a3c" text-anchor="start" letter-spacing="1">F · A NODE WITH MANY PORTS, ITS ▾ CLICKED: EVERY PORT; ONE PIPEWIRE SAYS IS NOT AVAILABLE, DIM, NOT TO BE CHOSEN</text>
 <defs><clipPath id="vp363270"><rect x="36" y="3270" width="1180" height="536"/></clipPath></defs>
 <g clip-path="url(#vp363270)">
-<defs><radialGradient id="lightvp363270" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
+<defs><radialGradient id="lightvp363270" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgvp363270" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(236,3270) scale(1180,536)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
 <rect x="36" y="3270" width="1180" height="536" fill="url(#lightvp363270)"/>
 <g transform="translate(-200,0)">
 <text x="36" y="4049" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
@@ -1951,8 +1951,8 @@
 <path d="M585.2,3989.5 H514.5 A8,8 0 0 0 514.5,4005.5 H585.2 Z" fill="#363a41"/>
 <circle cx="586" cy="3997.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="576" y="4001.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
-<circle cx="471.0" cy="3962.0" r="11" fill="#ff3b3b" stroke="#1d1f23" stroke-width="2"/>
-<path d="M466.5,3957.5 L475.5,3966.5 M475.5,3957.5 L466.5,3966.5" stroke="#1d1f23" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="471.0" cy="3962.0" r="11" fill="#ff3b3b" stroke="url(#lightgvp363270)" stroke-width="2"/>
+<path d="M466.5,3957.5 L475.5,3966.5 M475.5,3957.5 L466.5,3966.5" stroke="url(#lightgvp363270)" stroke-width="2.4" stroke-linecap="round"/>
 <rect x="368.625" y="3977.0" width="204.75" height="17" rx="4" fill="#0f1013" stroke="#ff3b3b"/>
 <text x="471.0" y="3989.0" font-family="Inter, sans-serif" font-size="10" fill="#ff3b3b" text-anchor="middle">error changing node state: Device or reso…</text>
 <rect x="66" y="4083" width="230" height="86" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
@@ -2077,7 +2077,7 @@
 <text x="36" y="3862" font-family="JetBrains Mono, monospace" font-size="11" fill="#d99a3c" text-anchor="start" letter-spacing="1">G · A NARROW WINDOW: THE TOOLBAR ITS ICONS; EACH COLUMN SHRINKS BY ITS SHARE, ITS WORDS CUT, WHOLE UNDER THE POINTER</text>
 <defs><clipPath id="vp363900"><rect x="36" y="3900" width="700" height="536"/></clipPath></defs>
 <g clip-path="url(#vp363900)">
-<defs><radialGradient id="lightvp363900" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
+<defs><radialGradient id="lightvp363900" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgvp363900" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(236,3900) scale(700,536)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
 <rect x="36" y="3900" width="700" height="536" fill="url(#lightvp363900)"/>
 <g transform="translate(-200,0)">
 <text x="36" y="4679" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
@@ -2290,8 +2290,8 @@
 <path d="M585.2,4619.5 H514.5 A8,8 0 0 0 514.5,4635.5 H585.2 Z" fill="#363a41"/>
 <circle cx="586" cy="4627.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="576" y="4631.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
-<circle cx="471.0" cy="4592.0" r="11" fill="#ff3b3b" stroke="#1d1f23" stroke-width="2"/>
-<path d="M466.5,4587.5 L475.5,4596.5 M475.5,4587.5 L466.5,4596.5" stroke="#1d1f23" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="471.0" cy="4592.0" r="11" fill="#ff3b3b" stroke="url(#lightgvp363900)" stroke-width="2"/>
+<path d="M466.5,4587.5 L475.5,4596.5 M475.5,4587.5 L466.5,4596.5" stroke="url(#lightgvp363900)" stroke-width="2.4" stroke-linecap="round"/>
 <rect x="368.625" y="4607.0" width="204.75" height="17" rx="4" fill="#0f1013" stroke="#ff3b3b"/>
 <text x="471.0" y="4619.0" font-family="Inter, sans-serif" font-size="10" fill="#ff3b3b" text-anchor="middle">error changing node state: Device or reso…</text>
 <rect x="66" y="4713" width="230" height="86" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
@@ -2422,7 +2422,7 @@
 <text x="36" y="4492" font-family="JetBrains Mono, monospace" font-size="11" fill="#d99a3c" text-anchor="start" letter-spacing="1">H · TWO DEVICES OF ONE NAME: THEIR NICKS AFTER IT; IN ORDER OF NAME, THEN DEVICE.NAME</text>
 <defs><clipPath id="vp364530"><rect x="36" y="4530" width="1180" height="536"/></clipPath></defs>
 <g clip-path="url(#vp364530)">
-<defs><radialGradient id="lightvp364530" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
+<defs><radialGradient id="lightvp364530" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgvp364530" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(236,4530) scale(1180,536)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
 <rect x="36" y="4530" width="1180" height="536" fill="url(#lightvp364530)"/>
 <g transform="translate(-200,0)">
 <text x="36" y="5309" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
@@ -2635,8 +2635,8 @@
 <path d="M585.2,5249.5 H514.5 A8,8 0 0 0 514.5,5265.5 H585.2 Z" fill="#363a41"/>
 <circle cx="586" cy="5257.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="576" y="5261.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
-<circle cx="471.0" cy="5222.0" r="11" fill="#ff3b3b" stroke="#1d1f23" stroke-width="2"/>
-<path d="M466.5,5217.5 L475.5,5226.5 M475.5,5217.5 L466.5,5226.5" stroke="#1d1f23" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="471.0" cy="5222.0" r="11" fill="#ff3b3b" stroke="url(#lightgvp364530)" stroke-width="2"/>
+<path d="M466.5,5217.5 L475.5,5226.5 M475.5,5217.5 L466.5,5226.5" stroke="url(#lightgvp364530)" stroke-width="2.4" stroke-linecap="round"/>
 <rect x="368.625" y="5237.0" width="204.75" height="17" rx="4" fill="#0f1013" stroke="#ff3b3b"/>
 <text x="471.0" y="5249.0" font-family="Inter, sans-serif" font-size="10" fill="#ff3b3b" text-anchor="middle">error changing node state: Device or reso…</text>
 <rect x="66" y="5343" width="230" height="86" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
@@ -2754,7 +2754,7 @@
 <text x="36" y="5122" font-family="JetBrains Mono, monospace" font-size="11" fill="#d99a3c" text-anchor="start" letter-spacing="1">I · THE INSPECTOR WIDE, DEVICES' LEAST NOT BESIDE IT: A BAND ACROSS THE TOP, THE INSPECTOR UNDER IT</text>
 <defs><clipPath id="vp365160"><rect x="36" y="5160" width="540" height="366"/></clipPath></defs>
 <g clip-path="url(#vp365160)">
-<defs><radialGradient id="lightvp365160" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
+<defs><radialGradient id="lightvp365160" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgvp365160" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(236,5160) scale(540,366)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
 <rect x="36" y="5160" width="540" height="366" fill="url(#lightvp365160)"/>
 <g transform="translate(-200,0)">
 <text x="36" y="5939" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
@@ -2967,8 +2967,8 @@
 <path d="M585.2,5879.5 H514.5 A8,8 0 0 0 514.5,5895.5 H585.2 Z" fill="#363a41"/>
 <circle cx="586" cy="5887.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="576" y="5891.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
-<circle cx="471.0" cy="5852.0" r="11" fill="#ff3b3b" stroke="#1d1f23" stroke-width="2"/>
-<path d="M466.5,5847.5 L475.5,5856.5 M475.5,5847.5 L466.5,5856.5" stroke="#1d1f23" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="471.0" cy="5852.0" r="11" fill="#ff3b3b" stroke="url(#lightgvp365160)" stroke-width="2"/>
+<path d="M466.5,5847.5 L475.5,5856.5 M475.5,5847.5 L466.5,5856.5" stroke="url(#lightgvp365160)" stroke-width="2.4" stroke-linecap="round"/>
 <rect x="368.625" y="5867.0" width="204.75" height="17" rx="4" fill="#0f1013" stroke="#ff3b3b"/>
 <text x="471.0" y="5879.0" font-family="Inter, sans-serif" font-size="10" fill="#ff3b3b" text-anchor="middle">error changing node state: Device or reso…</text>
 <rect x="66" y="5973" width="230" height="86" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
@@ -3200,7 +3200,7 @@
 <text x="36" y="5752" font-family="JetBrains Mono, monospace" font-size="11" fill="#d99a3c" text-anchor="start" letter-spacing="1">J · NODES WITH NO ROUTE: THEIR NAMES AS THEIR BLOCKS SAY, DIM; IN A FIELD WHERE ROUTES ARE OFFERED (HDMI, NO SCREEN), ALONE WHERE NONE (PRO AUDIO)</text>
 <defs><clipPath id="vp365790"><rect x="36" y="5790" width="1180" height="536"/></clipPath></defs>
 <g clip-path="url(#vp365790)">
-<defs><radialGradient id="lightvp365790" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
+<defs><radialGradient id="lightvp365790" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgvp365790" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(236,5790) scale(1180,536)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
 <rect x="36" y="5790" width="1180" height="536" fill="url(#lightvp365790)"/>
 <g transform="translate(-200,0)">
 <text x="36" y="6569" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
@@ -3413,8 +3413,8 @@
 <path d="M585.2,6509.5 H514.5 A8,8 0 0 0 514.5,6525.5 H585.2 Z" fill="#363a41"/>
 <circle cx="586" cy="6517.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="576" y="6521.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
-<circle cx="471.0" cy="6482.0" r="11" fill="#ff3b3b" stroke="#1d1f23" stroke-width="2"/>
-<path d="M466.5,6477.5 L475.5,6486.5 M475.5,6477.5 L466.5,6486.5" stroke="#1d1f23" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="471.0" cy="6482.0" r="11" fill="#ff3b3b" stroke="url(#lightgvp365790)" stroke-width="2"/>
+<path d="M466.5,6477.5 L475.5,6486.5 M475.5,6477.5 L466.5,6486.5" stroke="url(#lightgvp365790)" stroke-width="2.4" stroke-linecap="round"/>
 <rect x="368.625" y="6497.0" width="204.75" height="17" rx="4" fill="#0f1013" stroke="#ff3b3b"/>
 <text x="471.0" y="6509.0" font-family="Inter, sans-serif" font-size="10" fill="#ff3b3b" text-anchor="middle">error changing node state: Device or reso…</text>
 <rect x="66" y="6603" width="230" height="86" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
@@ -3532,7 +3532,7 @@
 <text x="36" y="6382" font-family="JetBrains Mono, monospace" font-size="11" fill="#d99a3c" text-anchor="start" letter-spacing="1">K · THE INSPECTOR WIDER, DEVICES AS WIDE AS THE ROOM LEFT: IT MEETS THE INSPECTOR, ONE LINE BETWEEN, NO CORNER ROUNDED</text>
 <defs><clipPath id="vp366420"><rect x="36" y="6420" width="700" height="536"/></clipPath></defs>
 <g clip-path="url(#vp366420)">
-<defs><radialGradient id="lightvp366420" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
+<defs><radialGradient id="lightvp366420" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgvp366420" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(236,6420) scale(700,536)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
 <rect x="36" y="6420" width="700" height="536" fill="url(#lightvp366420)"/>
 <g transform="translate(-200,0)">
 <text x="36" y="7199" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
@@ -3745,8 +3745,8 @@
 <path d="M585.2,7139.5 H514.5 A8,8 0 0 0 514.5,7155.5 H585.2 Z" fill="#363a41"/>
 <circle cx="586" cy="7147.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="576" y="7151.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
-<circle cx="471.0" cy="7112.0" r="11" fill="#ff3b3b" stroke="#1d1f23" stroke-width="2"/>
-<path d="M466.5,7107.5 L475.5,7116.5 M475.5,7107.5 L466.5,7116.5" stroke="#1d1f23" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="471.0" cy="7112.0" r="11" fill="#ff3b3b" stroke="url(#lightgvp366420)" stroke-width="2"/>
+<path d="M466.5,7107.5 L475.5,7116.5 M475.5,7107.5 L466.5,7116.5" stroke="url(#lightgvp366420)" stroke-width="2.4" stroke-linecap="round"/>
 <rect x="368.625" y="7127.0" width="204.75" height="17" rx="4" fill="#0f1013" stroke="#ff3b3b"/>
 <text x="471.0" y="7139.0" font-family="Inter, sans-serif" font-size="10" fill="#ff3b3b" text-anchor="middle">error changing node state: Device or reso…</text>
 <rect x="66" y="7233" width="230" height="86" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
