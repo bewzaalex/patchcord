@@ -61,7 +61,7 @@ Acceptance: test `behavior_engine_link_02`; reference
 ### BEHAVIOR-ENGINE-LINK-03 — Making it
 
 Within `link-snap` of a port that can take it, the pointer and the port's dot both in the
-graph's room (UI-ENGINE-TOOLBAR-01) and neither under Devices' card or a list of it
+graph's room (UI-ENGINE-TOOLBAR-01) and neither under Devices' panel or a list of it
 (UI-ENGINE-DEVICES-01, 04), the carried link MUST hold to that port, of two or more the
 nearest, and show as it will be, a ring in `selected` round its dot; let go there, Patchcord MUST ask PipeWire for the
 link. Let go anywhere else, or Esc, Patchcord MUST NOT make a link.
@@ -226,7 +226,7 @@ Acceptance: test `behavior_engine_nav_02`.
 ### BEHAVIOR-ENGINE-NAV-03 — The whole graph in sight
 
 F (fit) MUST zoom and move so the whole graph fits the graph's room (UI-ENGINE-TOOLBAR-01),
-under Devices' card where it is a card, so no block is fitted under it (UI-ENGINE-DEVICES-01),
+under Devices' panel where it is one, not a band, so no block is fitted under it (UI-ENGINE-DEVICES-01),
 the zoom within `zoom-min` and `zoom-max` (BEHAVIOR-ENGINE-NAV-01);
 Ctrl+0 MUST set the zoom to 100 %, a scale of 1 (tokens.md), about the middle of the graph's
 room, as Ctrl+= and Ctrl+− zoom (BEHAVIOR-ENGINE-NAV-01).
@@ -402,7 +402,7 @@ Cases:
   compress-offload): its `Profile` carries no `save`, so WirePlumber doesn't keep the profile
   chosen (0.5.15 `state-profile.lua`); it lasts until WirePlumber chooses again;
 - the profile it has chosen again: nothing asked, the list closes;
-- a click on the card where nothing is to be chosen: nothing;
+- a click on the panel where nothing is to be chosen: nothing;
 - HDMI's profile with no screen plugged in, not available: nothing asked, the list open.
 
 Acceptance: test `behavior_engine_devices_02`.
@@ -445,7 +445,7 @@ Cases:
 - a list open on a device's profiles, another device unplugged: the list stays, on the same
   device;
 - a list open on a node's routes, its device switched to Off elsewhere: the list closes;
-- a press after a device went and before the card is drawn again: it chooses what was under
+- a press after a device went and before the panel is drawn again: it chooses what was under
   it, or nothing where its device is gone.
 
 Acceptance: test `behavior_engine_devices_05`.

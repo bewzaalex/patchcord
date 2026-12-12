@@ -206,9 +206,22 @@ Every line parting Engine's parts MUST be one line, `area-line`, `line-width` th
 between its groups, under «not linked», and between the graph and a panel. A panel's edge that
 drags (BEHAVIOR-ENGINE-INSPECT-02, UTH-02) MUST be that line too, with three dots in its middle,
 `grip-inset` inside the panel from it, in `text-dim`; with the pointer over it, the dots in
-`text`; while it is dragged, the line in `selected`.
+`text`; while it is dragged, the line in `selected`. A panel MUST have no line at the window's
+edges: only the one parting it from the graph, or from another panel.
 
 Acceptance: test `ui_engine_line_01`; reference `design/ui/engine/edges.png`, «1», «2», «3».
+
+### UI-ENGINE-LINE-02 — The panels' shadow
+
+The panels over the graph, Devices, the inspector and Under the hood, MUST cast one `shadow` on
+it, as one shape: no drop, the same at every edge that faces the graph, and one where two panels
+meet, never two over each other. Where `render.shadows` is false, none.
+
+Cases:
+- the inspector and Under the hood on: their shadow round the corner where they meet, one;
+- Devices alone: its shadow at its right and bottom.
+
+Acceptance: test `ui_engine_line_02`; reference `design/ui/engine/devices.png`, «B», «D», «K».
 
 ## The block
 
@@ -773,17 +786,19 @@ Acceptance: test `ui_engine_uth_07`; reference `design/ui/engine/uth.png`, «7»
 Every audio device's profile, its nodes' routes, and the default input and output, seen at once
 and chosen off the graph, so nothing on it moves as they are chosen.
 
-### UI-ENGINE-DEVICES-01 — A card over the graph's corner
+### UI-ENGINE-DEVICES-01 — A panel in the graph's corner
 
-Devices, when on, MUST be a card over the graph's upper left corner, `devices-margin` from the
-graph's room's left and top edges, fixed to the window: the graph moves and zooms under it, and
-a wheel or a touchpad's pinch over the card MUST NOT move or zoom it.
-Its ground `panel-ground`, its edge `area-line`, under it `shadow`. Where the card with each
-column at its least (UI-ENGINE-DEVICES-03) is wider than the graph's room less `devices-margin`
-each side, Devices MUST instead be a band across the window's whole width under the toolbar, as
-Under the hood is at its bottom: as high as its lines, its ground `panel-ground`, no shadow, one
-line in `area-line` under it (UI-ENGINE-LINE-01), its columns as wide as they need from its left;
-the graph, the inspector and Under the hood under it. It MUST list every device
+Devices, when on, MUST be a panel over the graph's upper left corner, against the graph's room's
+left and top edges, as wide and as high as its columns and lines, fixed to the window: the graph
+moves and zooms under it, and a wheel or a touchpad's pinch over the panel MUST NOT move or zoom
+it. Its ground `panel-ground`; one line in `area-line` at its right and bottom
+(UI-ENGINE-LINE-01); its free corner, the lower right, rounded `panel-radius`, square where the
+panel reaches another, the line there that panel's own; its shadow the panels' (UI-ENGINE-LINE-02).
+Where the panel with each column at its least (UI-ENGINE-DEVICES-03) is wider than the graph's
+room, Devices MUST instead be a band across the window's whole width under the toolbar, as
+Under the hood is at its bottom: as high as its lines, its ground `panel-ground`, one line in
+`area-line` under it, its columns as wide as they need from its left; the graph, the inspector
+and Under the hood under it. It MUST list every device
 whose `media.class` is `Audio/Device`, a line each, in natural order of their names, case not
 counting, then of their `device.name`, which a device keeps from run to run; columns DEVICE,
 PROFILE, DEFAULT INPUT, DEFAULT OUTPUT, their titles as Under the hood's columns'
@@ -791,13 +806,14 @@ PROFILE, DEFAULT INPUT, DEFAULT OUTPUT, their titles as Under the hood's columns
 output, as sound goes (P-3).
 
 Cases:
-- no audio device: the card with its titles alone;
-- the inspector and Under the hood on: the card in the corner of the graph's room, over neither;
-- the inspector dragged wider: the card narrower, until its least no longer fits; then a band
-  at the top, the inspector under it.
+- no audio device: the panel with its titles alone;
+- the inspector and Under the hood on: the panel in the corner of the graph's room, over neither;
+- the inspector dragged wider: the panel narrower, until it is as wide as the room left and
+  meets the inspector, one line between, no corner rounded; once its least no longer fits, a
+  band at the top, the inspector under it.
 
 Acceptance: test `ui_engine_devices_01`; reference `design/ui/engine/devices.png`, «B», «D»,
-«I».
+«I», «K».
 
 ### UI-ENGINE-DEVICES-02 — A device's line
 
@@ -836,8 +852,7 @@ Acceptance: test `ui_engine_devices_02`; reference `design/ui/engine/devices.png
 Each column MUST be as wide as the longest it may ever show, not what is chosen now, so that
 choosing never moves it: DEVICE every device's name; PROFILE every profile any device offers
 (`EnumProfile`); DEFAULT INPUT and DEFAULT OUTPUT every route either direction offers (`EnumRoute`),
-the two one width. The card MUST be no wider than the graph's room less `devices-margin` each
-side: where it would be, each column MUST give up room by its share of what it has over its
+the two one width. The panel MUST be no wider than the graph's room: where it would be, each column MUST give up room by its share of what it has over its
 least (`devices-name-min`, `devices-profile-min`, `devices-route-min`), words that don't fit cut
 with «…» and whole in a tooltip (UI-ENGINE-TIP-01).
 The band MUST be no wider than the window: where its columns at their least still don't fit,
@@ -845,7 +860,7 @@ each MUST give up room below its least by its share of its width, words cut as a
 
 Cases:
 - headphones' profile switched from HFP to A2DP, a longer name: no column moves;
-- a device plugged in with a longer name: the card grows, a change of the graph;
+- a device plugged in with a longer name: the panel grows, a change of the graph;
 - a narrow window: the columns narrower, cut words whole under the pointer;
 - the window at its narrowest, Devices a band: every column in the window, narrower than its
   least, nothing past the window's right edge.

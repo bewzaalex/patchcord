@@ -75,7 +75,7 @@ git keeps its history.
   line 24.
 - A group's dashed frame and the dashed arrow inside it, between its nodes, drawn in one
   style: their dashes differ now.
-- Devices' card taller than the graph's room (many devices, Under the hood tall): it should
+- Devices' panel taller than the graph's room (many devices, Under the hood tall): it should
   scroll within the room, as the panels do; now it is drawn on over Under the hood and takes
   its clicks (review question 9).
 - A filter for the graph: choosing which nodes it shows. P-1 has Engine leave out nothing, so

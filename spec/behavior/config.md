@@ -23,7 +23,7 @@ settings:
 | `undo.steps` | `undo-steps` | how many steps of undo are kept, a whole number from 1 | BEHAVIOR-ENGINE-UNDO-01 |
 | `messages.time` | `message-time` | how long a notice stays, in seconds from 1 | BEHAVIOR-MESSAGES-LIFE-01 |
 | `text.hinting` | false | whether text is fitted to the screen's pixels: `true` may look sharper at scale 1, but every zoom step then takes some four times longer, and on a big graph zooming stutters | INTEGRATION-DESKTOP-FONTS-02 |
-| `render.shadows` | true | whether what floats over the graph, Devices and its lists, casts a soft shadow (`shadow`) | UI-ENGINE-DEVICES-01 |
+| `render.shadows` | true | whether what stands over the graph, the panels and Devices' lists, casts a soft shadow (`shadow`) | UI-ENGINE-LINE-02, UI-ENGINE-DEVICES-04 |
 | `render.smoothing` | true | whether edges of lines and frames are smoothed: `false` shows them stepped, but takes about half the GPU memory and draws somewhat faster | INTEGRATION-DESKTOP-RENDER-02 |
 
 Acceptance: test `behavior_config_settings_01`.
