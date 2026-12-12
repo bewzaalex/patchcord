@@ -66,7 +66,6 @@ git keeps its history.
 - Copying text from Under the hood and from the inspector.
 - The background with a glow.
 - A way to hide a panel.
-- Choosing a device's profile, and the port (route) of each of its nodes.
 - The inspector and Under the hood have frames more than they need.
 - The panels' sizes as shared tokens, not constants in code, and alike where they are alike: the
   inspector's tabs 26 high, Under the hood's 24; a tab's words 10, the sheet's 9.5; a table row
@@ -105,22 +104,21 @@ git keeps its history.
 
 ## Put off from the review (2026-12)
 
-- Less GPU memory: drawn full screen, the window holds 117 MB on a graph of 10 nodes, near
-  `gpu-memory` (128 MB); the multisampled texture is the largest part (review of d62c290).
+- Less GPU memory: drawn full screen, the window holds 117 MiB on a graph of 10 nodes, near
+  `gpu-memory` (128 MiB); the multisampled texture is the largest part (review of d62c290).
 
 - A test of INTEGRATION-PIPEWIRE-READ-02 as it happens: it needs a live PipeWire whose node
   moves to another driver without telling; only the reading's diff is tested now.
-- A value nested very deep in what a client gives PipeWire (metadata, a parameter) is read by
-  recursion with no limit, and could overflow the PipeWire thread's stack.
 - The channel from the PipeWire thread to the window has no bound: a window that stalls while
   the graph keeps changing lets it grow.
 - 1:1 (`View::actual_size`) sometimes gives a zoom of 0.99999994, not exactly 1.
 - No test fails when `Layout::kept` no longer refuses a change that brings a block nearer a
   group's frame; no graph found yet where that breaks UI-ENGINE-LAYOUT-02: a group's case for
   ui_engine_layout_06, once one is (review of d62c290).
-- `layout::walk` and `pod::value` recurse as deep as a chain or a parameter goes: a chain of
-  many thousands of nodes could overflow the stack; no real graph is near it (review of
-  d62c290).
+- Recursion with no limit: `layout::walk` as deep as a chain goes, `pod::value` and the reading
+  of metadata as deep as what a client gives PipeWire nests; a chain of many thousands of nodes,
+  or a value nested very deep, could overflow a thread's stack. No real graph is near it
+  (review of d62c290).
 - Fit on a graph too wide even at `zoom-min` keeps it centred, cutting its left: its first
   column and «not linked» out of sight. A graph too tall keeps its top.
 - The find field draws its magnifier itself, its line 1.3 wide where the toolbar's icons have
