@@ -297,31 +297,30 @@ fn behavior_engine_select_02() {
 #[test]
 fn behavior_engine_find_02() {
     let g = common::playing_and_recorded();
-    let shown = || g.nodes.keys().copied();
-    assert_eq!(
-        find(&g, shown(), "teams"),
-        [20, 30],
-        "by name, whatever the case"
-    );
-    assert_eq!(find(&g, shown(), "50"), [50], "by id");
-    assert_eq!(find(&g, shown(), "audio/source"), [50], "by media class");
-    assert_eq!(find(&g, shown(), "a call"), [20], "by what it carries");
-    assert!(
-        find(&g, shown(), "monitor_FL").is_empty(),
-        "ports aren't found"
-    );
+    let layout = Layout::afresh(&g);
+    // what matches, whatever order (BEHAVIOR-ENGINE-FIND-03 says that)
+    let found = |typed: &str| {
+        let mut f = find(&g, &layout.places, typed);
+        f.sort_unstable();
+        f
+    };
+    assert_eq!(found("teams"), [20, 30], "by name, whatever the case");
+    assert_eq!(found("50"), [50], "by id");
+    assert_eq!(found("audio/source"), [50], "by media class");
+    assert_eq!(found("a call"), [20], "by what it carries");
+    assert!(found("monitor_FL").is_empty(), "ports aren't found");
     // what the block shows of a node with no media class
     let bare = Dump::new()
         .node(40, json!({ "node.name": "Bitwig Studio" }))
         .audio(41, 40, "input", "in_1", "AUX0")
         .graph();
     assert_eq!(
-        find(&bare, bare.nodes.keys().copied(), "no media class"),
+        find(&bare, &Layout::afresh(&bare).places, "no media class"),
         [40]
     );
     // on a test graph: what matches stays, the rest dimmed
     let t = test_graph("typical");
-    let matches = find(&t, t.nodes.keys().copied(), "sound card 1");
+    let matches = find(&t, &Layout::afresh(&t).places, "sound card 1");
     let f = Focus::of_search(&matches);
     assert!(!matches.is_empty());
     assert!(t.nodes.keys().all(|n| f.dimmed(*n) != matches.contains(n)));

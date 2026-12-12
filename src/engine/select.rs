@@ -153,14 +153,22 @@ impl Focus {
     }
 }
 
-/// Nodes on the graph whose block shows what is typed, whatever the case: in its name, its
-/// id, its media class or what it carries; in the order of their ids (BEHAVIOR-ENGINE-FIND-02).
-pub fn find(graph: &Graph, shown: impl Iterator<Item = u32>, typed: &str) -> Vec<u32> {
+/// Nodes on the graph, where `places` puts their blocks, whose block shows what is typed,
+/// whatever the case: in its name, its id, its media class or what it carries
+/// (BEHAVIOR-ENGINE-FIND-02); in the order text is read, by their blocks' tops, then their lefts
+/// (BEHAVIOR-ENGINE-FIND-03).
+pub fn find(
+    graph: &Graph,
+    places: &std::collections::BTreeMap<u32, crate::engine::layout::Place>,
+    typed: &str,
+) -> Vec<u32> {
     let typed = typed.to_lowercase();
     if typed.is_empty() {
         return Vec::new();
     }
-    let mut found: Vec<u32> = shown
+    let mut found: Vec<u32> = places
+        .keys()
+        .copied()
         .filter(|id| {
             let Some(n) = graph.nodes.get(id) else {
                 return false;
@@ -178,6 +186,11 @@ pub fn find(graph: &Graph, shown: impl Iterator<Item = u32>, typed: &str) -> Vec
                 .any(|s| s.to_lowercase().contains(&typed))
         })
         .collect();
-    found.sort_unstable();
+    // as text is read: top first, then left; ids, only for two blocks at one place
+    let at = |id: &u32| places.get(id).map_or((0.0, 0.0), |p| (p.y, p.x));
+    found.sort_by(|a, b| {
+        let ((ay, ax), (by, bx)) = (at(a), at(b));
+        ay.total_cmp(&by).then(ax.total_cmp(&bx)).then(a.cmp(b))
+    });
     found
 }

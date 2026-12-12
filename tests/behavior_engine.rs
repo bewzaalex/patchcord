@@ -1167,6 +1167,59 @@ fn behavior_engine_find_03() {
     r.named(NamedKey::Escape);
     assert_eq!(r.app.find_text(), None);
     assert_eq!(r.app.selection(), Some(Selection::Node(60)));
+
+    // the order, as text is read: two level, left then right, then the lower one, whatever their
+    // ids; Shift+Enter from the first, the lower one, the last
+    let d = Dump::new()
+        .node(
+            10,
+            json!({ "media.class": "Audio/Source", "node.description": "Match lone" }),
+        )
+        .audio(11, 10, "output", "capture_MONO", "MONO")
+        .node(
+            20,
+            json!({ "media.class": "Audio/Sink", "node.description": "Match sink" }),
+        )
+        .audio(21, 20, "input", "playback_FL", "FL")
+        .node(
+            30,
+            json!({ "media.class": "Stream/Output/Audio", "node.description": "Match player" }),
+        )
+        .audio(31, 30, "output", "output_FL", "FL")
+        .link(40, (30, 31), (20, 21), "active");
+    let mut r = Running::new(d);
+    let places = r.app.layout().unwrap().places.clone();
+    let (player, sink, lone) = (places[&30], places[&20], places[&10]);
+    assert!(
+        player.y == sink.y && player.x < sink.x,
+        "the chain's two level, the player left"
+    );
+    assert!(lone.y > sink.y, "the lone one lower");
+    r.key("f", true, false);
+    for c in "match".chars() {
+        r.key(&c.to_string(), false, false);
+    }
+    let mut went = Vec::new();
+    for _ in 0..3 {
+        r.named(NamedKey::Enter);
+        went.push(r.app.selection());
+    }
+    let node = |n| Some(Selection::Node(n));
+    assert_eq!(
+        went,
+        [node(30), node(20), node(10)],
+        "left, right, then lower"
+    );
+    r.named(NamedKey::Enter);
+    r.app.set_modifiers(winit::keyboard::ModifiersState::SHIFT);
+    r.named(NamedKey::Enter);
+    r.app
+        .set_modifiers(winit::keyboard::ModifiersState::empty());
+    assert_eq!(
+        r.app.selection(),
+        node(10),
+        "Shift+Enter from the first: the last"
+    );
 }
 
 #[test]

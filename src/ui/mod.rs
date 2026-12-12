@@ -429,7 +429,7 @@ impl App {
     fn refocus(&mut self) {
         let Some(layout) = &self.layout else { return };
         if let Some(f) = &mut self.find {
-            f.matches = select::find(&self.graph, layout.places.keys().copied(), &f.text);
+            f.matches = select::find(&self.graph, &layout.places, &f.text);
             // which match is selected, found again among the matches as they are now: one
             // may have come or gone before it (BEHAVIOR-ENGINE-FIND-03)
             f.at = match self.selection {

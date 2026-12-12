@@ -122,7 +122,7 @@ fn ui_engine_picture() {
     });
     let focus = match (selection, std::env::var("PICTURE_FIND")) {
         (Some(s), _) => Focus::of_selection(&g, s),
-        (None, Ok(typed)) => Focus::of_search(&find(&g, layout.places.keys().copied(), &typed)),
+        (None, Ok(typed)) => Focus::of_search(&find(&g, &layout.places, &typed)),
         _ => Focus::default(),
     };
     let carry: Option<u32> = std::env::var("PICTURE_CARRY")
