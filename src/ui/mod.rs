@@ -692,7 +692,7 @@ impl App {
             .draw(&mut pic, &mut lines, [window[0], under[1]], Instant::now());
         // a list open in Devices over all of it, its text too (UI-ENGINE-DEVICES-04)
         let mut measure = |t: &str, face: Face, size: f32| text.measure(t, face, size);
-        self.devices.draw_list(&mut pic, &mut measure, window[1]);
+        self.devices.draw_list(&mut pic, &mut measure, window);
         if let Some(tip) = &self.tip {
             pic.float();
             draw_tip(&mut pic, text, tip, self.pointer_at, window);

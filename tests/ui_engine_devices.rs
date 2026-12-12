@@ -416,6 +416,80 @@ fn ui_engine_devices_04() {
     assert_eq!(hdmi.colour, TEXT_DIM);
     let said = label(&pic, "not available");
     assert!(said.baseline == hdmi.baseline && said.x > hdmi.x + 150.0);
+
+    // the output's list near the window's right edge: moved left, whole in the window
+    let size =
+        |l: &Label| l.text.chars().count() as f32 * l.size * patchcord::render::text::MONO_ADVANCE;
+    for width in (600..=1280).step_by(40) {
+        let window = [width as f32, 800.0];
+        let mut r = Running::new(graph());
+        r.key("d", false, false);
+        let pic = r.draw_in(window);
+        let route = pic
+            .labels
+            .iter()
+            .find(|l| l.text == "Speakers")
+            .expect("the output's route")
+            .clone();
+        r.click(on(&route));
+        let pic = r.draw_in(window);
+        let said = label(&pic, "not available");
+        assert!(said.x <= window[0], "{width}: its right edge at {}", said.x);
+        let headphones = label(&pic, "Headphones");
+        assert!(
+            headphones.x >= 0.0,
+            "{width}: its left edge at {}",
+            headphones.x
+        );
+    }
+
+    // a profile longer than its narrowed column, and than any not available with its words:
+    // the list as wide as it needs, the profile whole (as a real card's «Analog Surround 4.0
+    // Output + Analog Stereo Input»)
+    let window = [600.0, 800.0];
+    let long = "Analog Surround 4.0 Output + Analog Stereo Input";
+    let mut dump = graph();
+    for o in dump.0.iter_mut() {
+        if o["id"] == 43 {
+            o["info"]["params"]["EnumProfile"]
+                .as_array_mut()
+                .unwrap()
+                .push(
+                    json!({ "index": 9, "name": "output:analog-surround-40+input:analog-stereo",
+                    "description": long, "available": "yes", "priority": 1 }),
+                );
+        }
+    }
+    let mut r = Running::new(dump);
+    r.key("d", false, false);
+    let pic = r.draw_in(window);
+    let field = pic
+        .labels
+        .iter()
+        .find(|l| l.text == "Analog Stereo Duplex")
+        .expect("the PCH's profile")
+        .clone();
+    let long_size =
+        long.chars().count() as f32 * field.size * patchcord::render::text::MONO_ADVANCE;
+    assert!(
+        long_size > field.width,
+        "the column narrowed, the long profile wouldn't fit it"
+    );
+    r.click(on(&field));
+    let pic = r.draw_in(window);
+    for profile in ["Analog Stereo Duplex", "Analog Stereo Output", long] {
+        let line = pic
+            .labels
+            .iter()
+            .rfind(|l| l.text == profile)
+            .expect("in the list");
+        assert!(
+            size(line) <= line.width,
+            "«{profile}» whole: {} of {}",
+            size(line),
+            line.width
+        );
+    }
 }
 
 #[test]

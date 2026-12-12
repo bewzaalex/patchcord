@@ -595,12 +595,13 @@ impl Devices {
     /// The open list, over all else (`Picture::float`): every choice, the one chosen now in
     /// `selected`, the one under the pointer on `sheet`; a profile or a route not available dim,
     /// said so
-    /// (UI-ENGINE-DEVICES-04). Under its field, or over it where `bottom` comes first.
+    /// (UI-ENGINE-DEVICES-04). Under its field, or over it where `bottom` comes first; from
+    /// the field's left edge, moved left where it would cross `right`.
     pub fn draw_list(
         &mut self,
         pic: &mut Picture,
         measure: &mut dyn FnMut(&str, Face, f32) -> f32,
-        bottom: f32,
+        [right, bottom]: [f32; 2],
     ) {
         let Some(field) = self.open else { return };
         let Some((_, at)) = self.drawn.fields.iter().find(|(f, _)| *f == field).copied() else {
@@ -619,8 +620,8 @@ impl Devices {
             self.close();
             return;
         };
-        // a route's list as wide as its longest route and «not available»; a profile's as its
-        // column, wider only where a profile not available and its words wouldn't fit
+        // as wide as its field, wider only where a choice, and «not available» beside one that
+        // is, wouldn't fit
         let said =
             measure(NOT_AVAILABLE, Face::Mono, crate::tokens::SIZE_HEADING) + NOT_AVAILABLE_PAD;
         let needs = |c: &Choice, m: &mut dyn FnMut(&str, Face, f32) -> f32| {
@@ -631,7 +632,6 @@ impl Devices {
         };
         let width = choices
             .iter()
-            .filter(|c| matches!(field, Field::Route { .. }) || c.not_available)
             .map(|c| needs(c, measure))
             .fold(at[2], f32::max);
         let height = choices.len() as f32 * DEVICES_ROW + 2.0 * LIST_PAD;
@@ -639,7 +639,8 @@ impl Devices {
         if y + height > bottom {
             y = at[1] - LIST_GAP - height;
         }
-        let rect = [at[0], y, width, height];
+        let x = (at[0].min(right - width)).max(0.0);
+        let rect = [x, y, width, height];
         pic.float();
         if self.shadows {
             shadow(pic, rect, LIST_RADIUS);

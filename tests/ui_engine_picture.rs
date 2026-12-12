@@ -253,7 +253,7 @@ fn ui_engine_picture() {
     let mut measure = |t: &str, face, size| renderer.measure(t, face, size);
     Toolbar::default().draw(&mut window, &mut measure, size[0], &state);
     if let Some(d) = &mut devices {
-        d.draw_list(&mut window, &mut measure, size[1]);
+        d.draw_list(&mut window, &mut measure, size);
     }
     renderer.draw(
         &texture.create_view(&Default::default()),
