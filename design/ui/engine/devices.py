@@ -297,16 +297,37 @@ def least_width():
     return 2 * 12 + 12 + 2 * 30 + MIN_NAME + MIN_PROFILE + 2 * MIN_PORT
 
 
+TITLES = 30  # its columns' titles, over its lines: they stay when its lines scroll
+END = 10 ** 6  # scrolled as far as it goes
+
+
+def scrolled(o, x, y, w, ch, seen, scroll, key, body):
+    """Devices taller than its room: its titles stay, its lines scroll under them, no further
+    than its last; a scrollbar at its right, as the panels' (UI-ENGINE-DEVICES-01)."""
+    scroll = min(scroll, ch - seen)
+    o.append(f'<rect x="{x}" y="{y}" width="{w}" height="{seen}" fill="{PANEL}"/>')
+    o.append(f'<defs><clipPath id="dt{key}"><rect x="{x}" y="{y}" width="{w}" height="{TITLES}"/></clipPath>'
+             f'<clipPath id="dr{key}"><rect x="{x}" y="{y + TITLES}" width="{w}" height="{seen - TITLES}"/></clipPath></defs>')
+    o.append(f'<g clip-path="url(#dt{key})">{body}</g>')
+    o.append(f'<g clip-path="url(#dr{key})"><g transform="translate(0,{-scroll})">{body}</g></g>')
+    track, full = seen - TITLES, ch - TITLES
+    bh = max(30, track * track / full)
+    by = y + TITLES + 4 + (track - 8 - bh) * scroll / max(1, ch - seen)
+    o.append(f'<rect x="{x + w - 10}" y="{by}" width="4" height="{bh}" rx="2" fill="#4a4e56"/>')
+
+
 def window(o, x, y, w, h, on, opened=None, uth=False, inspector=False, devices=None, hover=None, port_open=None,
-           narrow=0, iw=None):
+           narrow=0, iw=None, scroll=None):
     """Devices over the graph's upper left corner; where its least doesn't fit beside the
     inspector, a band across the top, the graph and the inspector under it."""
     devices = devices or DEVICES
     iw = iw if iw is not None else (320 if inspector else 0)
     uh = 170 if uth else 0
     gw = w - iw
-    ch = card_height(devices)
+    full = card_height(devices)
     docked = on and gw - 2 * EDGE < least_width()
+    # a band no higher than half the window, as Under the hood; a panel no lower than its room
+    ch = min(full, h / 2) if docked else min(full, y + h - uh - (y + TB.H))
     top = y + TB.H + (ch if docked else 0)
     gh = y + h - uh - top
     viewport(o, x, top, gw, gh)
@@ -335,9 +356,22 @@ def window(o, x, y, w, h, on, opened=None, uth=False, inspector=False, devices=N
         INSP.inspector(o, x + gw, top, iw, gh, None)  # nothing selected
     if uth:
         UTH.under_the_hood(o, x, y + h - uh, w, uh, 'SYSTEM')
-    if on and docked:
+    if on and docked and ch < full:
+        c = []
+        card(c, x, y + TB.H, Columns(devices, w + 2 * EDGE), devices=devices, docked=w)
+        scrolled(o, x, y + TB.H, w, full, ch, scroll or 0, f'{x}{y}', ''.join(c))
+        o.append(f'<line x1="{x}" y1="{y + TB.H + ch}" x2="{x + w}" y2="{y + TB.H + ch}" stroke="{L.LINE}"/>')
+    elif on and docked:
         card(o, x, y + TB.H, Columns(devices, w + 2 * EDGE), opened, bottom=y + h, devices=devices, hover=hover,
              port_open=port_open, docked=w, win=(x, y, x + w, y + h))
+    elif on and ch < full:
+        col = Columns(devices, gw)
+        c = []
+        # its whole list, square at its bottom, which its room's bottom hides
+        card(c, x + EDGE, y + TB.H + EDGE, col, devices=devices, room_bottom=y + TB.H + full)
+        scrolled(o, x + EDGE, y + TB.H + EDGE, col.width, full, ch, scroll or 0, f'{x}{y}', ''.join(c))
+        # its right edge's line down to Under the hood's; none of its own at its bottom
+        o.append(f'<line x1="{x + col.width}" y1="{y + TB.H}" x2="{x + col.width}" y2="{y + h - uh}" stroke="{L.LINE}"/>')
     elif on:
         card(o, x + EDGE, y + TB.H + EDGE, Columns(devices, gw), opened, bottom=y + h, devices=devices,
              hover=hover, port_open=port_open, win=(x, y, x + w, y + h), room_right=x + gw,
@@ -363,6 +397,13 @@ MANY[1] = dict(name='Built-in Audio', profile='Analog Stereo Duplex', icon='card
 
 
 MANY = order(MANY)
+# more devices than a room under the toolbar, beside Under the hood, holds
+TALL = order([dict(d) for d in RAW] + [
+    dict(name='Ryzen HD Audio Controller', profile='Analog Stereo Duplex', icon='card',
+         nodes=[('out', 'Speakers', ['Speakers', 'Headphones'], True),
+                ('in', 'Internal Microphone', ['Internal Microphone'], True)]),
+    dict(name='USB Audio Interface', profile='Pro Audio', icon='card',
+         nodes=[('out', 'Line Out', ['Line Out'], False), ('in', 'Line In', ['Line In'], False)])])
 
 
 # nodes with no route: the Scarlett in Pro Audio, which has no routes, its nodes named
@@ -406,13 +447,16 @@ for title, kw in (
         ('H · TWO DEVICES OF ONE NAME: THEIR NICKS AFTER IT; IN ORDER OF NAME, THEN DEVICE.NAME', dict(on=True, devices=SAME)),
         ('I · THE INSPECTOR WIDE, DEVICES\' LEAST NOT BESIDE IT: A BAND ACROSS THE TOP, THE INSPECTOR UNDER IT', dict(on=True, uth=True, iw=640)),
         ('J · NODES WITH NO ROUTE: THEIR NAMES AS THEIR BLOCKS SAY, DIM; IN A FIELD WHERE ROUTES ARE OFFERED (HDMI, NO SCREEN), ALONE WHERE NONE (PRO AUDIO)', dict(on=True, devices=NONE)),
-        ('K · THE INSPECTOR WIDER, DEVICES AS WIDE AS THE ROOM LEFT: IT MEETS THE INSPECTOR, ONE LINE BETWEEN, NO CORNER ROUNDED', dict(on=True, iw=480))):
-    ww = kw.pop('w', W)
-    out.append(f'<rect x="20" y="{y}" width="{W + 32}" height="{H + 50}" rx="8" fill="{L.BG}" stroke="{L.LINE}"/>')
+        ('K · THE INSPECTOR WIDER, DEVICES AS WIDE AS THE ROOM LEFT: IT MEETS THE INSPECTOR, ONE LINE BETWEEN, NO CORNER ROUNDED', dict(on=True, iw=480)),
+        ('L · TALLER THAN ITS ROOM: AS LOW AS THE ROOM, MEETING UNDER THE HOOD; ITS TITLES STAY, ITS LINES SCROLL, A SCROLLBAR AT ITS RIGHT', dict(on=True, uth=True, devices=TALL, scroll=0, h=360)),
+        ('M · THE SAME, SCROLLED AS FAR AS IT GOES: ITS LAST LINE AT THE ROOM\'S BOTTOM', dict(on=True, uth=True, devices=TALL, scroll=END, h=360)),
+        ('N · A BAND TALLER THAN HALF THE WINDOW: HALF IT, SCROLLED AS THE PANEL IS', dict(on=True, iw=720, devices=TALL, scroll=0, h=360))):
+    ww, hh = kw.pop('w', W), kw.pop('h', H)
+    out.append(f'<rect x="20" y="{y}" width="{W + 32}" height="{hh + 50}" rx="8" fill="{L.BG}" stroke="{L.LINE}"/>')
     t(out, 36, y + 22, title, AMBER, 11, L.MONO, ls=1)
-    window(out, 36, y + 36, ww, H, **kw)
-    out.append(f'<rect x="36" y="{y + 36}" width="{ww}" height="{H}" fill="none" stroke="{L.LINE}"/>')
-    y += H + 70
+    window(out, 36, y + 36, ww, hh, **kw)
+    out.append(f'<rect x="36" y="{y + 36}" width="{ww}" height="{hh}" fill="none" stroke="{L.LINE}"/>')
+    y += hh + 70
 width = W + 72
 out.append('</svg>')
 out[0] = f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{y}" viewBox="0 0 {width} {y}">'
