@@ -142,14 +142,6 @@ fn ui_engine_devices_01() {
     );
     // a panel against the graph's room's left and top, its free corner rounded, one line at its
     // right and bottom; where it reaches the inspector, square, the line there the inspector's
-    let panel = |pic: &Picture| {
-        pic.drawn()
-            .into_iter()
-            .filter(|d| d.look == patchcord::render::picture::Look::solid(PANEL_GROUND))
-            .map(|d| (common::bounds(&d.points), d.points.len()))
-            .find(|(b, _)| b[0].abs() < 0.5 && (b[1] - TOOLBAR_HEIGHT).abs() < 0.5)
-            .expect("Devices' panel in the room's upper left corner")
-    };
     // Devices' own right line: an area-line from its top right that goes no lower than it
     let own_right = |pic: &Picture, b: [f32; 4]| {
         pic.drawn().into_iter().any(|d| {
@@ -263,6 +255,171 @@ fn ui_engine_devices_01() {
     r.app.wheel(patchcord::ui::Wheel::Lines(2.0));
     r.app.pinch(0.2);
     assert_eq!(r.app.view(), view, "nothing to the graph");
+
+    // more lines than the room holds: the panel down to the room's bottom, meeting Under the
+    // hood, square there, no line of its own at its bottom; its titles at its top; a scrollbar
+    let mut r = Running::new(many());
+    r.key("d", false, false);
+    r.key("u", false, false);
+    let pic = r.draw();
+    let room = r.app.graph_room();
+    let (b, vertices) = panel(&pic);
+    assert!(
+        (b[3] - (room[1] + room[3])).abs() < 0.5,
+        "down to the room's bottom: {b:?}"
+    );
+    assert!(
+        vertices <= 12,
+        "square where it meets Under the hood: {vertices}"
+    );
+    assert!(
+        !pic.drawn().iter().any(|d| {
+            let l = common::bounds(&d.points);
+            d.look == patchcord::render::picture::Look::solid(AREA_LINE)
+                && (l[1] - b[3]).abs() < 1.0
+                && (l[3] - b[3]).abs() < 1.0
+                && (l[2] - b[2]).abs() < 1.0
+        }),
+        "no line of its own at its bottom"
+    );
+    assert!(
+        label(&pic, "DEVICE").baseline < b[1] + 30.0,
+        "its titles at its top"
+    );
+    assert!(scrollbar(&pic).is_some(), "a scrollbar");
+    // a band with more lines than half the window holds: half the window high, a scrollbar
+    let mut r = Running::new(many());
+    r.key("d", false, false);
+    r.key("i", false, false);
+    let pic = r.draw_in([600.0, WINDOW[1]]);
+    let room = r.app.graph_room();
+    assert!(
+        (room[1] - (TOOLBAR_HEIGHT + WINDOW[1] / 2.0)).abs() < 0.5,
+        "the band half the window high: the room from {}",
+        room[1]
+    );
+    assert!(scrollbar(&pic).is_some(), "the band's scrollbar");
+}
+
+/// A graph with more audio devices than a room under the toolbar and over Under the hood holds:
+/// the three of `graph`, and twenty cards more, «Card 01» to «Card 20».
+fn many() -> Dump {
+    let mut d = graph();
+    for k in 1..=20u32 {
+        d = d.object(
+            100 + k,
+            "Device",
+            json!({ "media.class": "Audio/Device", "device.description": format!("Card {k:02}"), "device.name": format!("alsa_card.{k}") }),
+            json!({}),
+        );
+    }
+    d
+}
+
+/// Devices' panel in the room's upper left corner: its bounds, and how many vertices its ground.
+fn panel(pic: &Picture) -> ([f32; 4], usize) {
+    pic.drawn()
+        .into_iter()
+        .filter(|d| d.look == patchcord::render::picture::Look::solid(PANEL_GROUND))
+        .map(|d| (common::bounds(&d.points), d.points.len()))
+        .find(|(b, _)| b[0].abs() < 0.5 && (b[1] - TOOLBAR_HEIGHT).abs() < 0.5)
+        .expect("Devices' panel in the room's upper left corner")
+}
+
+/// The scrollbar's thumb drawn: its bounds.
+fn scrollbar(pic: &Picture) -> Option<[f32; 4]> {
+    pic.drawn()
+        .iter()
+        .find(|d| d.look == patchcord::render::picture::Look::solid(patchcord::tokens::SCROLLBAR))
+        .map(|d| common::bounds(&d.points))
+}
+
+#[test]
+fn behavior_engine_devices_06() {
+    let mut r = Running::new(many());
+    r.key("d", false, false);
+    r.key("u", false, false);
+    let pic = r.draw();
+    let first = label(&pic, "Built-in Audio").baseline;
+    let title = label(&pic, "DEVICE").baseline;
+    let over = on(label(&pic, "Card 05"));
+    let view = r.app.view();
+    // the wheel down over it: its lines up under its titles, the graph as it was
+    r.app.pointer_moved(over);
+    r.app.wheel(patchcord::ui::Wheel::Lines(-1.0));
+    let pic = r.draw();
+    let moved = label(&pic, "Built-in Audio").baseline;
+    assert!(moved < first, "its lines up: {first} to {moved}");
+    assert_eq!(
+        label(&pic, "DEVICE").baseline,
+        title,
+        "its titles where they were"
+    );
+    assert_eq!(r.app.view(), view, "the graph as it was");
+    // the first line, now under the titles: held to its lines' room, so not drawn over them
+    let clip = label(&pic, "Built-in Audio")
+        .clip
+        .expect("held to its lines' room");
+    assert!(clip[1] > title, "its lines' room under the titles");
+    // a press where a line is hidden under the titles: the titles', no list opens
+    if moved < clip[1] {
+        let field = [on(label(&pic, "Analog Stereo Duplex"))[0], moved - 4.0];
+        r.click(field);
+        let pic = r.draw();
+        assert!(
+            !pic.labels.iter().any(|l| l.text == "Analog Stereo Output"),
+            "a hidden line's field takes no press: no list"
+        );
+    }
+    // scrolled to its last line: the wheel down again does nothing
+    for _ in 0..50 {
+        r.app.wheel(patchcord::ui::Wheel::Lines(-1.0));
+    }
+    let pic = r.draw();
+    let last = label(&pic, "Scarlett 2i2 USB");
+    let room = r.app.graph_room();
+    assert!(
+        last.baseline <= room[1] + room[3] && last.baseline > room[1] + room[3] - 40.0,
+        "its last line at the room's bottom: {}",
+        last.baseline
+    );
+    r.app.wheel(patchcord::ui::Wheel::Lines(-1.0));
+    assert_eq!(
+        label(&r.draw(), "Scarlett 2i2 USB").baseline,
+        last.baseline,
+        "no further"
+    );
+    // its thumb dragged up: its lines follow
+    let [x0, y0, x1, y1] = scrollbar(&pic).expect("a scrollbar");
+    let grip = [(x0 + x1) / 2.0, (y0 + y1) / 2.0];
+    r.press_and_move(grip, [grip[0], grip[1] - 1000.0]);
+    r.app.release();
+    assert_eq!(
+        label(&r.draw(), "Built-in Audio").baseline,
+        first,
+        "dragged to its top"
+    );
+}
+
+#[test]
+fn behavior_engine_nav_03_beside_devices() {
+    // F with Devices down to the room's bottom: the graph fitted beside it, not under it
+    let mut r = Running::new(many());
+    r.key("d", false, false);
+    r.key("u", false, false);
+    let pic = r.draw();
+    let (b, _) = panel(&pic);
+    r.key("f", false, false);
+    let size = r.app.layout().unwrap().size();
+    let left = r.in_window([0.0, 0.0])[0];
+    let right = r.in_window(size)[0];
+    let room = r.app.graph_room();
+    assert!(
+        left >= b[2] - 0.5,
+        "beside the panel: from {left}, the panel to {}",
+        b[2]
+    );
+    assert!(right <= room[0] + room[2] + 0.5);
 }
 
 #[test]

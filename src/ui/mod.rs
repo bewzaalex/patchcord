@@ -167,8 +167,13 @@ impl App {
     /// block is fitted under it (BEHAVIOR-ENGINE-NAV-03, P-1).
     fn fit_room(&self) -> Rect {
         let [x, y, w, h] = self.graph_room();
-        let cover = (self.devices.card_cover(w / self.zoom) * self.zoom).min(h);
-        [x, y + cover, w, h - cover]
+        let z = self.zoom;
+        match self.devices.card_cover(w / z, h / z) {
+            // where the panel reaches the room's bottom, beside it (BEHAVIOR-ENGINE-NAV-03)
+            Some([_, _, cw, ch]) if ch * z >= h - 0.5 => [x + cw * z, y, w - cw * z, h],
+            Some([_, _, _, ch]) => [x, y + ch * z, w, h - ch * z],
+            None => [x, y, w, h],
+        }
     }
 
     /// Whether a point of the window is on Devices' card or its list.
@@ -190,7 +195,7 @@ impl App {
     /// The graph's room in the units the window's parts are laid out in.
     fn room_ui(&self) -> Rect {
         let [w, h] = self.ui_size();
-        let top = self.under_toolbar(w);
+        let top = self.under_toolbar([w, h]);
         [
             0.0,
             top,
@@ -206,8 +211,11 @@ impl App {
 
     /// Where the graph and the inspector begin in a window `width` wide: under the toolbar,
     /// and under Devices where it is a band (UI-ENGINE-DEVICES-01, UI-ENGINE-INSPECT-01).
-    fn under_toolbar(&self, width: f32) -> f32 {
-        TOOLBAR_HEIGHT + self.devices.band(width - self.inspector.width(width))
+    fn under_toolbar(&self, [width, height]: [f32; 2]) -> f32 {
+        TOOLBAR_HEIGHT
+            + self
+                .devices
+                .band(width - self.inspector.width(width), height)
     }
 
     /// The middle of the graph's room, which the keys zoom about (BEHAVIOR-ENGINE-NAV-01).
@@ -666,7 +674,7 @@ impl App {
             pic,
             &mut measure,
             TOOLBAR_HEIGHT,
-            window[0],
+            window,
             graph_width,
             room[1] + room[3],
         );
@@ -684,7 +692,7 @@ impl App {
         let id = self.selected_id();
         let place = self
             .inspector
-            .place(window, self.under_toolbar(window[0]), under[1]);
+            .place(window, self.under_toolbar(window), under[1]);
         // the panels' one shadow on the graph, each panel's before any panel, so none falls on
         // another (UI-ENGINE-LINE-02)
         let room = self.room_ui();
@@ -698,7 +706,7 @@ impl App {
             let devices = self.devices.shape(
                 &mut measure,
                 TOOLBAR_HEIGHT,
-                window[0],
+                window,
                 graph_width,
                 room[1] + room[3],
             );
@@ -717,7 +725,7 @@ impl App {
         }
         // Devices in the graph's corner first, so the inspector's and Under the hood's lines,
         // where it meets them, are drawn whole over it (UI-ENGINE-DEVICES-01, LINE-01)
-        let banded = self.devices.band(graph_width) > 0.0;
+        let banded = self.devices.band(graph_width, window[1]) > 0.0;
         if !banded {
             self.draw_devices(&mut pic, text, window, graph_width, room);
         }
@@ -1000,7 +1008,8 @@ impl App {
     fn drag_panel_edges(&mut self, at: [f32; 2]) -> bool {
         let (at, window) = (self.ui(at), self.ui_size());
         let dragged = self.inspector.frame.drag_to(at, window)
-            || self.under_the_hood.frame.drag_to(at, window);
+            || self.under_the_hood.frame.drag_to(at, window)
+            || self.devices.drag(at);
         if dragged {
             self.redraw();
         }
@@ -1161,7 +1170,10 @@ impl App {
 
     /// The left button let go.
     pub fn release(&mut self) {
-        if self.inspector.frame.release() | self.under_the_hood.frame.release() {
+        if self.inspector.frame.release()
+            | self.under_the_hood.frame.release()
+            | self.devices.release()
+        {
             self.set_pointer_shape(self.pointer_at);
             // the edge let go: its line no longer in `selected` (UI-ENGINE-LINE-01)
             self.redraw();
@@ -1196,8 +1208,18 @@ impl App {
             self.redraw();
             return;
         }
-        // over the toolbar or Devices, nothing: they aren't the graph
-        if u[1] < TOOLBAR_HEIGHT || self.devices.over(u) {
+        // over Devices, its lines scroll where they don't fit (BEHAVIOR-ENGINE-DEVICES-06);
+        // over the toolbar, nothing: neither is the graph
+        if self.devices.over(u) {
+            let (lines, pixels) = match wheel {
+                Wheel::Lines(y) => (y, 0.0),
+                Wheel::Pixels([_, y]) => (0.0, -y / self.zoom),
+            };
+            self.devices.wheel(lines, pixels);
+            self.redraw();
+            return;
+        }
+        if u[1] < TOOLBAR_HEIGHT {
             return;
         }
         match wheel {

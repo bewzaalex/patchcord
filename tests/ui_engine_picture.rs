@@ -42,7 +42,7 @@ fn draw_devices(
             &mut first,
             &mut measure,
             TOOLBAR_HEIGHT,
-            size[0],
+            size,
             graph_width,
             room_bottom,
         );
@@ -58,7 +58,7 @@ fn draw_devices(
         window,
         &mut measure,
         TOOLBAR_HEIGHT,
-        size[0],
+        size,
         graph_width,
         room_bottom,
     );
@@ -200,7 +200,9 @@ fn ui_engine_picture() {
         });
         let graph_width = size[0] - inspector_w;
         let room_bottom = uth.map_or(size[1], |u| u[1]);
-        let band = devices.as_ref().map_or(0.0, |d| d.band(graph_width));
+        let band = devices
+            .as_ref()
+            .map_or(0.0, |d| d.band(graph_width, size[1]));
         let top = TOOLBAR_HEIGHT + band;
         // the graph's room lit, first, as the program draws it (UI-ENGINE-LIGHT-01)
         window.lit([0.0, top, graph_width, room_bottom - top]);
@@ -215,13 +217,7 @@ fn ui_engine_picture() {
                 )
             }))
             .chain(devices.as_ref().and_then(|d| {
-                d.shape(
-                    &mut measure,
-                    TOOLBAR_HEIGHT,
-                    size[0],
-                    graph_width,
-                    room_bottom,
-                )
+                d.shape(&mut measure, TOOLBAR_HEIGHT, size, graph_width, room_bottom)
             }));
         for (rect, radius) in shapes {
             patchcord::ui::sheet::shadow(&mut window, rect, radius, 0.0);
@@ -278,7 +274,11 @@ fn ui_engine_picture() {
             selected,
         );
     }
-    let band = |graph_width: f32| devices.as_ref().map_or(0.0, |d| d.band(graph_width));
+    let band = |graph_width: f32| {
+        devices
+            .as_ref()
+            .map_or(0.0, |d| d.band(graph_width, size[1]))
+    };
     let mut inspector_width = 0.0;
     if let Ok(tab) = std::env::var("PICTURE_INSPECT") {
         let mut panel = patchcord::config::State::default().inspector;

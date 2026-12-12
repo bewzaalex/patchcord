@@ -61,14 +61,14 @@ git keeps its history.
 - A way to hide a panel.
 - The inspector's and Under the hood's content in a narrow window: how it fits and reads there,
   to be looked at.
+- A low window with Devices as a band, Under the hood and the inspector on: the band takes half
+  the window, Under the hood the rest, and the inspector, left no room under the band, draws its
+  words over both. What gives way, and how, to be settled.
 - The panels' sizes as shared tokens, not constants in code, and alike where they are alike: the
   inspector's tabs 26 high, Under the hood's 24; a tab's words 10, the sheet's 9.5; a table row
   17, a sheet's line 14. Devices takes what there is: titles as Under the hood's columns' (9,
   mono), words 11 (as the find field's, a tooltip's), a field 20 high (as the find field), a
   line 24.
-- Devices' panel taller than the graph's room (many devices, Under the hood tall): it should
-  scroll within the room, as the panels do; now it is drawn on over Under the hood and takes
-  its clicks (review question 9).
 - A filter for the graph: choosing which nodes it shows. P-1 has Engine leave out nothing, so
   how it stays honest (what is hidden, and that it is) to be settled first.
 - A legend: what Engine's colours, lines and marks mean (origins, media types, dashed and

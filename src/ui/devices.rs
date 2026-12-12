@@ -232,6 +232,8 @@ pub struct Devices {
     drawn: Drawn,
     /// The list's line under the pointer, on `sheet`.
     hover: Option<usize>,
+    /// Its lines scrolled under its titles, where they don't fit (BEHAVIOR-ENGINE-DEVICES-06).
+    scroll: super::sheet::Scroll,
 }
 
 impl Devices {
@@ -243,6 +245,7 @@ impl Devices {
             shown: Vec::new(),
             drawn: Drawn::default(),
             hover: None,
+            scroll: super::sheet::Scroll::default(),
         }
     }
 
@@ -284,27 +287,32 @@ impl Devices {
         self.on && graph_width < least_width()
     }
 
-    /// How much of the window's top it takes under the toolbar: the band's height, or
-    /// nothing as a panel in the corner (UI-ENGINE-DEVICES-01, UI-ENGINE-TOOLBAR-01).
-    pub fn band(&self, graph_width: f32) -> f32 {
+    /// How much of the window's top it takes under the toolbar: the band's height, no more
+    /// than half the window `window_height` high; or nothing as a panel in the corner
+    /// (UI-ENGINE-DEVICES-01, UI-ENGINE-TOOLBAR-01).
+    pub fn band(&self, graph_width: f32, window_height: f32) -> f32 {
         if self.banded(graph_width) {
-            self.height()
+            self.height().min(window_height / 2.0)
         } else {
             0.0
         }
     }
 
-    /// How far down the graph's room the panel covers it, from the room's top: nothing where
-    /// Devices is off or a band (BEHAVIOR-ENGINE-NAV-03).
-    pub fn card_cover(&self, graph_width: f32) -> f32 {
-        if self.on && !self.banded(graph_width) {
-            self.height()
-        } else {
-            0.0
+    /// Where the panel covers the graph's room, `room` high, as last drawn: its rectangle;
+    /// none where Devices is off or a band (BEHAVIOR-ENGINE-NAV-03). Before it is first drawn,
+    /// as high as its lines, as wide as nothing is known yet.
+    pub fn card_cover(&self, graph_width: f32, room: f32) -> Option<Rect> {
+        if !self.on || self.banded(graph_width) {
+            return None;
         }
+        Some(
+            self.drawn
+                .card
+                .unwrap_or([0.0, 0.0, 0.0, self.height().min(room)]),
+        )
     }
 
-    /// Where it stands, under the toolbar whose bottom is `top`, in a window `window_width` wide
+    /// Where it stands, under the toolbar whose bottom is `top`, in a window `window` large
     /// whose graph's room is `graph_width` wide and ends at `room_bottom`: a panel against the
     /// room's left and top, or a band across the window where its least doesn't fit; and its
     /// free corner's radius, none for a band or where it reaches another panel
@@ -313,16 +321,19 @@ impl Devices {
         &self,
         measure: &mut dyn FnMut(&str, Face, f32) -> f32,
         top: f32,
-        window_width: f32,
+        window: [f32; 2],
         graph_width: f32,
         room_bottom: f32,
     ) -> (Rect, f32, Columns) {
-        let height = self.height();
         if self.banded(graph_width) {
-            // its columns from its left, as wide as they need, in the window's width
-            let col = Columns::of(&self.shown, measure, window_width);
-            return ([0.0, top, window_width, height], 0.0, col);
+            // its columns from its left, as wide as they need, in the window's width; its
+            // height the band's, under the toolbar to where the graph's room begins
+            let col = Columns::of(&self.shown, measure, window[0]);
+            let height = self.band(graph_width, window[1]);
+            return ([0.0, top, window[0], height], 0.0, col);
         }
+        // no lower than the room's bottom: its lines scroll there (UI-ENGINE-DEVICES-01)
+        let height = self.height().min(room_bottom - top);
         let col = Columns::of(&self.shown, measure, graph_width);
         let rect = [0.0, top, col.width(), height];
         let meets = rect[2] >= graph_width - 0.5 || top + height >= room_bottom - 0.5;
@@ -335,13 +346,12 @@ impl Devices {
         &self,
         measure: &mut dyn FnMut(&str, Face, f32) -> f32,
         top: f32,
-        window_width: f32,
+        window: [f32; 2],
         graph_width: f32,
         room_bottom: f32,
     ) -> Option<(Rect, f32)> {
         self.on.then(|| {
-            let (rect, radius, _) =
-                self.placed(measure, top, window_width, graph_width, room_bottom);
+            let (rect, radius, _) = self.placed(measure, top, window, graph_width, room_bottom);
             (rect, radius)
         })
     }
@@ -373,7 +383,7 @@ impl Devices {
                     .is_some_and(|(r, _)| inside(at, *r)))
     }
 
-    /// Drawn under the toolbar, whose bottom is `top`, in a window `window_width` wide whose
+    /// Drawn under the toolbar, whose bottom is `top`, in a window `window` large whose
     /// graph's room is `graph_width` wide and ends at `room_bottom`: a panel against the room's
     /// left and top, or where its least doesn't fit, a band across the window
     /// (UI-ENGINE-DEVICES-01..05). Its shadow is drawn with the other panels' (`shape`).
@@ -382,7 +392,7 @@ impl Devices {
         pic: &mut Picture,
         measure: &mut dyn FnMut(&str, Face, f32) -> f32,
         top: f32,
-        window_width: f32,
+        window: [f32; 2],
         graph_width: f32,
         room_bottom: f32,
     ) {
@@ -390,7 +400,7 @@ impl Devices {
         if !self.on {
             return;
         }
-        let (card, radius, col) = self.placed(measure, top, window_width, graph_width, room_bottom);
+        let (card, radius, col) = self.placed(measure, top, window, graph_width, room_bottom);
         let [x, y, w, h] = card;
         // square against the room's edges; its free corner, the lower right, rounded, square
         // where it reaches another panel (radius 0)
@@ -438,13 +448,67 @@ impl Devices {
                     .push(([x + dx, y, room, TITLES], title.to_string()));
             }
         }
-        let mut top = y + TITLES;
+        // its lines under its titles, scrolled where they don't fit, held to where they are
+        // seen: a line out of sight drawn nowhere, taking no press (BEHAVIOR-ENGINE-DEVICES-06)
+        let rows = [x, y + TITLES, w, h - TITLES];
+        self.scroll.fit(
+            super::sheet::Sheet {
+                sheet: card,
+                content: rows,
+                text_x: x,
+                first_baseline: y + TITLES,
+            },
+            self.height() - TITLES,
+        );
+        let (labels, fields, radios, cut) = (
+            pic.labels.len(),
+            self.drawn.fields.len(),
+            self.drawn.radios.len(),
+            self.drawn.cut.len(),
+        );
+        pic.clip(Some(rows));
+        let mut top = y + TITLES - self.scroll.offset;
         let shown = std::mem::take(&mut self.shown);
         for d in shown.iter() {
             self.device_line(pic, measure, &col, [x, top], d);
             top += lines(d) as f32 * DEVICES_ROW;
         }
         self.shown = shown;
+        pic.clip(None);
+        for label in &mut pic.labels[labels..] {
+            label.clip = Some(rows);
+        }
+        let seen = |r: Rect| within(r, rows);
+        let fields: Vec<_> = self.drawn.fields.drain(fields..).collect();
+        self.drawn
+            .fields
+            .extend(fields.into_iter().filter_map(|(f, r)| Some((f, seen(r)?))));
+        let radios: Vec<_> = self.drawn.radios.drain(radios..).collect();
+        self.drawn.radios.extend(
+            radios
+                .into_iter()
+                .filter_map(|(d, n, r)| Some((d, n, seen(r)?))),
+        );
+        let cut: Vec<_> = self.drawn.cut.drain(cut..).collect();
+        self.drawn
+            .cut
+            .extend(cut.into_iter().filter_map(|(r, t)| Some((seen(r)?, t))));
+        self.scroll.draw(pic);
+    }
+
+    /// The wheel over it scrolls its lines, where they don't fit (BEHAVIOR-ENGINE-DEVICES-06).
+    pub fn wheel(&mut self, lines: f32, pixels: f32) {
+        self.scroll.wheel(lines, pixels);
+    }
+
+    /// The pointer moved, its scrollbar's thumb taken: its lines follow. True when they did.
+    pub fn drag(&mut self, at: [f32; 2]) -> bool {
+        self.scroll.drag(at)
+    }
+
+    /// Let go: its thumb, if taken. True when it was.
+    pub fn release(&mut self) -> bool {
+        self.scroll.release()
     }
 
     /// A device's lines: its name, its profile, and for each node its radio button and route.
@@ -790,6 +854,10 @@ impl Devices {
                 }
             };
         }
+        // its scrollbar's thumb taken, to drag (BEHAVIOR-ENGINE-DEVICES-06)
+        if self.scroll.press(at) {
+            return Press::Taken;
+        }
         if let Some((field, _)) = self.drawn.fields.iter().find(|(_, r)| inside(at, *r)) {
             self.open = Some(*field);
             return Press::Taken;
@@ -873,4 +941,11 @@ fn radio(pic: &mut Picture, mid: [f32; 2], on: bool) {
     if on {
         pic.fan(&circle(mid, DOT), ink);
     }
+}
+
+/// The part of `r` within `room`; none where nothing of it is.
+fn within([x, y, w, h]: Rect, [rx, ry, rw, rh]: Rect) -> Option<Rect> {
+    let (left, top) = (x.max(rx), y.max(ry));
+    let (right, bottom) = ((x + w).min(rx + rw), (y + h).min(ry + rh));
+    (right > left && bottom > top).then_some([left, top, right - left, bottom - top])
 }
