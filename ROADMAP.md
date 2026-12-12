@@ -63,7 +63,6 @@ git keeps its history.
 - Many events at Patchcord's start.
 - Find and filter in Under the hood and in the inspector.
 - Copying text from Under the hood and from the inspector.
-- The background with a glow.
 - A way to hide a panel.
 - The inspector's and Under the hood's content in a narrow window: how it fits and reads there,
   to be looked at.
