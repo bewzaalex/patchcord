@@ -143,20 +143,47 @@ fn integration_desktop_fonts_01_system() {
             "{generic}: as fc-match names it"
         );
     }
+    // whether a face has a character
+    let has = |f: &patchcord::render::fonts::FaceFile, ch: char| {
+        std::fs::read(&f.path).ok().is_some_and(|data| {
+            ttf_parser::Face::parse(&data, f.index).is_ok_and(|face| face.glyph_index(ch).is_some())
+        })
+    };
     let mut fs = font_system_of(&c);
-    let ours = [&c.sans[..], &c.mono[..]].concat();
-    for (text, what) in [("中文", "Chinese"), ("😀", "an emoji")] {
+    let ours: Vec<&str> = [&c.sans[..], &c.mono[..]]
+        .concat()
+        .iter()
+        .map(|f| f.family.clone().leak() as &str)
+        .collect();
+    for (text, what) in [("中", "Chinese"), ("😀", "an emoji")] {
+        let ch = text.chars().next().unwrap();
+        // from font-sans where it has it; else from the first font fontconfig sorts after it
+        // that has it, a family of its own
+        let expected = if has(&c.sans[0], ch) {
+            c.sans[0].family.clone()
+        } else {
+            c.fallback
+                .iter()
+                .filter(|f| !ours.contains(&f.family.as_str()))
+                .find(|f| has(f, ch))
+                .map(|f| f.family.clone())
+                .unwrap_or_else(|| {
+                    panic!(
+                        "{what}: no font of this desktop has it; install one (fonts-noto-cjk, \
+                         fonts-noto-color-emoji)"
+                    )
+                })
+        };
         for (from, had) in drawn_from(&mut fs, text, Face::Sans) {
-            assert!(
-                had,
-                "{what}: no font of this desktop has it; install one (fonts-noto-cjk, \
-                 fonts-noto-color-emoji)"
-            );
+            assert!(had, "{what}: drawn, not a missing box");
             let from = from.expect("from a file");
-            assert!(
-                ours.iter().all(|f| f.path != from) && c.fallback.iter().any(|f| f.path == from),
-                "{what}: from a font fontconfig sorts after them: {from:?}"
-            );
+            let family = c
+                .sans
+                .iter()
+                .chain(&c.fallback)
+                .find(|f| f.path == from)
+                .map(|f| f.family.clone());
+            assert_eq!(family, Some(expected.clone()), "{what}: from {from:?}");
         }
     }
 }
