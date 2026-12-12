@@ -855,7 +855,9 @@ Acceptance: test `ui_engine_devices_03`; reference `design/ui/engine/devices.png
 ### UI-ENGINE-DEVICES-04 — A list to choose from
 
 A field to choose from MUST be on `sheet`, its edge `area-line`, its value then ▾. Clicked, its
-list MUST open under it, or over it where the window ends first, on `panel-ground` with `shadow`,
+list MUST open under it, or over it where the window ends first, its left edge at the field's,
+moved left as far as it must where it would cross the window's right edge, on `panel-ground`
+with `shadow`,
 a line `devices-row` high, as wide as its field, wider only where a profile or a route, with
 «not available» beside it where it is not available, wouldn't fit in it; every profile the device offers, Off among them, or every route the node
 offers; the one chosen now in `selected`, the one under the pointer on `sheet`. A profile or a
@@ -863,6 +865,12 @@ route PipeWire says is not available (`available` no) MUST be in `text-dim`, «n
 right in `font-mono`, `text-dim`, and MUST NOT be on `sheet` under the pointer: it can't be
 chosen (BEHAVIOR-ENGINE-DEVICES-02, 03). One chosen now that is not available is in `selected`
 as any chosen; one whose availability is unknown is as any other.
+
+Cases:
+- the output's route list wider than the room right of its field: moved left, whole in the
+  window;
+- the profile column narrowed in a narrow window, a profile longer than it: the list wider, the
+  profile whole.
 
 Acceptance: test `ui_engine_devices_04`; reference `design/ui/engine/devices.png`, «C», «F».
 
