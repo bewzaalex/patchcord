@@ -313,7 +313,7 @@ def scrolled(o, x, y, w, ch, seen, scroll, key, body):
     track, full = seen - TITLES, ch - TITLES
     bh = max(30, track * track / full)
     by = y + TITLES + 4 + (track - 8 - bh) * scroll / max(1, ch - seen)
-    o.append(f'<rect x="{x + w - 10}" y="{by}" width="4" height="{bh}" rx="2" fill="#4a4e56"/>')
+    o.append(f'<rect x="{x + w - 7}" y="{by}" width="4" height="{bh}" rx="2" fill="#4a4e56"/>')
 
 
 def window(o, x, y, w, h, on, opened=None, uth=False, inspector=False, devices=None, hover=None, port_open=None,
