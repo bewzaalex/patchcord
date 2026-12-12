@@ -1646,7 +1646,8 @@
 <path d="M360.8,2668.5 H431.5 A8,8 0 0 1 431.5,2684.5 H360.8 Z" fill="#363a41"/>
 <circle cx="360" cy="2676.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
 <text x="370" y="2680.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
-<rect x="40" y="1958" width="1280" height="110" fill="#202226" stroke="#3a3e46"/>
+<rect x="40" y="1958" width="1280" height="110" fill="#202226"/>
+<line x1="40" y1="1958" x2="1320" y2="1958" stroke="#3a3e46"/>
 <circle cx="674.0" cy="1963" r="1.4" fill="#8b9098"/>
 <circle cx="680.0" cy="1963" r="1.4" fill="#8b9098"/>
 <circle cx="686.0" cy="1963" r="1.4" fill="#8b9098"/>
@@ -1753,7 +1754,8 @@
 <text x="1062.0833333333335" y="2259" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">carlett_2i2-00.analog-stereo"}</text>
 </g>
 <rect x="1302" y="1998" width="4" height="30" rx="2" fill="#4a4e56"/>
-<rect x="1020" y="1838" width="300" height="120" fill="#202226" stroke="#3a3e46"/>
+<rect x="1020" y="1838" width="300" height="120" fill="#202226"/>
+<line x1="1020" y1="1838" x2="1020" y2="1958" stroke="#3a3e46"/>
 <circle cx="1025" cy="1892.0" r="1.4" fill="#8b9098"/>
 <circle cx="1025" cy="1898.0" r="1.4" fill="#8b9098"/>
 <circle cx="1025" cy="1904.0" r="1.4" fill="#8b9098"/>
@@ -1806,8 +1808,8 @@
 <rect x="40" y="1814" width="1280" height="254" rx="6" fill="none" stroke="#3a3e46"/>
 <rect x="20" y="2112" width="1040" height="322" rx="8" fill="#1d1f23" stroke="#3a3e46"/>
 <text x="36" y="2134" font-family="JetBrains Mono, monospace" font-size="11" fill="#d99a3c" letter-spacing="1">7 · A WINDOW 1000 WIDE, WHERE ALL OF IT NO LONGER FITS: THE FIND FIELD A MAGNIFIER FIRST</text>
-<clipPath id="c1806"><rect x="40" y="2156" width="1000" height="254" rx="6"/></clipPath>
-<g clip-path="url(#c1806)"><rect x="40" y="2156" width="1000" height="254" fill="#1d1f23"/>
+<clipPath id="c1808"><rect x="40" y="2156" width="1000" height="254" rx="6"/></clipPath>
+<g clip-path="url(#c1808)"><rect x="40" y="2156" width="1000" height="254" fill="#1d1f23"/>
 <text x="40" y="2929" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
 <line x1="40" y1="2937" x2="1460" y2="2937" stroke="#3a3e46"/>
 <path d="M652,2160 H650 A8,8 0 0 0 642,2168 V2258 A8,8 0 0 0 650,2266 H1170 A8,8 0 0 0 1178,2258 V2168 A8,8 0 0 0 1170,2160 H900.5" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
@@ -2086,8 +2088,8 @@
 <rect x="40" y="2156" width="1000" height="254" rx="6" fill="none" stroke="#3a3e46"/>
 <rect x="20" y="2454" width="920" height="322" rx="8" fill="#1d1f23" stroke="#3a3e46"/>
 <text x="36" y="2476" font-family="JetBrains Mono, monospace" font-size="11" fill="#d99a3c" letter-spacing="1">8 · 880 WIDE: THEN ARRANGE, FIT AND 1:1 ICONS</text>
-<clipPath id="c2086"><rect x="40" y="2498" width="880" height="254" rx="6"/></clipPath>
-<g clip-path="url(#c2086)"><rect x="40" y="2498" width="880" height="254" fill="#1d1f23"/>
+<clipPath id="c2088"><rect x="40" y="2498" width="880" height="254" rx="6"/></clipPath>
+<g clip-path="url(#c2088)"><rect x="40" y="2498" width="880" height="254" fill="#1d1f23"/>
 <text x="40" y="3271" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
 <line x1="40" y1="3279" x2="1460" y2="3279" stroke="#3a3e46"/>
 <path d="M652,2502 H650 A8,8 0 0 0 642,2510 V2600 A8,8 0 0 0 650,2608 H1170 A8,8 0 0 0 1178,2600 V2510 A8,8 0 0 0 1170,2502 H900.5" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
@@ -2380,8 +2382,8 @@
 <rect x="40" y="2498" width="880" height="254" rx="6" fill="none" stroke="#3a3e46"/>
 <rect x="20" y="2796" width="760" height="322" rx="8" fill="#1d1f23" stroke="#3a3e46"/>
 <text x="36" y="2818" font-family="JetBrains Mono, monospace" font-size="11" fill="#d99a3c" letter-spacing="1">9 · 720 WIDE: THEN THE PANELS AND DEVICES THEIR ICONS ALONE</text>
-<clipPath id="c2380"><rect x="40" y="2840" width="720" height="254" rx="6"/></clipPath>
-<g clip-path="url(#c2380)"><rect x="40" y="2840" width="720" height="254" fill="#1d1f23"/>
+<clipPath id="c2382"><rect x="40" y="2840" width="720" height="254" rx="6"/></clipPath>
+<g clip-path="url(#c2382)"><rect x="40" y="2840" width="720" height="254" fill="#1d1f23"/>
 <text x="40" y="3613" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
 <line x1="40" y1="3621" x2="1460" y2="3621" stroke="#3a3e46"/>
 <path d="M652,2844 H650 A8,8 0 0 0 642,2852 V2942 A8,8 0 0 0 650,2950 H1170 A8,8 0 0 0 1178,2942 V2852 A8,8 0 0 0 1170,2844 H900.5" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
@@ -2671,8 +2673,8 @@
 <rect x="40" y="2840" width="720" height="254" rx="6" fill="none" stroke="#3a3e46"/>
 <rect x="20" y="3138" width="680" height="322" rx="8" fill="#1d1f23" stroke="#3a3e46"/>
 <text x="36" y="3160" font-family="JetBrains Mono, monospace" font-size="11" fill="#d99a3c" letter-spacing="1">10 · AT ITS NARROWEST, THE FIND FIELD OPEN: FIND-MIN, OVER THE BUTTONS</text>
-<clipPath id="c2671"><rect x="40" y="3182" width="464.5" height="254" rx="6"/></clipPath>
-<g clip-path="url(#c2671)"><rect x="40" y="3182" width="464.5" height="254" fill="#1d1f23"/>
+<clipPath id="c2673"><rect x="40" y="3182" width="464.5" height="254" rx="6"/></clipPath>
+<g clip-path="url(#c2673)"><rect x="40" y="3182" width="464.5" height="254" fill="#1d1f23"/>
 <text x="40" y="3955" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
 <line x1="40" y1="3963" x2="1460" y2="3963" stroke="#3a3e46"/>
 <path d="M652,3186 H650 A8,8 0 0 0 642,3194 V3284 A8,8 0 0 0 650,3292 H1170 A8,8 0 0 0 1178,3284 V3194 A8,8 0 0 0 1170,3186 H900.5" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>

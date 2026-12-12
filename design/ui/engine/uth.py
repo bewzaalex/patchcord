@@ -138,7 +138,9 @@ def table(out, x, y, w, cols, rows, sel=None, widths=None):
 
 
 def under_the_hood(out, x, y, w, h, active):
-    out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="#202226" stroke="{L.LINE}"/>')
+    # one line, the one parting it from what is above (UI-ENGINE-LINE-01): none at the window's edges
+    out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="#202226"/>')
+    out.append(f'<line x1="{x}" y1="{y}" x2="{x + w}" y2="{y}" stroke="{L.LINE}"/>')
     # the edge that drags: the panel's own thin line, three dots 5 inside it (edges.py)
     for i in (-1, 0, 1):
         out.append(f'<circle cx="{x + w / 2 + i * 6}" cy="{y + 5}" r="1.4" fill="{L.DIM}"/>')

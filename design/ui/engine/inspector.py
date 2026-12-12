@@ -70,7 +70,9 @@ def wrap(text, width, size):
 def inspector(out, x, y, w, h, obj, tab='Info', scroll=0):
     """The inspector: a header, then tabs INFO · PROPS · PARAMS, one shown; its content clipped
     to the panel and scrolled on its own, a scrollbar at its right when it is longer."""
-    out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="#202226" stroke="{L.LINE}"/>')
+    # one line, the one parting it from the graph (UI-ENGINE-LINE-01): none at the window's edges
+    out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="#202226"/>')
+    out.append(f'<line x1="{x}" y1="{y}" x2="{x}" y2="{y + h}" stroke="{L.LINE}"/>')
     # the edge that drags: the panel's own thin line, three dots 5 inside it (edges.py)
     for i in (-1, 0, 1):
         out.append(f'<circle cx="{x + 5}" cy="{y + h / 2 + i * 6}" r="1.4" fill="{L.DIM}"/>')

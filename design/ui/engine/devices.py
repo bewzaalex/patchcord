@@ -1,6 +1,6 @@
 """Engine's devices: every audio device's profile, its nodes' ports, and the default input and
-output, seen and chosen in a card over the graph's corner, off the graph so nothing jumps as a
-profile changes its blocks. Turned on and off by DEVICES in the toolbar (D). On the same graph
+output, seen and chosen in a panel in the graph's upper left corner, off the graph so nothing
+jumps as a profile changes its blocks; it and the other panels over the graph cast one shadow. Turned on and off by DEVICES in the toolbar (D). On the same graph
 and rules as layout.py; needs what layout.py needs. Writes devices.svg and devices.png; run:
 python3 -I devices.py"""
 import os, re, subprocess, sys
@@ -68,7 +68,7 @@ def star(o, x, y, on):
     else:
         o.append(f'<circle cx="{cx}" cy="{cy}" r="5" fill="none" stroke="{L.DIM}" stroke-width="1.3"/>')
 
-EDGE = 14          # the card from the graph's room's edges
+EDGE = 0           # a panel: against the graph's room's left and top edges
 
 # the profiles each device offers (EnumProfile), as PipeWire names them
 PROFILES = {
@@ -89,7 +89,7 @@ FIELD_H = 20       # a field to choose from: as the find field
 FIELD_PAD = 30     # a chosen value's field: its words, then ▾
 # the narrowest a column gets in a narrow window, its words cut with … and whole in a tooltip
 MIN_NAME, MIN_PROFILE, MIN_PORT = 90, 130, 100
-EDGE = 14          # the card from the graph's room's edges
+EDGE = 0           # a panel: against the graph's room's left and top edges
 
 # the profiles each device offers (EnumProfile), as PipeWire names them
 PROFILES = {
@@ -178,7 +178,8 @@ def card_height(devices):
     return 30 + sum(lines(d)[0] for d in devices) * ROW + 8
 
 
-def card(o, cx, cy, col, opened=None, bottom=10**6, devices=None, hover=None, port_open=None, docked=0, win=None):
+def card(o, cx, cy, col, opened=None, bottom=10**6, devices=None, hover=None, port_open=None, docked=0, win=None,
+         room_right=10**6, room_bottom=10**6):
     """Every device a line: its name, its profile chosen, its output's and input's port, ★ on the
     default ones; a device with two outputs, or two inputs, a line more for each. opened: the
     device whose profile's list is open; hover: the device whose cut name the pointer is over."""
@@ -188,8 +189,19 @@ def card(o, cx, cy, col, opened=None, bottom=10**6, devices=None, hover=None, po
         o.append(f'<rect x="{cx}" y="{cy}" width="{docked}" height="{ch}" fill="{PANEL}"/>')
         o.append(f'<line x1="{cx}" y1="{cy + ch}" x2="{cx + docked}" y2="{cy + ch}" stroke="{L.LINE}"/>')
     else:
-        soft_shadow(o, cx, cy, col.width, ch, 6)
-        o.append(f'<rect x="{cx}" y="{cy}" width="{col.width}" height="{ch}" rx="6" fill="{PANEL}" stroke="{L.LINE}"/>')
+        # a panel in the room's corner, against its left and top: square there, its free corner
+        # rounded as the card's was; its shadow under it, one line at its right and bottom
+        x1, y1 = cx + col.width, cy + ch
+        # where it reaches the room's right (the inspector) or its bottom (Under the hood), it
+        # meets that panel: no corner rounded, and the line there is that panel's own
+        meets_right, meets_bottom = x1 >= room_right - 0.5, y1 >= room_bottom - 0.5
+        r = 0 if meets_right or meets_bottom else 6
+        shape = f'M{cx},{cy} H{x1} V{y1 - r} Q{x1},{y1} {x1 - r},{y1} H{cx} Z'
+        # its shadow drawn with the other panels', as one (window)
+        o.append(f'<path d="{shape}" fill="{PANEL}"/>')
+        edge = (f'M{x1},{cy} V{y1 - r}' if not meets_right else f'M{x1},{y1}')
+        edge += (f' Q{x1},{y1} {x1 - r},{y1} H{cx}' if not meets_bottom else '')
+        o.append(f'<path d="{edge}" fill="none" stroke="{L.LINE}"/>')
     # the radio buttons' columns titled for what they choose, from the buttons' left edge
     for name, dx in (('DEVICE', col.x_name), ('PROFILE', col.x_profile),
                      ('DEFAULT INPUT', col.x_in - 18), ('DEFAULT OUTPUT', col.x_out - 18)):
@@ -296,6 +308,26 @@ def window(o, x, y, w, h, on, opened=None, uth=False, inspector=False, devices=N
     top = y + TB.H + (ch if docked else 0)
     gh = y + h - uh - top
     viewport(o, x, top, gw, gh)
+    # B: one shadow for every panel over the graph, as one shape, blurred, no drop: the same at
+    # every edge that faces the graph, and one where two panels meet
+    shapes = []
+    if on and docked:
+        shapes.append(f'M{x},{y + TB.H} h{w} v{ch} h{-w} Z')
+    elif on:
+        cw = Columns(devices, gw).width
+        x0, y0 = x + EDGE, y + TB.H + EDGE
+        x1, y1 = x0 + cw, y0 + ch
+        r = 0 if x1 >= x + gw - 0.5 or y1 >= y + h - uh - 0.5 else 6
+        shapes.append(f'M{x0},{y0} H{x1} V{y1 - r} Q{x1},{y1} {x1 - r},{y1} H{x0} Z')
+    if iw:
+        shapes.append(f'M{x + gw},{top} h{iw} v{gh} h{-iw} Z')
+    if uth:
+        shapes.append(f'M{x},{y + h - uh} h{w} v{uh} h{-w} Z')
+    if shapes:
+        cid = f'win{x}_{y}'
+        o.append(f'<defs><clipPath id="{cid}"><rect x="{x}" y="{y}" width="{w}" height="{h}"/></clipPath></defs>')
+        o.append(f'<g clip-path="url(#{cid})"><g opacity=".8" filter="url(#soft)">'
+                 + ''.join(f'<path d="{d}" fill="#000"/>' for d in shapes) + '</g></g>')
     if iw:
         # one line between parts (UI-ENGINE-LINE-01): its left edge; its top the band's line
         INSP.inspector(o, x + gw, top, iw, gh, None)  # nothing selected
@@ -306,7 +338,8 @@ def window(o, x, y, w, h, on, opened=None, uth=False, inspector=False, devices=N
              port_open=port_open, docked=w, win=(x, y, x + w, y + h))
     elif on:
         card(o, x + EDGE, y + TB.H + EDGE, Columns(devices, gw), opened, bottom=y + h, devices=devices,
-             hover=hover, port_open=port_open, win=(x, y, x + w, y + h))
+             hover=hover, port_open=port_open, win=(x, y, x + w, y + h), room_right=x + gw,
+             room_bottom=y + h - uh)
     TB.strip(o, x, y, w, uth=uth, inspector=bool(iw), devices=on, narrow=narrow)
 
 
@@ -362,15 +395,16 @@ t(out, 30, 38, 'ENGINE · DEVICES · MOCKUP', AMBER, 13, L.MONO, ls=1)
 y = 60
 for title, kw in (
         ('A · DEVICES OFF: ITS BUTTON IN THE TOOLBAR, BESIDE THE PANELS\'', dict(on=False)),
-        ('B · DEVICES ON (D): A CARD OVER THE GRAPH\'S UPPER LEFT CORNER, UNDER THE TOOLBAR, FIXED TO THE WINDOW', dict(on=True)),
+        ('B · DEVICES ON (D): A PANEL IN THE GRAPH\'S UPPER LEFT CORNER, AGAINST ITS LEFT AND TOP, AS WIDE AS ITS COLUMNS', dict(on=True)),
         ('C · A PROFILE\'S ▾ CLICKED: THE PROFILES THE DEVICE OFFERS, OFF AMONG THEM', dict(on=True, opened=at(DEVICES, 'Built-in Audio'))),
-        ('D · THE INSPECTOR AND UNDER THE HOOD ON TOO: THE CARD IN THE GRAPH\'S ROOM\'S CORNER', dict(on=True, uth=True, inspector=True)),
+        ('D · THE INSPECTOR AND UNDER THE HOOD ON TOO: THE PANEL IN THE GRAPH\'S ROOM\'S CORNER', dict(on=True, uth=True, inspector=True)),
         ('E · ONE PROFILE, TWO OUTPUTS: A LINE A NODE, EACH ITS OWN PORT', dict(on=True, devices=TWO)),
         ('F · A NODE WITH MANY PORTS, ITS ▾ CLICKED: EVERY PORT; ONE PIPEWIRE SAYS IS NOT AVAILABLE, DIM, NOT TO BE CHOSEN', dict(on=True, devices=MANY, port_open=(at(MANY, 'Built-in Audio'), 0))),
         ('G · A NARROW WINDOW: THE TOOLBAR ITS ICONS; EACH COLUMN SHRINKS BY ITS SHARE, ITS WORDS CUT, WHOLE UNDER THE POINTER', dict(on=True, hover=at(DEVICES, 'Radeon HDMI / DisplayPort'), w=700, narrow=3)),
         ('H · TWO DEVICES OF ONE NAME: THEIR NICKS AFTER IT; IN ORDER OF NAME, THEN DEVICE.NAME', dict(on=True, devices=SAME)),
         ('I · THE INSPECTOR WIDE, DEVICES\' LEAST NOT BESIDE IT: A BAND ACROSS THE TOP, THE INSPECTOR UNDER IT', dict(on=True, uth=True, iw=640)),
-        ('J · NODES WITH NO ROUTE: THEIR NAMES AS THEIR BLOCKS SAY, DIM; IN A FIELD WHERE ROUTES ARE OFFERED (HDMI, NO SCREEN), ALONE WHERE NONE (PRO AUDIO)', dict(on=True, devices=NONE))):
+        ('J · NODES WITH NO ROUTE: THEIR NAMES AS THEIR BLOCKS SAY, DIM; IN A FIELD WHERE ROUTES ARE OFFERED (HDMI, NO SCREEN), ALONE WHERE NONE (PRO AUDIO)', dict(on=True, devices=NONE)),
+        ('K · THE INSPECTOR WIDER, DEVICES AS WIDE AS THE ROOM LEFT: IT MEETS THE INSPECTOR, ONE LINE BETWEEN, NO CORNER ROUNDED', dict(on=True, iw=480))):
     ww = kw.pop('w', W)
     out.append(f'<rect x="20" y="{y}" width="{W + 32}" height="{H + 50}" rx="8" fill="{L.BG}" stroke="{L.LINE}"/>')
     t(out, 36, y + 22, title, AMBER, 11, L.MONO, ls=1)

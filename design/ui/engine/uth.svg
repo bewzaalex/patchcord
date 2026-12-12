@@ -237,7 +237,8 @@
 <circle cx="356" cy="988.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
 <text x="366" y="992.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
 </g></g>
-<rect x="36" y="396" width="1448" height="330" fill="#202226" stroke="#3a3e46"/>
+<rect x="36" y="396" width="1448" height="330" fill="#202226"/>
+<line x1="36" y1="396" x2="1484" y2="396" stroke="#3a3e46"/>
 <circle cx="754.0" cy="401" r="1.4" fill="#8b9098"/>
 <circle cx="760.0" cy="401" r="1.4" fill="#8b9098"/>
 <circle cx="766.0" cy="401" r="1.4" fill="#8b9098"/>
@@ -700,7 +701,8 @@
 <text x="366" y="1702.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
 </g>
 </g></g>
-<rect x="36" y="1106" width="1448" height="330" fill="#202226" stroke="#3a3e46"/>
+<rect x="36" y="1106" width="1448" height="330" fill="#202226"/>
+<line x1="36" y1="1106" x2="1484" y2="1106" stroke="#3a3e46"/>
 <circle cx="754.0" cy="1111" r="1.4" fill="#8b9098"/>
 <circle cx="760.0" cy="1111" r="1.4" fill="#8b9098"/>
 <circle cx="766.0" cy="1111" r="1.4" fill="#8b9098"/>
@@ -1092,7 +1094,8 @@
 <circle cx="356" cy="2408.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
 <text x="366" y="2412.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
 </g></g>
-<rect x="36" y="1816" width="1448" height="330" fill="#202226" stroke="#3a3e46"/>
+<rect x="36" y="1816" width="1448" height="330" fill="#202226"/>
+<line x1="36" y1="1816" x2="1484" y2="1816" stroke="#3a3e46"/>
 <circle cx="754.0" cy="1821" r="1.4" fill="#8b9098"/>
 <circle cx="760.0" cy="1821" r="1.4" fill="#8b9098"/>
 <circle cx="766.0" cy="1821" r="1.4" fill="#8b9098"/>
@@ -1495,7 +1498,8 @@
 <circle cx="356" cy="3118.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
 <text x="366" y="3122.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
 </g></g>
-<rect x="36" y="2526" width="1448" height="330" fill="#202226" stroke="#3a3e46"/>
+<rect x="36" y="2526" width="1448" height="330" fill="#202226"/>
+<line x1="36" y1="2526" x2="1484" y2="2526" stroke="#3a3e46"/>
 <circle cx="754.0" cy="2531" r="1.4" fill="#8b9098"/>
 <circle cx="760.0" cy="2531" r="1.4" fill="#8b9098"/>
 <circle cx="766.0" cy="2531" r="1.4" fill="#8b9098"/>
@@ -1850,7 +1854,8 @@
 <circle cx="356" cy="3828.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
 <text x="366" y="3832.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
 </g></g>
-<rect x="36" y="3236" width="1448" height="330" fill="#202226" stroke="#3a3e46"/>
+<rect x="36" y="3236" width="1448" height="330" fill="#202226"/>
+<line x1="36" y1="3236" x2="1484" y2="3236" stroke="#3a3e46"/>
 <circle cx="754.0" cy="3241" r="1.4" fill="#8b9098"/>
 <circle cx="760.0" cy="3241" r="1.4" fill="#8b9098"/>
 <circle cx="766.0" cy="3241" r="1.4" fill="#8b9098"/>
@@ -2181,7 +2186,8 @@
 <circle cx="356" cy="4538.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
 <text x="366" y="4542.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
 </g></g>
-<rect x="36" y="3946" width="1448" height="330" fill="#202226" stroke="#3a3e46"/>
+<rect x="36" y="3946" width="1448" height="330" fill="#202226"/>
+<line x1="36" y1="3946" x2="1484" y2="3946" stroke="#3a3e46"/>
 <circle cx="754.0" cy="3951" r="1.4" fill="#8b9098"/>
 <circle cx="760.0" cy="3951" r="1.4" fill="#8b9098"/>
 <circle cx="766.0" cy="3951" r="1.4" fill="#8b9098"/>
@@ -2496,7 +2502,8 @@
 <circle cx="356" cy="5248.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
 <text x="366" y="5252.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
 </g></g>
-<rect x="36" y="4656" width="1448" height="330" fill="#202226" stroke="#3a3e46"/>
+<rect x="36" y="4656" width="1448" height="330" fill="#202226"/>
+<line x1="36" y1="4656" x2="1484" y2="4656" stroke="#3a3e46"/>
 <circle cx="754.0" cy="4661" r="1.4" fill="#8b9098"/>
 <circle cx="760.0" cy="4661" r="1.4" fill="#8b9098"/>
 <circle cx="766.0" cy="4661" r="1.4" fill="#8b9098"/>
