@@ -174,16 +174,18 @@ hinting as the setting says.
 
 ### INTEGRATION-DESKTOP-FONTS-03 — The window's text as large as the user sets
 
-The window's text MUST be `font-size` large, and every size of the window's that holds text
-MUST follow it, in proportion to its token at `font-size`'s 11 px: the sizes of its text, and the
-heights of the toolbar, a tab, a line, a row, a field, a tooltip and a toast. What is laid
-across (a panel's width, a column's least, `find-min`, `toast-min`) MUST stay as it is. The
-graph's text is not the window's: it MUST stay as its block is, as large as the graph is zoomed.
+The window's text MUST be `font-size` large, and what the window shows over the graph MUST be
+drawn at that size's share of 11 px, as if zoomed: the toolbar, the inspector, Under the hood,
+Devices and its lists, a tooltip and a toast, each with every size of its tokens and of its
+drawing in that share, its text, its heights, its gaps and its least widths. A panel's width or
+height MUST stay in the window's pixels, as it opens and as the user drags it; its least then is
+its token's in that share, its most as it is. The graph MUST NOT follow: it, its blocks and their
+text stay as large as the graph is zoomed.
 
 Cases:
 - `font.size` 11, or nothing set: the window as the tokens give it;
-- `font.size` 15.4: its text and its lines' heights 1.4 times their tokens; the inspector as
-  wide; the graph's blocks and their text as they were.
+- `font.size` 15.4: the toolbar, a panel's text and its tabs 1.4 times their tokens; the
+  inspector as wide as it was dragged; the graph's blocks and their text as they were.
 
 Acceptance: test `integration_desktop_fonts_03`.
 

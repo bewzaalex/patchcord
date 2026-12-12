@@ -94,7 +94,7 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 |---|---|---|
 | `font-sans` | the system's `sans-serif`, or `font.sans` (INTEGRATION-DESKTOP-FONTS-01) | names, what a node carries, tooltips |
 | `font-mono` | the system's `monospace`, or `font.mono` (INTEGRATION-DESKTOP-FONTS-01) | ids, classes, ports, titles |
-| `font-size` | 11 px, or `font.size` (INTEGRATION-DESKTOP-FONTS-03) | the window's text, which the rest of the window's sizes follow |
+| `font-size` | 11 px, or `font.size` (INTEGRATION-DESKTOP-FONTS-03) | the window's text; what the window shows over the graph is drawn at its share of 11 px |
 | `size-name` | 12.5 px, bold | a node's name |
 | `size-detail` | 9 px | id and class; what the find field found |
 | `size-carries` | 10 px, italic | what a node carries |
