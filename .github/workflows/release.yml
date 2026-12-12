@@ -110,11 +110,13 @@ jobs:
       fail-fast: true
       matrix:
         # The releases packaged for (INTEGRATION-PACKAGING-TARGETS-02): each one's support ends
-        # as its distribution announces it. Added by hand as a distribution releases. Not built:
+        # as its distribution announces it: Debian a day (debian.org/releases), Canonical only a
+        # month (ubuntu.com/about/release-cycle), taken as its last day. Added by hand as a
+        # distribution releases. Not built:
         # Ubuntu 22.04 LTS. Its PipeWire 0.3.48 is older than the pipewire crate builds against.
         target:
           - { name: Ubuntu 24.04 LTS, id: ubuntu-24.04, image: 'ubuntu:24.04', support-ends: 2029-05-31 }
-          - { name: Ubuntu 26.04 LTS, id: ubuntu-26.04, image: 'ubuntu:26.04', support-ends: 2031-05-29 }
+          - { name: Ubuntu 26.04 LTS, id: ubuntu-26.04, image: 'ubuntu:26.04', support-ends: 2031-05-31 }
           - { name: Debian 13, id: debian-13, image: 'debian:13', support-ends: 2028-08-09 }
         arch:
           - { name: amd64, runner: ubuntu-26.04 }
@@ -189,7 +191,8 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        # The releases packaged for (INTEGRATION-PACKAGING-TARGETS-02), as deb's.
+        # The releases packaged for (INTEGRATION-PACKAGING-TARGETS-02), as deb's; Fedora's end
+        # as its Bodhi gives it (bodhi.fedoraproject.org/releases/F44, `eol`).
         target:
           - { name: Fedora 44, id: fedora-44, image: 'fedora:44', support-ends: 2027-06-02 }
           - { name: Fedora 45, id: fedora-45, image: 'fedora:45', support-ends: 2027-12-08 }

@@ -23,11 +23,9 @@ git keeps its history.
   shipped beside it; or always the system's own, the packages depending on the distribution's
   font packages. A change to the specification, then to packaging.
 - Packaging, beside spec/integration/packaging.md:
-  - The release workflow (.github/workflows/release.yml) not yet run: to be reviewed by the
-    maintainer for how good a way it is, then rehearsed by hand (workflow_dispatch: everything
-    made and checked, nothing released). Untried until then: arm64 (Ubuntu 24.04's rustc-1.97
-    there, container jobs on arm runners), the versions of the artifact actions, the
-    distributions' support dates (Fedora 45's from Wikipedia, not Fedora's schedule).
+  - The release workflow rehearsed (2026-12-12): every package made and checked, amd64 and
+    arm64; its release job runs on a tag only, so first with the first version, the ~ written
+    _ in the files' names with it.
   - The release workflow doesn't yet check each package's file list against
     INTEGRATION-PACKAGING-CONTENT-01's table, as its acceptance says: to be added before the
     rehearsal.
