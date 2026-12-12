@@ -122,8 +122,7 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `link-width` | 1.8 px | a link |
 | `link-width-selected` | 2.6 px | a selected link |
 | `link-dash` | 6 px, 4 px | a passive link's dashes |
-| `group-dash` | 5 px, 4 px | a group's frame's dashes |
-| `arrow-dash` | 3 px, 3 px | the arrow inside a group |
+| `group-dash` | 5 px, 4 px | a group's frame's dashes, and its arrows'; unlike `dim-dash`, so a group dimmed reads as a group |
 | `dim-dash` | 2 px, 3 px | the dotted lines of what is dimmed |
 | `column-pitch` | 290 px | from a column's left edge to the next's |
 | `block-gap` | 26 px | between two blocks in a column |

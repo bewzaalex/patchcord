@@ -479,7 +479,7 @@ beside them and `group-bottom` under them, titled on its top line in `font-mono`
 `text-dim`, the line broken for the title: «MAKER · KIND · INTERNALLY
 LINKED», MAKER being the group's maker and KIND its `node.link-group` with the `-`-separated
 words that are only digits left out, both in capitals; «MAKER · » left out where there is none.
-Where sound goes on, an arrow dashed `arrow-dash` MUST go from each node that takes the sound in
+Where sound goes on, an arrow dashed `group-dash` MUST go from each node that takes the sound in
 to each that
 sends it on, which stands right of it (UI-ENGINE-LAYOUT-01); the pointer over an arrow tells
 that it is inferred, naming its two ends: «inferred from their classes: ID · CLASS takes the
@@ -602,8 +602,9 @@ One thing is selected at a time: a node, a port or a link; or, from Under the ho
 the graph doesn't show (BEHAVIOR-ENGINE-UTH-03), seen in the inspector only, the graph left
 as with nothing selected. What isn't tied to a node, a port or a link selected is dimmed,
 blocks, links, frames and their arrows alike: faded to `dim`, its colours turned grey, its lines dotted
-(`dim-dash`); a dimmed block's body and its ports' dots stay solid, so nothing under them shows
-through. A group's frame that holds a node left as it is stays as it is, and its arrows. The selection's colour
+(`dim-dash`), but a group's frame and its arrows, which keep their dashes (`group-dash`), so a
+group dimmed still reads as a group; a dimmed block's body and its ports' dots stay solid, so
+nothing under them shows through. A group's frame that holds a node left as it is stays as it is, and its arrows. The selection's colour
 is `selected`.
 
 ### UI-ENGINE-SELECT-01 — A node selected
