@@ -26,6 +26,10 @@ git keeps its history.
   - The release workflow rehearsed (2026-12-12): every package made and checked, amd64 and
     arm64; its release job runs on a tag only, so first with the first version, the ~ written
     _ in the files' names with it.
+  - The install checks (deb-installed, rpm-installed) take the version from prepare only to
+    compare `patchcord --version` with it, so GitHub draws a line from prepare to each across
+    the graph: they could take it from the package itself (`dpkg-deb -f`, `rpm -qp`), each
+    then needing only its own package's job.
   - The release workflow doesn't yet check each package's file list against
     INTEGRATION-PACKAGING-CONTENT-01's table, as its acceptance says: to be added before the
     rehearsal.
