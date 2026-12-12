@@ -28,6 +28,7 @@ screen they are multiplied by the window's scale and by the zoom.
 | `idle-span` | 10 s | the time `idle-cpu` is averaged over |
 | `frame-time` | 16 ms | the longest a frame may take on a GPU |
 | `frame-time-soft` | 33 ms | the longest a frame may take on the software renderer |
+| `frame-time-soft-smoothed` | 45 ms | the longest a frame may take on the software renderer, smoothed: some 22 a second |
 | `layout-time` | 50 ms | the longest laying a graph out afresh may take |
 | `soft-window` | 1920×1080 px | the window the software renderer is measured in |
 | `render-alike` | 0.1 % of pixels, 8 levels | two renderers' pictures are alike when at most this share of pixels has a channel more than this many levels apart |
