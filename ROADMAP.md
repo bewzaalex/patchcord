@@ -67,6 +67,8 @@ git keeps its history.
 - The background with a glow.
 - A way to hide a panel.
 - The inspector and Under the hood have frames more than they need.
+- The inspector's and Under the hood's content in a narrow window: how it fits and reads there,
+  to be looked at.
 - The panels' sizes as shared tokens, not constants in code, and alike where they are alike: the
   inspector's tabs 26 high, Under the hood's 24; a tab's words 10, the sheet's 9.5; a table row
   17, a sheet's line 14. Devices takes what there is: titles as Under the hood's columns' (9,
