@@ -59,7 +59,7 @@ jobs:
           cargo about generate -c packaging/licenses/about.toml \
               packaging/licenses/about.hbs -o prepared/THIRD-PARTY-LICENSES
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: prepared
           path: prepared/
@@ -73,7 +73,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: prepared
           path: prepared
@@ -96,7 +96,7 @@ jobs:
           cd check/patchcord-*
           cargo metadata --offline --frozen --format-version 1 > /dev/null
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: source
           path: out/
@@ -130,18 +130,19 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: source
 
       - name: Built, checked
         run: |
           version=${{ needs.prepare.outputs.version }}
-          tar -xJf patchcord-$version.tar.xz
-          cd patchcord-$version
           export DEBIAN_FRONTEND=noninteractive
           apt-get update
-          apt-get install -y --no-install-recommends dpkg-dev debhelper lintian
+          # xz too: the release's image has none to unpack the archive with
+          apt-get install -y --no-install-recommends xz-utils dpkg-dev debhelper lintian
+          tar -xJf patchcord-$version.tar.xz
+          cd patchcord-$version
           # its version tells its release apart: ~ubuntu24.04, ~debian13 (CONTENT-01)
           . /etc/os-release
           printf 'patchcord (%s-1~%s%s) unstable; urgency=medium\n\n  * Patchcord %s.\n\n -- Alex Bevza <bewza_alex@ukr.net>  %s\n' \
@@ -151,7 +152,7 @@ jobs:
           lintian --fail-on error ../*.deb
           mkdir ../packages && mv ../*.deb ../packages/
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: deb ${{ matrix.target.id }} ${{ matrix.arch.name }}
           path: packages/
@@ -173,7 +174,7 @@ jobs:
     runs-on: ${{ matrix.arch.runner }}
     container: ${{ matrix.target.image }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: deb ${{ matrix.target.id }} ${{ matrix.arch.name }}
       - name: Installed, and answers
@@ -206,7 +207,7 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: source
 
@@ -226,7 +227,7 @@ jobs:
           rpmlint -r packaging/fedora/patchcord.rpmlintrc patchcord.spec ~/rpmbuild/RPMS/*/*.rpm
           mkdir ../packages && mv ~/rpmbuild/RPMS/*/*.rpm ../packages/
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: rpm ${{ matrix.target.id }} ${{ matrix.arch.name }}
           path: packages/
@@ -247,7 +248,7 @@ jobs:
     runs-on: ${{ matrix.arch.runner }}
     container: ${{ matrix.target.image }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: rpm ${{ matrix.target.id }} ${{ matrix.arch.name }}
       - name: Installed, and answers
@@ -262,7 +263,7 @@ jobs:
     runs-on: ubuntu-26.04
     container: archlinux:latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: source
 
@@ -290,7 +291,7 @@ jobs:
           pacman -U --noconfirm *.pkg.tar.zst
           patchcord --version | grep -x "Patchcord ${{ needs.prepare.outputs.version }}"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: arch
           path: out/
@@ -310,7 +311,7 @@ jobs:
       # flatpak-builder's sandbox (bubblewrap) needs it
       options: --privileged
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: source
 
@@ -340,12 +341,13 @@ jobs:
           flatpak install -y --noninteractive out/*.flatpak
           flatpak run io.github.bewzaalex.Patchcord --version | grep -x "Patchcord $version"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: flatpak ${{ matrix.arch.name }}
           path: out/
 
-  # Everything on the version's GitHub release, with their SHA-256 sums (HANDED-01)
+  # Everything on the version's GitHub release, with their SHA-256 sums, each named as GitHub keeps
+  # it (HANDED-01)
   release:
     needs: [prepare, source, deb-installed, rpm-installed, arch, flatpak]
     if: github.ref_type == 'tag'
@@ -353,7 +355,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: artifacts
       - name: On the release
@@ -363,6 +365,8 @@ jobs:
           mkdir files
           find artifacts -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.flatpak' \
               -o -name '*.tar.xz' -o -name 'PKGBUILD' \) -exec cp {} files/ \;
+          # GitHub keeps no ~ in a file's name: written _, before the sums (HANDED-01)
+          for f in files/*~*; do [ -e "$f" ] && mv "$f" "$(echo "$f" | tr '~' '_')"; done
           cd files && sha256sum * > SHA256SUMS && cd ..
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
               --title "Patchcord ${{ needs.prepare.outputs.version }}" --verify-tag files/*
