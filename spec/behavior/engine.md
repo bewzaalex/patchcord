@@ -229,8 +229,15 @@ F (fit) MUST zoom and move so the whole graph fits the graph's room (UI-ENGINE-T
 under Devices' panel where it is one, not a band, so no block is fitted under it (UI-ENGINE-DEVICES-01);
 where the panel reaches the room's bottom, beside it,
 the zoom within `zoom-min` and `zoom-max` (BEHAVIOR-ENGINE-NAV-01);
+a graph wider or taller than the room holds even at `zoom-min` MUST keep its left, or its top,
+in sight, where it begins as text is read: its first column, its first row;
 Ctrl+0 MUST set the zoom to 100 %, a scale of 1 (tokens.md), about the middle of the graph's
 room, as Ctrl+= and Ctrl+− zoom (BEHAVIOR-ENGINE-NAV-01).
+
+Cases:
+- a chain far wider than the room at `zoom-min`: its first column at the room's left;
+- a graph far taller: its top at the room's top;
+- one that fits: centred, as before.
 
 Acceptance: test `behavior_engine_nav_03`.
 
