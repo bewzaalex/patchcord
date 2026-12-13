@@ -168,11 +168,19 @@ closed, its device unplugged), Patchcord MUST say so (UI-MESSAGES-TEXT-01, 02) a
 step, changing nothing.
 Where it can't because the link it takes away is gone already, taken away by another
 program, Patchcord MUST say so (UI-MESSAGES-TEXT-12, 13) and drop that step, changing nothing.
+A step MUST know its ports as they were when it was made: by id and `object.serial`. PipeWire
+gives a freed id to the next new object, but never a serial again (1.6.9 `map.h`
+`pw_map_insert_new`, `global.c` `pw_global_get_serial`). So a port whose id is now another
+object's is gone, as a port with no object under its id is; a step never links, nor takes away
+a link of, a port that isn't the one it was made with (P-5).
 
 Cases:
 - a link to a Bluetooth headset taken away, the headset switched off, then Ctrl+Z: «Can't undo
   the last change: WH-1000XM4 playback_FL is no longer in PipeWire…»;
 - a card's profile changed, its port gone but the card still there: the port named the same;
+- a link taken away, its program closed, another program started whose ports take the freed
+  ids, then Ctrl+Z: «…is no longer in PipeWire», and the new program's ports left as they are;
+  where the two new ports are linked to each other, that link stays;
 - a link made, then taken away in qpwgraph, then Ctrl+Z: «the link is already gone».
 
 Acceptance: test `behavior_engine_undo_02`.
