@@ -42,13 +42,16 @@ Cases:
   clients learn its new `node.driver-id` only with its next info, as when its state changes):
   not read again until the graph next changes; Patchcord reads nothing again on a timer of its
   own;
-- a stream moved from one sink to another by its links: its state changes as it moves, so
-  PipeWire tells its new driver itself; read again or not, Patchcord has it as `pw-dump` does.
+- a stream moved from one sink to another by its links: cut from the one first, its state
+  changes as it moves, so PipeWire tells its new driver itself; linked to the other first, it
+  is never without a link, its state stays, and PipeWire tells nothing: read again, corrected
+  and listed.
 
 Acceptance: test `integration_pipewire_read_02`: a node's driver changed without a report,
 read again, corrected and listed; on the running PipeWire, by hand,
-`integration_pipewire_read_02_live`: a stream moved between two null sinks of its own, its
-driver as `pw-dump` has it, and whether PipeWire told it or reading it again found it, said.
+`integration_pipewire_read_02_live`: a stream linked to the second of two null sinks of its own
+before it is cut from the first, its new driver read again, corrected and listed, as `pw-dump`
+has it.
 
 ### INTEGRATION-PIPEWIRE-LOST-01 — Connected again
 
