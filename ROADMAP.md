@@ -94,8 +94,6 @@ git keeps its history.
 
 ## Put off from the review (2026-12)
 
-- The channel from the PipeWire thread to the window has no bound: a window that stalls while
-  the graph keeps changing lets it grow.
 - No test fails when `Layout::kept` no longer refuses a change that brings a block nearer a
   group's frame; no graph found yet where that breaks UI-ENGINE-LAYOUT-02: a group's case for
   ui_engine_layout_06, once one is (review of d62c290).
