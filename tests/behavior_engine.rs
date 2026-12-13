@@ -739,6 +739,18 @@ fn behavior_engine_nav_03() {
     r.key("0", true, false);
     assert_eq!(r.app.view().zoom, 1.0);
     assert!(near_point(r.in_window(there), middle), "about the middle");
+    // from any zoom, exactly 1, not a hair under it; the point under it where it was
+    for k in 0..400 {
+        let mut view = patchcord::engine::view::View {
+            zoom: 0.1 + k as f32 * 0.0067,
+            ..Default::default()
+        };
+        let point = [400.0 + k as f32, 300.0];
+        let under = view.to_scene(point);
+        view.actual_size(point);
+        assert_eq!(view.zoom, 1.0, "from {}", 0.1 + k as f32 * 0.0067);
+        assert!(near_point(view.to_window(under), point), "about the point");
+    }
 
     // F within zoom-min and zoom-max (NAV-01): one small node at most zoom-max; a chain far
     // wider than the window at least zoom-min

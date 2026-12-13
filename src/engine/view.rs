@@ -61,7 +61,10 @@ impl View {
 
     /// Zoom 100 %, about a point of the window, which stays where it is (BEHAVIOR-ENGINE-NAV-03).
     pub fn actual_size(&mut self, at: [f32; 2]) {
-        self.zoom_at(at, 1.0 / self.zoom);
+        // set, not multiplied by its inverse, which in f32 now and then gives 0.99999994
+        let scene = self.to_scene(at);
+        self.zoom = 1.0;
+        self.pan = [at[0] - scene[0], at[1] - scene[1]];
     }
 
     /// Where a point of the scene is in the window.

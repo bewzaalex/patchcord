@@ -101,7 +101,6 @@ git keeps its history.
   moves to another driver without telling; only the reading's diff is tested now.
 - The channel from the PipeWire thread to the window has no bound: a window that stalls while
   the graph keeps changing lets it grow.
-- 1:1 (`View::actual_size`) sometimes gives a zoom of 0.99999994, not exactly 1.
 - No test fails when `Layout::kept` no longer refuses a change that brings a block nearer a
   group's frame; no graph found yet where that breaks UI-ENGINE-LAYOUT-02: a group's case for
   ui_engine_layout_06, once one is (review of d62c290).
