@@ -387,7 +387,9 @@
 <path d="M3,8 h10 M8,3 v10" fill="none" stroke="#e3e5e8" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
 <line x1="396.65" y1="102" x2="396.65" y2="114" stroke="#3a3e46"/>
-<circle cx="414.65" cy="107" r="4.6" fill="none" stroke="#8b9098" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M418.15,110.5 l3.5,3.5" fill="none" stroke="#8b9098" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="translate(407.65,101.0) scale(0.875)">
+<circle cx="7" cy="7" r="4.6" fill="none" stroke="#8b9098" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.5,10.5 l3.5,3.5" fill="none" stroke="#8b9098" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
 <text x="427.65" y="112" font-family="Inter, sans-serif" font-size="11" fill="#8b9098" text-anchor="start">Find a node</text>
 <text x="1413.05" y="112" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#f5bf5b" text-anchor="start" letter-spacing="0.8">INSPECTOR</text>
 <g transform="translate(1394.05,101.0) scale(0.875)">
@@ -848,7 +850,9 @@
 <path d="M3,8 h10 M8,3 v10" fill="none" stroke="#e3e5e8" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
 <line x1="396.65" y1="732" x2="396.65" y2="744" stroke="#3a3e46"/>
-<circle cx="414.65" cy="737" r="4.6" fill="none" stroke="#8b9098" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M418.15,740.5 l3.5,3.5" fill="none" stroke="#8b9098" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="translate(407.65,731.0) scale(0.875)">
+<circle cx="7" cy="7" r="4.6" fill="none" stroke="#8b9098" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.5,10.5 l3.5,3.5" fill="none" stroke="#8b9098" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
 <text x="427.65" y="742" font-family="Inter, sans-serif" font-size="11" fill="#8b9098" text-anchor="start">Find a node</text>
 <text x="1413.05" y="742" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#f5bf5b" text-anchor="start" letter-spacing="0.8">INSPECTOR</text>
 <g transform="translate(1394.05,731.0) scale(0.875)">
@@ -1254,7 +1258,9 @@
 <path d="M3,8 h10 M8,3 v10" fill="none" stroke="#e3e5e8" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
 <line x1="396.65" y1="1362" x2="396.65" y2="1374" stroke="#3a3e46"/>
-<circle cx="414.65" cy="1367" r="4.6" fill="none" stroke="#8b9098" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M418.15,1370.5 l3.5,3.5" fill="none" stroke="#8b9098" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="translate(407.65,1361.0) scale(0.875)">
+<circle cx="7" cy="7" r="4.6" fill="none" stroke="#8b9098" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.5,10.5 l3.5,3.5" fill="none" stroke="#8b9098" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
 <text x="427.65" y="1372" font-family="Inter, sans-serif" font-size="11" fill="#8b9098" text-anchor="start">Find a node</text>
 <text x="1413.05" y="1372" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#f5bf5b" text-anchor="start" letter-spacing="0.8">INSPECTOR</text>
 <g transform="translate(1394.05,1361.0) scale(0.875)">
@@ -1692,7 +1698,9 @@
 <path d="M3,8 h10 M8,3 v10" fill="none" stroke="#e3e5e8" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
 <line x1="396.65" y1="1992" x2="396.65" y2="2004" stroke="#3a3e46"/>
-<circle cx="414.65" cy="1997" r="4.6" fill="none" stroke="#8b9098" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M418.15,2000.5 l3.5,3.5" fill="none" stroke="#8b9098" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="translate(407.65,1991.0) scale(0.875)">
+<circle cx="7" cy="7" r="4.6" fill="none" stroke="#8b9098" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.5,10.5 l3.5,3.5" fill="none" stroke="#8b9098" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
 <text x="427.65" y="2002" font-family="Inter, sans-serif" font-size="11" fill="#8b9098" text-anchor="start">Find a node</text>
 <text x="1413.05" y="2002" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#f5bf5b" text-anchor="start" letter-spacing="0.8">INSPECTOR</text>
 <g transform="translate(1394.05,1991.0) scale(0.875)">
@@ -1980,7 +1988,9 @@
 <path d="M3,8 h10 M8,3 v10" fill="none" stroke="#e3e5e8" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
 <line x1="396.65" y1="2622" x2="396.65" y2="2634" stroke="#3a3e46"/>
-<circle cx="414.65" cy="2627" r="4.6" fill="none" stroke="#8b9098" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M418.15,2630.5 l3.5,3.5" fill="none" stroke="#8b9098" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="translate(407.65,2621.0) scale(0.875)">
+<circle cx="7" cy="7" r="4.6" fill="none" stroke="#8b9098" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.5,10.5 l3.5,3.5" fill="none" stroke="#8b9098" stroke-width="1.5999999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
 <text x="427.65" y="2632" font-family="Inter, sans-serif" font-size="11" fill="#8b9098" text-anchor="start">Find a node</text>
 <text x="1413.05" y="2632" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#f5bf5b" text-anchor="start" letter-spacing="0.8">INSPECTOR</text>
 <g transform="translate(1394.05,2621.0) scale(0.875)">

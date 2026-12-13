@@ -27,6 +27,13 @@ def word_w(t):
     return L.mono_w(t, SIZE) + SPACE * len(t)
 
 
+def toolbar_icon(o, name, x, top, c):
+    """An icon as the toolbar draws every one of its own: toolbar-icon across, its lines 1.4."""
+    o.append(f'<g transform="translate({x},{top}) scale({ICON / 16})">')
+    icon(o, name, 0, 0, c, 1.4 * 16 / ICON)
+    o.append('</g>')
+
+
 def icon(o, name, x, y, c, w=1.4):
     """An icon in a 16 px box at (x, y)."""
     s = f'fill="none" stroke="{c}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round"'
@@ -80,9 +87,7 @@ class Bar:
         top = self.y + (H - ICON) / 2
         if hover:
             self.o.append(f'<rect x="{self.x-4}" y="{self.y+2}" width="{ICON+8}" height="{H-4}" rx="4" fill="{SHEET}"/>')
-        self.o.append(f'<g transform="translate({self.x},{top}) scale({ICON/16})">')
-        icon(self.o, name, 0, 0, c, 1.4 * 16 / ICON)
-        self.o.append('</g>')
+        toolbar_icon(self.o, name, self.x, top, c)
         self.x += ICON + gap
 
     def zoom(self, said, gap=4):
@@ -100,16 +105,19 @@ class Bar:
 def field(o, x, y, typed, said):
     """The find field, open in the strip: as wide as it needs, between FIND_MIN and FIND_MAX;
     text too long for it cut at its start, so the end being typed stays in sight."""
-    h, pad = 20, 6
+    # its magnifier where the closed field's stands, 4 in from its left (find_x): so it and the
+    # words don't move as it opens; 3 above it and 3 under, the field 20 high
+    h, before, pad = 20, 4, 6
     said_w = L.mono_w(said, 9)
-    tx = pad + 14 + 6
+    tx = before + 14 + 6
     room = FIND_MAX - tx - said_w - 14 - pad
     shown = typed
     while L.text_w(shown, 11) > room:
         shown = '…' + shown.lstrip('…')[1:]
     w = max(FIND_MIN, min(FIND_MAX, tx + L.text_w(shown, 11) + 14 + said_w + pad))
     o.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="5" fill="{FIELD}" stroke="{L.SELECTED}" stroke-width="1.2"/>')
-    icon(o, 'find', x + pad, y + 3, L.DIM, 1.3)
+    # the toolbar's magnifier, drawn as its icons are
+    toolbar_icon(o, 'find', x + before, y + 3, L.DIM)
     text(o, x + tx, y + 14.5, shown, L.TEXT, 11)
     tw = L.text_w(shown, 11)
     o.append(f'<line x1="{x+tx+tw+2}" y1="{y+4}" x2="{x+tx+tw+2}" y2="{y+h-4}" stroke="{L.TEXT}" stroke-width="1.2"/>')
@@ -129,9 +137,7 @@ def panels(o, x, y, w, inspector, uth, devices, words):
             text(o, rx, y + 16, t, c, SIZE, L.MONO, ls=SPACE)
             rx -= 5
         rx -= ICON
-        o.append(f'<g transform="translate({rx},{y + (H - ICON) / 2}) scale({ICON/16})">')
-        icon(o, name, 0, 0, c, 1.4 * 16 / ICON)
-        o.append('</g>')
+        toolbar_icon(o, name, rx, y + (H - ICON) / 2, c)
         at[name] = rx
         rx -= 16
     return at
@@ -162,7 +168,8 @@ def strip(o, x, y, w, *, hover=None, undo=True, redo=False, typed=None, said='',
     elif narrow >= 1:
         b.ic('find', L.DIM)
     else:
-        icon(o, 'find', b.x, y + 4, L.DIM, 1.2)
+        # the toolbar's magnifier, drawn as its icons are
+        toolbar_icon(o, 'find', b.x, y + (H - ICON) / 2, L.DIM)
         text(o, b.x + 20, y + 16, 'Find a node', L.DIM, 11)
     b.at.update(panels(o, x, y, w, inspector, uth, devices, words=narrow < 3))
     if typed:
