@@ -152,6 +152,21 @@ jobs:
           apt-get build-dep -y ./
           dpkg-buildpackage -b -us -uc
           lintian --fail-on error ../*.deb
+          # what it holds, against CONTENT-01's table; its description saying Wayland only
+          deb=$(ls ../patchcord_*.deb)
+          files=$(dpkg-deb -c "$deb" | awk '{print $6}')
+          for want in \
+              ./usr/bin/patchcord \
+              ./usr/share/applications/io.github.bewzaalex.Patchcord.desktop \
+              ./usr/share/icons/hicolor/scalable/apps/io.github.bewzaalex.Patchcord.svg \
+              ./usr/share/man/man1/patchcord.1.gz \
+              ./usr/share/doc/patchcord/copyright \
+              ./usr/share/doc/patchcord/THIRD-PARTY-LICENSES.gz \
+              ./usr/share/doc/patchcord/README.md.gz
+          do
+            echo "$files" | grep -qx "$want" || { echo "missing: $want"; exit 1; }
+          done
+          dpkg-deb -f "$deb" Description | grep -q 'Wayland only'
           mkdir ../packages && mv ../*.deb ../packages/
 
       - uses: actions/upload-artifact@v7
@@ -160,9 +175,9 @@ jobs:
           path: packages/
 
   # Each .deb installed into a clean container of its release from its archive alone, and asked
-  # its version (INTEGRATION-PACKAGING-CHECK-01).
+  # its version, the one the package says (INTEGRATION-PACKAGING-CHECK-01).
   deb-installed:
-    needs: [prepare, deb]
+    needs: deb
     strategy:
       matrix:
         target:
@@ -182,7 +197,9 @@ jobs:
       - name: Installed, and answers
         run: |
           apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y ./*.deb
-          patchcord --version | grep -x "Patchcord ${{ needs.prepare.outputs.version }}"
+          # X.Y.Z-1~ubuntu24.04: what is before the dash
+          version=$(dpkg-deb -f "$(ls ./patchcord_*.deb)" Version)
+          patchcord --version | grep -x "Patchcord ${version%%-*}"
 
   # An .rpm for each Fedora release, each architecture (INTEGRATION-PACKAGING-TARGETS-01): built
   # in that release (BUILD-01), without the network (BUILD-02); checked by rpmlint.
@@ -228,6 +245,21 @@ jobs:
           dnf builddep -y patchcord.spec
           rpmbuild -bb patchcord.spec
           rpmlint -r packaging/fedora/patchcord.rpmlintrc patchcord.spec ~/rpmbuild/RPMS/*/*.rpm
+          # what it holds, against CONTENT-01's table; its description saying Wayland only
+          rpm=$(ls ~/rpmbuild/RPMS/*/patchcord-$version-*.rpm)
+          files=$(rpm -qlp "$rpm")
+          for want in \
+              /usr/bin/patchcord \
+              /usr/share/applications/io.github.bewzaalex.Patchcord.desktop \
+              /usr/share/icons/hicolor/scalable/apps/io.github.bewzaalex.Patchcord.svg \
+              /usr/share/man/man1/patchcord.1.gz \
+              /usr/share/licenses/patchcord/LICENSE \
+              /usr/share/licenses/patchcord/THIRD-PARTY-LICENSES \
+              /usr/share/doc/patchcord/README.md
+          do
+            echo "$files" | grep -qx "$want" || { echo "missing: $want"; exit 1; }
+          done
+          rpm -qp --qf '%{DESCRIPTION}' "$rpm" | grep -q 'Wayland only'
           mkdir ../packages && mv ~/rpmbuild/RPMS/*/*.rpm ../packages/
 
       - uses: actions/upload-artifact@v7
@@ -236,9 +268,9 @@ jobs:
           path: packages/
 
   # Each .rpm installed into a clean container of its release from its archive alone, and asked
-  # its version (INTEGRATION-PACKAGING-CHECK-01).
+  # its version, the one the package says (INTEGRATION-PACKAGING-CHECK-01).
   rpm-installed:
-    needs: [prepare, rpm]
+    needs: rpm
     strategy:
       matrix:
         target:
@@ -257,7 +289,8 @@ jobs:
       - name: Installed, and answers
         run: |
           dnf install -y ./*.rpm
-          patchcord --version | grep -x "Patchcord ${{ needs.prepare.outputs.version }}"
+          version=$(rpm -q --qf '%{VERSION}' patchcord)
+          patchcord --version | grep -x "Patchcord $version"
 
   # The PKGBUILD for Arch, its version and the archive's sum written in; checked by namcap, built,
   # installed and asked its version. Arch's image is amd64 only.
