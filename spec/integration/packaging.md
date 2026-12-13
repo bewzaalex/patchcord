@@ -107,9 +107,12 @@ monospace font, it MUST recommend the distribution's own (Fedora: `default-fonts
 It MUST recommend, not depend on, a Vulkan driver and the PipeWire server: a user may have a
 driver of their own, and Patchcord installs without PipeWire running.
 
-Acceptance: by hand: Patchcord installed into a clean container of each release, nothing
-else installed by hand, then started in a Wayland session (INTEGRATION-PACKAGING-CHECK-01).
-Seen: it starts.
+Acceptance: the release workflow, for each package: installed into a clean container of its
+release from its archive alone (INTEGRATION-PACKAGING-CHECK-01), then given what a desktop
+gives, never a library Patchcord needs: PipeWire and WirePlumber running, a session bus, Weston
+with no screen (`--backend=headless`), and the drivers the package recommends. Patchcord started
+in Weston: within `start-check` its process still runs, PipeWire lists its client, and Weston
+shows its window, a screenshot of it not Weston's ground alone.
 
 ### INTEGRATION-PACKAGING-CONTENT-03 — Its version, asked
 

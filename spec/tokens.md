@@ -34,6 +34,7 @@ screen they are multiplied by the window's scale and by the zoom.
 | `soft-window` | 1920×1080 px | the window the software renderer is measured in |
 | `render-alike` | 0.1 % of pixels, 8 levels | two renderers' pictures are alike when at most this share of pixels has a channel more than this many levels apart |
 | `start-time` | 500 ms | from start to the first frame with the graph |
+| `start-check` | 10 s | how long a package's check waits for Patchcord to start in its container |
 | `memory-anon` | 64 MiB | Patchcord's own memory at most |
 | `gpu-memory` | 192 MiB | VRAM and GTT together at most |
 | `memory-drift` | 10 MiB | the most its own memory may grow over `drift-span` |
