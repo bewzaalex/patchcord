@@ -822,6 +822,73 @@ fn ui_engine_layout_06() {
             "{name}: the rows under, each moved as it is: {downs:?}"
         );
     }
+
+    // a group's node comes, unlinked: kept where they stand, a player outside the group would be
+    // nearer its frame than frame-clear; the graph laid out afresh instead, none near it
+    // (UI-ENGINE-LAYOUT-02)
+    let combined = |with: bool| {
+        let g = "combine-sink-1-2";
+        let mut d = Dump::new()
+            .client(5, json!({ "application.name": "pipewire" }))
+            .client(6, json!({ "application.name": "Player" }));
+        if with {
+            d = d
+                .node(20, json!({ "media.class": "Stream/Output/Audio", "node.link-group": g, "client.id": 5 }))
+                .audio(21, 20, "output", "output_FL", "FL")
+                .audio(22, 20, "output", "output_FR", "FR");
+        }
+        d.node(
+            30,
+            json!({ "media.class": "Stream/Output/Audio", "node.link-group": g, "client.id": 5 }),
+        )
+        .audio(31, 30, "output", "output_FL", "FL")
+        .audio(32, 30, "output", "output_FR", "FR")
+        .node(
+            40,
+            json!({ "media.class": "Audio/Sink", "node.description": "Effects" }),
+        )
+        .audio(41, 40, "input", "playback_FL", "FL")
+        .audio(42, 40, "input", "playback_FR", "FR")
+        .audio(43, 40, "output", "monitor_FL", "FL")
+        .audio(44, 40, "output", "monitor_FR", "FR")
+        .node(
+            50,
+            json!({ "media.class": "Stream/Output/Audio", "node.link-group": g, "client.id": 5 }),
+        )
+        .audio(51, 50, "output", "output_FL", "FL")
+        .audio(52, 50, "output", "output_FR", "FR")
+        .node(
+            60,
+            json!({ "media.class": "Stream/Output/Audio", "client.id": 6 }),
+        )
+        .audio(61, 60, "output", "output_FL", "FL")
+        .audio(62, 60, "output", "output_FR", "FR")
+        .node(70, json!({ "node.description": "Filter" }))
+        .audio(71, 70, "input", "input_FL", "FL")
+        .audio(72, 70, "input", "input_FR", "FR")
+        .audio(73, 70, "output", "output_FL", "FL")
+        .audio(74, 70, "output", "output_FR", "FR")
+        .link(80, (50, 51), (40, 41), "active")
+        .link(81, (50, 52), (40, 42), "active")
+        .link(82, (40, 43), (70, 71), "active")
+        .link(83, (40, 44), (70, 72), "active")
+        .link(84, (60, 61), (40, 41), "active")
+        .link(85, (60, 62), (40, 42), "active")
+        .graph()
+    };
+    let after = Layout::afresh(&combined(false)).update(&combined(true));
+    for f in &after.frames {
+        for (id, p) in &after.places {
+            let near = p.x < f.x + f.width + FRAME_CLEAR
+                && p.x + BLOCK_WIDTH > f.x - FRAME_CLEAR
+                && p.y < f.y + f.height + FRAME_CLEAR
+                && p.y + p.height > f.y - FRAME_CLEAR;
+            assert!(
+                f.members.contains(id) || !near,
+                "block {id} nearer than frame-clear to a group not its own"
+            );
+        }
+    }
 }
 
 /// Every block at a whole position of its chain; no link passing under a block it doesn't end

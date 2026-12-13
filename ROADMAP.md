@@ -94,9 +94,6 @@ git keeps its history.
 
 ## Put off from the review (2026-12)
 
-- No test fails when `Layout::kept` no longer refuses a change that brings a block nearer a
-  group's frame; no graph found yet where that breaks UI-ENGINE-LAYOUT-02: a group's case for
-  ui_engine_layout_06, once one is (review of d62c290).
 - Recursion with no limit: `layout::walk` as deep as a chain goes, `pod::value` and the reading
   of metadata as deep as what a client gives PipeWire nests; a chain of many thousands of nodes,
   or a value nested very deep, could overflow a thread's stack. No real graph is near it
