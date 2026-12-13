@@ -21,7 +21,8 @@ Run by hand, `#[ignore]`d, as each one's reason says:
 - `model_graph.rs` `model_graph_on_the_graph_base`: the model on every graph of the graph base,
   on the maintainer's machine only (review area 7).
 - `pipewire_live.rs` `pipewire_live_*`: on the running PipeWire, only reading it, or asking what
-  changes nothing.
+  changes nothing; `integration_pipewire_read_02_live`: two null sinks of its own and a silent
+  stream moved between them, for some ten seconds, taken away at its end.
 - `quality_performance.rs` `quality_performance_idle_01_running`: IDLE-01 on the desktop, with
   Patchcord's window open on the live graph; `a_change_on_stress_within_graph_update`: a change
   on `stress` drawn within `graph-update` (UI-ENGINE-SHOWN-05).

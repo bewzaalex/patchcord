@@ -359,3 +359,165 @@ fn pipewire_live_the_profiler_let_go() {
         }
     }
 }
+
+/// A shell command run to its end; its output, or a panic naming it where it fails.
+fn sh(command: &str) -> String {
+    let out = std::process::Command::new("sh")
+        .arg("-c")
+        .arg(command)
+        .output()
+        .unwrap_or_else(|e| panic!("{command}: {e}"));
+    assert!(
+        out.status.success(),
+        "{command}: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    String::from_utf8_lossy(&out.stdout).into_owned()
+}
+
+/// The id of the node `pw-dump` lists by that `node.name`, and its `node.driver-id`.
+fn dumped(name: &str) -> Option<(u32, Option<u64>)> {
+    let dump: Value = serde_json::from_str(&sh("pw-dump")).ok()?;
+    dump.as_array()?.iter().find_map(|o| {
+        let props = &o["info"]["props"];
+        (props["node.name"] == name).then(|| {
+            (
+                o["id"].as_u64().unwrap_or(0) as u32,
+                props["node.driver-id"].as_u64(),
+            )
+        })
+    })
+}
+
+/// What a live test made, taken away again however it ends: the nodes it made, by name, and
+/// the player.
+struct Made {
+    nodes: Vec<&'static str>,
+    player: Option<std::process::Child>,
+}
+
+impl Drop for Made {
+    fn drop(&mut self) {
+        if let Some(mut p) = self.player.take() {
+            let _ = p.kill();
+            let _ = p.wait();
+        }
+        for name in &self.nodes {
+            if let Some((id, _)) = dumped(name) {
+                let _ = std::process::Command::new("pw-cli")
+                    .args(["destroy", &id.to_string()])
+                    .output();
+            }
+        }
+    }
+}
+
+/// A node moved to another driver with PipeWire telling nothing (INTEGRATION-PIPEWIRE-READ-02):
+/// two sinks of its own made, a stream playing silence linked to one, then linked to the other
+/// before it is cut from the first, so it is never without a link and its state stays (1.6.9
+/// `impl-node.c` `pw_impl_node_set_driver` tells the driver's listeners, not the node's); once the
+/// graph is still, Patchcord reads it again, takes its driver as `pw-dump` has it, and lists it
+/// as corrected. Nothing is heard and no device is touched: the sinks are
+/// null sinks of the lowest priority, taken away at its end. Run with
+/// `cargo test --test pipewire_live integration_pipewire_read_02_live -- --ignored --nocapture`.
+#[test]
+#[ignore = "changes the live graph: two null sinks and a silent stream, for some ten seconds"]
+fn integration_pipewire_read_02_live() {
+    let (tx, rx) = channel();
+    let _commands = start(tx, || {});
+    let mut objects = Objects::default();
+    let mut events: Vec<String> = Vec::new();
+    let take = |secs: f32, objects: &mut Objects, events: &mut Vec<String>| {
+        let until = Instant::now() + Duration::from_secs_f32(secs);
+        while let Ok(update) = rx.recv_timeout(until.saturating_duration_since(Instant::now())) {
+            match update {
+                Update::Put(v) => objects.put(v),
+                Update::Remove(id) => objects.remove(id),
+                Update::Gone(why) => panic!("PipeWire: {why}"),
+                Update::Event(e) => events.push(format!(
+                    "{} {} {} {}",
+                    e.kind.word(),
+                    e.type_name,
+                    e.id,
+                    e.what
+                )),
+                _ => {}
+            }
+        }
+    };
+    take(2.0, &mut objects, &mut events);
+    let mut made = Made {
+        nodes: vec![
+            "patchcord-test-a",
+            "patchcord-test-b",
+            "patchcord-test-stream",
+        ],
+        player: None,
+    };
+    for name in ["patchcord-test-a", "patchcord-test-b"] {
+        sh(&format!(
+            "pw-cli create-node adapter '{{ factory.name=support.null-audio-sink node.name={name} \
+             media.class=Audio/Sink object.linger=true audio.position=[FL FR] \
+             priority.session=0 priority.driver=0 }}'"
+        ));
+    }
+    // a stream playing silence, linked by hand, not by the session manager
+    made.player = Some(
+        std::process::Command::new("sh")
+            .arg("-c")
+            .arg(
+                "head -c 3840000 /dev/zero | pw-cat --playback --raw --format s16 --rate 48000 \
+                 --channels 2 -P '{ node.name=patchcord-test-stream node.autoconnect=false }' -",
+            )
+            .spawn()
+            .expect("pw-cat"),
+    );
+    take(1.5, &mut objects, &mut events);
+    let link = |to: &str, cut: bool| {
+        for ch in ["FL", "FR"] {
+            sh(&format!(
+                "pw-link {} patchcord-test-stream:output_{ch} {to}:playback_{ch}",
+                if cut { "-d" } else { "" }
+            ));
+        }
+    };
+    link("patchcord-test-a", false);
+    take(2.5, &mut objects, &mut events);
+    let (a, _) = dumped("patchcord-test-a").expect("sink a");
+    let (b, _) = dumped("patchcord-test-b").expect("sink b");
+    let (stream, on_a) = dumped("patchcord-test-stream").expect("the stream");
+    eprintln!("sinks {a} and {b}; the stream {stream}, its driver {on_a:?}");
+    // moved to b; still for reread-after, and some
+    events.clear();
+    // linked to b before cut from a: never without a link, so its state needn't change
+    link("patchcord-test-b", false);
+    link("patchcord-test-a", true);
+    take(3.5, &mut objects, &mut events);
+    let (_, theirs) = dumped("patchcord-test-stream").expect("the stream");
+    let ours = objects
+        .get(stream)
+        .and_then(|o| o.raw["info"]["props"]["node.driver-id"].as_u64());
+    for e in &events {
+        eprintln!("{e}");
+    }
+    eprintln!("its driver after the move: pw-dump {theirs:?}, Patchcord {ours:?}");
+    assert_ne!(on_a, theirs, "the stream moved to another driver");
+    assert_eq!(ours, theirs, "Patchcord has its driver as pw-dump has it");
+    // how Patchcord came to it: PipeWire told it, with the stream's state; or, where it told
+    // nothing, reading it again found it
+    let found = |word: &str| {
+        events
+            .iter()
+            .any(|e| e.starts_with(&format!("{word} Node {stream} node.driver-id")))
+    };
+    eprintln!(
+        "PipeWire told it: {}; read again and corrected: {}",
+        found("changed"),
+        found("corrected")
+    );
+    assert!(
+        found("corrected"),
+        "read again, corrected and listed: PipeWire told nothing, its state unchanged"
+    );
+    drop(made);
+}

@@ -94,8 +94,6 @@ git keeps its history.
 
 ## Put off from the review (2026-12)
 
-- A test of INTEGRATION-PIPEWIRE-READ-02 as it happens: it needs a live PipeWire whose node
-  moves to another driver without telling; only the reading's diff is tested now.
 - The channel from the PipeWire thread to the window has no bound: a window that stalls while
   the graph keeps changing lets it grow.
 - No test fails when `Layout::kept` no longer refuses a change that brings a block nearer a
