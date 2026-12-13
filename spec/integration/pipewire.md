@@ -38,11 +38,17 @@ MUST list it as corrected, with the fields and their new values (UI-ENGINE-UTH-0
 Cases:
 - a node moved to another driver with no object added or removed and no state changed, as
   PipeWire may do when it works the graph out again (1.6.9 `context.c`, `impl-node.c`
-  `pw_impl_node_set_driver`, which tells no client): not read again until the graph next
-  changes; Patchcord reads nothing again on a timer of its own.
+  `pw_impl_node_set_driver`, which tells the driver's listeners, not the node's: the node's
+  clients learn its new `node.driver-id` only with its next info, as when its state changes):
+  not read again until the graph next changes; Patchcord reads nothing again on a timer of its
+  own;
+- a stream moved from one sink to another by its links: its state changes as it moves, so
+  PipeWire tells its new driver itself; read again or not, Patchcord has it as `pw-dump` does.
 
 Acceptance: test `integration_pipewire_read_02`: a node's driver changed without a report,
-read again, corrected and listed.
+read again, corrected and listed; on the running PipeWire, by hand,
+`integration_pipewire_read_02_live`: a stream moved between two null sinks of its own, its
+driver as `pw-dump` has it, and whether PipeWire told it or reading it again found it, said.
 
 ### INTEGRATION-PIPEWIRE-LOST-01 — Connected again
 
