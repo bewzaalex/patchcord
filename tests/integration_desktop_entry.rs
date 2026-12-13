@@ -29,7 +29,8 @@ fn integration_desktop_entry_01() {
         .expect("an icon named by the id");
     assert!(icon.trim_start().starts_with("<svg") && icon.contains("viewBox"));
     // a metainfo of that name, launching that entry, saying what stays as Patchcord grows
-    // (INTEGRATION-DESKTOP-ENTRY-02); validated whole, its releases added, in the release workflow
+    // (INTEGRATION-DESKTOP-ENTRY-02); its releases, from CHANGELOG.md, added and the whole
+    // validated in the release workflow, so here with them or without
     let meta = std::fs::read_to_string(asset(&format!("{APP_ID}.metainfo.xml")))
         .expect("a metainfo named by the id");
     for (what, line) in [
@@ -60,10 +61,6 @@ fn integration_desktop_entry_01() {
             "the entry's category {c}"
         );
     }
-    assert!(
-        !meta.contains("<releases>"),
-        "its releases from CHANGELOG.md, not written in"
-    );
     // the desktop's own check, where it is installed
     match std::process::Command::new("desktop-file-validate")
         .arg(&entry_path)
