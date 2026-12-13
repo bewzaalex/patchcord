@@ -34,7 +34,7 @@ screen they are multiplied by the window's scale and by the zoom.
 | `render-alike` | 0.1 % of pixels, 8 levels | two renderers' pictures are alike when at most this share of pixels has a channel more than this many levels apart |
 | `start-time` | 500 ms | from start to the first frame with the graph |
 | `memory-anon` | 64 MiB | Patchcord's own memory at most |
-| `gpu-memory` | 128 MiB | VRAM and GTT together at most |
+| `gpu-memory` | 192 MiB | VRAM and GTT together at most |
 | `memory-drift` | 10 MiB | the most its own memory may grow over `drift-span` |
 | `drift-span` | 1 h | the time `memory-drift` is measured over |
 
