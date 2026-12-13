@@ -1016,3 +1016,30 @@ fn ui_engine_area_04() {
     let [l, _, r, _] = common::bounds(&boxed.points);
     assert!(r - l < 60.0, "as wide as «busy»: {}", r - l);
 }
+
+/// A chain far longer than any real one, laid out on a thread with a small stack: the layout's
+/// walk keeps its own stack, so how long a chain is never overflows the thread's (review of
+/// d62c290). Checks no single requirement.
+#[test]
+fn a_long_chain_on_a_small_stack() {
+    let mut d = Dump::new();
+    let n = 3000u32;
+    for k in 0..n {
+        let id = 10 + k * 10;
+        d = d
+            .node(id, json!({ "node.description": format!("filter {k}") }))
+            .audio(id + 1, id, "input", "in", "FL")
+            .audio(id + 2, id, "output", "out", "FL");
+        if k > 0 {
+            d = d.link(id + 3, (id - 10, id - 8), (id, id + 1), "active");
+        }
+    }
+    let g = d.graph();
+    let laid = std::thread::Builder::new()
+        .stack_size(256 * 1024)
+        .spawn(move || Layout::afresh(&g).places.len())
+        .unwrap()
+        .join()
+        .expect("laid out, its stack not overflowed");
+    assert_eq!(laid, n as usize);
+}

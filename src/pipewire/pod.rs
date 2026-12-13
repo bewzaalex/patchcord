@@ -68,7 +68,7 @@ fn short_name(entry: &spa::spa_type_info) -> String {
 pub fn to_json(pod: &[u8]) -> Value {
     match header(pod) {
         Some((size, kind, body)) if body.len() >= size => {
-            value(Some(Types::root()), kind, &body[..size]).unwrap_or(Value::Null)
+            value(Some(Types::root()), kind, &body[..size], 0).unwrap_or(Value::Null)
         }
         _ => Value::Null,
     }
@@ -101,8 +101,18 @@ pub(super) fn each_pod(mut bytes: &[u8]) -> impl Iterator<Item = (u32, &[u8])> {
     })
 }
 
-/// One value, its body `size` bytes long; None where `pw-dump` writes nothing.
-fn value(types: Option<Types>, kind: u32, body: &[u8]) -> Option<Value> {
+/// One value, its body `size` bytes long, `depth` containers in; None where `pw-dump` writes
+/// nothing. A container `read-depth` in is read as null, what is in it not read: any client
+/// nests them as it likes, and none may overflow this thread's stack
+/// (INTEGRATION-PIPEWIRE-READ-01).
+fn value(types: Option<Types>, kind: u32, body: &[u8], depth: usize) -> Option<Value> {
+    let container = matches!(
+        kind,
+        spa::SPA_TYPE_Array | spa::SPA_TYPE_Choice | spa::SPA_TYPE_Object | spa::SPA_TYPE_Struct
+    );
+    if container && depth >= crate::tokens::READ_DEPTH {
+        return Some(Value::Null);
+    }
     match kind {
         spa::SPA_TYPE_None => Some(Value::Null),
         spa::SPA_TYPE_Bool => Some(Value::Bool(i32_at(body, 0)? != 0)),
@@ -141,12 +151,12 @@ fn value(types: Option<Types>, kind: u32, body: &[u8]) -> Option<Value> {
             m.insert("denom".into(), u32_at(body, 4)?.into());
             Some(Value::Object(m))
         }
-        spa::SPA_TYPE_Array => array(types, body),
-        spa::SPA_TYPE_Choice => choice(types, body),
-        spa::SPA_TYPE_Object => object(types, body),
+        spa::SPA_TYPE_Array => array(types, body, depth + 1),
+        spa::SPA_TYPE_Choice => choice(types, body, depth + 1),
+        spa::SPA_TYPE_Object => object(types, body, depth + 1),
         spa::SPA_TYPE_Struct => Some(Value::Array(
             each_pod(body)
-                .filter_map(|(kind, b)| value(types, kind, b))
+                .filter_map(|(kind, b)| value(types, kind, b, depth + 1))
                 .collect(),
         )),
         _ => None,
@@ -155,7 +165,7 @@ fn value(types: Option<Types>, kind: u32, body: &[u8]) -> Option<Value> {
 
 /// An array: its children all of one type and size, one after another, unpadded. Their ids are
 /// named from the table under the first entry of the array's table, where there is one.
-fn array(types: Option<Types>, body: &[u8]) -> Option<Value> {
+fn array(types: Option<Types>, body: &[u8], depth: usize) -> Option<Value> {
     let (size, kind, items) = header(body)?;
     let types = types.map(|t| t.entries().next().and_then(Types::of).unwrap_or(t));
     if size == 0 {
@@ -164,14 +174,14 @@ fn array(types: Option<Types>, body: &[u8]) -> Option<Value> {
     Some(Value::Array(
         items
             .chunks_exact(size)
-            .filter_map(|b| value(types, kind, b))
+            .filter_map(|b| value(types, kind, b, depth))
             .collect(),
     ))
 }
 
 /// A choice: no choice is its one value; a range, a step, a list or flags are an object of
 /// labelled values, as `pw-dump` labels them.
-fn choice(types: Option<Types>, body: &[u8]) -> Option<Value> {
+fn choice(types: Option<Types>, body: &[u8], depth: usize) -> Option<Value> {
     let choice = u32_at(body, 0)?;
     let (size, kind, values) = header(body.get(8..)?)?;
     if size == 0 {
@@ -179,7 +189,7 @@ fn choice(types: Option<Types>, body: &[u8]) -> Option<Value> {
     }
     let mut items = values.chunks_exact(size);
     if choice == spa::SPA_CHOICE_None {
-        return value(types, kind, items.next()?);
+        return value(types, kind, items.next()?, depth);
     }
     let label = |index: usize| -> Option<String> {
         match (choice, index) {
@@ -201,7 +211,7 @@ fn choice(types: Option<Types>, body: &[u8]) -> Option<Value> {
     let mut m = Map::new();
     for (index, b) in items.by_ref().enumerate() {
         let Some(label) = label(index) else { break };
-        if let Some(v) = value(types, kind, b) {
+        if let Some(v) = value(types, kind, b, depth) {
             m.insert(label, v);
         }
     }
@@ -210,7 +220,7 @@ fn choice(types: Option<Types>, body: &[u8]) -> Option<Value> {
 
 /// An object: its type names the table its keys come from; each key's entry names the table
 /// its value's ids come from.
-fn object(types: Option<Types>, body: &[u8]) -> Option<Value> {
+fn object(types: Option<Types>, body: &[u8], depth: usize) -> Option<Value> {
     let object_type = u32_at(body, 0)?;
     let keys = match or_root(types).find(object_type) {
         Some(entry) => Types::of(entry),
@@ -227,7 +237,7 @@ fn object(types: Option<Types>, body: &[u8]) -> Option<Value> {
         let name = entry
             .map(short_name)
             .unwrap_or_else(|| format!("id-{key:08x}"));
-        if let Some(v) = value(entry.and_then(Types::of), kind, b) {
+        if let Some(v) = value(entry.and_then(Types::of), kind, b, depth) {
             m.insert(name, v);
         }
         props = rest.get(size.next_multiple_of(8)..).unwrap_or(&[]);
@@ -247,6 +257,56 @@ pub fn param_name(id: u32) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A struct holding `inner`, as SPA lays it out: its size, its type, its fields padded to 8.
+    fn in_struct(inner: Vec<u8>) -> Vec<u8> {
+        let mut pod = (inner.len() as u32).to_ne_bytes().to_vec();
+        pod.extend(spa::SPA_TYPE_Struct.to_ne_bytes());
+        pod.extend(inner);
+        pod
+    }
+
+    /// An int: 4 bytes, padded to 8.
+    fn int(v: i32) -> Vec<u8> {
+        let mut pod = 4u32.to_ne_bytes().to_vec();
+        pod.extend(spa::SPA_TYPE_Int.to_ne_bytes());
+        pod.extend(v.to_ne_bytes());
+        pod.extend([0; 4]);
+        pod
+    }
+
+    fn nested(levels: usize) -> Vec<u8> {
+        (0..levels).fold(int(7), |pod, _| in_struct(pod))
+    }
+
+    /// `levels` in from `v`, through the first of each list; None where there is none.
+    fn down(mut v: &Value, levels: usize) -> Option<&Value> {
+        for _ in 0..levels {
+            v = v.as_array()?.first()?;
+        }
+        Some(v)
+    }
+
+    #[test]
+    fn read_down_to_read_depth() {
+        use crate::tokens::READ_DEPTH;
+        // read-depth structs in: all read, the int inside
+        let v = to_json(&nested(READ_DEPTH));
+        assert_eq!(down(&v, READ_DEPTH), Some(&Value::from(7)));
+        // one more: the deepest struct null, nothing in it read
+        let v = to_json(&nested(READ_DEPTH + 1));
+        assert_eq!(down(&v, READ_DEPTH), Some(&Value::Null));
+        // nested without end, on a stack as the PipeWire thread's, Rust's own 2 MiB: read, not
+        // overflowed
+        let pod = nested(20_000);
+        let read = std::thread::Builder::new()
+            .stack_size(2 * 1024 * 1024)
+            .spawn(move || to_json(&pod).is_array())
+            .unwrap()
+            .join()
+            .expect("read, its stack not overflowed");
+        assert!(read);
+    }
     use pipewire::spa::pod::serialize::PodSerializer;
     use pipewire::spa::pod::{self as p, Property, PropertyFlags};
     use pipewire::spa::utils::Id;

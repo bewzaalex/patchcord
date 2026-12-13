@@ -142,6 +142,8 @@ pub const CARRY_PULL: f32 = 80.0;
 
 /// `reread-after`: how long the graph is still before nodes are read again
 pub const REREAD_AFTER: std::time::Duration = std::time::Duration::from_secs(1);
+/// `read-depth`: how deep a param or a metadata value is read (INTEGRATION-PIPEWIRE-READ-01)
+pub const READ_DEPTH: usize = 128;
 /// `layout-stop`: past it a layout's search stops where it is, so a graph too big for it never
 /// holds the window up (UI-ENGINE-LAYOUT-03)
 pub const LAYOUT_STOP: std::time::Duration = std::time::Duration::from_secs(1);

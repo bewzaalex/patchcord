@@ -93,6 +93,7 @@ pub fn metadata_value(kind: Option<&str>, value: &str) -> Value {
         let mut reader = SpaJson {
             text: value.as_bytes(),
             at: 0,
+            depth: 0,
         };
         if let Some(v) = reader.value() {
             return v;
@@ -107,6 +108,9 @@ pub fn metadata_value(kind: Option<&str>, value: &str) -> Value {
 struct SpaJson<'a> {
     text: &'a [u8],
     at: usize,
+    /// How many containers in the reading is: one `read-depth` in is read as null
+    /// (INTEGRATION-PIPEWIRE-READ-01).
+    depth: usize,
 }
 
 impl SpaJson<'_> {
@@ -124,9 +128,58 @@ impl SpaJson<'_> {
         }
     }
 
-    /// The next value; None at the end of the text or of a container.
+    /// The next value; None at the end of the text or of a container. A container `read-depth`
+    /// in is null, what is in it skipped: any client nests them as it likes, and none may
+    /// overflow this thread's stack (INTEGRATION-PIPEWIRE-READ-01).
     fn value(&mut self) -> Option<Value> {
         self.skip();
+        match *self.text.get(self.at)? {
+            b'{' | b'[' if self.depth >= crate::tokens::READ_DEPTH => {
+                self.skip_container();
+                Some(Value::Null)
+            }
+            b'{' | b'[' => {
+                self.depth += 1;
+                let v = self.container();
+                self.depth -= 1;
+                v
+            }
+            b'}' | b']' => None,
+            _ => self.scalar(),
+        }
+    }
+
+    /// A container past its depth, skipped to its end, its strings minded; with no loop of its
+    /// own calling.
+    fn skip_container(&mut self) {
+        let mut open = 0usize;
+        while let Some(&c) = self.text.get(self.at) {
+            self.at += 1;
+            match c {
+                b'{' | b'[' => open += 1,
+                b'}' | b']' => {
+                    open = open.saturating_sub(1);
+                    if open == 0 {
+                        return;
+                    }
+                }
+                b'"' => {
+                    while let Some(&c) = self.text.get(self.at) {
+                        self.at += 1;
+                        match c {
+                            b'\\' => self.at += 1,
+                            b'"' => break,
+                            _ => {}
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// An object or a list, its opening the next byte.
+    fn container(&mut self) -> Option<Value> {
         match *self.text.get(self.at)? {
             b'{' => {
                 self.at += 1;
@@ -157,7 +210,13 @@ impl SpaJson<'_> {
                     list.push(self.value()?);
                 }
             }
-            b'}' | b']' => None,
+            _ => None,
+        }
+    }
+
+    /// A string, or a word that isn't one, as SPA's JSON has them.
+    fn scalar(&mut self) -> Option<Value> {
+        match *self.text.get(self.at)? {
             b'"' => {
                 let start = self.at;
                 self.at += 1;
@@ -208,6 +267,43 @@ impl SpaJson<'_> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn metadata_read_down_to_read_depth() {
+        use crate::tokens::READ_DEPTH;
+        let nested = |levels: usize| "[".repeat(levels) + "7" + &"]".repeat(levels);
+        let down = |mut v: Value, levels: usize| {
+            for _ in 0..levels {
+                v = v
+                    .as_array()
+                    .and_then(|a| a.first())
+                    .cloned()
+                    .unwrap_or(json!("none"));
+            }
+            v
+        };
+        let json_kind = Some("Spa:String:JSON");
+        // read-depth lists in: all read, the 7 inside; one more, the deepest null
+        let v = metadata_value(json_kind, &nested(READ_DEPTH));
+        assert_eq!(down(v, READ_DEPTH), json!(7));
+        let v = metadata_value(json_kind, &nested(READ_DEPTH + 1));
+        assert_eq!(down(v, READ_DEPTH), Value::Null);
+        // a string with brackets in it, inside the part skipped: skipped whole, what follows read
+        let skipped = "[".repeat(READ_DEPTH) + "[\"]]\"]" + &"]".repeat(READ_DEPTH - 1) + ",8]";
+        let v = metadata_value(json_kind, &skipped);
+        assert_eq!(down(v.clone(), READ_DEPTH), Value::Null);
+        assert_eq!(v.as_array().map(|a| a.len()), Some(2), "{v}");
+        // nested without end, on a stack as the PipeWire thread's, Rust's own 2 MiB: read, not
+        // overflowed
+        let text = nested(20_000);
+        let read = std::thread::Builder::new()
+            .stack_size(2 * 1024 * 1024)
+            .spawn(move || metadata_value(json_kind, &text).is_array())
+            .unwrap()
+            .join()
+            .expect("read, its stack not overflowed");
+        assert!(read);
+    }
 
     #[test]
     fn values_spelled_as_pw_dump_spells_them() {

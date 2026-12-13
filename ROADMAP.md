@@ -92,11 +92,4 @@ git keeps its history.
   that property is never taken as Patchcord's, nor hidden, so P-1 holds. The graph's filters,
   to take that noise away or show it again, then go by it.
 
-## Put off from the review (2026-12)
-
-- Recursion with no limit: `layout::walk` as deep as a chain goes, `pod::value` and the reading
-  of metadata as deep as what a client gives PipeWire nests; a chain of many thousands of nodes,
-  or a value nested very deep, could overflow a thread's stack. No real graph is near it
-  (review of d62c290).
-
 ## Ideas

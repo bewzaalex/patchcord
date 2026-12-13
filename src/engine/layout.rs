@@ -123,27 +123,39 @@ fn columns(
         m.entry(*a).or_default().push(*b);
         m
     });
-    // a depth-first walk: an edge back to a node still on the walk closes a loop
+    // a depth-first walk: an edge back to a node still on the walk closes a loop. Its own stack,
+    // each node on it with how far through its edges the walk is: a chain as long as any, never
+    // the thread's stack
     let (mut on_walk, mut done, mut keep) = (BTreeSet::new(), BTreeSet::new(), Vec::new());
     fn walk(
-        v: u32,
+        start: u32,
         out: &HashMap<u32, Vec<u32>>,
         on_walk: &mut BTreeSet<u32>,
         done: &mut BTreeSet<u32>,
         keep: &mut Vec<(u32, u32)>,
     ) {
-        on_walk.insert(v);
-        for &w in out.get(&v).into_iter().flatten() {
+        let none = Vec::new();
+        let mut stack = vec![(start, 0usize)];
+        on_walk.insert(start);
+        while let Some((v, next)) = stack.last_mut() {
+            let v = *v;
+            let edges = out.get(&v).unwrap_or(&none);
+            let Some(&w) = edges.get(*next) else {
+                stack.pop();
+                on_walk.remove(&v);
+                done.insert(v);
+                continue;
+            };
+            *next += 1;
             if on_walk.contains(&w) {
                 continue;
             }
             keep.push((v, w));
             if !done.contains(&w) {
-                walk(w, out, on_walk, done, keep);
+                on_walk.insert(w);
+                stack.push((w, 0));
             }
         }
-        on_walk.remove(&v);
-        done.insert(v);
     }
     let fed: BTreeSet<u32> = edges.iter().map(|(_, b)| *b).collect();
     let mut starts: Vec<u32> = members.iter().copied().collect();
