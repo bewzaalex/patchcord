@@ -15,6 +15,7 @@ screen they are multiplied by the window's scale and by the zoom.
 | `messages-kept` | 1000 | the most messages Under the hood keeps |
 | `reread-after` | 1 s | how long the graph is still before nodes are read again |
 | `reconnect-time` | 3 s | between tries to connect to PipeWire again |
+| `read-depth` | 128 levels | how deep a param or a metadata value is read |
 | `zoom-min` | 25 % | the least Engine zooms out |
 | `zoom-max` | 300 % | the most Engine zooms in |
 

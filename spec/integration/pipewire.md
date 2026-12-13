@@ -21,6 +21,10 @@ when a client's are set after it comes (PipeWire 1.6.9). They are the one except
 with the registry, not with the object's info, and only the registry listing all objects again
 could read them, so Patchcord doesn't, and the inspector MAY show them as they were.
 
+A param or a metadata value nested deeper than `read-depth` MUST be read down to it, what lies
+deeper read as null: any client gives PipeWire such values, and one nested without end must not
+overflow the thread that reads it. No real graph comes near it; `serde_json` stops there too.
+
 Cases:
 - nodes 201 and 202 move from driver 91, which goes away, to driver 374: PipeWire tells no
   one; Patchcord reads them again.
