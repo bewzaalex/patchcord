@@ -13,6 +13,10 @@ The areas run side by side, except speed (area 6), which runs alone after them, 
 other agent's build or tests weigh on what it measures. The tests' area (3) breaks code to see
 a test fail, so it works in a git worktree of its own.
 
+While it runs, whoever started it watches the disk's free room and stops the review before it
+runs out; a stopped review is resumed from its run, what was done kept. Before speed starts,
+the review is stopped so the maintainer can close every other program, then resumed.
+
 ## Roles
 
 Each agent is given a role (REVIEW-3); `review.js` names, in one place, the model each role
@@ -33,8 +37,14 @@ runs on now:
 - Its weight is as REVIEW-6 says: blocker, major or minor.
 - It changes nothing in the repository: no edit, no commit. What it builds or breaks to check
   something it does in a scratch directory or its own worktree, and puts back; and it removes
-  what it made there before it ends, its builds above all (the scratch directory may be in
-  memory).
+  what it made there before it ends.
+- It builds in the repository's own `target/`, shared by every agent, with
+  `CARGO_INCREMENTAL=0`, so the agents' builds don't pile up beside each other (one debug build
+  of the tests is some 10 GB); only area 3's worktree builds in a target of its own, inside the
+  worktree, removed with it. No build goes to `/tmp`: it is in memory, smaller than a build.
+- It never breaks code in the repository's own tree, which every agent reads and builds at
+  once: a check that breaks code to see a test fail does it in a git worktree of its own, with
+  a target of its own inside it, both removed when done.
 - It changes nothing in the live audio graph: only the tests that read run live.
 - The graph base, `research/graphs/raw/`, is kept on the maintainer's machine only: it holds
   private data, and none of it is quoted in a finding (P-6); a graph is named by its file.

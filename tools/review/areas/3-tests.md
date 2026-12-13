@@ -14,6 +14,7 @@ Look for:
   order or the machine;
 - a test named otherwise than its requirement's ID (spec/README.md).
 
-Run `cargo test` before and after; leave the worktree as it was.
+Run `cargo test` before and after; leave the worktree as it was, and remove its target when
+done.
 
 Proof: the test's name, the change made to the code, and the test passing with it.
