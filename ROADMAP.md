@@ -108,7 +108,5 @@ git keeps its history.
   of metadata as deep as what a client gives PipeWire nests; a chain of many thousands of nodes,
   or a value nested very deep, could overflow a thread's stack. No real graph is near it
   (review of d62c290).
-- Fit on a graph too wide even at `zoom-min` keeps it centred, cutting its left: its first
-  column and «not linked» out of sight. A graph too tall keeps its top.
 
 ## Ideas

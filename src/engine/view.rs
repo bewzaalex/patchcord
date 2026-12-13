@@ -53,8 +53,12 @@ impl View {
             x + (w - size[0] * self.zoom) / 2.0 - bounds[0] * self.zoom,
             y + (h - size[1] * self.zoom) / 2.0 - bounds[1] * self.zoom,
         ];
+        // wider or taller than fits at the least zoom: its left, or its top, in sight, where it
+        // begins as text is read
+        if size[0] * self.zoom > inner[0] {
+            self.pan[0] = x + FIT_MARGIN - bounds[0] * self.zoom;
+        }
         if size[1] * self.zoom > inner[1] {
-            // taller than fits at the least zoom: its top in sight
             self.pan[1] = y + FIT_MARGIN - bounds[1] * self.zoom;
         }
     }

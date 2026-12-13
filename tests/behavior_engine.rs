@@ -783,6 +783,51 @@ fn behavior_engine_nav_03() {
         patchcord::tokens::ZOOM_MIN,
         "at least zoom-min"
     );
+    // far wider than the room even so: its first column at the room's left, as text is read
+    let [x, y, ..] = r.app.graph_room();
+    let left = r.in_window([r.app.layout().unwrap().bounds()[0], 0.0])[0];
+    assert!(
+        left >= x && left < x + 40.0,
+        "its left in sight: {left} in {x}.."
+    );
+    let first = r.app.layout().unwrap().places[&100];
+    assert!(
+        r.in_window([first.x, first.y])[0] >= x,
+        "its first node in sight"
+    );
+    // far taller: its top at the room's top; a graph that fits stays centred
+    let mut tall = Dump::new();
+    for k in 0..60u32 {
+        let n = 1000 + k * 10;
+        tall = tall
+            .node(n, json!({ "media.class": "Stream/Output/Audio" }))
+            .audio(n + 1, n, "output", "out", "FL")
+            .node(n + 5, json!({ "media.class": "Audio/Sink" }))
+            .audio(n + 6, n + 5, "input", "in", "FL")
+            .link(n + 7, (n, n + 1), (n + 5, n + 6), "active");
+    }
+    let mut r = Running::new(tall);
+    r.key("f", false, false);
+    let bounds = r.app.layout().unwrap().bounds();
+    let top = r.in_window([0.0, bounds[1]])[1];
+    assert!(
+        top >= y && top < y + 40.0,
+        "its top in sight: {top} in {y}.."
+    );
+    let mut r = running();
+    r.key("f", false, false);
+    let bounds = r.app.layout().unwrap().bounds();
+    let (l, rt) = (
+        r.in_window([bounds[0], 0.0])[0],
+        r.in_window([bounds[2], 0.0])[0],
+    );
+    let [x, _, w, _] = r.app.graph_room();
+    assert!(
+        ((l - x) - (x + w - rt)).abs() < 1.0,
+        "one that fits centred across: {} and {}",
+        l - x,
+        x + w - rt
+    );
 
     // a big graph, then most of it gone: F fits what is left, not where the gone nodes stood
     r = Running::new(common::test_dump("showcase"));
@@ -893,7 +938,10 @@ fn behavior_engine_find_01() {
     let (open_at, open) = magnifier(&r.draw(), "h");
     assert!(!closed.is_empty(), "a magnifier");
     assert_eq!(open, closed, "the same magnifier, where it stood");
-    assert_eq!(open_at, closed_at, "what is typed where «Find a node» stood");
+    assert_eq!(
+        open_at, closed_at,
+        "what is typed where «Find a node» stood"
+    );
     r.named(NamedKey::Escape);
 
     // a magnifier, what is typed, what is found; as wide as it needs, between find-min and
