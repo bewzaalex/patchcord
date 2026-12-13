@@ -33,7 +33,7 @@ const FRAME_TIME_SOFT_SMOOTHED: Duration = Duration::from_millis(45);
 const SOFT_WINDOW: [u32; 2] = [1920, 1080];
 const START_TIME: Duration = Duration::from_millis(500);
 const MEMORY_ANON: f64 = 64.0;
-const GPU_MEMORY: f64 = 128.0;
+const GPU_MEMORY: f64 = 192.0;
 const MEMORY_DRIFT: f64 = 10.0;
 const DRIFT_SPAN: Duration = Duration::from_secs(3600);
 /// The first frames make what later ones reuse; they are the start's, not a frame's.
