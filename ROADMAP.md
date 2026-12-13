@@ -17,23 +17,16 @@ git keeps its history.
 - Rack, with meters: Patchcord's own meters, the links to them passive (`link.passive`);
   other programs' meters (`stream.monitor`). Until then a meter is laid out as any node.
 - Mixer.
-- AppStream metainfo.
 - The README: what it says and shows (what Patchcord is, its screenshots, how to install and
   start it, its settings), and how it is kept in step with the program.
 - Packaging, beside spec/integration/packaging.md:
-  - The install checks (deb-installed, rpm-installed) take the version from prepare only to
-    compare `patchcord --version` with it, so GitHub draws a line from prepare to each across
-    the graph: they could take it from the package itself (`dpkg-deb -f`, `rpm -qp`), each
-    then needing only its own package's job.
-  - The release workflow doesn't yet check each package's file list against
-    INTEGRATION-PACKAGING-CONTENT-01's table, as its acceptance says: to be added before the
-    next release.
-  - Later: PipeWire, WirePlumber and a headless Wayland compositor inside the container, so
-    INTEGRATION-PACKAGING-CONTENT-02 is checked without a hand.
   - Later: the PKGBUILD published to the AUR, the Flatpak to Flathub.
 
 ## The repository
 
+- The CI and release workflows looked at again: their jobs, stages, what each needs and what it
+  gives; the release made plainer to follow, what it checks and where it stands seen at a
+  glance.
 - A rule for mockups, to be proposed (PROC-1): a mockup's script says every size and colour it
   draws with that isn't a token in spec/tokens.md, named and in one place, so what goes into the
   specification from it is seen at once and nothing is taken from it by eye.

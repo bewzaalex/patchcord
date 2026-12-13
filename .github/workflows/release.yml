@@ -59,6 +59,25 @@ jobs:
           cargo about generate -c packaging/licenses/about.toml \
               packaging/licenses/about.hbs -o prepared/THIRD-PARTY-LICENSES
 
+      # its metainfo's releases from CHANGELOG.md, where this version must have its entry; the
+      # metainfo and the desktop entry validated (INTEGRATION-PACKAGING-HANDED-02,
+      # INTEGRATION-DESKTOP-ENTRY-02). In Fedora 45: AppStream 1.1.2, Ubuntu 26.04's, reads no
+      # Markdown news at all («Failed to detect section»), 1.1.3 reads it
+      - name: The metainfo, its releases from CHANGELOG.md
+        run: |
+          version=${{ steps.version.outputs.version }}
+          grep -qx "Version $version" CHANGELOG.md \
+              || { echo "CHANGELOG.md has no entry for $version"; exit 1; }
+          mkdir -p prepared/assets
+          docker run --rm -v "$PWD:/w" -w /w fedora:45 sh -ec '
+            dnf install -y -q appstream desktop-file-utils
+            appstreamcli news-to-metainfo --format=markdown CHANGELOG.md \
+                assets/io.github.bewzaalex.Patchcord.metainfo.xml \
+                prepared/assets/io.github.bewzaalex.Patchcord.metainfo.xml
+            appstreamcli validate --explain prepared/assets/io.github.bewzaalex.Patchcord.metainfo.xml
+            desktop-file-validate assets/io.github.bewzaalex.Patchcord.desktop
+          '
+
       - uses: actions/upload-artifact@v7
         with:
           name: prepared
@@ -159,6 +178,7 @@ jobs:
               ./usr/bin/patchcord \
               ./usr/share/applications/io.github.bewzaalex.Patchcord.desktop \
               ./usr/share/icons/hicolor/scalable/apps/io.github.bewzaalex.Patchcord.svg \
+              ./usr/share/metainfo/io.github.bewzaalex.Patchcord.metainfo.xml \
               ./usr/share/man/man1/patchcord.1.gz \
               ./usr/share/doc/patchcord/copyright \
               ./usr/share/doc/patchcord/THIRD-PARTY-LICENSES.gz \
@@ -278,6 +298,7 @@ jobs:
               /usr/bin/patchcord \
               /usr/share/applications/io.github.bewzaalex.Patchcord.desktop \
               /usr/share/icons/hicolor/scalable/apps/io.github.bewzaalex.Patchcord.svg \
+              /usr/share/metainfo/io.github.bewzaalex.Patchcord.metainfo.xml \
               /usr/share/man/man1/patchcord.1.gz \
               /usr/share/licenses/patchcord/LICENSE \
               /usr/share/licenses/patchcord/THIRD-PARTY-LICENSES \
@@ -456,6 +477,14 @@ jobs:
           flatpak install -y --noninteractive out/*.flatpak
           flatpak run io.github.bewzaalex.Patchcord --version | grep -x "Patchcord $version"
 
+      - name: Checked by Flathub's linter
+        run: |
+          # its manifest and what it built, as Flathub checks them (INTEGRATION-PACKAGING-CHECK-01)
+          flatpak install -y --noninteractive flathub org.flatpak.Builder
+          flatpak run --command=flatpak-builder-lint org.flatpak.Builder \
+              manifest out/io.github.bewzaalex.Patchcord.yml
+          flatpak run --command=flatpak-builder-lint org.flatpak.Builder repo repo
+
       - uses: actions/upload-artifact@v7
         with:
           name: flatpak ${{ matrix.arch.name }}
@@ -472,7 +501,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: packaging/release-notes.md
+          sparse-checkout: CHANGELOG.md
           sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v8
         with:
@@ -487,6 +516,13 @@ jobs:
           # GitHub keeps no ~ in a file's name: written _, before the sums (HANDED-01)
           for f in files/*~*; do [ -e "$f" ] && mv "$f" "$(echo "$f" | tr '~' '_')"; done
           cd files && sha256sum * > SHA256SUMS && cd ..
+          # its notes: its entry in CHANGELOG.md, from under its date to the next version's
+          # (INTEGRATION-PACKAGING-HANDED-02)
+          awk -v head="Version ${{ needs.prepare.outputs.version }}" '
+            $0 == head { on = 1; getline; getline; next }
+            on && /^Version [0-9]/ { exit }
+            on' CHANGELOG.md | sed '/./,$!d' > notes.md
+          [ -s notes.md ]
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
               --title "Patchcord ${{ needs.prepare.outputs.version }}" \
-              --notes-file packaging/release-notes.md --verify-tag files/*
+              --notes-file notes.md --verify-tag files/*

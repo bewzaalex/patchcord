@@ -60,6 +60,8 @@ install -Dm644 assets/io.github.bewzaalex.Patchcord.desktop \
 install -Dm644 assets/icons/io.github.bewzaalex.Patchcord.svg \
     %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/io.github.bewzaalex.Patchcord.svg
 install -Dm644 assets/man/patchcord.1 %{buildroot}%{_mandir}/man1/patchcord.1
+install -Dm644 assets/io.github.bewzaalex.Patchcord.metainfo.xml \
+    %{buildroot}%{_metainfodir}/io.github.bewzaalex.Patchcord.metainfo.xml
 
 %files
 %license LICENSE THIRD-PARTY-LICENSES
@@ -68,6 +70,7 @@ install -Dm644 assets/man/patchcord.1 %{buildroot}%{_mandir}/man1/patchcord.1
 %{_datadir}/applications/io.github.bewzaalex.Patchcord.desktop
 %{_datadir}/icons/hicolor/scalable/apps/io.github.bewzaalex.Patchcord.svg
 %{_mandir}/man1/patchcord.1*
+%{_metainfodir}/io.github.bewzaalex.Patchcord.metainfo.xml
 
 %changelog
 * Wed Dec 09 2026 Alex Bevza <bewza_alex@ukr.net> - 0.0.0-1
