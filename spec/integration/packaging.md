@@ -89,11 +89,14 @@ rules have it: `X.Y.Z-1~ubuntu24.04`, `X.Y.Z-1~debian13`, `X.Y.Z-1.fc44`. It MUS
 | Patchcord | `/usr/bin/patchcord` |
 | its desktop entry | `/usr/share/applications/io.github.bewzaalex.Patchcord.desktop` |
 | its icon | `/usr/share/icons/hicolor/scalable/apps/io.github.bewzaalex.Patchcord.svg` |
+| its metainfo | `/usr/share/metainfo/io.github.bewzaalex.Patchcord.metainfo.xml` |
 | a short manual: how it starts, its keys, its files | `/usr/share/man/man1/patchcord.1` |
 | its licence, and the texts of the licences of all built into it: each crate's built for Linux | where the distribution keeps licences |
 | the README | where the distribution keeps documentation |
 
 Its description MUST say that Patchcord runs on Wayland only (INTEGRATION-DESKTOP-WINDOW-01).
+The Arch package MUST hold the same; the Flatpak its desktop entry, icon, metainfo and licences,
+under `/app/share` as Flatpak has them.
 
 Acceptance: the release workflow: each package's file list checked against this table.
 
@@ -128,7 +131,8 @@ Acceptance: test `integration_packaging_content_03`.
 Every package MUST, before its version is released, be installed into a clean container of
 its distribution's release from its archive alone, and there `patchcord --version` MUST answer
 (INTEGRATION-PACKAGING-CONTENT-03); the distribution's checker (`lintian`, `rpmlint`,
-`namcap`) MUST find no error in it. Patchcord's tests MUST pass where it is built.
+`namcap`, and for the Flatpak `flatpak-builder-lint`) MUST find no error in it. Patchcord's
+tests MUST pass where it is built.
 
 Acceptance: the release workflow, for each package.
 
@@ -149,3 +153,16 @@ Cases:
 
 Acceptance: the release workflow; by hand: the release's files listed. Seen: each package,
 the archive, the PKGBUILD, the Flatpak, the sums.
+
+### INTEGRATION-PACKAGING-HANDED-02 — One record of what each version brings
+
+`CHANGELOG.md`, at the repository's root, MUST be the one record of every version's notes,
+each an entry as `appstreamcli news-to-metainfo` reads Markdown: `Version X.Y.Z` underlined,
+`Released: YYYY-MM-DD`, then its notes, the newest first. A version's GitHub release MUST
+carry its entry as its notes, and the metainfo its packages hold MUST carry every entry as its
+releases, made from the record as they are built. A version released MUST have its entry.
+
+Cases:
+- a version tagged with no entry for it: the release workflow fails, nothing released.
+
+Acceptance: the release workflow.

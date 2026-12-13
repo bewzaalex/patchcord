@@ -193,10 +193,25 @@ Acceptance: test `integration_desktop_fonts_03`.
 
 ### INTEGRATION-DESKTOP-ENTRY-01 — Known to the desktop
 
-Patchcord MUST have the application id `io.github.bewzaalex.Patchcord`, and a desktop entry
-and an icon of that name, so the desktop and the portals know it.
+Patchcord MUST have the application id `io.github.bewzaalex.Patchcord`, and a desktop entry,
+an icon and an AppStream metainfo of that name, so the desktop, the portals and the software
+centres know it.
 
 Acceptance: test `integration_desktop_entry_01`; reference `design/integration/desktop/icon.png`.
+
+### INTEGRATION-DESKTOP-ENTRY-02 — Known to software centres
+
+Its metainfo (`io.github.bewzaalex.Patchcord.metainfo.xml`, a `desktop-application`) MUST say
+what stays as Patchcord grows, never a list of what it does: its name, Patchcord; its summary,
+«PipeWire patchbay»; a description in the words its packages' descriptions have; the desktop
+entry it launches, and that entry's categories; its licence, MIT, and its metadata's, CC0-1.0;
+its developer; its home page and its issues; its colours, `selected` on light, `background` on
+dark (tokens.md); its content rating, none (OARS); a pointer and a keyboard to use it; the
+README's screenshots, at their place on `main`; and its releases, from `CHANGELOG.md`
+(INTEGRATION-PACKAGING-HANDED-02). `appstreamcli validate` MUST find no warning nor error in
+it, nor `desktop-file-validate` in the desktop entry.
+
+Acceptance: the release workflow, each package's metainfo and desktop entry validated.
 
 ## Non-goals
 
