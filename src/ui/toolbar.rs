@@ -146,7 +146,7 @@ fn done_again(step: &Step) -> String {
 
 /// The icons, each drawn in a box 16 across and shown `toolbar-icon` across, as the mockup's.
 #[derive(Clone, Copy)]
-enum Icon {
+pub(super) enum Icon {
     Engine,
     Undo,
     Redo,
@@ -202,7 +202,7 @@ const CURVE_STEPS: u16 = 12;
 /// What the find field says, closed, and its button's tooltip (UI-ENGINE-TOOLBAR-02, 03).
 const FIND_SAID: &str = "Find a node";
 /// The room an icon takes, around it, for the pointer: its ground.
-const AROUND: f32 = 4.0;
+pub(super) const AROUND: f32 = 4.0;
 /// That ground's top and bottom in from the strip's; its corners.
 const AROUND_INSET: f32 = 2.0;
 const AROUND_RADIUS: f32 = 4.0;
@@ -569,7 +569,7 @@ impl Toolbar {
 
 /// An icon drawn as the mockup draws it: its lines `ICON_LINE` wide, in a box `ICON_BOX` across
 /// shown `toolbar-icon` across, its top left at `at`.
-fn draw_icon(pic: &mut Picture, icon: Icon, at: [f32; 2], colour: Colour) {
+pub(super) fn draw_icon(pic: &mut Picture, icon: Icon, at: [f32; 2], colour: Colour) {
     let scale = TOOLBAR_ICON / ICON_BOX;
     // a point of the icon's box, in the window
     let point = |x: f32, y: f32| [at[0] + x * scale, at[1] + y * scale];

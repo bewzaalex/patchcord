@@ -8,7 +8,7 @@ use patchcord::engine::layout::Layout;
 use patchcord::engine::select::Selection;
 use patchcord::engine::view::View;
 use patchcord::pipewire::{Command, Update};
-use patchcord::render::picture::{Face, Look, Picture};
+use patchcord::render::picture::{Face, Look, Part, Picture};
 use patchcord::tokens::*;
 use patchcord::ui::Wheel;
 use patchcord::ui::find::Find;
@@ -868,6 +868,33 @@ fn behavior_engine_find_01() {
     assert_eq!(r.app.find_text(), Some("h"));
     r.named(NamedKey::Escape);
     assert_eq!(r.app.find_text(), None);
+
+    // its magnifier the toolbar's, drawn as the closed field's is and where it stands, and what
+    // is typed where «Find a node» stands: nothing moves as it opens
+    let magnifier = |pic: &Picture, words: &str| {
+        let at = pic
+            .labels
+            .iter()
+            .find(|l| l.text == words)
+            .unwrap_or_else(|| panic!("{words} drawn"))
+            .x;
+        let points: Vec<[f32; 2]> = pic
+            .drawn()
+            .into_iter()
+            .filter(|d| d.look == Look::solid(TEXT_DIM) && d.part == Part::Plain)
+            .flat_map(|d| d.points)
+            .filter(|p| p[1] < TOOLBAR_HEIGHT && p[0] < at && p[0] > at - 24.0)
+            .collect();
+        (at, points)
+    };
+    let (closed_at, closed) = magnifier(&r.draw(), "Find a node");
+    r.key("f", true, false);
+    r.key("h", false, false);
+    let (open_at, open) = magnifier(&r.draw(), "h");
+    assert!(!closed.is_empty(), "a magnifier");
+    assert_eq!(open, closed, "the same magnifier, where it stood");
+    assert_eq!(open_at, closed_at, "what is typed where «Find a node» stood");
+    r.named(NamedKey::Escape);
 
     // a magnifier, what is typed, what is found; as wide as it needs, between find-min and
     // find-max; what doesn't fit cut at its start. Where it stands, in the toolbar, is

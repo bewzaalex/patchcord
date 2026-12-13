@@ -1,19 +1,22 @@
 //! The find field (BEHAVIOR-ENGINE-FIND-01..03): what is typed, what it matches, which match is
 //! selected, and how the field looks in the toolbar (design/ui/engine/find.png, toolbar.png «5»).
 
-use crate::render::picture::{Face, Label, Look, Picture, circle, closed, inside};
+use crate::render::picture::{Face, Label, Look, Picture, inside};
 use crate::tokens::Colour;
 use crate::tokens::{FIND_MAX, FIND_MIN, SELECTED, TEXT, TEXT_DIM};
 
 /// `field-height`, as a field to choose from in Devices.
 const HEIGHT: f32 = crate::tokens::FIELD_HEIGHT;
-/// Room round the magnifier and at the field's ends.
+/// Room at the field's right end.
 const PAD: f32 = 6.0;
+/// The magnifier's room from the field's left: the field opens `AROUND` left of where the closed
+/// field's magnifier stands, so its magnifier and its words stand where the closed one's do.
+const BEFORE: f32 = super::toolbar::AROUND;
 /// The magnifier's box, `toolbar-icon`, as the toolbar's; what is typed starts `AFTER_ICON` past
 /// it, and what is found stands `BEFORE_SAID` past the text's room.
 const ICON: f32 = crate::tokens::TOOLBAR_ICON;
 const AFTER_ICON: f32 = 6.0;
-const TEXT_X: f32 = PAD + ICON + AFTER_ICON;
+const TEXT_X: f32 = BEFORE + ICON + AFTER_ICON;
 const BEFORE_SAID: f32 = 14.0;
 /// `size-field`, as a field's words in Devices.
 pub(super) const TEXT_SIZE: f32 = crate::tokens::SIZE_FIELD;
@@ -160,22 +163,12 @@ impl Find {
             edge,
             crate::tokens::FIND_EDGE,
         );
-        // the magnifier: a ring and a handle, as the toolbar's icons are drawn
-        let s = ICON / 16.0;
-        let dim = pic.plain(Look::solid(TEXT_DIM));
-        let (mx, my) = (x + PAD, y + 3.0);
-        pic.line(
-            &closed(circle([mx + 7.0 * s, my + 7.0 * s], 4.6 * s)),
-            1.3,
-            dim,
-        );
-        pic.line(
-            &[
-                [mx + 10.5 * s, my + 10.5 * s],
-                [mx + 14.0 * s, my + 14.0 * s],
-            ],
-            1.3,
-            dim,
+        // the magnifier: the toolbar's, drawn as all its icons are, centred in the field's height
+        super::toolbar::draw_icon(
+            pic,
+            super::toolbar::Icon::Find,
+            [x + BEFORE, y + (HEIGHT - ICON) / 2.0],
+            TEXT_DIM,
         );
         pic.labels.push(Label::new(
             &shown,

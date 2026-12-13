@@ -110,7 +110,5 @@ git keeps its history.
   (review of d62c290).
 - Fit on a graph too wide even at `zoom-min` keeps it centred, cutting its left: its first
   column and «not linked» out of sight. A graph too tall keeps its top.
-- The find field draws its magnifier itself, its line 1.3 wide where the toolbar's icons have
-  1.4: one drawing for both would change its look a little.
 
 ## Ideas
