@@ -18,6 +18,8 @@ git keeps its history.
   other programs' meters (`stream.monitor`). Until then a meter is laid out as any node.
 - Mixer.
 - AppStream metainfo.
+- The README: what it says and shows (what Patchcord is, its screenshots, how to install and
+  start it, its settings), and how it is kept in step with the program.
 - Packaging, beside spec/integration/packaging.md:
   - The install checks (deb-installed, rpm-installed) take the version from prepare only to
     compare `patchcord --version` with it, so GitHub draws a line from prepare to each across
