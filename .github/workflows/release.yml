@@ -483,7 +483,11 @@ jobs:
           flatpak install -y --noninteractive flathub org.flatpak.Builder
           flatpak run --command=flatpak-builder-lint org.flatpak.Builder \
               manifest out/io.github.bewzaalex.Patchcord.yml
-          flatpak run --command=flatpak-builder-lint org.flatpak.Builder repo repo
+          # but Flathub's own hosting, screenshots copied to it: ours stay on GitHub
+          echo '{"io.github.bewzaalex.Patchcord": ["appstream-external-screenshot-url",
+                "appstream-screenshots-not-mirrored-in-ostree"]}' > lint-exceptions.json
+          flatpak run --command=flatpak-builder-lint --filesystem="$PWD" org.flatpak.Builder \
+              --exceptions --user-exceptions "$PWD/lint-exceptions.json" repo repo
 
       - uses: actions/upload-artifact@v7
         with:
