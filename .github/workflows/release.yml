@@ -200,6 +200,32 @@ jobs:
           # X.Y.Z-1~ubuntu24.04: what is before the dash
           version=$(dpkg-deb -f "$(ls ./patchcord_*.deb)" Version)
           patchcord --version | grep -x "Patchcord ${version%%-*}"
+      - name: Started in a headless Weston
+        run: |
+          # its Recommends came with it: the Vulkan drivers, PipeWire
+          DEBIAN_FRONTEND=noninteractive apt-get install -y weston pipewire-bin wireplumber dbus
+          # started as on a desktop, given what one gives and no library it needs: PipeWire,
+          # WirePlumber, a session bus, Weston with no screen in its kiosk shell, the drivers it
+          # recommends; within start-check, 10 s, it runs, PipeWire lists it, and Weston shows
+          # its window: a screenshot no longer Weston's black alone (CONTENT-02)
+          export XDG_RUNTIME_DIR=/tmp/xdg && mkdir -p -m 700 "$XDG_RUNTIME_DIR" && cd /tmp
+          cat > started.sh <<'EOF'
+          set -e
+          pipewire & sleep 1
+          wireplumber &
+          weston --backend=headless --renderer=pixman --shell=kiosk-shell.so \
+              --socket=wayland-1 --debug --width=1280 --height=800 &
+          sleep 2
+          export WAYLAND_DISPLAY=wayland-1
+          weston-screenshooter && mv wayland-screenshot-*.png before.png
+          patchcord & started=$!
+          sleep 10
+          kill -0 "$started"
+          pw-dump | grep -q '"application.name": "patchcord"'
+          weston-screenshooter && mv wayland-screenshot-*.png after.png
+          [ "$(sha256sum < before.png)" != "$(sha256sum < after.png)" ]
+          EOF
+          dbus-run-session -- sh started.sh
 
   # An .rpm for each Fedora release, each architecture (INTEGRATION-PACKAGING-TARGETS-01): built
   # in that release (BUILD-01), without the network (BUILD-02); checked by rpmlint.
@@ -291,6 +317,32 @@ jobs:
           dnf install -y ./*.rpm
           version=$(rpm -q --qf '%{VERSION}' patchcord)
           patchcord --version | grep -x "Patchcord $version"
+      - name: Started in a headless Weston
+        run: |
+          # its Recommends came with it: the Vulkan drivers, PipeWire
+          dnf install -y weston pipewire-utils wireplumber dbus-daemon
+          # started as on a desktop, given what one gives and no library it needs: PipeWire,
+          # WirePlumber, a session bus, Weston with no screen in its kiosk shell, the drivers it
+          # recommends; within start-check, 10 s, it runs, PipeWire lists it, and Weston shows
+          # its window: a screenshot no longer Weston's black alone (CONTENT-02)
+          export XDG_RUNTIME_DIR=/tmp/xdg && mkdir -p -m 700 "$XDG_RUNTIME_DIR" && cd /tmp
+          cat > started.sh <<'EOF'
+          set -e
+          pipewire & sleep 1
+          wireplumber &
+          weston --backend=headless --renderer=pixman --shell=kiosk-shell.so \
+              --socket=wayland-1 --debug --width=1280 --height=800 &
+          sleep 2
+          export WAYLAND_DISPLAY=wayland-1
+          weston-screenshooter && mv wayland-screenshot-*.png before.png
+          patchcord & started=$!
+          sleep 10
+          kill -0 "$started"
+          pw-dump | grep -q '"application.name": "patchcord"'
+          weston-screenshooter && mv wayland-screenshot-*.png after.png
+          [ "$(sha256sum < before.png)" != "$(sha256sum < after.png)" ]
+          EOF
+          dbus-run-session -- sh started.sh
 
   # The PKGBUILD for Arch, its version and the archive's sum written in; checked by namcap, built,
   # installed and asked its version. Arch's image is amd64 only.
@@ -326,6 +378,33 @@ jobs:
           ! grep -q ' E: ' namcap.log
           pacman -U --noconfirm *.pkg.tar.zst
           patchcord --version | grep -x "Patchcord ${{ needs.prepare.outputs.version }}"
+
+      - name: Started in a headless Weston
+        run: |
+          # its optdepends: a Vulkan driver, Mesa's own on the processor, and PipeWire
+          pacman -S --noconfirm --needed weston pipewire wireplumber dbus vulkan-swrast
+          # started as on a desktop, given what one gives and no library it needs: PipeWire,
+          # WirePlumber, a session bus, Weston with no screen in its kiosk shell, the drivers it
+          # recommends; within start-check, 10 s, it runs, PipeWire lists it, and Weston shows
+          # its window: a screenshot no longer Weston's black alone (CONTENT-02)
+          export XDG_RUNTIME_DIR=/tmp/xdg && mkdir -p -m 700 "$XDG_RUNTIME_DIR" && cd /tmp
+          cat > started.sh <<'EOF'
+          set -e
+          pipewire & sleep 1
+          wireplumber &
+          weston --backend=headless --renderer=pixman --shell=kiosk-shell.so \
+              --socket=wayland-1 --debug --width=1280 --height=800 &
+          sleep 2
+          export WAYLAND_DISPLAY=wayland-1
+          weston-screenshooter && mv wayland-screenshot-*.png before.png
+          patchcord & started=$!
+          sleep 10
+          kill -0 "$started"
+          pw-dump | grep -q '"application.name": "patchcord"'
+          weston-screenshooter && mv wayland-screenshot-*.png after.png
+          [ "$(sha256sum < before.png)" != "$(sha256sum < after.png)" ]
+          EOF
+          dbus-run-session -- sh started.sh
 
       - uses: actions/upload-artifact@v7
         with:
