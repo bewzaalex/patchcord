@@ -132,7 +132,10 @@ Every package MUST, before its version is released, be installed into a clean co
 its distribution's release from its archive alone, and there `patchcord --version` MUST answer
 (INTEGRATION-PACKAGING-CONTENT-03); the distribution's checker (`lintian`, `rpmlint`,
 `namcap`, and for the Flatpak `flatpak-builder-lint`) MUST find no error in it. Patchcord's
-tests MUST pass where it is built.
+tests MUST pass where it is built. For the Flatpak the two errors of Flathub's own hosting are
+left out, screenshots copied to it (`appstream-external-screenshot-url`,
+`appstream-screenshots-not-mirrored-in-ostree`): the Flatpak is handed out on GitHub alone
+(HANDED-01), and its screenshots stay where they are, so a software centre finds them.
 
 Acceptance: the release workflow, for each package.
 
