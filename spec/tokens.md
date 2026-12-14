@@ -168,8 +168,8 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `devices-name-min` | 90 px | Devices' DEVICE column at its narrowest |
 | `devices-profile-min` | 130 px | its PROFILE at its narrowest |
 | `devices-route-min` | 100 px | each of its DEFAULT INPUT and OUTPUT at its narrowest |
-| `small-width` | `inspector-min` and Devices' least width (UI-ENGINE-DEVICES-03): 836 px | a window narrower is small: one panel at a time (BEHAVIOR-ENGINE-PANELS-01) |
-| `small-height` | `toolbar-height`, two `devices-row`s and twice `uth-min`: 392 px | a window lower is small, as above |
+| `small-width` | 700 px | a window narrower is small: one panel at a time (BEHAVIOR-ENGINE-PANELS-01) |
+| `small-height` | 450 px | a window lower is small, as above |
 | `shadow-blur` | 10 px | how soft a shadow is: its blur's standard deviation |
 | `shadow-drop` | 6 px | how far below a list of Devices its shadow falls |
 | `scene-light-middle` | 50 %, 45 % | where `scene-light` is brightest: across the graph's room's width, down its height |
