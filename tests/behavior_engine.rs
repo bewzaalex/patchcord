@@ -1144,7 +1144,7 @@ fn behavior_keys_rules_04() {
 #[test]
 fn behavior_keys_rules_02() {
     let mut r = running();
-    // a change to links, so Ctrl+Z has one to undo
+    // a change to links undone, so Ctrl+Shift+Z has one to do again
     r.click(r.link_middle(51));
     r.named(NamedKey::Delete);
     let asked = r.asked();
@@ -1152,6 +1152,19 @@ fn behavior_keys_rules_02() {
         request: request(&asked[0]),
         result: Ok(None),
     });
+    r.send(Update::Remove(51));
+    r.key("z", true, false);
+    let asked = r.asked();
+    r.send(Update::Done {
+        request: request(&asked[0]),
+        result: Ok(Some(55)),
+    });
+    r.send(Update::Put(
+        Dump::new()
+            .link(55, (10, 12), (20, 22), "active")
+            .0
+            .remove(0),
+    ));
     // the find field open: A and I are typed, not answered by the graph
     let window = r.app.graph_room();
     r.key("f", true, false);
@@ -1163,9 +1176,10 @@ fn behavior_keys_rules_02() {
     r.key("z", true, false);
     assert_eq!(r.app.find_text(), Some("a"));
     assert!(r.asked().is_empty(), "no link put back");
-    // Ctrl+Shift+Z: the field doesn't name it, so it isn't the field's undo
+    // Ctrl+Shift+Z: nothing in the field, and never a link done again
     r.key("z", true, true);
     assert_eq!(r.app.find_text(), Some("a"));
+    assert!(r.asked().is_empty(), "the link not taken away again");
     // Delete in the field: never a link
     r.named(NamedKey::Escape);
     r.click(r.link_middle(50));

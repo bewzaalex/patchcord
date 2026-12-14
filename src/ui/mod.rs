@@ -577,11 +577,13 @@ impl App {
                 self.selection = None;
                 self.refocus();
             }
-            // Ctrl+Z its own; Ctrl+Shift+Z it doesn't name, so it goes to Engine
-            Key::Character(c) if ctrl && !shift && c.eq_ignore_ascii_case("z") => {
-                f.undo();
-                self.selection = None;
-                self.refocus();
+            // Ctrl+Z its own; Ctrl+Shift+Z nothing, never a link (spec/behavior/keys.md)
+            Key::Character(c) if ctrl && c.eq_ignore_ascii_case("z") => {
+                if !shift {
+                    f.undo();
+                    self.selection = None;
+                    self.refocus();
+                }
             }
             Key::Character(c) if ctrl && c.eq_ignore_ascii_case("f") => {}
             // the letter after the caret, which stands at the end: nothing; never a link
