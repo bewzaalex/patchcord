@@ -130,7 +130,8 @@ fn ui_engine_uth_02() {
 
 #[test]
 fn ui_engine_uth_03() {
-    for name in ["typical", "stress"] {
+    // showcase too: it has the core
+    for name in ["typical", "stress", "showcase"] {
         let objects = common::test_objects(name);
         let rows = object_rows(&objects);
         assert_eq!(rows.len(), objects.all().count(), "every object a row");
@@ -160,6 +161,7 @@ fn ui_engine_uth_03() {
                 "Client" => Some("application.name"),
                 "Metadata" => Some("metadata.name"),
                 "Device" => Some("device.name"),
+                "Core" => Some("core.name"),
                 _ => None,
             };
             if let Some(key) = key {
