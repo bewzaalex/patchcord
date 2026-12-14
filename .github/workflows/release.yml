@@ -397,6 +397,22 @@ jobs:
           su builder -c 'makepkg --noconfirm'
           namcap *.pkg.tar.zst | tee namcap.log
           ! grep -q ' E: ' namcap.log
+          # what it holds, against CONTENT-01's table; its description saying Wayland only
+          pkg=$(ls patchcord-*.pkg.tar.zst)
+          files=$(tar -tf "$pkg" | sed 's|^|/|')
+          for want in \
+              /usr/bin/patchcord \
+              /usr/share/applications/io.github.bewzaalex.Patchcord.desktop \
+              /usr/share/icons/hicolor/scalable/apps/io.github.bewzaalex.Patchcord.svg \
+              /usr/share/metainfo/io.github.bewzaalex.Patchcord.metainfo.xml \
+              /usr/share/man/man1/patchcord.1.gz \
+              /usr/share/licenses/patchcord/LICENSE \
+              /usr/share/licenses/patchcord/THIRD-PARTY-LICENSES \
+              /usr/share/doc/patchcord/README.md
+          do
+            echo "$files" | grep -qx "$want" || { echo "missing: $want"; exit 1; }
+          done
+          pacman -Qip "$pkg" | grep '^Description' | grep -q 'Wayland only'
           pacman -U --noconfirm *.pkg.tar.zst
           patchcord --version | grep -x "Patchcord ${{ needs.prepare.outputs.version }}"
 
@@ -476,6 +492,19 @@ jobs:
               "out/patchcord-$version-${{ matrix.arch.name }}.flatpak" io.github.bewzaalex.Patchcord
           flatpak install -y --noninteractive out/*.flatpak
           flatpak run io.github.bewzaalex.Patchcord --version | grep -x "Patchcord $version"
+          # what it holds, against CONTENT-01's table, under /app; its metainfo saying Wayland only
+          app=$(flatpak info --show-location io.github.bewzaalex.Patchcord)/files
+          for want in \
+              bin/patchcord \
+              share/applications/io.github.bewzaalex.Patchcord.desktop \
+              share/icons/hicolor/scalable/apps/io.github.bewzaalex.Patchcord.svg \
+              share/metainfo/io.github.bewzaalex.Patchcord.metainfo.xml \
+              share/licenses/io.github.bewzaalex.Patchcord/LICENSE \
+              share/licenses/io.github.bewzaalex.Patchcord/THIRD-PARTY-LICENSES
+          do
+            [ -e "$app/$want" ] || { echo "missing: /app/$want"; exit 1; }
+          done
+          grep -q 'Wayland only' "$app/share/metainfo/io.github.bewzaalex.Patchcord.metainfo.xml"
 
       - name: Checked by Flathub's linter
         run: |
