@@ -57,6 +57,19 @@ LIGHT_STOPS = [(0, '#302f31'), (.55, '#1e1f22'), (1, '#111214')]
 GROUND = BG
 
 
+def shadow(out, clip, shapes, key):
+    """The panels' one shadow on the graph (UI-ENGINE-LINE-02): every panel's shape, as one,
+    blurred `shadow-blur`, no drop, within the window `clip` (x, y, w, h); drawn after the graph,
+    before any panel, as devices.py draws it."""
+    x, y, w, h = clip
+    out.append(f'<defs><filter id="soft{key}" x="-20%" y="-20%" width="140%" height="140%">'
+               f'<feGaussianBlur stdDeviation="10"/></filter>'
+               f'<clipPath id="shade{key}"><rect x="{x}" y="{y}" width="{w}" height="{h}"/></clipPath></defs>')
+    out.append(f'<g clip-path="url(#shade{key})"><g opacity=".8" filter="url(#soft{key})">'
+               + ''.join(f'<rect x="{a}" y="{b}" width="{c}" height="{d}" fill="#000"/>' for a, b, c, d in shapes)
+               + '</g></g>')
+
+
 def lit(out, x, y, w, h, key, at=(0, 0)):
     """The graph's room's ground, lit (scene-light); `at`: how far the graph drawn over it is
     moved, so what takes the ground's colour takes the light where it stands."""
@@ -458,11 +471,22 @@ def combined_graph():
                 groups=[('combine-sink', ['cs'] + [o['key'] for o in outs], [('cs', [o['key'] for o in outs])])])
 
 
-def panel(out, y, title, draw, width=1480):
-    body = []
-    bottom = draw(body, y + 44)
-    out.append(f'<rect x="20" y="{y}" width="{width}" height="{bottom - y + 24}" rx="8" fill="{BG}" stroke="{LINE}"/>')
+def panel(out, y, title, draw, width=1480, light=True):
+    """A sheet's panel; the graph in it on its room's ground, lit (UI-ENGINE-LIGHT-01), unless
+    the panel lights its own window (`light` false)."""
+    global GROUND
+    bottom = draw([], y + 44)  # how far down it goes, so its ground is lit before it is drawn
+    height = bottom - y + 24
+    out.append(f'<rect x="20" y="{y}" width="{width}" height="{height}" rx="8" fill="{BG}" stroke="{LINE}"/>')
+    if light:
+        out.append(f'<defs><clipPath id="room{y}"><rect x="20" y="{y}" width="{width}" height="{height}" rx="8"/>'
+                   f'</clipPath></defs><g clip-path="url(#room{y})">')
+        lit(out, 20, y + 30, width, height - 30, f'room{y}')
+        out.append('</g>')
     out.append(f'<text x="36" y="{y + 22}" font-family="{MONO}" font-size="11" fill="#d99a3c" letter-spacing="1">{esc(title)}</text>')
+    body = []
+    draw(body, y + 44)
+    GROUND = BG
     out.extend(body)
     return bottom + 44
 

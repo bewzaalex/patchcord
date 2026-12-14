@@ -9,8 +9,8 @@ import toolbar as TB
 import inspector as INSP
 import uth as UTH
 
-W, H = 1448, 420          # one window drawn
-IW, UH = 300, 150        # the inspector's width, Under the hood's height, in it
+W, H = 1448, 460          # one window drawn, no lower than small-height (BEHAVIOR-ENGINE-PANELS-01)
+IW, UH = 320, 160        # the inspector's width, Under the hood's height, in it: their least
 
 
 def window(o, x, y, edge, inspector_state, uth_state):
@@ -20,10 +20,15 @@ def window(o, x, y, edge, inspector_state, uth_state):
     cid = f'w{x}_{y}'
     o.append(f'<clipPath id="{cid}"><rect x="{x}" y="{y}" width="{W}" height="{H}" rx="6"/></clipPath>')
     o.append(f'<g clip-path="url(#{cid})"><rect x="{x}" y="{y}" width="{W}" height="{H}" fill="{L.BG}"/>')
+    gx, uy = x + W - IW, y + H - UH
+    # the graph's room lit (UI-ENGINE-LIGHT-01)
+    L.lit(o, x, y + TB.H, W - IW, uy - y - TB.H, cid)
     g = []
     L.scene(x, y + 30, g, **L.GRAPH)
+    L.GROUND = L.BG
     o.extend(g)
-    gx, uy = x + W - IW, y + H - UH
+    # the panels' one shadow on the graph (UI-ENGINE-LINE-02)
+    L.shadow(o, (x, y + TB.H, W, H - TB.H), [(gx, y + TB.H, IW, uy - y - TB.H), (x, uy, W, UH)], cid)
     # the panels as their own mockups draw them: the inspector empty, Under the hood's SYSTEM
     INSP.inspector(o, gx, y + TB.H, IW, uy - y - TB.H, None)
     UTH.under_the_hood(o, x, uy, W, UH, 'SYSTEM')

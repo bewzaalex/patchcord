@@ -5,15 +5,17 @@
 <rect x="20" y="60" width="1480" height="470" rx="8" fill="#23262b" stroke="#3a3e46"/>
 <text x="36" y="82" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">1 · A NOTICE: GOES BY ITSELF, A RING ROUND ITS CROSS SHOWING THE TIME LEFT; THE CROSS CLOSES IT SOONER</text>
 <defs><clipPath id="vp96"><rect x="36" y="96" width="1448" height="420"/></clipPath></defs>
-<g clip-path="url(#vp96)"><rect x="36" y="96" width="1448" height="420" fill="#1d1f23"/>
+<g clip-path="url(#vp96)">
+<defs><radialGradient id="lightvp96" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgvp96" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(36,96) scale(1448,420)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
+<rect x="36" y="96" width="1448" height="420" fill="url(#lightvp96)"/>
 <text x="36" y="875" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
 <line x1="36" y1="883" x2="1456" y2="883" stroke="#3a3e46"/>
 <path d="M648,106 H646 A8,8 0 0 0 638,114 V204 A8,8 0 0 0 646,212 H1166 A8,8 0 0 0 1174,204 V114 A8,8 0 0 0 1166,106 H896.5" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
 <text x="654" y="109.2" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">PIPEWIRE · FILTER-CHAIN · INTERNALLY LINKED</text>
-<path d="M880,142 C906,142 906,142 930,142" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
+<path d="M880,142 C906,142 906,142 930,142" stroke="#8b9098" stroke-dasharray="5 4" fill="none" marker-end="url(#arr)"/>
 <path d="M68,463 H66 A8,8 0 0 0 58,471 V544 A8,8 0 0 0 66,552 H586 A8,8 0 0 0 594,544 V471 A8,8 0 0 0 586,463 H311.0" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
 <text x="74" y="466.2" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">WIREPLUMBER · LOOPBACK · INTERNALLY LINKED</text>
-<path d="M300,499 C326,499 326,499 350,499" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
+<path d="M300,499 C326,499 326,499 350,499" stroke="#8b9098" stroke-dasharray="5 4" fill="none" marker-end="url(#arr)"/>
 <path d="M296,173.5 C471.0,173.5 471.0,173.5 646,173.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
 <path d="M296,190.5 C471.0,190.5 471.0,190.5 646,190.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
 <path d="M1166,173.5 C1206,173.5 1186,285.5 1226,285.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
@@ -216,8 +218,8 @@
 <path d="M585.2,815.5 H514.5 A8,8 0 0 0 514.5,831.5 H585.2 Z" fill="#363a41"/>
 <circle cx="586" cy="823.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="576" y="827.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
-<circle cx="471.0" cy="788.0" r="11" fill="#ff3b3b" stroke="#1d1f23" stroke-width="2"/>
-<path d="M466.5,783.5 L475.5,792.5 M475.5,783.5 L466.5,792.5" stroke="#1d1f23" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="471.0" cy="788.0" r="11" fill="#ff3b3b" stroke="url(#lightgvp96)" stroke-width="2"/>
+<path d="M466.5,783.5 L475.5,792.5 M475.5,783.5 L466.5,792.5" stroke="url(#lightgvp96)" stroke-width="2.4" stroke-linecap="round"/>
 <rect x="368.625" y="803.0" width="204.75" height="17" rx="4" fill="#0f1013" stroke="#ff3b3b"/>
 <text x="471.0" y="815.0" font-family="Inter, sans-serif" font-size="10" fill="#ff3b3b" text-anchor="middle">error changing node state: Device or reso…</text>
 <rect x="66" y="909" width="230" height="86" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
@@ -247,15 +249,17 @@
 <rect x="20" y="550" width="1480" height="470" rx="8" fill="#23262b" stroke="#3a3e46"/>
 <text x="36" y="572" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">2 · AN ERROR: NO RING, IT STAYS TILL CLOSED; THE SPINE'S COLOUR SAYS ITS SEVERITY</text>
 <defs><clipPath id="vp586"><rect x="36" y="586" width="1448" height="420"/></clipPath></defs>
-<g clip-path="url(#vp586)"><rect x="36" y="586" width="1448" height="420" fill="#1d1f23"/>
+<g clip-path="url(#vp586)">
+<defs><radialGradient id="lightvp586" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgvp586" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(36,586) scale(1448,420)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
+<rect x="36" y="586" width="1448" height="420" fill="url(#lightvp586)"/>
 <text x="36" y="1365" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
 <line x1="36" y1="1373" x2="1456" y2="1373" stroke="#3a3e46"/>
 <path d="M648,596 H646 A8,8 0 0 0 638,604 V694 A8,8 0 0 0 646,702 H1166 A8,8 0 0 0 1174,694 V604 A8,8 0 0 0 1166,596 H896.5" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
 <text x="654" y="599.2" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">PIPEWIRE · FILTER-CHAIN · INTERNALLY LINKED</text>
-<path d="M880,632 C906,632 906,632 930,632" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
+<path d="M880,632 C906,632 906,632 930,632" stroke="#8b9098" stroke-dasharray="5 4" fill="none" marker-end="url(#arr)"/>
 <path d="M68,953 H66 A8,8 0 0 0 58,961 V1034 A8,8 0 0 0 66,1042 H586 A8,8 0 0 0 594,1034 V961 A8,8 0 0 0 586,953 H311.0" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
 <text x="74" y="956.2" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">WIREPLUMBER · LOOPBACK · INTERNALLY LINKED</text>
-<path d="M300,989 C326,989 326,989 350,989" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
+<path d="M300,989 C326,989 326,989 350,989" stroke="#8b9098" stroke-dasharray="5 4" fill="none" marker-end="url(#arr)"/>
 <path d="M296,663.5 C471.0,663.5 471.0,663.5 646,663.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
 <path d="M296,680.5 C471.0,680.5 471.0,680.5 646,680.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
 <path d="M1166,663.5 C1206,663.5 1186,775.5 1226,775.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
@@ -458,8 +462,8 @@
 <path d="M585.2,1305.5 H514.5 A8,8 0 0 0 514.5,1321.5 H585.2 Z" fill="#363a41"/>
 <circle cx="586" cy="1313.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="576" y="1317.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
-<circle cx="471.0" cy="1278.0" r="11" fill="#ff3b3b" stroke="#1d1f23" stroke-width="2"/>
-<path d="M466.5,1273.5 L475.5,1282.5 M475.5,1273.5 L466.5,1282.5" stroke="#1d1f23" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="471.0" cy="1278.0" r="11" fill="#ff3b3b" stroke="url(#lightgvp586)" stroke-width="2"/>
+<path d="M466.5,1273.5 L475.5,1282.5 M475.5,1273.5 L466.5,1282.5" stroke="url(#lightgvp586)" stroke-width="2.4" stroke-linecap="round"/>
 <rect x="368.625" y="1293.0" width="204.75" height="17" rx="4" fill="#0f1013" stroke="#ff3b3b"/>
 <text x="471.0" y="1305.0" font-family="Inter, sans-serif" font-size="10" fill="#ff3b3b" text-anchor="middle">error changing node state: Device or reso…</text>
 <rect x="66" y="1399" width="230" height="86" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
@@ -487,15 +491,17 @@
 <rect x="20" y="1040" width="1480" height="470" rx="8" fill="#23262b" stroke="#3a3e46"/>
 <text x="36" y="1062" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">3 · SEVERAL, THE NEWEST AT THE BOTTOM; ONE WIDTH FOR ALL; A LONG ONE GROWS IN HEIGHT</text>
 <defs><clipPath id="vp1076"><rect x="36" y="1076" width="1448" height="420"/></clipPath></defs>
-<g clip-path="url(#vp1076)"><rect x="36" y="1076" width="1448" height="420" fill="#1d1f23"/>
+<g clip-path="url(#vp1076)">
+<defs><radialGradient id="lightvp1076" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgvp1076" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(36,1076) scale(1448,420)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
+<rect x="36" y="1076" width="1448" height="420" fill="url(#lightvp1076)"/>
 <text x="36" y="1855" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
 <line x1="36" y1="1863" x2="1456" y2="1863" stroke="#3a3e46"/>
 <path d="M648,1086 H646 A8,8 0 0 0 638,1094 V1184 A8,8 0 0 0 646,1192 H1166 A8,8 0 0 0 1174,1184 V1094 A8,8 0 0 0 1166,1086 H896.5" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
 <text x="654" y="1089.2" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">PIPEWIRE · FILTER-CHAIN · INTERNALLY LINKED</text>
-<path d="M880,1122 C906,1122 906,1122 930,1122" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
+<path d="M880,1122 C906,1122 906,1122 930,1122" stroke="#8b9098" stroke-dasharray="5 4" fill="none" marker-end="url(#arr)"/>
 <path d="M68,1443 H66 A8,8 0 0 0 58,1451 V1524 A8,8 0 0 0 66,1532 H586 A8,8 0 0 0 594,1524 V1451 A8,8 0 0 0 586,1443 H311.0" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
 <text x="74" y="1446.2" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">WIREPLUMBER · LOOPBACK · INTERNALLY LINKED</text>
-<path d="M300,1479 C326,1479 326,1479 350,1479" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
+<path d="M300,1479 C326,1479 326,1479 350,1479" stroke="#8b9098" stroke-dasharray="5 4" fill="none" marker-end="url(#arr)"/>
 <path d="M296,1153.5 C471.0,1153.5 471.0,1153.5 646,1153.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
 <path d="M296,1170.5 C471.0,1170.5 471.0,1170.5 646,1170.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
 <path d="M1166,1153.5 C1206,1153.5 1186,1265.5 1226,1265.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
@@ -698,8 +704,8 @@
 <path d="M585.2,1795.5 H514.5 A8,8 0 0 0 514.5,1811.5 H585.2 Z" fill="#363a41"/>
 <circle cx="586" cy="1803.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="576" y="1807.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
-<circle cx="471.0" cy="1768.0" r="11" fill="#ff3b3b" stroke="#1d1f23" stroke-width="2"/>
-<path d="M466.5,1763.5 L475.5,1772.5 M475.5,1763.5 L466.5,1772.5" stroke="#1d1f23" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="471.0" cy="1768.0" r="11" fill="#ff3b3b" stroke="url(#lightgvp1076)" stroke-width="2"/>
+<path d="M466.5,1763.5 L475.5,1772.5 M475.5,1763.5 L466.5,1772.5" stroke="url(#lightgvp1076)" stroke-width="2.4" stroke-linecap="round"/>
 <rect x="368.625" y="1783.0" width="204.75" height="17" rx="4" fill="#0f1013" stroke="#ff3b3b"/>
 <text x="471.0" y="1795.0" font-family="Inter, sans-serif" font-size="10" fill="#ff3b3b" text-anchor="middle">error changing node state: Device or reso…</text>
 <rect x="66" y="1889" width="230" height="86" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
@@ -739,15 +745,17 @@
 <rect x="20" y="1530" width="1480" height="470" rx="8" fill="#23262b" stroke="#3a3e46"/>
 <text x="36" y="1552" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">4 · A NARROWER WINDOW: THE TOASTS NARROWER WITH IT, THE TEXT ON MORE LINES</text>
 <defs><clipPath id="vp1566"><rect x="36" y="1566" width="900" height="420"/></clipPath></defs>
-<g clip-path="url(#vp1566)"><rect x="36" y="1566" width="900" height="420" fill="#1d1f23"/>
+<g clip-path="url(#vp1566)">
+<defs><radialGradient id="lightvp1566" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgvp1566" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(36,1566) scale(900,420)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
+<rect x="36" y="1566" width="900" height="420" fill="url(#lightvp1566)"/>
 <text x="36" y="2345" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
 <line x1="36" y1="2353" x2="1456" y2="2353" stroke="#3a3e46"/>
 <path d="M648,1576 H646 A8,8 0 0 0 638,1584 V1674 A8,8 0 0 0 646,1682 H1166 A8,8 0 0 0 1174,1674 V1584 A8,8 0 0 0 1166,1576 H896.5" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
 <text x="654" y="1579.2" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">PIPEWIRE · FILTER-CHAIN · INTERNALLY LINKED</text>
-<path d="M880,1612 C906,1612 906,1612 930,1612" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
+<path d="M880,1612 C906,1612 906,1612 930,1612" stroke="#8b9098" stroke-dasharray="5 4" fill="none" marker-end="url(#arr)"/>
 <path d="M68,1933 H66 A8,8 0 0 0 58,1941 V2014 A8,8 0 0 0 66,2022 H586 A8,8 0 0 0 594,2014 V1941 A8,8 0 0 0 586,1933 H311.0" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
 <text x="74" y="1936.2" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">WIREPLUMBER · LOOPBACK · INTERNALLY LINKED</text>
-<path d="M300,1969 C326,1969 326,1969 350,1969" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
+<path d="M300,1969 C326,1969 326,1969 350,1969" stroke="#8b9098" stroke-dasharray="5 4" fill="none" marker-end="url(#arr)"/>
 <path d="M296,1643.5 C471.0,1643.5 471.0,1643.5 646,1643.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
 <path d="M296,1660.5 C471.0,1660.5 471.0,1660.5 646,1660.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
 <path d="M1166,1643.5 C1206,1643.5 1186,1755.5 1226,1755.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
@@ -950,8 +958,8 @@
 <path d="M585.2,2285.5 H514.5 A8,8 0 0 0 514.5,2301.5 H585.2 Z" fill="#363a41"/>
 <circle cx="586" cy="2293.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="576" y="2297.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
-<circle cx="471.0" cy="2258.0" r="11" fill="#ff3b3b" stroke="#1d1f23" stroke-width="2"/>
-<path d="M466.5,2253.5 L475.5,2262.5 M475.5,2253.5 L466.5,2262.5" stroke="#1d1f23" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="471.0" cy="2258.0" r="11" fill="#ff3b3b" stroke="url(#lightgvp1566)" stroke-width="2"/>
+<path d="M466.5,2253.5 L475.5,2262.5 M475.5,2253.5 L466.5,2262.5" stroke="url(#lightgvp1566)" stroke-width="2.4" stroke-linecap="round"/>
 <rect x="368.625" y="2273.0" width="204.75" height="17" rx="4" fill="#0f1013" stroke="#ff3b3b"/>
 <text x="471.0" y="2285.0" font-family="Inter, sans-serif" font-size="10" fill="#ff3b3b" text-anchor="middle">error changing node state: Device or reso…</text>
 <rect x="66" y="2379" width="230" height="86" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
@@ -989,15 +997,17 @@
 <rect x="20" y="2020" width="1480" height="470" rx="8" fill="#23262b" stroke="#3a3e46"/>
 <text x="36" y="2042" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">5 · THE CONNECTION TO PIPEWIRE LOST: NO CROSS, IT CAN'T BE CLOSED; IT GOES ONCE CONNECTED AGAIN</text>
 <defs><clipPath id="vp2056"><rect x="36" y="2056" width="1448" height="420"/></clipPath></defs>
-<g clip-path="url(#vp2056)"><rect x="36" y="2056" width="1448" height="420" fill="#1d1f23"/>
+<g clip-path="url(#vp2056)">
+<defs><radialGradient id="lightvp2056" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgvp2056" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(36,2056) scale(1448,420)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
+<rect x="36" y="2056" width="1448" height="420" fill="url(#lightvp2056)"/>
 <text x="36" y="2835" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
 <line x1="36" y1="2843" x2="1456" y2="2843" stroke="#3a3e46"/>
 <path d="M648,2066 H646 A8,8 0 0 0 638,2074 V2164 A8,8 0 0 0 646,2172 H1166 A8,8 0 0 0 1174,2164 V2074 A8,8 0 0 0 1166,2066 H896.5" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
 <text x="654" y="2069.2" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">PIPEWIRE · FILTER-CHAIN · INTERNALLY LINKED</text>
-<path d="M880,2102 C906,2102 906,2102 930,2102" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
+<path d="M880,2102 C906,2102 906,2102 930,2102" stroke="#8b9098" stroke-dasharray="5 4" fill="none" marker-end="url(#arr)"/>
 <path d="M68,2423 H66 A8,8 0 0 0 58,2431 V2504 A8,8 0 0 0 66,2512 H586 A8,8 0 0 0 594,2504 V2431 A8,8 0 0 0 586,2423 H311.0" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
 <text x="74" y="2426.2" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">WIREPLUMBER · LOOPBACK · INTERNALLY LINKED</text>
-<path d="M300,2459 C326,2459 326,2459 350,2459" stroke="#8b9098" stroke-dasharray="3 3" fill="none" marker-end="url(#arr)"/>
+<path d="M300,2459 C326,2459 326,2459 350,2459" stroke="#8b9098" stroke-dasharray="5 4" fill="none" marker-end="url(#arr)"/>
 <path d="M296,2133.5 C471.0,2133.5 471.0,2133.5 646,2133.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
 <path d="M296,2150.5 C471.0,2150.5 471.0,2150.5 646,2150.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
 <path d="M1166,2133.5 C1206,2133.5 1186,2245.5 1226,2245.5" stroke="#f6aca0" stroke-width="1.8" fill="none"/>
@@ -1200,8 +1210,8 @@
 <path d="M585.2,2775.5 H514.5 A8,8 0 0 0 514.5,2791.5 H585.2 Z" fill="#363a41"/>
 <circle cx="586" cy="2783.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="576" y="2787.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
-<circle cx="471.0" cy="2748.0" r="11" fill="#ff3b3b" stroke="#1d1f23" stroke-width="2"/>
-<path d="M466.5,2743.5 L475.5,2752.5 M475.5,2743.5 L466.5,2752.5" stroke="#1d1f23" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="471.0" cy="2748.0" r="11" fill="#ff3b3b" stroke="url(#lightgvp2056)" stroke-width="2"/>
+<path d="M466.5,2743.5 L475.5,2752.5 M475.5,2743.5 L466.5,2752.5" stroke="url(#lightgvp2056)" stroke-width="2.4" stroke-linecap="round"/>
 <rect x="368.625" y="2763.0" width="204.75" height="17" rx="4" fill="#0f1013" stroke="#ff3b3b"/>
 <text x="471.0" y="2775.0" font-family="Inter, sans-serif" font-size="10" fill="#ff3b3b" text-anchor="middle">error changing node state: Device or reso…</text>
 <rect x="66" y="2869" width="230" height="86" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>

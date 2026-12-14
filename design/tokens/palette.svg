@@ -273,6 +273,30 @@
 <path d="M300.8,1018.5 H376.7 A8,8 0 0 1 376.7,1034.5 H300.8 Z" fill="#363a41"/>
 <circle cx="300" cy="1026.5" r="4.6" fill="#63b092" stroke="#111215" stroke-width="1.8"/>
 <text x="310" y="1030.0" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" text-anchor="start">playback_SR</text>
+<path d="M529.2,899.5 H459.0 A8,8 0 0 0 459.0,915.5 H529.2 Z" fill="#363a41"/>
+<circle cx="530" cy="907.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="520" y="911.0" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M529.2,916.5 H459.0 A8,8 0 0 0 459.0,932.5 H529.2 Z" fill="#363a41"/>
+<circle cx="530" cy="924.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="520" y="928.0" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
+<path d="M529.2,933.5 H459.0 A8,8 0 0 0 459.0,949.5 H529.2 Z" fill="#363a41"/>
+<circle cx="530" cy="941.5" r="4.6" fill="#db8916" stroke="#111215" stroke-width="1.8"/>
+<text x="520" y="945.0" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" text-anchor="end">monitor_FC</text>
+<path d="M529.2,950.5 H453.3 A8,8 0 0 0 453.3,966.5 H529.2 Z" fill="#363a41"/>
+<circle cx="530" cy="958.5" r="4.6" fill="#d9d85a" stroke="#111215" stroke-width="1.8"/>
+<text x="520" y="962.0" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" text-anchor="end">monitor_LFE</text>
+<path d="M529.2,967.5 H459.0 A8,8 0 0 0 459.0,983.5 H529.2 Z" fill="#363a41"/>
+<circle cx="530" cy="975.5" r="4.6" fill="#54edb7" stroke="#111215" stroke-width="1.8"/>
+<text x="520" y="979.0" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" text-anchor="end">monitor_RL</text>
+<path d="M529.2,984.5 H459.0 A8,8 0 0 0 459.0,1000.5 H529.2 Z" fill="#363a41"/>
+<circle cx="530" cy="992.5" r="4.6" fill="#54edb7" stroke="#111215" stroke-width="1.8"/>
+<text x="520" y="996.0" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" text-anchor="end">monitor_RR</text>
+<path d="M529.2,1001.5 H459.0 A8,8 0 0 0 459.0,1017.5 H529.2 Z" fill="#363a41"/>
+<circle cx="530" cy="1009.5" r="4.6" fill="#63b092" stroke="#111215" stroke-width="1.8"/>
+<text x="520" y="1013.0" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" text-anchor="end">monitor_SL</text>
+<path d="M529.2,1018.5 H459.0 A8,8 0 0 0 459.0,1034.5 H529.2 Z" fill="#363a41"/>
+<circle cx="530" cy="1026.5" r="4.6" fill="#63b092" stroke="#111215" stroke-width="1.8"/>
+<text x="520" y="1030.0" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8" text-anchor="end">monitor_SR</text>
 <rect x="570" y="852" width="230" height="120" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
 <text x="582" y="869" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">UMC404HD · pro audio</text>
 <text x="582" y="883" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">66 · Audio/Source</text>

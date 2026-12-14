@@ -36,7 +36,7 @@ OBJECTS = [  # id, type, version, serial, the name PipeWire gives it
     (39, 'PipeWire:Interface:Metadata', 3, 39, 'settings'),
     (47, 'PipeWire:Interface:Node', 3, 4994, 'alsa_output.usb-Focusrite_Scarlett_2i2-00.analog-stereo'),
     (48, 'PipeWire:Interface:Node', 3, 4995, 'alsa_input.usb-Focusrite_Scarlett_2i2-00.analog-stereo'),
-    (52, 'PipeWire:Interface:Port', 3, 5003, 'playback_FL'),
+    (54, 'PipeWire:Interface:Port', 3, 5003, 'playback_FL'),
     (71, 'PipeWire:Interface:Node', 3, 6011, 'Firefox'),
     (85, 'PipeWire:Interface:Link', 3, 7636, ''),
     (238, 'PipeWire:Interface:Device', 3, 238, 'alsa_card.usb-Focusrite_Scarlett_2i2-00'),
@@ -61,7 +61,7 @@ EVENTS = [
 ]
 MESSAGES = [  # time, error or notice, what Patchcord said, word for word
     ('12:01:07.412', 'notice', "In ~/.config/patchcord/config.toml, undo.steps = -5 can't be used: it must be a whole number from 1. Patchcord uses 100 until you change it."),
-    ('12:03:58.230', 'error', "PipeWire didn't make the link from Firefox output_FL to HDMI playback_FL: link-factory: can't link ports 76 and 57: Operation not permitted."),
+    ('12:03:58.230', 'error', "PipeWire didn't make the link from Firefox output_FL to Radeon HDMI / DisplayPort 1 Output playback_FL: link-factory: can't link ports 76 and 57: Operation not permitted."),
     ('12:05:12.901', 'error', "Patchcord lost its connection to PipeWire: connection error. What is shown is as it was then, and changes can't be made until it connects again; it tries every 3 s."),
     ('12:05:16.022', 'notice', 'Patchcord is connected to PipeWire again. The graph is read afresh, and changes can be made.'),
 ]
@@ -227,6 +227,8 @@ if __name__ == '__main__':
         out.append(f'<rect x="20" y="{y}" width="1480" height="{GH + UH + 60}" rx="8" fill="{L.BG}" stroke="{L.LINE}"/>')
         out.append(f'<text x="36" y="{y + 22}" font-family="{L.MONO}" font-size="10.5" fill="#d99a3c" letter-spacing="1">{L.esc(title)}</text>')
         viewport(out, 36, y + 36 + TB.H, 1448, GH - TB.H, sel)
+        # the panel's shadow on the graph (UI-ENGINE-LINE-02)
+        L.shadow(out, (36, y + 36 + TB.H, 1448, GH + UH - TB.H), [(36, y + 36 + GH, 1448, UH)], f'u{y}')
         under_the_hood(out, 36, y + 36 + GH, 1448, UH, tab)
         TB.strip(out, 36, y + 36, 1448, uth=True)
         y += GH + UH + 80

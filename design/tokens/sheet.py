@@ -141,7 +141,7 @@ def eblock(x, y, name, origin, ins=(), outs=(), media='audio', nid=0, cls=''):
             out.append(f'<text x="{tx}" y="{py + 3.5}" font-family="{MONO}" font-size="9.5" fill="{TEXT}" text-anchor="{anc}">{esc(p)}</text>')
     return h
 heights = [eblock(30, y, 'Ryzen HD Audio · Surround 5.1', 'hardware', nid=58, cls='Audio/Sink', ins=['playback_FL', 'playback_FR', 'playback_FC', 'playback_LFE', 'playback_RL', 'playback_RR'], outs=['monitor_FL', 'monitor_FR', 'monitor_FC', 'monitor_LFE', 'monitor_RL', 'monitor_RR']),
-eblock(300, y, 'Radeon HDMI · Surround 7.1', 'hardware', nid=61, cls='Audio/Sink', ins=['playback_FL', 'playback_FR', 'playback_FC', 'playback_LFE', 'playback_RL', 'playback_RR', 'playback_SL', 'playback_SR']),
+eblock(300, y, 'Radeon HDMI · Surround 7.1', 'hardware', nid=61, cls='Audio/Sink', ins=['playback_FL', 'playback_FR', 'playback_FC', 'playback_LFE', 'playback_RL', 'playback_RR', 'playback_SL', 'playback_SR'], outs=['monitor_FL', 'monitor_FR', 'monitor_FC', 'monitor_LFE', 'monitor_RL', 'monitor_RR', 'monitor_SL', 'monitor_SR']),
 eblock(570, y, 'UMC404HD · pro audio', 'hardware', nid=66, cls='Audio/Source', outs=['capture_AUX0', 'capture_AUX1', 'capture_AUX2', 'capture_AUX3']),
 eblock(840, y, 'mpv', 'program', nid=104, cls='Stream/Output/Audio', outs=['output_FL', 'output_FR']),
 eblock(1110, y, 'Discord', 'program', nid=150, cls='Stream/Input/Audio', ins=['input_MONO'])]

@@ -140,6 +140,9 @@ def panels(o, x, y, w, inspector, uth, devices, words):
         toolbar_icon(o, name, rx, y + (H - ICON) / 2, c)
         at[name] = rx
         rx -= 16
+    # a line parting them from the find field, as each group from the next (UI-ENGINE-TOOLBAR-01):
+    # as far before Devices as a line stands before the group after it
+    o.append(f'<line x1="{at["devices"] - 11}" y1="{y + 6}" x2="{at["devices"] - 11}" y2="{y + H - 6}" stroke="{L.LINE}"/>')
     return at
 
 
@@ -160,6 +163,7 @@ def strip(o, x, y, w, *, hover=None, undo=True, redo=False, typed=None, said='',
         b.ic('arrange'); b.ic('fit'); b.ic('hundred', gap=16)
     else:
         b.word('ARRANGE'); b.word('FIT'); b.word('1:1', gap=16)
+    b.sep()
     b.ic('minus', gap=4); b.zoom(zoom); b.ic('plus', gap=16)
     b.sep()
     find_x = b.x - 4
@@ -190,26 +194,36 @@ def least(narrow=3):
 GRAPH_H = 230  # how much of the window under the strip is shown here
 
 
-def window(out, y, title, w, state, inspector=False, uth=False, hover_tip=None):
+def window(out, y, title, w, state, inspector=False, uth=False, hover_tip=None, graph_h=None, sel=None):
     """A window w wide: the strip over its whole width, the graph under it; the inspector at the
-    right and Under the hood at its bottom, its whole width, both under the strip."""
+    right and Under the hood at its bottom, its whole width, both under the strip. With the
+    panels on, the whole window, no lower than small-height (BEHAVIOR-ENGINE-PANELS-01)."""
+    gh = graph_h or GRAPH_H
     def draw(o, t):
         x0 = 40
-        h = H + GRAPH_H
-        cid = f'c{len(out)}'
+        h = H + gh
+        cid = f'c{len(out)}_{t}'
         o.append(f'<clipPath id="{cid}"><rect x="{x0}" y="{t}" width="{w}" height="{h}" rx="6"/></clipPath>')
-        o.append(f'<g clip-path="url(#{cid})"><rect x="{x0}" y="{t}" width="{w}" height="{h}" fill="{L.BG}"/>')
+        o.append(f'<g clip-path="url(#{cid})">')
+        # the graph's room lit (UI-ENGINE-LIGHT-01)
+        L.lit(o, x0, t + H, w, gh, cid)
         g = []
-        L.scene(x0, t + H - 20, g, **L.GRAPH, width=max(w, 900))
+        L.scene(x0, t + H - 20, g, sel=sel, **L.GRAPH, width=max(w, 900))
+        L.GROUND = L.BG
         o.extend(g)
         # the panels as their own mockups draw them: taken in here, as they draw with this file
         import inspector as INSP, uth as UTH
-        uh = 110 if uth else 0
+        uh = 160 if uth else 0   # uth-min
+        iw = 320 if inspector else 0  # inspector-min
+        # their one shadow on the graph (UI-ENGINE-LINE-02)
+        shapes = ([(x0, t + H + gh - uh, w, uh)] if uth else []) + \
+                 ([(x0 + w - iw, t + H, iw, gh - uh)] if inspector else [])
+        if shapes:
+            L.shadow(o, (x0, t + H, w, gh), shapes, cid)
         if uth:
-            UTH.under_the_hood(o, x0, t + H + GRAPH_H - uh, w, uh, 'SYSTEM')
+            UTH.under_the_hood(o, x0, t + H + gh - uh, w, uh, 'SYSTEM')
         if inspector:
-            iw = 300
-            INSP.inspector(o, x0 + w - iw, t + H, iw, GRAPH_H - uh, None)
+            INSP.inspector(o, x0 + w - iw, t + H, iw, gh - uh, None)
         b = strip(o, x0, t, w, inspector=inspector, uth=uth, **state)
         if hover_tip:
             name, said = hover_tip
@@ -219,7 +233,7 @@ def window(out, y, title, w, state, inspector=False, uth=False, hover_tip=None):
         o.append('</g>')
         o.append(f'<rect x="{x0}" y="{t}" width="{w}" height="{h}" rx="6" fill="none" stroke="{L.LINE}"/>')
         return t + h
-    return L.panel(out, y, title, draw, width=max(w, 640) + 40)
+    return L.panel(out, y, title, draw, width=max(w, 640) + 40, light=False)
 
 
 STATES = [
@@ -230,15 +244,16 @@ STATES = [
      ('redo', 'Redo · link Firefox output_FL → Speakers EQ playback_FL again · Ctrl+Shift+Z')),
     ('4 · NOTHING TO REDO: ITS ICON DIMMED, AND THE POINTER OVER IT SAYS SO', 1280, {'hover': 'redo'}, {},
      ('redo', 'Nothing to redo · Ctrl+Shift+Z')),
-    ('5 · THE FIND FIELD OPEN IN THE STRIP (CTRL+F, OR A CLICK ON IT)', 1280, {'typed': 'firefox', 'said': '1 of 2'}, {}, None),
+    ('5 · THE FIND FIELD OPEN IN THE STRIP (CTRL+F, OR A CLICK ON IT), «FIREFOX» TYPED: THE MATCHES STAY, THE REST DIMMED', 1280,
+     {'typed': 'firefox', 'said': '2 found'}, {'sel': ('find', ['ff', 'ffv'])}, None),
     ('6 · THE INSPECTOR AND UNDER THE HOOD ON: BOTH UNDER THE STRIP, WHICH KEEPS THE WINDOW\'S WIDTH; UNDER THE HOOD ITS WHOLE WIDTH', 1280,
-     {}, {'inspector': True, 'uth': True}, None),
+     {}, {'inspector': True, 'uth': True, 'graph_h': 436}, None),
     ('7 · A WINDOW 1000 WIDE, WHERE ALL OF IT NO LONGER FITS: THE FIND FIELD A MAGNIFIER FIRST', 1000, {'narrow': 1}, {}, None),
     ('8 · 880 WIDE: THEN ARRANGE, FIT AND 1:1 ICONS', 880, {'narrow': 2}, {}, None),
     ('9 · 720 WIDE: THEN THE PANELS AND DEVICES THEIR ICONS ALONE', 720, {'narrow': 3}, {}, None),
 ]
 STATES.append(('10 · AT ITS NARROWEST, THE FIND FIELD OPEN: FIND-MIN, OVER THE BUTTONS',
-               least(), {'narrow': 3, 'typed': 'firefox', 'said': '1 of 2'}, {}, None))
+               least(), {'narrow': 3, 'typed': 'firefox', 'said': '2 found'}, {'sel': ('find', ['ff', 'ffv'])}, None))
 
 if __name__ == '__main__':
     out = ['HEAD', '<defs><filter id="desat" filterUnits="userSpaceOnUse" x="-50" y="-50" width="4000" height="20000"><feColorMatrix type="saturate" values="0"/></filter><marker id="arr" markerWidth="8" '

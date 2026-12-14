@@ -192,6 +192,8 @@ if __name__ == '__main__':
         gx, gw = 36, 1448 - iw
         viewport(out, gx, y + 36 + TB.H, gw, H - TB.H, sel, -560 if obj is NODE else 0 if obj is OWN else -200,
                  METERED if obj is OWN else L.GRAPH)
+        # the panel's shadow on the graph (UI-ENGINE-LINE-02)
+        L.shadow(out, (gx, y + 36 + TB.H, 1448, H - TB.H), [(gx + gw, y + 36 + TB.H, iw, H - TB.H)], f'i{y}')
         inspector(out, gx + gw, y + 36 + TB.H, iw, H - TB.H, obj, tab, scroll)
         TB.strip(out, gx, y + 36, 1448, inspector=True)
         y += H + 70

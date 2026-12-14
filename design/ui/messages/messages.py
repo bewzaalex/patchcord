@@ -57,8 +57,11 @@ def toast(out, cx, bottom, w, text, error=False, hover=False, left=None, closabl
 
 def viewport(out, x, y, w, h):
     out.append(f'<defs><clipPath id="vp{y}"><rect x="{x}" y="{y}" width="{w}" height="{h}"/></clipPath></defs>')
-    out.append(f'<g clip-path="url(#vp{y})"><rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{L.BG}"/>')
+    out.append(f'<g clip-path="url(#vp{y})">')
+    # the graph's room lit (UI-ENGINE-LIGHT-01)
+    L.lit(out, x, y, w, h, f'vp{y}')
     L.scene(x, y + 10, out, **L.GRAPH)
+    L.GROUND = L.BG
     out.append('</g>')
 
 

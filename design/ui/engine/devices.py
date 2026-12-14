@@ -400,10 +400,18 @@ MANY = order(MANY)
 # more devices than a room under the toolbar, beside Under the hood, holds
 TALL = order([dict(d) for d in RAW] + [
     dict(name='Ryzen HD Audio Controller', profile='Analog Stereo Duplex', icon='card',
-         nodes=[('out', 'Speakers', ['Speakers', 'Headphones'], True),
-                ('in', 'Internal Microphone', ['Internal Microphone'], True)]),
+         nodes=[('out', 'Speakers', ['Speakers', 'Headphones'], False),
+                ('in', 'Internal Microphone', ['Internal Microphone'], False)]),
     dict(name='USB Audio Interface', profile='Pro Audio', icon='card',
-         nodes=[('out', 'Line Out', ['Line Out'], False), ('in', 'Line In', ['Line In'], False)])])
+         nodes=[('out', 'Line Out', ['Line Out'], False), ('in', 'Line In', ['Line In'], False)]),
+    dict(name='Dock Audio', profile='Analog Stereo Output', icon='card',
+         nodes=[('out', 'Line Out', ['Line Out'], False)]),
+    dict(name='HDMI Capture', profile='Analog Stereo Input', icon='card',
+         nodes=[('in', 'Line In', ['Line In'], False)]),
+    dict(name='JBL Flip 5', profile='High Fidelity Playback (A2DP Sink, codec AAC)', icon='bt',
+         nodes=[('out', 'Speaker', ['Speaker'], False)]),
+    dict(name='Yeti Stereo Microphone', profile='Analog Stereo Duplex', icon='card',
+         nodes=[('out', 'Headphones', ['Headphones'], False), ('in', 'Microphone', ['Microphone'], False)])])
 
 
 # nodes with no route: the Scarlett in Pro Audio, which has no routes, its nodes named
@@ -445,12 +453,12 @@ for title, kw in (
         ('F · A NODE WITH MANY PORTS, ITS ▾ CLICKED: EVERY PORT; ONE PIPEWIRE SAYS IS NOT AVAILABLE, DIM, NOT TO BE CHOSEN', dict(on=True, devices=MANY, port_open=(at(MANY, 'Built-in Audio'), 0))),
         ('G · A NARROW WINDOW: THE TOOLBAR ITS ICONS; EACH COLUMN SHRINKS BY ITS SHARE, ITS WORDS CUT, WHOLE UNDER THE POINTER', dict(on=True, hover=at(DEVICES, 'Radeon HDMI / DisplayPort'), w=700, narrow=3)),
         ('H · TWO DEVICES OF ONE NAME: THEIR NICKS AFTER IT; IN ORDER OF NAME, THEN DEVICE.NAME', dict(on=True, devices=SAME)),
-        ('I · THE INSPECTOR WIDE, DEVICES\' LEAST NOT BESIDE IT: A BAND ACROSS THE TOP, THE INSPECTOR UNDER IT', dict(on=True, uth=True, iw=640)),
+        ('I · THE INSPECTOR WIDE, DEVICES\' LEAST NOT BESIDE IT: A BAND ACROSS THE TOP, THE INSPECTOR UNDER IT', dict(on=True, uth=True, iw=500, w=1000)),
         ('J · NODES WITH NO ROUTE: THEIR NAMES AS THEIR BLOCKS SAY, DIM; IN A FIELD WHERE ROUTES ARE OFFERED (HDMI, NO SCREEN), ALONE WHERE NONE (PRO AUDIO)', dict(on=True, devices=NONE)),
         ('K · THE INSPECTOR WIDER, DEVICES AS WIDE AS THE ROOM LEFT: IT MEETS THE INSPECTOR, ONE LINE BETWEEN, NO CORNER ROUNDED', dict(on=True, iw=480)),
-        ('L · TALLER THAN ITS ROOM: AS LOW AS THE ROOM, MEETING UNDER THE HOOD; ITS TITLES STAY, ITS LINES SCROLL, A SCROLLBAR AT ITS RIGHT', dict(on=True, uth=True, devices=TALL, scroll=0, h=360)),
-        ('M · THE SAME, SCROLLED AS FAR AS IT GOES: ITS LAST LINE AT THE ROOM\'S BOTTOM', dict(on=True, uth=True, devices=TALL, scroll=END, h=360)),
-        ('N · A BAND TALLER THAN HALF THE WINDOW: HALF IT, SCROLLED AS THE PANEL IS', dict(on=True, iw=720, devices=TALL, scroll=0, h=360))):
+        ('L · TALLER THAN ITS ROOM: AS LOW AS THE ROOM, MEETING UNDER THE HOOD; ITS TITLES STAY, ITS LINES SCROLL, A SCROLLBAR AT ITS RIGHT', dict(on=True, uth=True, devices=TALL, scroll=0, h=460)),
+        ('M · THE SAME, SCROLLED AS FAR AS IT GOES: ITS LAST LINE AT THE ROOM\'S BOTTOM', dict(on=True, uth=True, devices=TALL, scroll=END, h=460)),
+        ('N · A BAND TALLER THAN HALF THE WINDOW: HALF IT, SCROLLED AS THE PANEL IS', dict(on=True, iw=500, w=1000, devices=TALL, scroll=0, h=460))):
     ww, hh = kw.pop('w', W), kw.pop('h', H)
     out.append(f'<rect x="20" y="{y}" width="{W + 32}" height="{hh + 50}" rx="8" fill="{L.BG}" stroke="{L.LINE}"/>')
     t(out, 36, y + 22, title, AMBER, 11, L.MONO, ls=1)
