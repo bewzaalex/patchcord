@@ -713,14 +713,15 @@ fn error_mark(pic: &mut Picture, mark: &Mark) {
     let ground = pic.element(owner, Part::Plain, Look::ground());
     // a link's mark small, on its line; a node's larger, ringed in the ground, as the approved
     // mockup has them (design/ui/engine/layout.png, «links», «the graph»)
-    let (r, arm, stroke) = if *on_link {
-        (7.0, 3.0, 1.8)
+    let [across, cross, stroke] = if *on_link {
+        ERROR_MARK_LINK
     } else {
-        (11.0, 4.5, 2.4)
+        ERROR_MARK_NODE
     };
+    let (r, arm) = (across / 2.0, cross / 2.0);
     pic.fan(&circle(*mid, r), in_error);
     if !on_link {
-        pic.line(&closed(circle(*mid, r)), 2.0, ground);
+        pic.line(&closed(circle(*mid, r)), ERROR_MARK_RING, ground);
     }
     let [x, y] = *mid;
     pic.cross(*mid, arm, stroke, ground);
@@ -730,18 +731,19 @@ fn error_mark(pic: &mut Picture, mark: &Mark) {
     }
     let widest = BLOCK_WIDTH - 24.0;
     let (face, size, baseline) = if *on_link {
-        (Face::Mono, 8.5, y + 20.0)
+        (Face::Mono, SIZE_ERROR_LINK, y + 20.0)
     } else {
-        (Face::Sans, 10.0, y + 27.0)
+        (Face::Sans, SIZE_ERROR_NODE, y + 27.0)
     };
     if !on_link {
         // a node's reason in a box as wide as it, measured in the font it is drawn in
         // (INTEGRATION-DESKTOP-FONTS-01), no wider than the block
-        let width = (crate::render::text::sans_width(reason, size) + 16.0).min(widest);
+        let [high, corner, side] = ERROR_BOX;
+        let width = (crate::render::text::sans_width(reason, size) + 2.0 * side).min(widest);
         let boxed = pic.element(owner, Part::Plain, Look::solid(TIP_GROUND));
         pic.rounded_box(
-            [x - width / 2.0, y + 15.0, width, 17.0],
-            4.0,
+            [x - width / 2.0, y + 15.0, width, high],
+            corner,
             boxed,
             in_error,
             1.0,

@@ -91,6 +91,17 @@ pub const LINK_DASH: [f32; 2] = [6.0, 4.0];
 /// `group-dash`: a group's frame and its arrows
 pub const GROUP_DASH: [f32; 2] = [5.0, 4.0];
 
+/// `error-mark-link`, `error-mark-node`: an error mark's disc across, its cross's arms across, its
+/// cross's lines; a node's ring (UI-ENGINE-AREA-04)
+pub const ERROR_MARK_LINK: [f32; 3] = [14.0, 6.0, 1.8];
+pub const ERROR_MARK_NODE: [f32; 3] = [22.0, 9.0, 2.4];
+pub const ERROR_MARK_RING: f32 = 2.0;
+/// `size-error-link`, `size-error-node`: the reason under a link's mark (`font-mono`), a node's
+/// (`font-sans`)
+pub const SIZE_ERROR_LINK: f32 = 8.5;
+pub const SIZE_ERROR_NODE: f32 = 10.0;
+/// `error-box`: the box a node's reason stands on: its height, its corners, its room each side
+pub const ERROR_BOX: [f32; 3] = [17.0, 4.0, 8.0];
 /// `link-hit`, `link-width-selected`, `frame-line-selected`
 pub const LINK_HIT: f32 = 6.0;
 pub const LINK_WIDTH_SELECTED: f32 = 2.6;

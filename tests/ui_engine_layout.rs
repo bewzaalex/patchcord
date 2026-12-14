@@ -990,6 +990,28 @@ fn ui_engine_area_04() {
         (centre[0] - mid[0]).abs() < 0.01 && (centre[1] - mid[1]).abs() < 8.0,
         "at its middle"
     );
+    // a disc `error-mark-node` across: the element in error that fans from the middle
+    let disc = drawn
+        .iter()
+        .find(|d| {
+            *d.owner == Owner::Node(10)
+                && d.look == Look::solid(ERROR)
+                && d.part == Part::Plain
+                && (d.points[0][0] - mid[0]).abs() < 0.01
+                && (d.points[0][1] - mid[1]).abs() < 8.0
+        })
+        .expect("the disc");
+    // the same element edges the reason's box, whose corners stand farther than 15 px
+    let reach = disc
+        .points
+        .iter()
+        .map(|p| (p[0] - centre[0]).hypot(p[1] - centre[1]))
+        .filter(|d| *d < 15.0)
+        .fold(0.0, f32::max);
+    assert!(
+        (reach - patchcord::tokens::ERROR_MARK_NODE[0] / 2.0).abs() < 0.01,
+        "error-mark-node across: {reach}"
+    );
     // PipeWire's reason under it, on one line, whole in a tooltip, over the graph's text
     let label = pic
         .mark_labels
@@ -998,6 +1020,11 @@ fn ui_engine_area_04() {
         .expect("the reason");
     assert!(label.centred && label.baseline > centre[1] && !label.wrap && label.tip);
     assert_eq!(label.colour, ERROR);
+    assert_eq!(
+        label.size,
+        patchcord::tokens::SIZE_ERROR_NODE,
+        "size-error-node"
+    );
     // on a box as wide as the reason measured in the font it is drawn in, 8 px each side, no
     // wider than the block less 12 px each side (INTEGRATION-DESKTOP-FONTS-01)
     let box_width = |reason: &str| {
