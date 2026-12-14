@@ -487,6 +487,30 @@ Cases:
 
 Acceptance: test `behavior_engine_devices_06`.
 
+## The panels together
+
+### BEHAVIOR-ENGINE-PANELS-01 — One at a time in a small window
+
+A window narrower than `small-width` or lower than `small-height` is small. In a small window
+at most one of Devices, Under the hood and the inspector MUST be on: its button or key (D, U, I)
+turns that panel on and the others off, as a radio button does; pressed again, it turns it off.
+When the window becomes small, every panel on MUST go off, and which were on MUST be kept.
+When it is no longer small, they MUST come back on where no panel was turned on or off while it
+was small; where one was, the panels stay as they are. Patchcord started in a small window
+starts as one made small. Quitting while the window is small, it MUST write the panels that
+would come back (BEHAVIOR-ENGINE-INSPECT-06), or, where one was turned on or off, those on.
+
+Cases:
+- the inspector, Under the hood and Devices on, the window made small: all three off; made
+  large again: all three on, each as wide or high as it was;
+- made small, D: Devices alone; I then: the inspector alone, Devices off; made large: the
+  inspector alone;
+- made small, D, then D again: none on; made large: none on;
+- made small and large again many times, nothing pressed: each time the panels as they were;
+- quitting small, nothing pressed: the next start, in a large window, has the three on.
+
+Acceptance: test `behavior_engine_panels_01`.
+
 ## The toolbar
 
 ### BEHAVIOR-ENGINE-TOOLBAR-01 — A click does what its key does

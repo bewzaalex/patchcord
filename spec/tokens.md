@@ -98,7 +98,7 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `font-sans` | the system's `sans-serif`, or `font.sans` (INTEGRATION-DESKTOP-FONTS-01) | names, what a node carries, tooltips |
 | `font-mono` | the system's `monospace`, or `font.mono` (INTEGRATION-DESKTOP-FONTS-01) | ids, classes, ports, titles |
 | `font-size` | 11 px, or `font.size` (INTEGRATION-DESKTOP-FONTS-03) | the window's text; what the window shows over the graph is drawn at its share of 11 px |
-| `size-name` | 12.5 px, bold | a node's name |
+| `size-name` | 12.5 px, semibold | a node's name |
 | `size-detail` | 9 px | id and class; what the find field found |
 | `size-carries` | 10 px, italic | what a node carries |
 | `size-port` | 9.5 px | a port's name |
@@ -150,7 +150,7 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `inspector-max` | half the window's width | the inspector at its widest |
 | `uth-height` | 330 px | Under the hood, the first time it opens |
 | `uth-min` | 160 px | Under the hood at its lowest |
-| `uth-max` | half the window's height, the toolbar's included | Under the hood at its highest |
+| `uth-max` | half the window's height under the toolbar and Devices' band | Under the hood at its highest |
 | `toast-share` | 40 % of the window | a toast's width |
 | `toast-min` | 360 px | a toast at its narrowest |
 | `toast-max` | 640 px | a toast at its widest |
@@ -168,6 +168,8 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `devices-name-min` | 90 px | Devices' DEVICE column at its narrowest |
 | `devices-profile-min` | 130 px | its PROFILE at its narrowest |
 | `devices-route-min` | 100 px | each of its DEFAULT INPUT and OUTPUT at its narrowest |
+| `small-width` | `inspector-min` and Devices' least width (UI-ENGINE-DEVICES-03): 836 px | a window narrower is small: one panel at a time (BEHAVIOR-ENGINE-PANELS-01) |
+| `small-height` | `toolbar-height`, two `devices-row`s and twice `uth-min`: 392 px | a window lower is small, as above |
 | `shadow-blur` | 10 px | how soft a shadow is: its blur's standard deviation |
 | `shadow-drop` | 6 px | how far below a list of Devices its shadow falls |
 | `scene-light-middle` | 50 %, 45 % | where `scene-light` is brightest: across the graph's room's width, down its height |

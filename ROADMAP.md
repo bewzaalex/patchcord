@@ -56,9 +56,6 @@ git keeps its history.
 - A way to hide a panel.
 - The inspector's and Under the hood's content in a narrow window: how it fits and reads there,
   to be looked at.
-- A low window with Devices as a band, Under the hood and the inspector on: the band takes half
-  the window, Under the hood the rest, and the inspector, left no room under the band, draws its
-  words over both. What gives way, and how, to be settled.
 - The panels' sizes as shared tokens, not constants in code, and alike where they are alike: the
   inspector's tabs 26 high, Under the hood's 24; a tab's words 10, the sheet's 9.5; a table row
   17, a sheet's line 14. Devices takes what there is: titles as Under the hood's columns' (9,
@@ -79,6 +76,8 @@ git keeps its history.
   it binds it (`impl-core.c` `core_hello`, `global.c:262`, `core.c` `core_event_bound_props`;
   `pw_core_get_client`, `pw_proxy_get_bound_id`). Seen live: a Flatpak Patchcord's meters and
   their links all carry its client's `client.id`. To be settled before a Flatpak release.
+  UI-ENGINE-INSPECT-01 then says the origin Patchcord as inferred, or settles it as a fact
+  (review of 21dfcf9, 1.2).
 - What each of Patchcord's own nodes is for (a meter, a cue, a filter of its own): a property
   of Patchcord's own on them, such as `patchcord.role` = `meter`, `cue` or `filter`, read only
   on objects already Patchcord's own by `client.id` (MODEL-GRAPH-ORIGIN-01). Another's node with

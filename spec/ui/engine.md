@@ -620,7 +620,7 @@ selected».
 ### UI-ENGINE-SELECT-02 — A port selected
 
 A selected port's pill MUST be in `selected`, over the frame's line, its name in
-`selected-ink`, bold; its dot in `selected`. Nothing else turns `selected`. Its node, its
+`selected-ink`, semibold; its dot in `selected`. Nothing else turns `selected`. Its node, its
 links and the nodes they reach MUST stay as they are; everything else MUST be dimmed.
 
 Acceptance: test `ui_engine_select_02`; reference `design/ui/engine/layout.png`, «a port
@@ -849,7 +849,7 @@ Acceptance: test `ui_engine_devices_01`; reference `design/ui/engine/devices.png
 
 A device's line MUST say its name, as the inspector names a device (UI-ENGINE-INSPECT-01); where
 another device has that name too, after it « · » and its `device.nick`, or where that is the same
-too, its `device.name`, in `text-dim`, not bold; its profile, the description of its `Profile`
+too, its `device.name`, in `text-dim`, not semibold; its profile, the description of its `Profile`
 param, in a field to choose from (UI-ENGINE-DEVICES-04); and for each of its nodes that is a sink
 or a source (`Audio/Sink`, `Audio/Source`), under DEFAULT INPUT
 or DEFAULT OUTPUT by the node's direction, a radio button (UI-ENGINE-DEVICES-05), then its route,
@@ -861,7 +861,7 @@ its route's place its name as its block says (UI-ENGINE-BLOCK-03), in `text-dim`
 it has routes to choose. A device with more nodes of one direction than one MUST take a line
 more for each, `devices-row` high; its name and profile on the first. A device whose profile is
 off MUST show its name and profile in `text-dim`, and nothing more. Words in `font-sans`,
-`size-field`; a name in its bold; a field `field-height` high.
+`size-field`; a name in its semibold; a field `field-height` high.
 
 Cases:
 - a card with analog and HDMI outputs in one profile: two lines, a route and a radio button each;

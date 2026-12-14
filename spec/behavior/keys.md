@@ -69,9 +69,9 @@ Acceptance: test `behavior_keys_rules_04`.
 | Ctrl+0 | zoom 100 % | BEHAVIOR-ENGINE-NAV-03 |
 | Ctrl+= / Ctrl+- | zoom in / out, about the middle | BEHAVIOR-ENGINE-NAV-01 |
 | Ctrl+F | opens the find field, the keyboard in it | BEHAVIOR-ENGINE-FIND-01 |
-| I | turns the inspector on and off | BEHAVIOR-ENGINE-INSPECT-01 |
-| U | turns Under the hood on and off | BEHAVIOR-ENGINE-UTH-01 |
-| D | turns Devices on and off | BEHAVIOR-ENGINE-DEVICES-01 |
+| I | turns the inspector on and off; in a small window, it alone | BEHAVIOR-ENGINE-INSPECT-01, BEHAVIOR-ENGINE-PANELS-01 |
+| U | turns Under the hood on and off; in a small window, it alone | BEHAVIOR-ENGINE-UTH-01, BEHAVIOR-ENGINE-PANELS-01 |
+| D | turns Devices on and off; in a small window, it alone | BEHAVIOR-ENGINE-DEVICES-01, BEHAVIOR-ENGINE-PANELS-01 |
 
 ## Engine / a list open in Devices
 
