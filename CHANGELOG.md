@@ -1,12 +1,24 @@
+Version 0.9.0
+-------------
+Released: 2026-12-14
+
+Patchcord 0.9.0 looks and reads more as the desktop around it, and says what PipeWire leaves unsaid.
+
+- The system's fonts, as fontconfig chooses them; font.sans, font.mono and font.size in the settings, the window's parts drawn as large as font.size asks
+- The graph's room lit, brighter a little above its middle (render.scene_light); the panels cast one soft shadow
+- Devices a panel in the graph's corner, scrolling where its lines don't fit; in a narrow window a band under the toolbar
+- In a small window one panel at a time, those that were on coming back as it grows
+- A profile or a route a device refuses without a word is now said: PipeWire passes on no such refusal, so Patchcord reads the device back
+- A link PipeWire turns to init as its node suspends, untold, is read again and shown as it is
+- Undo and redo never touch another program's ports that took the ids of ports gone
+- Find goes through its matches as text is read; 1:1 is exactly 1; F keeps a wide graph's left in sight; the toolbar's groups each parted by a line
+- A metainfo for software centres; in a Flatpak, Devices can change profiles, routes and the default as elsewhere
+
 Version 0.8.0
 -------------
 Released: 2026-12-12
 
-Patchcord 0.8.0 is a new start, built from a specification: Engine, the graph of every PipeWire
-node, port and link, made and taken away by hand; Devices, for each audio device's profile,
-routes and the default input and output; Under the hood and the inspector, for all PipeWire has,
-as it has it. Rack and Mixer, which 0.7 had, are not in it yet. Packages for Ubuntu 24.04 and
-26.04, Debian 13, Fedora 44 and 45, Arch (PKGBUILD) and a Flatpak, amd64 and arm64.
+Patchcord 0.8.0 is a new start, built from a specification: Engine, the graph of every PipeWire node, port and link, made and taken away by hand; Devices, for each audio device's profile, routes and the default input and output; Under the hood and the inspector, for all PipeWire has, as it has it. Rack and Mixer, which 0.7 had, are not in it yet. Packages for Ubuntu 24.04 and 26.04, Debian 13, Fedora 44 and 45, Arch (PKGBUILD) and a Flatpak, amd64 and arm64.
 
 Version 0.7.7
 -------------
