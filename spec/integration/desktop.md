@@ -176,8 +176,8 @@ hinting as the setting says.
 
 ### INTEGRATION-DESKTOP-FONTS-03 — The window's text as large as the user sets
 
-The window's text MUST be `font-size` large, and what the window shows over the graph MUST be
-drawn at that size's share of 11 px, as if zoomed: the toolbar, the inspector, Under the hood,
+What the window shows over the graph MUST be drawn at `font-size`'s share of `font-size-base`,
+as if zoomed: the toolbar, the inspector, Under the hood,
 Devices and its lists, a tooltip and a toast, each with every size of its tokens and of its
 drawing in that share, its text, its heights, its gaps and its least widths. A panel's width or
 height MUST stay in the window's pixels, as it opens and as the user drags it; its least then is

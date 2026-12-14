@@ -824,7 +824,7 @@ it. Its ground `panel-ground`; one line in `area-line` at its right and bottom
 panel reaches another, the line there that panel's own; its shadow the panels' (UI-ENGINE-LINE-02).
 Where the panel with each column at its least (UI-ENGINE-DEVICES-03) is wider than the graph's
 room, Devices MUST instead be a band across the window's whole width under the toolbar, as
-Under the hood is at its bottom: as high as its lines, no higher than half the window, scrolled
+Under the hood is at its bottom: as high as its lines, no higher than `devices-band-max`, scrolled
 as the panel is, its ground `panel-ground`, one line in
 `area-line` under it, its columns as wide as they need from its left; the graph, the inspector
 and Under the hood under it. It MUST list every device

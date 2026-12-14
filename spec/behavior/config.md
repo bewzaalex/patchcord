@@ -24,7 +24,7 @@ settings:
 | `messages.time` | `message-time` | how long a notice stays, in seconds from 1 | BEHAVIOR-MESSAGES-LIFE-01 |
 | `font.sans` | the system's `sans-serif` | the family of the font for names and words (`font-sans`), as fontconfig names it: one installed in the system | INTEGRATION-DESKTOP-FONTS-01 |
 | `font.mono` | the system's `monospace` | the family of the font for ids, ports and titles (`font-mono`), as fontconfig names it: one installed in the system | INTEGRATION-DESKTOP-FONTS-01 |
-| `font.size` | `font-size` | how large the window's text is, in pixels from 6 to 32; the graph's follows its zoom | INTEGRATION-DESKTOP-FONTS-03 |
+| `font.size` | `font-size` | how large the window's text is, in pixels from `font-size-least` to `font-size-most`; the graph's follows its zoom | INTEGRATION-DESKTOP-FONTS-03 |
 | `text.hinting` | false | whether text is fitted to the screen's pixels: `true` may look sharper at scale 1, but every zoom step then takes some four times longer, and on a big graph zooming stutters | INTEGRATION-DESKTOP-FONTS-02 |
 | `render.shadows` | true | whether what stands over the graph, the panels and Devices' lists, casts a soft shadow (`shadow`) | UI-ENGINE-LINE-02, UI-ENGINE-DEVICES-04 |
 | `render.scene_light` | true | whether the graph's room is lit (`scene-light`): `false` shows it in `background` alone | UI-ENGINE-LIGHT-01 |

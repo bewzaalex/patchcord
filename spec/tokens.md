@@ -97,7 +97,9 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 |---|---|---|
 | `font-sans` | the system's `sans-serif`, or `font.sans` (INTEGRATION-DESKTOP-FONTS-01) | names, what a node carries, tooltips |
 | `font-mono` | the system's `monospace`, or `font.mono` (INTEGRATION-DESKTOP-FONTS-01) | ids, classes, ports, titles |
-| `font-size` | 11 px, or `font.size` (INTEGRATION-DESKTOP-FONTS-03) | the window's text; what the window shows over the graph is drawn at its share of 11 px |
+| `font-size` | `font-size-base`, or `font.size` (INTEGRATION-DESKTOP-FONTS-03) | the window's text |
+| `font-size-base` | 11 px | the size the window's parts' tokens are given for: at `font-size` they are drawn at its share of this (INTEGRATION-DESKTOP-FONTS-03) |
+| `font-size-least`, `font-size-most` | 6 px, 32 px | the smallest and largest `font.size` takes |
 | `size-name` | 12.5 px, semibold | a node's name |
 | `size-detail` | 9 px | id and class; what the find field found |
 | `size-carries` | 10 px, italic | what a node carries |
@@ -169,6 +171,7 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `devices-name-min` | 90 px | Devices' DEVICE column at its narrowest |
 | `devices-profile-min` | 130 px | its PROFILE at its narrowest |
 | `devices-route-min` | 100 px | each of its DEFAULT INPUT and OUTPUT at its narrowest |
+| `devices-band-max` | half the window's height | Devices as a band at its highest (UI-ENGINE-DEVICES-01) |
 | `small-width` | 700 px | a window narrower is small: one panel at a time (BEHAVIOR-ENGINE-PANELS-01) |
 | `small-height` | 450 px | a window lower is small, as above |
 | `shadow-blur` | 10 px | how soft a shadow is: its blur's standard deviation |
