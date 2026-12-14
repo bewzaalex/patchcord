@@ -391,8 +391,8 @@ A link MUST be drawn by its state:
 - `active`: as UI-ENGINE-LINK-01 and 02;
 - `paused`, and the passing states `init`, `negotiating`, `allocating`, `unlinked`: dimmed to
   `link-paused`;
-- `error`: in `error`, with a cross at its middle and PipeWire's reason under it on one line,
-  cut to fit ending in `…`, whole in a tooltip with the pointer over it.
+- `error`: in `error`, with an error mark at its middle and PipeWire's reason under it, as
+  UI-ENGINE-AREA-04 has them for a link.
 
 Cases:
 - a link to a sink whose card is asleep: paused;
@@ -506,9 +506,12 @@ Acceptance: test `ui_engine_area_03`; reference `design/ui/engine/layout.png`,
 
 ### UI-ENGINE-AREA-04 — A node in error
 
-A node in `error` MUST have its frame in `error`, and over everything in its block a cross at
-its middle with PipeWire's reason (`info.error`) under it on one line, cut to fit ending in `…`,
-whole in a tooltip with the pointer over it.
+A node in `error` MUST have its frame in `error`, and over everything in its block an error
+mark at its middle: a disc in `error` with a cross in the ground's colour, `error-mark-node`,
+ringed in the ground's colour; under it PipeWire's reason (`info.error`) on one line,
+`size-error-node`, in `error`, on an `error-box`, cut to fit ending in `…`, whole in a tooltip
+with the pointer over it. A link's mark is as a node's, `error-mark-link`, not ringed, its
+reason `size-error-link` on no box (UI-ENGINE-LINK-03).
 
 Cases:
 - «error changing node state: Device or resource busy».
@@ -883,9 +886,10 @@ Acceptance: test `ui_engine_devices_02`; reference `design/ui/engine/devices.png
 ### UI-ENGINE-DEVICES-03 — As wide as it may ever need
 
 Each column MUST be as wide as the longest it may ever show, not what is chosen now, so that
-choosing never moves it: DEVICE every device's name; PROFILE every profile any device offers
-(`EnumProfile`); DEFAULT INPUT and DEFAULT OUTPUT every route either direction offers (`EnumRoute`),
-the two one width. The panel MUST be no wider than the graph's room: where it would be, each column MUST give up room by its share of what it has over its
+choosing never moves it: DEVICE every device's name, with what tells it from another of its
+name (UI-ENGINE-DEVICES-02); PROFILE every profile any device offers (`EnumProfile`); DEFAULT
+INPUT and DEFAULT OUTPUT every route either direction offers (`EnumRoute`), and a routeless
+node's name in its route's place, the two one width. The panel MUST be no wider than the graph's room: where it would be, each column MUST give up room by its share of what it has over its
 least (`devices-name-min`, `devices-profile-min`, `devices-route-min`), words that don't fit cut
 with «…» and whole in a tooltip (UI-ENGINE-TIP-01).
 The band MUST be no wider than the window: where its columns at their least still don't fit,

@@ -158,6 +158,10 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `toast-min` | 360 px | a toast at its narrowest |
 | `toast-max` | 640 px | a toast at its widest |
 | `toast-spine` | 9 px | the spine down a toast's left edge |
+| `error-mark-link` | 14 px across; its cross 6 px, 1.8 px thick | a link's error mark: a disc in `error`, its cross in the ground's colour (UI-ENGINE-AREA-04) |
+| `error-mark-node` | 22 px across; its cross 9 px, 2.4 px thick; ringed 2 px | a node's error mark: as a link's, larger, ringed in the ground's colour |
+| `size-error-link`, `size-error-node` | 8.5 px `font-mono`, 10 px `font-sans` | the reason under a link's mark, a node's |
+| `error-box` | 17 px high, corners 4 px, 8 px each side of the reason | the box a node's reason stands on, in `tip-ground`, edged in `error` |
 | `link-hit` | 6 px | how far from a link's line a click still selects it |
 | `link-snap` | 14 px | how near a port a carried link holds to it |
 | `carry-pull` | 80 px | the most a carried link held to no port reaches out of its port's side |
