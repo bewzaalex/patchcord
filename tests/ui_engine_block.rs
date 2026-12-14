@@ -243,6 +243,22 @@ fn ui_engine_block_06() {
     assert_eq!(channels(&outs), wanted, "the monitors in the same order");
     wanted.extend(["MONO".to_string(), "AUX0".to_string()]);
     assert_eq!(channels(&ins), wanted);
+    // AUX ports by their number, as numbers, whatever their names, before the rest by name:
+    // their names sort against their numbers and after «in1»
+    let g = Dump::new()
+        .node(3, json!({ "node.name": "Bitwig" }))
+        .port(30, 3, "input", "in1", audio)
+        .audio(31, 3, "input", "zz", "AUX10")
+        .audio(32, 3, "input", "zzz", "AUX2")
+        .audio(33, 3, "input", "zzzz", "AUX0")
+        .graph();
+    let (ins, _) = ordered_ports(&g, &g.nodes[&3]);
+    let names: Vec<&str> = ins.iter().map(|p| g.ports[p].name.as_str()).collect();
+    assert_eq!(
+        names,
+        ["zzzz", "zzz", "zz", "in1"],
+        "AUX0, AUX2, AUX10, then by name"
+    );
 }
 
 #[test]

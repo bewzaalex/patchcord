@@ -227,6 +227,25 @@ fn behavior_engine_select_01() {
     let curve = link_curve_of(&g, &layout, 40).unwrap();
     let middle = on_curve(&curve, 0.5);
     assert_eq!(hit(&g, &layout, middle, None), Some(Selection::Link(40)));
+    // within `link-hit` of its line, across it: still the link; just past it, not
+    let (a, b) = (on_curve(&curve, 0.49), on_curve(&curve, 0.51));
+    let along = [b[0] - a[0], b[1] - a[1]];
+    let length = along[0].hypot(along[1]);
+    let across = [-along[1] / length, along[0] / length];
+    let off = |d: f32| [middle[0] + across[0] * d, middle[1] + across[1] * d];
+    let reach = patchcord::tokens::LINK_HIT;
+    for side in [1.0, -1.0] {
+        assert_eq!(
+            hit(&g, &layout, off(side * (reach - 0.5)), None),
+            Some(Selection::Link(40)),
+            "within link-hit"
+        );
+        assert_ne!(
+            hit(&g, &layout, off(side * (reach + 0.5)), None),
+            Some(Selection::Link(40)),
+            "past link-hit"
+        );
+    }
     // a selected link: a click on its line keeps it; a press on a port at its end, its dot or
     // its pill, is on that port, to carry the end (BEHAVIOR-ENGINE-LINK-04)
     let selected = Some(Selection::Link(40));

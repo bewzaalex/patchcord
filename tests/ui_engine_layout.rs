@@ -507,6 +507,10 @@ fn ui_engine_link_06() {
     assert!(goes_back([500.0, 100.0], [300.0, 600.0]));
     assert!(!goes_back([300.0, 100.0], [500.0, 100.0]));
     assert!(!goes_back([300.0, 600.0], [500.0, 100.0]));
+    // right of it by `loop-reach` at most: still a loop; just past it, forward
+    let reach = patchcord::tokens::LOOP_REACH;
+    assert!(goes_back([300.0, 100.0], [300.0 + reach, 100.0]));
+    assert!(!goes_back([300.0, 100.0], [300.0 + reach + 1.0, 100.0]));
     let g = a_loop();
     let layout = Layout::afresh(&g);
     let back = link_curve_of(&g, &layout, 61).unwrap();

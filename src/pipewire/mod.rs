@@ -124,19 +124,132 @@ pub fn start(
                 wake: Rc::new(wake),
             };
             let connection = Connection::default();
-            let mut commands = receiver;
-            loop {
-                let (back, lost) = run(&tell, commands, &connection);
-                commands = back;
-                // said once, until connected again; then tried again and again
-                if !connection.told_lost.replace(true) {
-                    tell.send(Update::Gone(lost));
-                }
-                std::thread::sleep(crate::tokens::RECONNECT_TIME);
-            }
+            let mut commands = Some(receiver);
+            connected_again(
+                || {
+                    let (back, lost) =
+                        run(&tell, commands.take().expect("the commands"), &connection);
+                    commands = Some(back);
+                    // said once, until connected again; then tried again and again
+                    if !connection.told_lost.replace(true) {
+                        tell.send(Update::Gone(lost));
+                    }
+                    std::ops::ControlFlow::Continue(())
+                },
+                std::thread::sleep,
+            );
         })
         .expect("a thread for PipeWire");
     commands
+}
+
+/// What a command writes to PipeWire, worked out before anything is asked: the one place that
+/// says which object, param or metadata key Patchcord changes (INTEGRATION-PIPEWIRE-WRITE-01).
+#[derive(Debug, PartialEq)]
+enum Written {
+    /// A link made by the link factory, between these ports, of these serials.
+    Link {
+        request: u64,
+        ends: [(u32, Option<u64>); 2],
+    },
+    /// A link destroyed, the one of this serial.
+    Unlink {
+        request: u64,
+        link: u32,
+        serial: Option<u64>,
+    },
+    /// Nothing written: the profiler listened to, or not.
+    Listening(bool),
+    /// A device's param set.
+    Param {
+        request: u64,
+        device: u32,
+        id: ParamType,
+        pod: Option<Vec<u8>>,
+    },
+    /// A key of a metadata set, of a type, to a value.
+    Metadata {
+        request: u64,
+        metadata: &'static str,
+        key: &'static str,
+        kind: &'static str,
+        value: String,
+    },
+}
+
+fn written(command: Command) -> Written {
+    match command {
+        Command::Link {
+            request,
+            output_port,
+            input_port,
+            output_serial,
+            input_serial,
+        } => Written::Link {
+            request,
+            ends: [(output_port, output_serial), (input_port, input_serial)],
+        },
+        Command::Unlink {
+            request,
+            link,
+            serial,
+        } => Written::Unlink {
+            request,
+            link,
+            serial,
+        },
+        Command::Profiler(on) => Written::Listening(on),
+        Command::Profile {
+            request,
+            device,
+            index,
+        } => Written::Param {
+            request,
+            device,
+            id: ParamType::Profile,
+            pod: profile_pod(index),
+        },
+        Command::Route {
+            request,
+            device,
+            index,
+            place,
+        } => Written::Param {
+            request,
+            device,
+            id: ParamType::Route,
+            pod: route_pod(index, place),
+        },
+        // the default output or input: its `node.name` in the `default` metadata's configured
+        // entry, which WirePlumber follows and keeps
+        Command::Default {
+            request,
+            sink,
+            node_name,
+        } => Written::Metadata {
+            request,
+            metadata: "default",
+            key: if sink {
+                "default.configured.audio.sink"
+            } else {
+                "default.configured.audio.source"
+            },
+            kind: "Spa:String:JSON",
+            value: json!({ "name": node_name }).to_string(),
+        },
+    }
+}
+
+/// Connected, again and again: each time the connection is lost, the next try after
+/// `reconnect-time` (INTEGRATION-PIPEWIRE-LOST-01). `connect` runs a connection until it is
+/// lost; Patchcord's always goes on.
+fn connected_again(
+    mut connect: impl FnMut() -> std::ops::ControlFlow<()>,
+    mut wait: impl FnMut(std::time::Duration),
+) {
+    while connect().is_continue() {
+        wait(crate::tokens::RECONNECT_TIME);
+    }
 }
 
 /// What outlives one connection to PipeWire: the objects the window has from the last, whether
@@ -591,39 +704,27 @@ impl Session {
             .filter_map(|r| self.making.borrow_mut().remove(r))
             .collect();
         drop(dropped);
-        match command {
-            Command::Link {
-                request,
-                output_port,
-                input_port,
-                output_serial,
-                input_serial,
-            } => self.make_link(
-                request,
-                [(output_port, output_serial), (input_port, input_serial)],
-            ),
-            Command::Profiler(on) => self.want_profiler(on),
-            Command::Unlink {
+        match written(command) {
+            Written::Link { request, ends } => self.make_link(request, ends),
+            Written::Unlink {
                 request,
                 link,
                 serial,
             } => self.unlink(request, link, serial),
-            Command::Profile {
+            Written::Listening(on) => self.want_profiler(on),
+            Written::Param {
                 request,
                 device,
-                index,
-            } => self.set_device(request, device, ParamType::Profile, profile_pod(index)),
-            Command::Route {
+                id,
+                pod,
+            } => self.set_device(request, device, id, pod),
+            Written::Metadata {
                 request,
-                device,
-                index,
-                place,
-            } => self.set_device(request, device, ParamType::Route, route_pod(index, place)),
-            Command::Default {
-                request,
-                sink,
-                node_name,
-            } => self.set_default(request, sink, &node_name),
+                metadata,
+                key,
+                kind,
+                value,
+            } => self.set_metadata(request, metadata, key, kind, &value),
         }
     }
 
@@ -647,9 +748,8 @@ impl Session {
         self.wait_for(request, proxy.upcast_ref().id());
     }
 
-    /// The default output or input: its `node.name` in the `default` metadata's configured
-    /// entry, which WirePlumber follows and keeps (BEHAVIOR-ENGINE-DEVICES-04).
-    fn set_default(&self, request: u64, sink: bool, node_name: &str) {
+    /// A key of a metadata set, as `written` gives it (BEHAVIOR-ENGINE-DEVICES-04).
+    fn set_metadata(&self, request: u64, metadata: &str, key: &str, kind: &str, value: &str) {
         let id = self
             .shared
             .store
@@ -658,7 +758,7 @@ impl Session {
             .iter()
             .find(|(_, o)| {
                 o["type"] == "PipeWire:Interface:Metadata"
-                    && o["props"]["metadata.name"] == "default"
+                    && o["props"]["metadata.name"] == metadata
             })
             .map(|(id, _)| *id);
         let proxy = id.and_then(|id| {
@@ -674,13 +774,7 @@ impl Session {
             );
             return;
         };
-        let key = if sink {
-            "default.configured.audio.sink"
-        } else {
-            "default.configured.audio.source"
-        };
-        let value = json!({ "name": node_name }).to_string();
-        proxy.set_property(0, key, Some("Spa:String:JSON"), Some(&value));
+        proxy.set_property(0, key, Some(kind), Some(value));
         self.wait_for(request, proxy.upcast_ref().id());
     }
 
@@ -730,13 +824,10 @@ impl Session {
             return;
         };
         drop(store);
-        let props = pw::properties::properties! {
-            "link.output.port" => output_port.to_string(),
-            "link.input.port" => input_port.to_string(),
-            "link.output.node" => output_node,
-            "link.input.node" => input_node,
-            "object.linger" => "true"
-        };
+        let mut props = pw::properties::PropertiesBox::new();
+        for (key, value) in link_properties([output_port, input_port], [output_node, input_node]) {
+            props.insert(key, value);
+        }
         let link = match core.create_object::<pw::link::Link>("link-factory", &props) {
             Ok(link) => link,
             Err(e) => {
@@ -835,14 +926,11 @@ impl Session {
             .collect();
         drop(dropped);
         let shared = &self.shared;
-        let still = shared
-            .changed_at
-            .get()
-            .is_some_and(|at| at.elapsed() >= crate::tokens::REREAD_AFTER);
+        let (still, changed_at) = still_since(shared.changed_at.get(), Instant::now());
+        shared.changed_at.set(changed_at);
         if !still {
             return;
         }
-        shared.changed_at.set(None);
         let last = std::mem::take(&mut *self.read_again.borrow_mut());
         drop(last);
         let nodes: Vec<u32> = shared
@@ -1047,6 +1135,33 @@ fn still_the_link(object: Option<&Value>, serial: Option<u64>) -> bool {
     })
 }
 
+/// Whether the graph, last changed at `changed_at`, has been still for `reread-after` by `now`,
+/// so its nodes are read again; and when it last changed after: never, once they are, so
+/// nothing is read again until it changes again, on no timer of Patchcord's own
+/// (INTEGRATION-PIPEWIRE-READ-02).
+fn still_since(changed_at: Option<Instant>, now: Instant) -> (bool, Option<Instant>) {
+    match changed_at {
+        Some(at) if now.duration_since(at) >= crate::tokens::REREAD_AFTER => (true, None),
+        other => (false, other),
+    }
+}
+
+/// What the link factory is asked for a link: its ports and their nodes, and that it lingers,
+/// staying when Patchcord quits, as anything that can live without it does (P-4,
+/// INTEGRATION-DESKTOP-WINDOW-02).
+fn link_properties(
+    [output_port, input_port]: [u32; 2],
+    [output_node, input_node]: [String; 2],
+) -> [(&'static str, String); 5] {
+    [
+        ("link.output.port", output_port.to_string()),
+        ("link.input.port", input_port.to_string()),
+        ("link.output.node", output_node),
+        ("link.input.node", input_node),
+        ("object.linger", "true".into()),
+    ]
+}
+
 /// Whether the object under a port's id is still that port: a port, of the `object.serial` it
 /// was asked by, where one was given (BEHAVIOR-ENGINE-UNDO-02).
 fn still_the_port(object: &Value, serial: Option<u64>) -> bool {
@@ -1063,6 +1178,85 @@ fn object_serial(o: &Value) -> Option<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The connection lost, tried again after `reconnect-time`, each time.
+    #[test]
+    fn integration_pipewire_lost_01_every_reconnect_time() {
+        use std::ops::ControlFlow;
+        use std::time::Duration;
+        assert_eq!(
+            crate::tokens::RECONNECT_TIME,
+            Duration::from_secs(3),
+            "`reconnect-time`"
+        );
+        let (mut tries, mut waits) = (0, Vec::new());
+        connected_again(
+            || {
+                tries += 1;
+                if tries < 4 {
+                    ControlFlow::Continue(())
+                } else {
+                    ControlFlow::Break(())
+                }
+            },
+            |d| waits.push(d),
+        );
+        assert_eq!(tries, 4);
+        assert_eq!(
+            waits,
+            [Duration::from_secs(3); 3],
+            "between each try and the next"
+        );
+    }
+
+    /// Read again once still for `reread-after`, then not again until the graph changes.
+    #[test]
+    fn integration_pipewire_read_02_once_still() {
+        use std::time::Duration;
+        assert_eq!(
+            crate::tokens::REREAD_AFTER,
+            Duration::from_secs(1),
+            "`reread-after`"
+        );
+        let t = Instant::now();
+        let after = |ms: u64| t + Duration::from_millis(ms);
+        assert_eq!(
+            still_since(None, after(5000)),
+            (false, None),
+            "never changed: nothing"
+        );
+        assert_eq!(
+            still_since(Some(t), after(999)),
+            (false, Some(t)),
+            "not still yet"
+        );
+        assert_eq!(
+            still_since(Some(t), after(1000)),
+            (true, None),
+            "still: read again"
+        );
+        // the next tick, nothing changed since: nothing read again
+        let (_, since) = still_since(Some(t), after(1000));
+        assert_eq!(still_since(since, after(2500)), (false, None));
+    }
+
+    /// A link Patchcord makes lingers: it stays when Patchcord quits (P-4); asked between the
+    /// ports and nodes given.
+    #[test]
+    fn integration_desktop_window_02_a_made_link_lingers() {
+        let props = link_properties([11, 21], ["10".into(), "20".into()]);
+        let get = |key: &str| {
+            props
+                .iter()
+                .find(|(k, _)| *k == key)
+                .map(|(_, v)| v.as_str())
+        };
+        assert_eq!(get("object.linger"), Some("true"));
+        assert_eq!(get("link.output.port"), Some("11"));
+        assert_eq!(get("link.input.port"), Some("21"));
+        assert_eq!(get("link.output.node"), Some("10"));
+        assert_eq!(get("link.input.node"), Some("20"));
+    }
 
     /// A port's id given to another port after it went: no link asked to it in its place
     /// (BEHAVIOR-ENGINE-UNDO-02).
@@ -1121,15 +1315,121 @@ mod tests {
 
     #[test]
     fn integration_pipewire_write_01() {
-        // what Patchcord sets, read back as PipeWire would hand it on: a profile by its index,
-        // a port by its index for a node's place, each to be saved (BEHAVIOR-ENGINE-DEVICES-02, 03)
+        // a command of every kind; a new kind doesn't build until it is here
+        let every = [
+            Command::Link {
+                request: 1,
+                output_port: 11,
+                input_port: 21,
+                output_serial: Some(111),
+                input_serial: None,
+            },
+            Command::Unlink {
+                request: 2,
+                link: 50,
+                serial: Some(500),
+            },
+            Command::Profiler(true),
+            Command::Profile {
+                request: 3,
+                device: 40,
+                index: 3,
+            },
+            Command::Route {
+                request: 4,
+                device: 40,
+                index: 2,
+                place: 4,
+            },
+            Command::Default {
+                request: 5,
+                sink: true,
+                node_name: "alsa_output.pci".into(),
+            },
+            Command::Default {
+                request: 6,
+                sink: false,
+                node_name: "alsa_input.pci".into(),
+            },
+        ];
+        for command in &every {
+            match command {
+                Command::Link { .. }
+                | Command::Unlink { .. }
+                | Command::Profiler(_)
+                | Command::Profile { .. }
+                | Command::Route { .. }
+                | Command::Default { .. } => {}
+            }
+        }
+        let written: Vec<Written> = every.into_iter().map(written).collect();
+        // a link made or taken away, as asked
         assert_eq!(
-            pod::to_json(&profile_pod(3).unwrap()),
-            json!({ "index": 3, "save": true })
+            written[0],
+            Written::Link {
+                request: 1,
+                ends: [(11, Some(111)), (21, None)]
+            }
         );
         assert_eq!(
-            pod::to_json(&route_pod(2, 4).unwrap()),
-            json!({ "index": 2, "device": 4, "save": true })
+            written[1],
+            Written::Unlink {
+                request: 2,
+                link: 50,
+                serial: Some(500)
+            }
         );
+        // the profiler listened to: nothing written
+        assert_eq!(written[2], Written::Listening(true));
+        // a device's Profile and Route, by index, each to be saved (BEHAVIOR-ENGINE-DEVICES-02,
+        // 03), as PipeWire would hand them on
+        let param = |w: &Written| match w {
+            Written::Param {
+                device, id, pod, ..
+            } => (*device, *id, pod::to_json(pod.as_ref().unwrap())),
+            other => panic!("a param: {other:?}"),
+        };
+        assert_eq!(
+            param(&written[3]),
+            (40, ParamType::Profile, json!({ "index": 3, "save": true }))
+        );
+        assert_eq!(
+            param(&written[4]),
+            (
+                40,
+                ParamType::Route,
+                json!({ "index": 2, "device": 4, "save": true })
+            )
+        );
+        // the configured default output and input in the `default` metadata, by node.name, as
+        // JSON (BEHAVIOR-ENGINE-DEVICES-04)
+        for (w, key, name) in [
+            (
+                &written[5],
+                "default.configured.audio.sink",
+                "alsa_output.pci",
+            ),
+            (
+                &written[6],
+                "default.configured.audio.source",
+                "alsa_input.pci",
+            ),
+        ] {
+            let Written::Metadata {
+                metadata,
+                key: k,
+                kind,
+                value,
+                ..
+            } = w
+            else {
+                panic!("a metadata key: {w:?}");
+            };
+            assert_eq!((*metadata, *k, *kind), ("default", key, "Spa:String:JSON"));
+            assert_eq!(
+                serde_json::from_str::<Value>(value).unwrap(),
+                json!({ "name": name })
+            );
+        }
     }
 }

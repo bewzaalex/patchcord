@@ -86,6 +86,15 @@ fn behavior_engine_link_02() {
         [12, 22],
         "audio inputs not linked to it, its own node's too; never the meter"
     );
+    // the meter not linked to it yet: still never the meter, Patchcord's own
+    let mut unmetered = graph();
+    unmetered.links.remove(&51);
+    let takers_now = takers(&unmetered, 11);
+    assert!(
+        !takers_now.contains(&41),
+        "never the meter, linked or not: {takers_now:?}"
+    );
+    assert!(takers_now.contains(&22), "the others as before");
     assert_eq!(
         takers(&g, 31).into_iter().collect::<Vec<_>>(),
         [32],

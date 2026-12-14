@@ -113,6 +113,7 @@ fn behavior_config_state_01() {
     assert_eq!(first.values.inspector.tab, "info");
     assert_eq!(first.values.under_the_hood.size, 330.0);
     assert_eq!(first.values.under_the_hood.tab, "system");
+    assert!(!first.values.devices);
 
     // written when Patchcord quits, read when it starts
     let mut state = first.values;
@@ -122,11 +123,13 @@ fn behavior_config_state_01() {
     state.under_the_hood.on = true;
     state.under_the_hood.size = 200.0;
     state.under_the_hood.tab = "pw-top".into();
+    state.devices = true;
     state.write(&path).unwrap();
     let again = read_state(&path);
     assert!(again.notices.is_empty());
     assert_eq!(again.values.inspector, state.inspector);
     assert_eq!(again.values.under_the_hood, state.under_the_hood);
+    assert!(again.values.devices, "Devices on, as written");
 }
 
 #[test]

@@ -730,6 +730,29 @@ fn behavior_engine_devices_01() {
     assert!(r.app.kept_state().devices, "kept between runs");
     r.key("d", false, false);
     assert!(!label_drawn(&r.draw(), "DEVICE"));
+
+    // on when Patchcord quits: written to its state, read from it at the next start
+    let dir = std::env::temp_dir().join(format!("patchcord-devices-01-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let paths = patchcord::config::Paths {
+        settings: dir.join("config.toml"),
+        state: dir.join("state.toml"),
+    };
+    let state = paths.state.clone();
+    let mut r = Running::keeping(graph(), paths);
+    r.key("d", false, false);
+    r.app.quit();
+    assert!(patchcord::config::read_state(&state).values.devices, "on");
+    let mut r = Running::keeping(
+        graph(),
+        patchcord::config::Paths {
+            settings: dir.join("config.toml"),
+            state: state.clone(),
+        },
+    );
+    r.app.quit();
+    assert!(!patchcord::config::read_state(&state).values.devices, "off");
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 fn label_drawn(pic: &Picture, text: &str) -> bool {
