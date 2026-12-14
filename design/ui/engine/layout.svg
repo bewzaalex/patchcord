@@ -782,7 +782,7 @@
 <path d="M850.8,3066.5 H927.25 A8,8 0 0 1 927.25,3082.5 H850.8 Z" fill="#363a41"/>
 <circle cx="850" cy="3074.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="860" y="3078.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">playback_FR</text>
-<text x="40" y="3126" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#8b9098">5 virtual · made by the system</text>
+<text x="40" y="3126" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#8b9098">5 virtual · factory.name</text>
 <rect x="40" y="3132" width="230" height="86" rx="6" fill="#2b2e34" stroke="#4dcbc4" stroke-width="1.6"/>
 <text x="52" y="3149" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Dummy Output</text>
 <text x="52" y="3163" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">42 · Audio/Sink</text>

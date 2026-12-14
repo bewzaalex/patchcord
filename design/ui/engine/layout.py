@@ -254,7 +254,7 @@ CASES = [
         ('2 internal · /Internal class', node('c2', 'Bluetooth internal capture stream for WH-1000XM4', '', 91, 'Stream/Input/Audio/Internal', 'internal', ins=['input_MONO'])),
         ('3 hardware · device.id', node('c3', 'Scarlett 2i2 USB Analog Stereo', '', 47, 'Audio/Sink', 'hardware', ins=['playback_FL', 'playback_FR'])),
         ('4 network · AirPlay', node('c4', 'Headphones', 'RAOP to Headphones', 101, 'Audio/Sink', 'network', ins=['playback_FL', 'playback_FR'])),
-        ('5 virtual · made by the system', node('c5', 'Dummy Output', '', 42, 'Audio/Sink', 'virtual', ins=['playback_FL', 'playback_FR'])),
+        ('5 virtual · factory.name', node('c5', 'Dummy Output', '', 42, 'Audio/Sink', 'virtual', ins=['playback_FL', 'playback_FR'])),
         ('6 program', node('c6', 'Firefox', 'AudioStream', 71, 'Stream/Output/Audio', 'program', outs=['output_FL', 'output_FR'])),
         ('7 unknown · its client unseen', node('c7', 'ALSA Capture [fmit]', 'ALSA Capture', 270, 'Stream/Input/Audio', 'unknown', ins=['input_MONO'])),
     ]),

@@ -241,7 +241,7 @@ STATES = [
     ('2 · THE POINTER OVER UNDO: WHAT IT WILL UNDO, EXACTLY, AND ITS KEY', 1280, {'hover': 'undo', 'redo': True}, {},
      ('undo', 'Undo · take the link Firefox output_FL → Speakers EQ playback_FL away · Ctrl+Z')),
     ('3 · THE POINTER OVER REDO: WHAT IT WILL DO AGAIN', 1280, {'hover': 'redo', 'redo': True}, {},
-     ('redo', 'Redo · link Firefox output_FL → Speakers EQ playback_FL again · Ctrl+Shift+Z')),
+     ('redo', 'Redo · link Firefox output_FL → Scarlett 2i2 USB Analog Stereo playback_FL again · Ctrl+Shift+Z')),
     ('4 · NOTHING TO REDO: ITS ICON DIMMED, AND THE POINTER OVER IT SAYS SO', 1280, {'hover': 'redo'}, {},
      ('redo', 'Nothing to redo · Ctrl+Shift+Z')),
     ('5 · THE FIND FIELD OPEN IN THE STRIP (CTRL+F, OR A CLICK ON IT), «FIREFOX» TYPED: THE MATCHES STAY, THE REST DIMMED', 1280,

@@ -1,4 +1,4 @@
-"""Engine's devices: every audio device's profile, its nodes' ports, and the default input and
+"""Engine's devices: every audio device's profile, its nodes' routes, and the default input and
 output, seen and chosen in a panel in the graph's upper left corner, off the graph so nothing
 jumps as a profile changes its blocks; it and the other panels over the graph cast one shadow. Turned on and off by DEVICES in the toolbar (D). On the same graph
 and rules as layout.py; needs what layout.py needs. Writes devices.svg and devices.png; run:
@@ -28,7 +28,7 @@ def at(devices, name):
     return next(i for i, d in enumerate(devices) if d['name'] == name)
 
 
-# what the graph has: a device, its profile, its nodes (direction, port chosen, ports there are)
+# what the graph has: a device, its profile, its nodes (direction, route chosen, routes there are)
 DEVICES = [
     dict(name='Scarlett 2i2 USB', profile='Analog Stereo Duplex', icon='card',
          nodes=[('out', 'Line Out', ['Line Out'], True), ('in', 'Line In', ['Line In'], False)]),
@@ -130,7 +130,7 @@ def cut(s, w):
 
 class Columns:
     """Each column as wide as the longest it may ever show, not what is chosen now, so choosing
-    never moves it: every device's name; every profile any device offers; every port either
+    never moves it: every device's name; every profile any device offers; every route either
     direction offers, input and output one width. In a window too narrow, each shrinks by its share,
     to no less than its least."""
 
@@ -141,7 +141,7 @@ class Columns:
                    for n in ports + block) + FIELD_PAD
         widths = [name, profile, port]
         least = [MIN_NAME, MIN_PROFILE, MIN_PORT]
-        fixed = 12 + 12 + 30 + 30 + 12  # the edges, the gaps, the ☆ before each port
+        fixed = 12 + 12 + 30 + 30 + 12  # the edges, the gaps, the ☆ before each route
         room = room - 2 * EDGE - fixed
         need = widths[0] + widths[1] + 2 * widths[2]
         if need > room:
@@ -152,7 +152,7 @@ class Columns:
         self.name, self.profile, self.port = widths
         self.x_name = 12
         self.x_profile = self.x_name + self.name + 12
-        self.x_in = self.x_profile + self.profile + 30   # ☆ then its port: sound comes in at the left (P-3)
+        self.x_in = self.x_profile + self.profile + 30   # ☆ then its route: sound comes in at the left (P-3)
         self.x_out = self.x_in + self.port + 30
         self.width = self.x_out + self.port + 12
 
@@ -182,7 +182,7 @@ def card_height(devices):
 
 def card(o, cx, cy, col, opened=None, bottom=10**6, devices=None, hover=None, port_open=None, docked=0, win=None,
          room_right=10**6, room_bottom=10**6):
-    """Every device a line: its name, its profile chosen, its output's and input's port, ★ on the
+    """Every device a line: its name, its profile chosen, its output's and input's route, ★ on the
     default ones; a device with two outputs, or two inputs, a line more for each. opened: the
     device whose profile's list is open; hover: the device whose cut name the pointer is over."""
     devices = devices or DEVICES
@@ -449,8 +449,8 @@ for title, kw in (
         ('B · DEVICES ON (D): A PANEL IN THE GRAPH\'S UPPER LEFT CORNER, AGAINST ITS LEFT AND TOP, AS WIDE AS ITS COLUMNS', dict(on=True)),
         ('C · A PROFILE\'S ▾ CLICKED: THE PROFILES THE DEVICE OFFERS, OFF AMONG THEM', dict(on=True, opened=at(DEVICES, 'Built-in Audio'))),
         ('D · THE INSPECTOR AND UNDER THE HOOD ON TOO: THE PANEL IN THE GRAPH\'S ROOM\'S CORNER', dict(on=True, uth=True, inspector=True)),
-        ('E · ONE PROFILE, TWO OUTPUTS: A LINE A NODE, EACH ITS OWN PORT', dict(on=True, devices=TWO)),
-        ('F · A NODE WITH MANY PORTS, ITS ▾ CLICKED: EVERY PORT; ONE PIPEWIRE SAYS IS NOT AVAILABLE, DIM, NOT TO BE CHOSEN', dict(on=True, devices=MANY, port_open=(at(MANY, 'Built-in Audio'), 0))),
+        ('E · ONE PROFILE, TWO OUTPUTS: A LINE A NODE, EACH ITS OWN ROUTE', dict(on=True, devices=TWO)),
+        ('F · A NODE WITH MANY ROUTES, ITS ▾ CLICKED: EVERY ROUTE; ONE PIPEWIRE SAYS IS NOT AVAILABLE, DIM, NOT TO BE CHOSEN', dict(on=True, devices=MANY, port_open=(at(MANY, 'Built-in Audio'), 0))),
         ('G · A NARROW WINDOW: THE TOOLBAR ITS ICONS; EACH COLUMN SHRINKS BY ITS SHARE, ITS WORDS CUT, WHOLE UNDER THE POINTER', dict(on=True, hover=at(DEVICES, 'Radeon HDMI / DisplayPort'), w=700, narrow=3)),
         ('H · TWO DEVICES OF ONE NAME: THEIR NICKS AFTER IT; IN ORDER OF NAME, THEN DEVICE.NAME', dict(on=True, devices=SAME)),
         ('I · THE INSPECTOR WIDE, DEVICES\' LEAST NOT BESIDE IT: A BAND ACROSS THE TOP, THE INSPECTOR UNDER IT', dict(on=True, uth=True, iw=500, w=1000)),
