@@ -275,12 +275,14 @@ fn integration_pipewire_lost_01_live() {
     );
 }
 
-/// Taking away a link that isn't there: PipeWire refuses, and the refusal comes back as the
-/// answer to that request, not lost (BEHAVIOR-ENGINE-UNLINK-01, UI-MESSAGES-TEXT-05). Nothing in
-/// the graph changes: the id asked for names no object.
+/// Taking away a link by an id that names no link: PipeWire isn't asked, and the request is
+/// done at once, as the link is gone already and its id may be another object's (P-5; since
+/// 064176d Patchcord takes away only the link it saw). Two such ids: one that names no object,
+/// and 0, PipeWire's core, which PipeWire would refuse to destroy, so a request that reached it
+/// would come back as an error. Nothing in the graph changes.
 #[test]
-#[ignore = "needs a running PipeWire; asks it to take away an object that isn't there"]
-fn pipewire_live_a_refused_unlink_is_told() {
+#[ignore = "needs a running PipeWire; asks to take away what is no link, which reaches it not"]
+fn pipewire_live_an_unlink_of_no_link_asks_nothing() {
     use patchcord::pipewire::Command;
     let (tx, rx) = channel();
     let commands = start(tx, || {});
@@ -299,24 +301,27 @@ fn pipewire_live_a_refused_unlink_is_told() {
             _ => {}
         }
     }
+    assert!(ids.contains(&0), "the core listed");
     let nowhere = (1_000_000..).find(|id| !ids.contains(id)).unwrap();
-    commands
-        .send(Command::Unlink {
-            request: 7,
-            link: nowhere,
-            serial: None,
-        })
-        .unwrap();
-    let until = Instant::now() + Duration::from_secs(5);
-    let answer = loop {
-        match rx.recv_timeout(until.saturating_duration_since(Instant::now())) {
-            Ok(Update::Done { request: 7, result }) => break result,
-            Ok(_) => {}
-            Err(_) => panic!("no answer to the refused unlink within five seconds"),
-        }
-    };
-    eprintln!("PipeWire said: {answer:?}");
-    assert!(answer.is_err(), "refused, and told so");
+    for (request, link) in [(7, nowhere), (8, 0)] {
+        commands
+            .send(Command::Unlink {
+                request,
+                link,
+                serial: None,
+            })
+            .unwrap();
+        let until = Instant::now() + Duration::from_secs(5);
+        let answer = loop {
+            match rx.recv_timeout(until.saturating_duration_since(Instant::now())) {
+                Ok(Update::Done { request: r, result }) if r == request => break result,
+                Ok(_) => {}
+                Err(_) => panic!("no answer to the unlink of {link} within five seconds"),
+            }
+        };
+        eprintln!("the unlink of {link}: {answer:?}");
+        assert_eq!(answer, Ok(None), "{link}: done, PipeWire not asked");
+    }
 }
 
 /// The profiler bound and let go again and again, as Under the hood's PW-TOP opened and closed:
