@@ -63,10 +63,15 @@ pub enum Update {
 pub enum Command {
     /// A link from an output port to an input port. It lingers: it stays when Patchcord closes,
     /// as anything that can live without Patchcord does (P-4).
+    /// Only between the ports of these `object.serial`s, where given: PipeWire's link factory
+    /// takes a port by id, never by serial, so a port whose id is another's by now is refused
+    /// here (BEHAVIOR-ENGINE-UNDO-02, P-5).
     Link {
         request: u64,
         output_port: u32,
         input_port: u32,
+        output_serial: Option<u64>,
+        input_serial: Option<u64>,
     },
     /// A link taken away: the one with this id and this `object.serial`, as the user saw it.
     /// PipeWire gives a freed id to the next object, never a serial again (1.6.9 map.h,
@@ -591,7 +596,12 @@ impl Session {
                 request,
                 output_port,
                 input_port,
-            } => self.make_link(request, output_port, input_port),
+                output_serial,
+                input_serial,
+            } => self.make_link(
+                request,
+                [(output_port, output_serial), (input_port, input_serial)],
+            ),
             Command::Profiler(on) => self.want_profiler(on),
             Command::Unlink {
                 request,
@@ -692,22 +702,27 @@ impl Session {
     }
 
     /// Asks PipeWire for a link through its link factory; the answer comes back as `Done`.
-    fn make_link(&self, request: u64, output_port: u32, input_port: u32) {
+    fn make_link(&self, request: u64, ends: [(u32, Option<u64>); 2]) {
+        let [(output_port, output_serial), (input_port, input_serial)] = ends;
         let (shared, finished) = (&self.shared, &self.finished);
         let (core, tell) = (&shared.core, &shared.tell);
         let store = shared.store.borrow();
-        let node_of = |port: u32| {
+        // a port's node, while the port under its id is still the one asked for
+        let node_of = |port: u32, serial: Option<u64>| {
             store
                 .objects
                 .get(&port)
+                .filter(|p| still_the_port(p, serial))
                 .and_then(|p| match &p["info"]["props"]["node.id"] {
                     Value::Null => None,
                     Value::String(s) => Some(s.clone()),
                     other => Some(other.to_string()),
                 })
         };
-        let (Some(output_node), Some(input_node)) = (node_of(output_port), node_of(input_port))
-        else {
+        let (Some(output_node), Some(input_node)) = (
+            node_of(output_port, output_serial),
+            node_of(input_port, input_serial),
+        ) else {
             tell.send(Update::Done {
                 request,
                 result: Err("a port is gone".into()),
@@ -1032,6 +1047,13 @@ fn still_the_link(object: Option<&Value>, serial: Option<u64>) -> bool {
     })
 }
 
+/// Whether the object under a port's id is still that port: a port, of the `object.serial` it
+/// was asked by, where one was given (BEHAVIOR-ENGINE-UNDO-02).
+fn still_the_port(object: &Value, serial: Option<u64>) -> bool {
+    object["type"] == "PipeWire:Interface:Port"
+        && serial.is_none_or(|s| object_serial(object) == Some(s))
+}
+
 /// An object's `object.serial`, as the registry or its info gives it: a number, or its words.
 fn object_serial(o: &Value) -> Option<u64> {
     let serial = |v: &Value| v.as_u64().or_else(|| v.as_str()?.parse().ok());
@@ -1041,6 +1063,28 @@ fn object_serial(o: &Value) -> Option<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A port's id given to another port after it went: no link asked to it in its place
+    /// (BEHAVIOR-ENGINE-UNDO-02).
+    #[test]
+    fn behavior_engine_undo_02_another_port_under_its_id() {
+        let port = |serial: Value| {
+            json!({ "id": 11, "type": "PipeWire:Interface:Port",
+                    "info": { "props": { "object.serial": serial } } })
+        };
+        assert!(still_the_port(&port(json!("111")), Some(111)));
+        assert!(still_the_port(&port(json!(111)), Some(111)));
+        assert!(
+            !still_the_port(&port(json!("311")), Some(111)),
+            "another port"
+        );
+        assert!(
+            still_the_port(&port(json!("311")), None),
+            "no serial: the id alone"
+        );
+        let link = json!({ "id": 11, "type": "PipeWire:Interface:Link", "info": { "props": {} } });
+        assert!(!still_the_port(&link, None), "not a port");
+    }
 
     /// A link's id given to another link after it went: not taken away in its place (P-5).
     #[test]

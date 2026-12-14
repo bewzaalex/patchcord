@@ -614,4 +614,121 @@ fn behavior_engine_undo_02() {
         "{:?}",
         r.app.said()
     );
+
+    // ports known by their serials: their ids given to another program's ports after they
+    // went, Ctrl+Z and Ctrl+Shift+Z leave the new ports as they are, and their link
+    let port = |id: u32, node: u32, direction: &str, name: &str, serial: &str| {
+        Dump::new()
+            .port_with(
+                id,
+                direction,
+                json!({ "node.id": node, "port.name": name, "audio.channel": "FL", "object.serial": serial }),
+                json!({ "mediaType": "audio", "mediaSubtype": "dsp" }),
+            )
+            .0
+            .remove(0)
+    };
+    let one = |dump: Dump| dump.0.into_iter().next().unwrap();
+    let serials = || {
+        let mut d = Dump::new()
+            .client(8, json!({ "application.name": "Firefox" }))
+            .node(
+                10,
+                json!({ "media.class": "Stream/Output/Audio", "client.id": 8 }),
+            )
+            .node(20, json!({ "device.id": 1, "media.class": "Audio/Sink" }));
+        d.0.push(port(11, 10, "output", "output_FL", "111"));
+        d.0.push(port(21, 20, "input", "playback_FL", "121"));
+        d.link(50, (10, 11), (20, 21), "active")
+    };
+    let delete = |r: &mut Running| {
+        r.click(r.link_middle(50));
+        r.named(NamedKey::Delete);
+        let asked = r.asked();
+        r.send(Update::Done {
+            request: request(&asked[0]),
+            result: Ok(None),
+        });
+        r.send(Update::Remove(50));
+    };
+    // both programs closed, another's ports take ids 11 and 21
+    let others = |r: &mut Running| {
+        for id in [11, 21, 10, 20] {
+            r.send(Update::Remove(id));
+        }
+        r.send(Update::Put(one(Dump::new().node(
+            70,
+            json!({ "media.class": "Stream/Output/Audio", "client.id": 9 }),
+        ))));
+        r.send(Update::Put(one(Dump::new().node(
+            80,
+            json!({ "media.class": "Stream/Input/Audio", "client.id": 9 }),
+        ))));
+        r.send(Update::Put(port(11, 70, "output", "output_FL", "311")));
+        r.send(Update::Put(port(21, 80, "input", "input_FL", "321")));
+    };
+    // undone: the link isn't made between the new ports
+    let mut r = Running::new(serials());
+    delete(&mut r);
+    others(&mut r);
+    ctrl_z(&mut r, false);
+    assert!(r.asked().is_empty(), "nothing asked: {:?}", r.asked());
+    assert!(
+        r.app
+            .said()
+            .iter()
+            .any(|t| t.starts_with("Can't undo the last change")
+                && t.contains("output_FL is no longer in PipeWire")),
+        "{:?}",
+        r.app.said()
+    );
+    // redone: the new ports' link isn't taken away
+    let mut r = Running::new(serials());
+    delete(&mut r);
+    ctrl_z(&mut r, false);
+    let asked = r.asked();
+    assert!(
+        matches!(
+            asked[..],
+            [Command::Link {
+                output_serial: Some(111),
+                input_serial: Some(121),
+                ..
+            }]
+        ),
+        "asked by the ports' serials too: {asked:?}"
+    );
+    r.send(Update::Done {
+        request: request(&asked[0]),
+        result: Ok(Some(61)),
+    });
+    r.send(Update::Put(one(Dump::new().link(
+        61,
+        (10, 11),
+        (20, 21),
+        "active",
+    ))));
+    r.send(Update::Remove(61));
+    others(&mut r);
+    r.send(Update::Put(one(Dump::new().link(
+        62,
+        (70, 11),
+        (80, 21),
+        "active",
+    ))));
+    ctrl_z(&mut r, true);
+    assert!(
+        r.asked().is_empty(),
+        "the new ports' link stays: {:?}",
+        r.asked()
+    );
+    assert!(
+        r.app
+            .said()
+            .iter()
+            .any(|t| t.starts_with("Can't redo the change")
+                && t.contains("is no longer in PipeWire")),
+        "{:?}",
+        r.app.said()
+    );
 }

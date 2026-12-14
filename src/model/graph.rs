@@ -108,6 +108,9 @@ pub struct Port {
     pub media: Media,
     /// `port.passive`
     pub passive: bool,
+    /// `object.serial`, which PipeWire never gives again as it does an id
+    /// (BEHAVIOR-ENGINE-UNDO-02).
+    pub serial: Option<u64>,
 }
 
 #[derive(Clone, Debug)]
@@ -340,6 +343,7 @@ impl Graph {
                     channel: o.prop("audio.channel"),
                     media: media(o),
                     passive: o.prop_true("port.passive"),
+                    serial: o.prop("object.serial").and_then(|s| s.parse().ok()),
                 },
             );
             if let Some(n) = graph.nodes.get_mut(&node) {

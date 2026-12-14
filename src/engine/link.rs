@@ -65,6 +65,10 @@ pub fn takers(graph: &Graph, from: u32) -> BTreeSet<u32> {
 pub struct Ends {
     pub output_port: u32,
     pub input_port: u32,
+    /// The ports' `object.serial`s: a port whose id is another's by now is gone
+    /// (BEHAVIOR-ENGINE-UNDO-02); without one, the id alone.
+    pub output_serial: Option<u64>,
+    pub input_serial: Option<u64>,
     pub output_node_name: String,
     pub input_node_name: String,
     /// The ports' names, kept to name a port once it is gone (UI-MESSAGES-TEXT-01, 02).
@@ -85,6 +89,8 @@ impl Ends {
         Some(Ends {
             output_port: out.id,
             input_port: inp.id,
+            output_serial: out.serial,
+            input_serial: inp.serial,
             output_node_name: name(out.node),
             input_node_name: name(inp.node),
             output_port_name: out.name.clone(),
@@ -97,8 +103,12 @@ impl Ends {
         Ends::between(graph, l.output_port, l.input_port)
     }
 
-    /// The link between these ends now, if there is one.
+    /// The link between these ends now, if there is one: none while a port of them is gone,
+    /// so a link between others' ports that took their ids is never taken (P-5).
     pub fn link_in(&self, graph: &Graph) -> Option<u32> {
+        if self.gone_in(graph).is_some() {
+            return None;
+        }
         graph
             .links
             .values()
@@ -108,13 +118,19 @@ impl Ends {
 
     /// A port at these ends that is gone, if one is, named with its node: «WH-1000XM4
     /// playback_FL» (UI-MESSAGES-TEXT-01, 02).
+    /// A port is gone where no port has its id now, or the one that has is another, of
+    /// another `object.serial` (BEHAVIOR-ENGINE-UNDO-02).
     pub fn gone_in(&self, graph: &Graph) -> Option<String> {
-        if !graph.ports.contains_key(&self.output_port) {
+        let gone = |id: u32, serial: Option<u64>| match graph.ports.get(&id) {
+            None => true,
+            Some(p) => serial.is_some_and(|s| p.serial != Some(s)),
+        };
+        if gone(self.output_port, self.output_serial) {
             Some(format!(
                 "{} {}",
                 self.output_node_name, self.output_port_name
             ))
-        } else if !graph.ports.contains_key(&self.input_port) {
+        } else if gone(self.input_port, self.input_serial) {
             Some(format!("{} {}", self.input_node_name, self.input_port_name))
         } else {
             None

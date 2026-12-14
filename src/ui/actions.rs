@@ -624,10 +624,13 @@ impl Way {
 /// A link asked of PipeWire between two ends.
 fn link_command(ends: &Ends) -> impl FnOnce(u64) -> Command + use<> {
     let (output_port, input_port) = (ends.output_port, ends.input_port);
+    let (output_serial, input_serial) = (ends.output_serial, ends.input_serial);
     move |request| Command::Link {
         request,
         output_port,
         input_port,
+        output_serial,
+        input_serial,
     }
 }
 
