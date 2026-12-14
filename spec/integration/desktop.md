@@ -89,6 +89,7 @@ Cases:
 Acceptance: by hand, with each action that asks for a file: the action done, then done again
 with the portal stopped (`systemctl --user stop xdg-desktop-portal`). Seen: the desktop's own
 file dialog; with the portal stopped, the message, and nothing else happens.
+No action asks for a file yet: nothing to check until the first does.
 
 ## CLIPBOARD
 
@@ -102,6 +103,7 @@ Cases:
 
 Acceptance: by hand, with each thing Patchcord copies or pastes: copied in Patchcord, pasted
 in a text editor; copied in the text editor, pasted in Patchcord. Seen: the same text in both.
+Patchcord copies and pastes nothing yet: nothing to check until it first does.
 
 ## TEXT
 

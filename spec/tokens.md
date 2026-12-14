@@ -10,7 +10,7 @@ screen they are multiplied by the window's scale and by the zoom.
 | `message-time` | 6 s | how long a notice stays, when the configuration doesn't say |
 | `undo-steps` | 100 | how many steps of undo are kept, when the configuration doesn't say |
 | `smooth-samples` | 4 | samples a pixel when edges are smoothed |
-| `toast-count` | 3 | the most messages at once, errors aside |
+| `toast-count` | 3 | the most messages at once, errors counted; past it the oldest notice goes, an error never (BEHAVIOR-MESSAGES-STACK-01) |
 | `events-kept` | 1000 | the most events Under the hood keeps |
 | `messages-kept` | 1000 | the most messages Under the hood keeps |
 | `reread-after` | 1 s | how long the graph is still before nodes are read again |

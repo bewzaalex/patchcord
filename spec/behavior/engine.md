@@ -240,7 +240,7 @@ the zoom within `zoom-min` and `zoom-max` (BEHAVIOR-ENGINE-NAV-01);
 a graph wider or taller than the room holds even at `zoom-min` MUST keep its left, or its top,
 in sight, where it begins as text is read: its first column, its first row;
 Ctrl+0 MUST set the zoom to 100 %, a scale of 1 (tokens.md), about the middle of the graph's
-room, as Ctrl+= and Ctrl+− zoom (BEHAVIOR-ENGINE-NAV-01).
+room, as Ctrl+= and Ctrl+- zoom (BEHAVIOR-ENGINE-NAV-01).
 
 Cases:
 - a chain far wider than the room at `zoom-min`: its first column at the room's left;
@@ -434,7 +434,8 @@ Cases:
   compress-offload): its `Profile` carries no `save`, so WirePlumber doesn't keep the profile
   chosen (0.5.15 `state-profile.lua`); it lasts until WirePlumber chooses again;
 - the profile it has chosen again: nothing asked, the list closes;
-- a click on the panel where nothing is to be chosen: nothing;
+- no list open, a click on the panel where nothing is to be chosen: nothing; with one open, it
+  closes, nothing chosen;
 - HDMI's profile with no screen plugged in, not available: nothing asked, the list open.
 
 Acceptance: test `behavior_engine_devices_02`.
