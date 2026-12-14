@@ -114,6 +114,9 @@ pub const GROUP_MARGIN: f32 = 8.0;
 pub const GROUP_BOTTOM: f32 = 8.0;
 pub const LOOP_GAP: f32 = 13.0;
 pub const LOOP_REACH: f32 = 40.0;
+/// `not-linked-columns`: how many columns wide the nodes with no link stand, with no chain to
+/// take the width from (UI-ENGINE-AREA-01).
+pub const NOT_LINKED_COLUMNS: usize = 4;
 pub const SLOT: f32 = 112.0;
 pub const SLOT_UP: f32 = 0.35;
 pub const FRAME_CLEAR: f32 = 12.0;

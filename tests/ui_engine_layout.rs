@@ -9,7 +9,8 @@ use patchcord::engine::layout::{FrameKind, Layout, NOT_LINKED_LINE};
 use patchcord::model::Graph;
 use patchcord::render::picture::{Look, Owner, Part, Picture};
 use patchcord::tokens::{
-    BLOCK_GAP, CHAIN_GAP, ERROR, FRAME_CLEAR, GROUP_TOP, LOOP_GAP, SIZE_TITLE, SLOT,
+    BLOCK_GAP, CHAIN_GAP, ERROR, FRAME_CLEAR, GROUP_TOP, LOOP_GAP, NOT_LINKED_COLUMNS, SIZE_TITLE,
+    SLOT,
 };
 use serde_json::json;
 
@@ -80,6 +81,25 @@ fn ui_engine_shown_01() {
 
 #[test]
 fn ui_engine_area_01() {
+    // no chain at all: the nodes with no link `not-linked-columns` wide, by id, then a row more
+    let mut d = Dump::new();
+    for i in 0..(NOT_LINKED_COLUMNS as u32 + 1) {
+        d = d
+            .node(
+                10 + i,
+                json!({ "media.class": "Audio/Sink", "device.id": 1 }),
+            )
+            .audio(100 + i, 10 + i, "input", "playback_FL", "FL");
+    }
+    let alone = Layout::afresh(&d.graph());
+    let at = |id: u32| alone.places[&id];
+    let last = 10 + NOT_LINKED_COLUMNS as u32 - 1;
+    assert!(
+        (10..=last).all(|id| at(id).y == at(10).y),
+        "a row of not-linked-columns"
+    );
+    assert!(at(last + 1).y > at(10).y, "the next row");
+    assert_eq!(at(last + 1).x, at(10).x, "from the left again");
     let layout = Layout::afresh(&chain_and_strays());
     let chain = |id: u32| layout.chains.get(&id).copied();
     assert_eq!(

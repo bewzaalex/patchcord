@@ -8,7 +8,7 @@ use super::geometry::{
 use crate::model::{Graph, Node};
 use crate::tokens::{
     BLOCK_GAP, CHAIN_GAP, COLUMN_PITCH, FRAME_CLEAR, GROUP_BOTTOM, GROUP_MARGIN, GROUP_TOP,
-    LOOP_GAP, SLOT, SLOT_UP,
+    LOOP_GAP, NOT_LINKED_COLUMNS, SLOT, SLOT_UP,
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::time::Instant;
@@ -38,9 +38,6 @@ const CURVE_SAMPLES: usize = 80;
 /// above or below it.
 const BODY_INSET: f32 = 2.0;
 const BODY_REACH: f32 = 4.0;
-/// How many columns wide the nodes with no link stand in rows when there is no chain to take the
-/// width from (UI-ENGINE-AREA-01).
-const NOT_LINKED_COLUMNS: usize = 4;
 /// Where the arrow inside a group meets its blocks, from their tops; and how hard it holds them
 /// side by side, against the links that would pull them apart and open the frame to others
 /// (UI-ENGINE-AREA-03, LAYOUT-02).

@@ -131,6 +131,29 @@ fn ui_engine_select_01() {
         Look::of(TEXT_DIM, DIM, DIM_DASH),
         "a link dimmed, dotted"
     );
+
+    // a node of a group selected: another of its group, no link between them, dimmed; the
+    // group's frame and its arrows as they are, the group holding a node left as it is
+    let g = Dump::new()
+        .node(
+            60,
+            json!({ "media.class": "Audio/Sink", "node.link-group": "filter-chain-1" }),
+        )
+        .audio(61, 60, "input", "playback_FL", "FL")
+        .node(
+            70,
+            json!({ "media.class": "Stream/Output/Audio", "node.link-group": "filter-chain-1" }),
+        )
+        .audio(71, 70, "output", "output_FL", "FL")
+        .graph();
+    let f = Focus::of_selection(&g, Selection::Node(60));
+    assert!(
+        f.dimmed(70),
+        "the other of its group, not linked to it: dimmed"
+    );
+    assert!(!f.frame_dimmed(&[60, 70]), "the group's frame as it is");
+    // an arrow is dimmed only where both its ends are
+    assert!(!f.dimmed(60), "its arrow as it is: one end left as it is");
 }
 
 #[test]
