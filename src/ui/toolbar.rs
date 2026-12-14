@@ -473,6 +473,7 @@ impl Toolbar {
             strip.word("FIT", TEXT, BETWEEN_WORDS, Some(Button::Fit));
             strip.word("1:1", TEXT, AFTER_GROUP, Some(Button::ActualSize));
         }
+        strip.part();
         strip.icon(
             Icon::Minus,
             ink(state.zoom_min),
@@ -563,6 +564,18 @@ impl Toolbar {
                 }
             }
             right = start - AFTER_GROUP;
+        }
+        // a line parting them from the find field, as far before Devices, the leftmost, as a
+        // line stands before the group after it (UI-ENGINE-TOOLBAR-01)
+        let devices = right + AFTER_GROUP;
+        if let Some(pic) = &mut strip.pic {
+            let line = pic.plain(Look::solid(AREA_LINE));
+            let x = devices - PART - PART_LINE;
+            pic.line(
+                &[[x, PART_INSET], [x, TOOLBAR_HEIGHT - PART_INSET]],
+                crate::tokens::LINE_WIDTH,
+                line,
+            );
         }
     }
 }

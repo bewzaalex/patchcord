@@ -129,6 +129,38 @@ fn ui_engine_toolbar_01() {
     assert!(
         inspector[0] + inspector[2] <= WINDOW[0] && inspector[0] + inspector[2] > WINDOW[0] - 16.0
     );
+    // a line in area-line parting each group from the next: the view; undo and redo; arrange,
+    // fit and 1:1; the zoom; the find field; Devices and the panels
+    let parts: Vec<f32> = drawn
+        .iter()
+        .filter(|d| {
+            d.look == Look::solid(AREA_LINE)
+                && d.points.iter().all(|p| p[1] > 0.0 && p[1] < TOOLBAR_HEIGHT)
+                && d.points
+                    .iter()
+                    .all(|p| (p[0] - d.points[0][0]).abs() <= LINE_WIDTH)
+        })
+        .map(|d| d.points.iter().map(|p| p[0]).sum::<f32>() / d.points.len() as f32)
+        .collect();
+    let end = |b: Button| place(&r, b)[0] + place(&r, b)[2];
+    let between = [
+        (end(Button::View), place(&r, Button::Undo)[0]),
+        (end(Button::Redo), place(&r, Button::Arrange)[0]),
+        (end(Button::ActualSize), place(&r, Button::ZoomOut)[0]),
+        (end(Button::ZoomIn), place(&r, Button::Find)[0]),
+        (end(Button::Find), place(&r, Button::Devices)[0]),
+    ];
+    assert_eq!(
+        parts.len(),
+        between.len(),
+        "a line between each two groups: {parts:?}"
+    );
+    for (from, to) in between {
+        assert!(
+            parts.iter().any(|x| *x > from && *x < to),
+            "a line between {from} and {to}: {parts:?}"
+        );
+    }
     // the graph, the inspector and Under the hood under it
     assert_eq!(r.app.graph_room()[1], TOOLBAR_HEIGHT);
     r.key("i", false, false);
