@@ -5,7 +5,7 @@ named graph on the reference machine. What breaks a budget is found by measuring
 
 ## GRAPH
 
-### QUALITY-PERFORMANCE-GRAPH-01 — Two graphs to measure on
+### QUALITY-PERFORMANCE-GRAPH-01 — The test graphs
 
 Budgets MUST be measured on two graphs kept with the tests, made up, with no private data
 (P-6):
@@ -13,7 +13,12 @@ Budgets MUST be measured on two graphs kept with the tests, made up, with no pri
   drivers, a passive link and a node in error;
 - `stress`, of `graph-stress`.
 
-Acceptance: the maintainer's review of the two graphs and the script that makes them.
+A third, `showcase`, made up likewise, MUST hold for the README's screenshots a case of every
+kind the graph base has seen, each object with an id of its own that stays as cases are added,
+so a screenshot taken again shows the same numbers. Budgets are not measured on it.
+
+Acceptance: the maintainer's review of the three graphs and the scripts that make them
+(`tools/graphs.py`, `tools/showcase.py`).
 
 ### QUALITY-PERFORMANCE-GRAPH-02 — The reference machine
 

@@ -80,6 +80,8 @@ Patchcord's own terms are added here as the vision and the specification name th
   passive port at an end); drawn dashed.
 - **Carried link**: a new link, or an end of the selected one, pressed on a port and moved, not
   yet let go (BEHAVIOR-ENGINE-LINK-01, 04).
+- **Panel**: a part of the window with a toolbar button of its own, over the graph's room or
+  beside it: Devices, Under the hood and the inspector.
 - **Inspector**: the panel at Engine's right that shows everything PipeWire gives for what is
   selected, and what Patchcord infers of it, said to be inferred.
 - **Toolbar**: the strip at the window's top: the view, undo and redo, arrange, fit, 1:1, the

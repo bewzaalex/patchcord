@@ -113,8 +113,8 @@ round anything in it; the graph, the inspector and Under the hood stand under it
 left: the view; undo and redo; arrange, fit and 1:1; the zoom, − its number +; the find field;
 and at the right Devices, Under the hood, then the inspector, rightmost, as it stands at the
 window's right. A line in `area-line` parts each group from the next, and the strip from what is under
-it; its ground is `panel-ground`. The graph's room is the window less the toolbar, the panels,
-and Devices where it is a band (UI-ENGINE-DEVICES-01):
+it; its ground is `panel-ground`. The graph's room is the window less the toolbar, the
+inspector, Under the hood, and Devices where it is a band (UI-ENGINE-DEVICES-01):
 the graph fits that room, zooms about its middle, and is moved by a carried link near its edges
 (BEHAVIOR-ENGINE-NAV-01, NAV-03, EDGE-01).
 
@@ -168,15 +168,15 @@ Acceptance: test `ui_engine_toolbar_03`; reference `design/ui/engine/toolbar.png
 
 Where all of the toolbar doesn't fit the window's width, its parts MUST give up room in this
 order, each only while it still doesn't fit: the find field, closed, its magnifier alone; then
-arrange, fit and 1:1 their icons; then the panels and Devices their icons alone. The find field, open, is no
+arrange, fit and 1:1 their icons; then the panels' buttons their icons alone. The find field, open, is no
 wider than the room left to it, nor narrower than `find-min`; where that room is less than
-`find-min`, it MUST stand over the panels' and Devices' buttons. The window MUST NOT be made
+`find-min`, it MUST stand over the panels' buttons. The window MUST NOT be made
 narrower than the toolbar at its narrowest with the find field closed, nor than the find
 field opened there needs to stand whole in it, `find-min` wide.
 
 Cases:
-- the window at its narrowest, the find field opened: `find-min` wide, over the panels' and
-  Devices' buttons, whole in the window;
+- the window at its narrowest, the find field opened: `find-min` wide, over the panels'
+  buttons, whole in the window;
 - typing on in it: it stays that wide, what is typed cut at its start (BEHAVIOR-ENGINE-FIND-01).
 
 Acceptance: test `ui_engine_toolbar_04`; reference `design/ui/engine/toolbar.png`, «7», «8», «9»,
@@ -213,7 +213,7 @@ Acceptance: test `ui_engine_line_01`; reference `design/ui/engine/edges.png`, «
 
 ### UI-ENGINE-LINE-02 — The panels' shadow
 
-The panels over the graph, Devices, the inspector and Under the hood, MUST cast one `shadow` on
+The panels, Devices over the graph's room and the inspector and Under the hood beside it, MUST cast one `shadow` on
 it, as one shape: no drop, the same at every edge that faces the graph, and one where two panels
 meet, never two over each other. Where `render.shadows` is false, none.
 
@@ -229,7 +229,7 @@ The graph's room MUST be lit by `scene-light`: brightest at `scene-light-middle`
 its edges, reaching `scene-light-reach`; an oval as the room is, so it looks the same in any
 window. It MUST be fixed to the room, not to the graph: the graph moved or zoomed, it stays; the
 room changed (the window resized, a panel shown or hidden, its edge dragged), it is the new
-room's. The panels over the graph are not lit. What on the graph is drawn in the ground's
+room's. The panels are not lit. What on the graph is drawn in the ground's
 colour, so nothing under it shows through, MUST take the light where it stands: a dimmed block's
 body, `block` faded onto it (UI-ENGINE-SELECT); the ground under a dimmed port's dot; an error
 mark's ring and cross. Where `render.scene_light` is false, the room is `background` alone, and
