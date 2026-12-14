@@ -30,6 +30,8 @@ git keeps its history.
 - A rule for mockups, to be proposed (PROC-1): a mockup's script says every size and colour it
   draws with that isn't a token in spec/tokens.md, named and in one place, so what goes into the
   specification from it is seen at once and nothing is taken from it by eye.
+  Found so far: a toast's text 12 px, the inspector's name 14, tab labels 10, column titles
+  spread 1 px where `size-heading` says 0.9 (review of 21dfcf9, 4.29).
 - Patchcord's own licence, chosen knowingly: MIT now, taken as the default, never weighed.
   To weigh: may someone make a closed program of it (MIT, MIT OR Apache-2.0: yes; MPL-2.0: its
   files stay open; GPL-3.0-or-later: no), a patent grant (Apache-2.0, MPL-2.0, GPL-3.0 have one),
@@ -60,7 +62,9 @@ git keeps its history.
   inspector's tabs 26 high, Under the hood's 24; a tab's words 10, the sheet's 9.5; a table row
   17, a sheet's line 14. Devices takes what there is: titles as Under the hood's columns' (9,
   mono), words 11 (as the find field's, a tooltip's), a field 20 high (as the find field), a
-  line 24.
+  line 24. Also the code's own bare insets and gaps (sheet.rs, inspector.rs, the link's error
+  mark's 1.8 that is LINK_WIDTH's), named or taken from the name they repeat (review of
+  21dfcf9, 4.28, 5.37).
 - A filter for the graph: choosing which nodes it shows. P-1 has Engine leave out nothing, so
   how it stays honest (what is hidden, and that it is) to be settled first.
 - A legend: what Engine's colours, lines and marks mean (origins, media types, dashed and
@@ -83,5 +87,16 @@ git keeps its history.
   on objects already Patchcord's own by `client.id` (MODEL-GRAPH-ORIGIN-01). Another's node with
   that property is never taken as Patchcord's, nor hidden, so P-1 holds. The graph's filters,
   to take that noise away or show it again, then go by it.
+
+## Code, to be looked at
+
+- Under the hood, open, makes every object's row each frame though it draws only those in
+  view, and counts PROBLEMS each frame, a String a node or link to compare; Devices, with
+  shadows on, lays itself out twice a frame, each time measuring every name, profile and
+  route. Every budget held when measured (review of 21dfcf9, area 6), so left: to be measured
+  again, on an idle machine, when either is next worked on (5.33, 5.34).
+- Functions doing more than one thing: `window_picture`, `UnderTheHood::draw` (its EVENTS and
+  MESSAGES arms alike), `read_settings` (one run of read, check, say for each setting). Split
+  only as the maintainer agrees (REVIEW-7) (5.38).
 
 ## Ideas
