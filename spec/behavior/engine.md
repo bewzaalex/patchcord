@@ -418,9 +418,18 @@ chooses none that is not available (0.5.15 `find-best-profile.lua`, `state-profi
 the user's own profile rules may name one), neither does the user here: HDMI with no screen has
 no route, and what plays to it goes nowhere. Esc, or a click anywhere else, MUST close a list with nothing
 chosen; a click on a toolbar's button does what it does too (BEHAVIOR-ENGINE-TOOLBAR-01). Where PipeWire refuses, nothing changes and Patchcord says why (UI-MESSAGES-TEXT-15).
+PipeWire 1.6.9 passes on no refusal of a device a session manager exports through
+`client-device`, as WirePlumber exports almost every device (`module-client-device`
+`device_marshal_set_param` answers at once, `impl-device.c` `device_set_param` then sends no
+error), and ACP takes a profile it can't give without a word (`alsa-acp-device.c`). So once
+PipeWire has answered the request's sync, Patchcord MUST read the device's `Profile` again,
+and where it isn't the one asked, say so as a refusal, its reason «the device kept its
+profile» (UI-MESSAGES-TEXT-15).
 
 Cases:
 - Off chosen: the device's nodes go from the graph, its line stays, dim;
+- a profile the device refuses without a word: «PipeWire didn't give Built-in Audio the
+  profile Pro Audio: the device kept its profile.»;
 - a device PipeWire makes without ACP or Bluetooth (ALSA with `api.alsa.use-acp` false, JACK,
   compress-offload): its `Profile` carries no `save`, so WirePlumber doesn't keep the profile
   chosen (0.5.15 `state-profile.lua`); it lasts until WirePlumber chooses again;
@@ -435,7 +444,9 @@ Acceptance: test `behavior_engine_devices_02`.
 A route clicked in a node's list MUST ask PipeWire to make it the node's route, for WirePlumber
 to keep; the list closes. A route PipeWire says is not available MUST NOT be asked for: clicked,
 nothing is asked and the list stays open. Where PipeWire refuses, Patchcord says why
-(UI-MESSAGES-TEXT-16).
+(UI-MESSAGES-TEXT-16); a refusal PipeWire doesn't pass on is found as for a profile
+(BEHAVIOR-ENGINE-DEVICES-02): the device's `Route` for that node read again, and where it isn't
+the one asked, the reason «the device kept its route».
 
 Cases:
 - the route it has chosen again: nothing asked, the list closes;

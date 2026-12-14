@@ -13,6 +13,7 @@ to be so, found in PipeWire's source:
 |---|---|---|
 | a node's `node.driver-id` | the node moves to another driver | 1.6.9 |
 | a node's `n-input-ports`, `n-output-ports` | a port is added or removed | 1.6.9 |
+| a link's `state`, `error` | a node at one end suspends: the link goes to `init` (`impl-link.c` `link_update_state` tells only `error`, `paused` and `active`) | 1.6.9 |
 
 A field found so later is added here.
 
@@ -35,11 +36,12 @@ changed and with each new PipeWire: what Patchcord has against `pw-dump`, the sa
 ### INTEGRATION-PIPEWIRE-READ-02 — Read again once the graph is still
 
 When the graph changes (an object added or removed, a node's or a link's state changed) and is
-then still for `reread-after`, Patchcord MUST read again the info of each node, without its
-params. Where it differs from what Patchcord had, Patchcord MUST take what it read, and EVENTS
+then still for `reread-after`, Patchcord MUST read again the info of each node and each link,
+without their params. Where it differs from what Patchcord had, Patchcord MUST take what it read, and EVENTS
 MUST list it as corrected, with the fields and their new values (UI-ENGINE-UTH-05).
 
 Cases:
+- a node suspends: its links, told `paused`, are `init` once read again;
 - a node moved to another driver with no object added or removed and no state changed, as
   PipeWire may do when it works the graph out again (1.6.9 `context.c`, `impl-node.c`
   `pw_impl_node_set_driver`, which tells the driver's listeners, not the node's: the node's
@@ -97,3 +99,13 @@ saved, for WirePlumber to keep (BEHAVIOR-ENGINE-DEVICES-02, 03); and
 (BEHAVIOR-ENGINE-DEVICES-04). It changes no other object, param or metadata.
 
 Acceptance: test `integration_pipewire_write_01`: every request Patchcord makes, among these.
+
+### INTEGRATION-PIPEWIRE-WRITE-02 — Connected as a manager
+
+Patchcord's connection to PipeWire MUST say it is a manager: `media.category` = `Manager`, as
+PipeWire names the category (1.6.9 `keys.h`). In a Flatpak, WirePlumber gives a client all
+permissions only so (0.5.15 `find-flatpak-access.lua`); without them every write but a link is
+refused (`protocol-native.c`: a device's `set_param` and a metadata's `set_property` need W).
+Elsewhere WirePlumber reads it nowhere else (0.5.15).
+
+Acceptance: test `integration_pipewire_write_02`: the connection's properties.
