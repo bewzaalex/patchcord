@@ -14,14 +14,15 @@ spine `toast-spine` wide down its whole left edge in its severity's colour: `err
 `text-dim` for a notice. No frame of colour.
 
 Acceptance: test `ui_messages_toast_01`; reference `design/ui/messages/messages.png`, «5» for the
-lost connection's.
+lost connection's, «2» for an error's spine, «4» for a narrower window.
 
 ### UI-MESSAGES-TOAST-02 — The time left
 
 A notice MUST show the time left before it goes as a ring round its close cross, its arc
 shrinking as the time does. An error has none.
 
-Acceptance: test `ui_messages_toast_02`; reference `design/ui/messages/messages.png`, «1».
+Acceptance: test `ui_messages_toast_02`; reference `design/ui/messages/messages.png`, «1», and
+«2» for an error's, with none.
 
 ## Every message
 
