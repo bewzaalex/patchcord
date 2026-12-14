@@ -297,8 +297,8 @@ Acceptance: test `ui_engine_block_05`; reference `design/ui/engine/layout.png`, 
 
 A block MUST show its input ports on its left edge and its output ports on its right edge
 (P-3), one row a port, in the order of their channel positions: `FL`, `FR`, `FC`, `LFE`,
-`RL`, `RR`, `SL`, `SR`, `MONO`, then `AUX0`, `AUX1`, …, then the rest by name, with no
-difference between capital and small letters, and a number in a name taken as a number.
+`RL`, `RR`, `SL`, `SR`, `MONO`, then `AUX0`, `AUX1`, …, then the rest in natural order of
+their names.
 
 Cases:
 - a 7.1 sink: eight inputs in that order, its eight monitors in the same order on the right;
@@ -754,8 +754,9 @@ Acceptance: test `ui_engine_uth_02`; reference `design/ui/engine/uth.png`, «1»
 
 OBJECTS MUST list every object PipeWire lists, a row each: its id, type, version, serial and
 name, the name being what PipeWire calls it for its type: `node.name`, `port.name`,
-`module.name`, `factory.name`, a client's `application.name`, `metadata.name`, `device.name`;
-a link has none. The selected object's row MUST be marked in `selected`.
+`module.name`, `factory.name`, a client's `application.name`, `metadata.name`, `device.name`,
+the core's `core.name`; a link has none, nor has a type with no name of its own
+(UI-ENGINE-INSPECT-01). The selected object's row MUST be marked in `selected`.
 
 Acceptance: test `ui_engine_uth_03` on the test graphs; reference `design/ui/engine/uth.png`, «2».
 

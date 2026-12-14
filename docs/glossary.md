@@ -16,8 +16,9 @@ word of its own, never one of PipeWire's.
   `Audio/Source`, `Stream/Output/Audio`. Some nodes have none.
 - **Sink**: a node that takes in sound to play it (`Audio/Sink`).
 - **Source**: a node that gives out sound it captures (`Audio/Source`).
-- **Stream**: a program's node that plays (`Stream/Output/Audio`) or records
-  (`Stream/Input/Audio`).
+- **Stream**: a node whose media class begins with `Stream/`: most often a program's that plays
+  (`Stream/Output/Audio`) or records (`Stream/Input/Audio`), but a device or the session
+  manager makes some too, as a Bluetooth phone's or WirePlumber's internal capture.
 - **Port**: one input or output of a node. For audio, a port usually carries one channel; a
   node in passthrough mode has one port for all its channels.
 - **Channel position**: which channel a port carries (`audio.channel`): `FL`, `FR`, `MONO`, ….
@@ -94,6 +95,8 @@ Patchcord's own terms are added here as the vision and the specification name th
   says is no longer so; a notice goes by itself.
 - **Chain**: nodes joined by links, either way, or by being in one group, which counts as
   linked; Engine lays each out as one, left to right as the sound goes.
+- **Natural order**: names in order with no difference between capital and small letters, and
+  a number in a name taken as a number: «Card 2» before «Card 10».
 - **Area**: one of Engine's two parts of the graph, top to bottom: the chains, and not linked.
 - **Key context**: what a key is pressed in: a view (Engine, Rack, Mixer) and, within it, what
   is going on (the graph, a link carried, a field being typed in). A key means one thing in a

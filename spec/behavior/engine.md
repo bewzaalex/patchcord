@@ -379,7 +379,8 @@ Acceptance: test `behavior_engine_uth_02`.
 ### BEHAVIOR-ENGINE-UTH-03 — A row selects
 
 A click on a row in OBJECTS MUST select that object: on the graph, if it is there, and in the
-inspector; so are selected objects the graph doesn't show (drivers, clients, metadata).
+inspector; so are selected objects the graph doesn't show (nodes with no port, clients,
+metadata).
 
 Acceptance: test `behavior_engine_uth_03`.
 
