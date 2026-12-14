@@ -7,8 +7,8 @@ Rules-Requires-Root: no
 # usual one, else its newer one under a name of its own (Ubuntu 24.04: cargo-1.97; Debian 13:
 # cargo-web).
 Build-Depends: debhelper-compat (= 13),
-               cargo (>= 1.93) | cargo-1.97 | cargo-web,
-               rustc (>= 1.93) | rustc-1.97 | rustc-web,
+               cargo (>= 1.93) | cargo-1.97 | cargo-web (>= 1.93),
+               rustc (>= 1.93) | rustc-1.97 | rustc-web (>= 1.93),
                libpipewire-0.3-dev,
                libclang-dev,
                clang,
