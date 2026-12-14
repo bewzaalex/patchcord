@@ -215,7 +215,7 @@ def card(o, cx, cy, col, opened=None, bottom=10**6, devices=None, hover=None, po
         name = cut(shown_name(d, devices), col.name / 1.04)
         own, _, told = name.partition(' · ')
         t(o, cx + col.x_name, yy + 16, own, L.DIM if off else L.TEXT, SIZE, weight=600)
-        if told:  # what tells it from another of its name: dim, not bold
+        if told:  # what tells it from another of its name: dim, not semibold
             t(o, cx + col.x_name + L.text_w(own, SIZE) * 1.09, yy + 16, ' · ' + told, L.DIM, SIZE)
         field(o, cx + col.x_profile, yy, col.profile, d['profile'], L.DIM if off else L.TEXT)
         count, outs, ins = lines(d)
