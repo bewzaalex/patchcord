@@ -8,9 +8,9 @@ use crate::render::picture::{
     Face, Label, Look, Picture, Rect, circle, closed, inside, rounded_corners, rounded_rect,
 };
 use crate::tokens::{
-    AREA_LINE, DEVICES_NAME_MIN, DEVICES_PROFILE_MIN, DEVICES_ROUTE_MIN, DEVICES_ROW, FIELD_HEIGHT,
-    LINE_WIDTH, PANEL_GROUND, PANEL_RADIUS, SELECTED, SHADOW_DROP, SHEET, SIZE_FIELD, TEXT,
-    TEXT_DIM,
+    AREA_LINE, DEVICES_BAND_MAX, DEVICES_NAME_MIN, DEVICES_PROFILE_MIN, DEVICES_ROUTE_MIN,
+    DEVICES_ROW, FIELD_HEIGHT, LINE_WIDTH, PANEL_GROUND, PANEL_RADIUS, SELECTED, SHADOW_DROP,
+    SHEET, SIZE_FIELD, TEXT, TEXT_DIM,
 };
 
 /// The card's sizes as the approved mockup has them: the room at its sides and between its
@@ -292,7 +292,7 @@ impl Devices {
     /// (UI-ENGINE-DEVICES-01, UI-ENGINE-TOOLBAR-01).
     pub fn band(&self, graph_width: f32, window_height: f32) -> f32 {
         if self.banded(graph_width) {
-            self.height().min(window_height / 2.0)
+            self.height().min(window_height * DEVICES_BAND_MAX)
         } else {
             0.0
         }
