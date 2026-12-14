@@ -9,7 +9,8 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 OUT = os.path.join(ROOT, 'docs', 'social-preview.png')
 PPM = os.path.join(ROOT, 'target', 'social-preview.ppm')
-FONTS = os.path.join(ROOT, 'assets', 'fonts')
+# the tests' fonts, which the picture beside it is drawn in too
+FONTS = os.path.join(ROOT, 'tests', 'fonts')
 ICON = os.path.join(ROOT, 'design', 'integration', 'desktop', 'icon.png')
 
 # spec/tokens.md: background, text, text-dim, area-line
