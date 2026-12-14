@@ -214,30 +214,33 @@ fn node_fields(
     }
 }
 
-/// A node read again: bound anew, PipeWire sends its info whole, as it is now. Where it differs
-/// from what PipeWire told before, what it changed without telling, it is taken and said as
-/// corrected (INTEGRATION-PIPEWIRE-READ-01, 02). Its parameters are not read again. Its first
-/// info read, it is marked `done`, to be let go: kept, it would bring every later info of the
-/// node a second time.
+/// A node, or a link (`link`), read again: bound anew, PipeWire sends its info whole, as it is
+/// now. Where it differs from what PipeWire told before, what it changed without telling, it is
+/// taken and said as corrected (INTEGRATION-PIPEWIRE-READ-01, 02). Its parameters are not read
+/// again. Its first info read, it is marked `done`, to be let go: kept, it would bring every
+/// later info of it a second time.
 pub fn read_again(
     registry: &RegistryRc,
     id: u32,
+    link: bool,
     shared: &Rc<Shared>,
     done: &Rc<RefCell<Vec<u32>>>,
 ) -> Option<Bound> {
     let global = GlobalObject {
         id,
         permissions: pw::permissions::PermissionFlags::empty(),
-        type_: ObjectType::Node,
+        type_: if link {
+            ObjectType::Link
+        } else {
+            ObjectType::Node
+        },
         version: 0,
         props: None::<&DictRef>,
     };
-    let node: pw::node::Node = registry.bind(&global).ok()?;
-    let node = Rc::new(node);
-    let (s, read, done) = (shared.clone(), std::cell::Cell::new(false), done.clone());
-    let listener = node
-        .add_listener_local()
-        .info(move |info| {
+    // its first info written over what Patchcord has; differing, said as corrected
+    let take = {
+        let (s, read, done) = (shared.clone(), std::cell::Cell::new(false), done.clone());
+        move |write: &dyn Fn(&mut Map<String, Value>)| {
             if read.replace(true) {
                 return;
             }
@@ -248,13 +251,29 @@ pub fn read_again(
             };
             let before = object.clone();
             if let Some(i) = object["info"].as_object_mut() {
-                node_fields(info, pw::node::NodeChangeMask::all(), i);
+                write(i);
             }
             if let Some(event) = super::events::corrected(&before, object) {
                 s.tell.send(super::Update::Put(object.clone()));
                 s.tell.send(super::Update::Event(event));
             }
-        })
+        }
+    };
+    if link {
+        // its state and error, which PipeWire changes untold as an end's node suspends
+        let link: pw::link::Link = registry.bind(&global).ok()?;
+        let link = Rc::new(link);
+        let listener = link
+            .add_listener_local()
+            .info(move |info| take(&|i| link_state(info, i)))
+            .register();
+        return Some(Bound::new(listener, link));
+    }
+    let node: pw::node::Node = registry.bind(&global).ok()?;
+    let node = Rc::new(node);
+    let listener = node
+        .add_listener_local()
+        .info(move |info| take(&|i| node_fields(info, pw::node::NodeChangeMask::all(), i)))
         .register();
     Some(Bound::new(listener, node))
 }
@@ -335,6 +354,21 @@ fn device(device: pw::device::Device, id: u32, shared: &Rc<Shared>) -> Option<Bo
     Some(Bound::new(listener, device))
 }
 
+/// A link's `state` and `error`, as `pw-dump` writes them.
+fn link_state(info: &pw::link::LinkInfoRef, i: &mut Map<String, Value>) {
+    let (state, error) = match info.state() {
+        pw::link::LinkState::Error(e) => ("error", json!(e)),
+        pw::link::LinkState::Unlinked => ("unlinked", Value::Null),
+        pw::link::LinkState::Init => ("init", Value::Null),
+        pw::link::LinkState::Negotiating => ("negotiating", Value::Null),
+        pw::link::LinkState::Allocating => ("allocating", Value::Null),
+        pw::link::LinkState::Paused => ("paused", Value::Null),
+        pw::link::LinkState::Active => ("active", Value::Null),
+    };
+    i.insert("state".into(), json!(state));
+    i.insert("error".into(), error);
+}
+
 fn link(link: pw::link::Link, id: u32, shared: &Rc<Shared>) -> Option<Bound> {
     let s = shared.clone();
     let listener = link
@@ -362,17 +396,7 @@ fn link(link: pw::link::Link, id: u32, shared: &Rc<Shared>) -> Option<Bound> {
                     ),
                 );
                 if changed.contains(M::STATE) {
-                    let (state, error) = match info.state() {
-                        pw::link::LinkState::Error(e) => ("error", json!(e)),
-                        pw::link::LinkState::Unlinked => ("unlinked", Value::Null),
-                        pw::link::LinkState::Init => ("init", Value::Null),
-                        pw::link::LinkState::Negotiating => ("negotiating", Value::Null),
-                        pw::link::LinkState::Allocating => ("allocating", Value::Null),
-                        pw::link::LinkState::Paused => ("paused", Value::Null),
-                        pw::link::LinkState::Active => ("active", Value::Null),
-                    };
-                    i.insert("state".into(), json!(state));
-                    i.insert("error".into(), error);
+                    link_state(info, i);
                 }
                 if changed.contains(M::FORMAT) {
                     let format = info

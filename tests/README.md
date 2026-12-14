@@ -22,7 +22,12 @@ Run by hand, `#[ignore]`d, as each one's reason says:
   on the maintainer's machine only (review area 7).
 - `pipewire_live.rs` `pipewire_live_*`: on the running PipeWire, only reading it, or asking what
   changes nothing; `integration_pipewire_read_02_live`: two null sinks of its own and a silent
-  stream moved between them, for some ten seconds, taken away at its end.
+  stream moved between them, for some ten seconds, taken away at its end;
+  `integration_pipewire_read_02_live_link`: a null sink of its own and a silent stream paused,
+  till the sink suspends and its link goes to `init`, taken away at its end;
+  `behavior_engine_devices_02_live`: each ACP or Bluetooth device asked for its own profile and
+  for one it refuses, changing none; with `PATCHCORD_LIVE_SWITCH=<device>:<profile>`, that device
+  given that profile and its own again, put back however the test ends.
 - `quality_performance.rs` `quality_performance_idle_01_running`: IDLE-01 on the desktop, with
   Patchcord's window open on the live graph; `a_change_on_stress_within_graph_update`: a change
   on `stress` drawn within `graph-update` (UI-ENGINE-SHOWN-05).

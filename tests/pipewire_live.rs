@@ -521,3 +521,284 @@ fn integration_pipewire_read_02_live() {
     );
     drop(made);
 }
+
+/// A stream playing silence into `target`, made inactive after `pause` as a player paused, for
+/// `run` in all, on a thread and a PipeWire connection of its own.
+fn pausing_stream(
+    target: &'static str,
+    pause: Duration,
+    run: Duration,
+) -> std::thread::JoinHandle<()> {
+    std::thread::spawn(move || {
+        use pipewire as pw;
+        use pw::spa::pod::{Value, serialize::PodSerializer};
+        let main = pw::main_loop::MainLoopRc::new(None).expect("a loop");
+        let ctx = pw::context::ContextRc::new(&main, None).expect("a context");
+        let core = ctx.connect_rc(None).expect("PipeWire");
+        let props = pw::properties::properties! {
+            "media.type" => "Audio", "media.category" => "Playback",
+            "node.name" => "patchcord-test-stream", "target.object" => target,
+        };
+        let stream =
+            pw::stream::StreamRc::new(core, "patchcord-test-stream", props).expect("a stream");
+        let _listener = stream
+            .add_local_listener::<()>()
+            .process(|s, _| {
+                if let Some(mut b) = s.dequeue_buffer() {
+                    let d = &mut b.datas_mut()[0];
+                    let n = d.data().map_or(0, |x| {
+                        x.fill(0);
+                        x.len()
+                    });
+                    let c = d.chunk_mut();
+                    *c.offset_mut() = 0;
+                    *c.stride_mut() = 4;
+                    *c.size_mut() = n as u32;
+                }
+            })
+            .register()
+            .expect("its listener");
+        let mut info = pw::spa::param::audio::AudioInfoRaw::new();
+        info.set_format(pw::spa::param::audio::AudioFormat::F32LE);
+        info.set_rate(48000);
+        info.set_channels(1);
+        let format = pw::spa::pod::Object {
+            type_: pw::spa::sys::SPA_TYPE_OBJECT_Format,
+            id: pw::spa::sys::SPA_PARAM_EnumFormat,
+            properties: info.into(),
+        };
+        let bytes =
+            PodSerializer::serialize(std::io::Cursor::new(Vec::new()), &Value::Object(format))
+                .expect("its format")
+                .0
+                .into_inner();
+        let mut params = [pw::spa::pod::Pod::from_bytes(&bytes).expect("its format")];
+        stream
+            .connect(
+                pw::spa::utils::Direction::Output,
+                None,
+                pw::stream::StreamFlags::AUTOCONNECT
+                    | pw::stream::StreamFlags::MAP_BUFFERS
+                    | pw::stream::StreamFlags::RT_PROCESS,
+                &mut params,
+            )
+            .expect("connected");
+        let paused = stream.clone();
+        let pause_timer = main.loop_().add_timer(move |_| {
+            let _ = paused.set_active(false);
+        });
+        pause_timer
+            .update_timer(Some(pause), None)
+            .into_result()
+            .expect("a timer");
+        let quit = main.clone();
+        let end = main.loop_().add_timer(move |_| quit.quit());
+        end.update_timer(Some(run), None)
+            .into_result()
+            .expect("a timer");
+        main.run();
+    })
+}
+
+/// A link PipeWire turns to `init` untold (INTEGRATION-PIPEWIRE-READ-01, 02): a null sink of its
+/// own, a stream playing silence into it, paused as a player is; the sink, left with nothing to
+/// do, suspended by the session manager; PipeWire tells the link `paused` last, and moves it to
+/// `init` as the sink's ports suspend (1.6.9 `impl-link.c` `link_update_state`). Once the graph
+/// is still, Patchcord reads the link again, has it `init` as `pw-dump` does, and lists it as
+/// corrected. Nothing is heard and no device is touched; the sink is taken away at its end. Run
+/// with `cargo test --test pipewire_live integration_pipewire_read_02_live_link -- --ignored
+/// --nocapture`.
+#[test]
+#[ignore = "changes the live graph: a null sink and a silent stream, paused, for some fifteen seconds"]
+fn integration_pipewire_read_02_live_link() {
+    let (tx, rx) = channel();
+    let _commands = start(tx, || {});
+    let mut objects = Objects::default();
+    let mut events: Vec<String> = Vec::new();
+    let take = |secs: f32, objects: &mut Objects, events: &mut Vec<String>| {
+        let until = Instant::now() + Duration::from_secs_f32(secs);
+        while let Ok(update) = rx.recv_timeout(until.saturating_duration_since(Instant::now())) {
+            match update {
+                Update::Put(v) => objects.put(v),
+                Update::Remove(id) => objects.remove(id),
+                Update::Gone(why) => panic!("PipeWire: {why}"),
+                Update::Event(e) => events.push(format!(
+                    "{} {} {} {}",
+                    e.kind.word(),
+                    e.type_name,
+                    e.id,
+                    e.what
+                )),
+                _ => {}
+            }
+        }
+    };
+    take(2.0, &mut objects, &mut events);
+    let made = Made {
+        nodes: vec!["patchcord-test-a"],
+        player: None,
+    };
+    sh(
+        "pw-cli create-node adapter '{ factory.name=support.null-audio-sink \
+        node.name=patchcord-test-a media.class=Audio/Sink object.linger=true \
+        audio.position=[FL FR] priority.session=0 priority.driver=0 }'",
+    );
+    take(1.0, &mut objects, &mut events);
+    // played into it for 3 s, then paused; the session manager suspends what is idle for 5 s
+    let player = pausing_stream(
+        "patchcord-test-a",
+        Duration::from_secs(3),
+        Duration::from_secs(16),
+    );
+    take(13.0, &mut objects, &mut events);
+    let (stream, _) = dumped("patchcord-test-stream").expect("the stream");
+    let dump: Value = serde_json::from_str(&sh("pw-dump")).expect("pw-dump");
+    let theirs = dump
+        .as_array()
+        .and_then(|all| {
+            all.iter().find(|o| {
+                o["type"] == "PipeWire:Interface:Link" && o["info"]["output-node-id"] == stream
+            })
+        })
+        .expect("the stream's link");
+    let link = theirs["id"].as_u64().expect("its id") as u32;
+    let ours = objects.get(link).map(|o| o.raw["info"]["state"].clone());
+    for e in events.iter().filter(|e| e.contains(&format!(" {link} "))) {
+        eprintln!("{e}");
+    }
+    eprintln!(
+        "link {link}: pw-dump {}, Patchcord {ours:?}",
+        theirs["info"]["state"]
+    );
+    assert_eq!(
+        theirs["info"]["state"], "init",
+        "the sink suspended, the link init"
+    );
+    assert_eq!(
+        ours.as_ref(),
+        Some(&theirs["info"]["state"]),
+        "Patchcord has it as pw-dump"
+    );
+    assert!(
+        events
+            .iter()
+            .any(|e| e.starts_with(&format!("corrected Link {link} state"))),
+        "read again, corrected and listed: PipeWire told paused last"
+    );
+    let _ = player.join();
+    drop(made);
+}
+
+/// A device refusing a profile without a word, found by reading it back
+/// (BEHAVIOR-ENGINE-DEVICES-02): on every audio device of ACP or Bluetooth, its profile asked
+/// again, taken; then a profile neither has, which each refuses and PipeWire passes on no
+/// error. Neither changes anything. That index: ACP refuses one past its profiles (1.6.9
+/// `acp.c` `acp_card_set_profile`), Bluetooth takes its upper 16 bits as the profile and refuses
+/// one it doesn't know (`bluez5-device.c` `get_profile_from_index`: 999 there is «off»).
+/// With `PATCHCORD_LIVE_SWITCH=<device>:<profile>`, that device is given that profile too, then
+/// its own again, both taken: a change seen only by reading back after the sync. Pick a device
+/// nothing plays through. Run with `cargo test --test pipewire_live behavior_engine_devices_02_live --
+/// --ignored --nocapture`.
+#[test]
+#[ignore = "needs a running PipeWire with an audio device; asks for profiles, changing none"]
+fn behavior_engine_devices_02_live() {
+    use patchcord::pipewire::Command;
+    let (tx, rx) = channel();
+    let commands = start(tx, || {});
+    let mut objects = Objects::default();
+    let mut answers = Vec::new();
+    let take = |secs: f32,
+                objects: &mut Objects,
+                answers: &mut Vec<(u64, Result<Option<u32>, String>)>| {
+        let until = Instant::now() + Duration::from_secs_f32(secs);
+        while let Ok(update) = rx.recv_timeout(until.saturating_duration_since(Instant::now())) {
+            match update {
+                Update::Put(v) => objects.put(v),
+                Update::Remove(id) => objects.remove(id),
+                Update::Done { request, result } => answers.push((request, result)),
+                _ => {}
+            }
+        }
+    };
+    take(2.0, &mut objects, &mut answers);
+    let devices: Vec<(u32, u32)> = objects
+        .all()
+        .filter(|o| o.raw["info"]["props"]["media.class"] == "Audio/Device")
+        .filter(|o| {
+            let api = &o.raw["info"]["props"]["device.api"];
+            *api == "alsa" && o.raw["info"]["props"]["api.alsa.use-acp"] != false
+                || *api == "bluez5"
+        })
+        .filter_map(|o| {
+            let profile = o.raw["info"]["params"]["Profile"][0]["index"].as_u64()?;
+            Some((o.id, profile as u32))
+        })
+        .collect();
+    assert!(
+        !devices.is_empty(),
+        "an audio device of ACP or Bluetooth with a profile"
+    );
+    let mut request = 0;
+    for (device, profile) in devices {
+        for (index, want) in [
+            (profile, None),
+            (0x7fff_0000, Some("the device kept its profile")),
+        ] {
+            request += 1;
+            commands
+                .send(Command::Profile {
+                    request,
+                    device,
+                    index,
+                })
+                .expect("PipeWire's thread");
+            take(1.0, &mut objects, &mut answers);
+            let answer = answers
+                .iter()
+                .find(|(r, _)| *r == request)
+                .map(|(_, a)| a.clone());
+            eprintln!("device {device}, profile {index}: {answer:?}");
+            match want {
+                None => assert_eq!(answer, Some(Ok(None)), "its own profile taken"),
+                Some(why) => assert_eq!(answer, Some(Err(why.to_string())), "refused, found so"),
+            }
+        }
+    }
+    // a change the device takes: given, then its own again, each read back as taken
+    if let Ok(switch) = std::env::var("PATCHCORD_LIVE_SWITCH") {
+        let (device, index) = switch.split_once(':').expect("<device>:<profile>");
+        let (device, index): (u32, u32) = (device.parse().unwrap(), index.parse().unwrap());
+        let own =
+            objects.get(device).expect("that device").raw["info"]["params"]["Profile"][0]["index"]
+                .as_u64()
+                .expect("its profile") as u32;
+        // its own profile put back however the test ends
+        struct PutBack(u32, u32);
+        impl Drop for PutBack {
+            fn drop(&mut self) {
+                let _ = std::process::Command::new("pw-cli")
+                    .args(["s", &self.0.to_string(), "Profile"])
+                    .arg(format!("{{ index: {}, save: true }}", self.1))
+                    .output();
+            }
+        }
+        let _put_back = PutBack(device, own);
+        for index in [index, own] {
+            request += 1;
+            commands
+                .send(Command::Profile {
+                    request,
+                    device,
+                    index,
+                })
+                .expect("PipeWire's thread");
+            take(2.0, &mut objects, &mut answers);
+            let answer = answers
+                .iter()
+                .find(|(r, _)| *r == request)
+                .map(|(_, a)| a.clone());
+            eprintln!("device {device}, profile {index}, a change: {answer:?}");
+            assert_eq!(answer, Some(Ok(None)), "taken, as read back");
+        }
+    }
+}

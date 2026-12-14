@@ -160,12 +160,13 @@ enum Written {
     },
     /// Nothing written: the profiler listened to, or not.
     Listening(bool),
-    /// A device's param set.
+    /// A device's param set; what is to be read back once PipeWire has it.
     Param {
         request: u64,
         device: u32,
         id: ParamType,
         pod: Option<Vec<u8>>,
+        wanted: Wanted,
     },
     /// A key of a metadata set, of a type, to a value.
     Metadata {
@@ -208,6 +209,7 @@ fn written(command: Command) -> Written {
             device,
             id: ParamType::Profile,
             pod: profile_pod(index),
+            wanted: Wanted::Profile(index),
         },
         Command::Route {
             request,
@@ -219,6 +221,7 @@ fn written(command: Command) -> Written {
             device,
             id: ParamType::Route,
             pod: route_pod(index, place),
+            wanted: Wanted::Route { index, place },
         },
         // the default output or input: its `node.name` in the `default` metadata's configured
         // entry, which WirePlumber follows and keeps
@@ -256,12 +259,13 @@ fn connected_again(
 /// it was told the connection is lost, and whether it wants the profiler.
 /// The types of the objects the graph is made of: a change in them is a change of the graph
 /// (INTEGRATION-PIPEWIRE-READ-02).
+/// What Patchcord's connection says of it: a manager, as PipeWire names the category; in a
+/// Flatpak WirePlumber gives all permissions only so (INTEGRATION-PIPEWIRE-WRITE-02).
+const CONNECTION: [(&str, &str); 1] = [("media.category", "Manager")];
+
 const NODE_TYPE: &str = "PipeWire:Interface:Node";
-const GRAPH_TYPES: [&str; 3] = [
-    NODE_TYPE,
-    "PipeWire:Interface:Port",
-    "PipeWire:Interface:Link",
-];
+const LINK_TYPE: &str = "PipeWire:Interface:Link";
+const GRAPH_TYPES: [&str; 3] = [NODE_TYPE, "PipeWire:Interface:Port", LINK_TYPE];
 
 #[derive(Default)]
 struct Connection {
@@ -468,7 +472,11 @@ fn run(
     if !profiler::load_protocol(&context) {
         eprintln!("PipeWire's profiler protocol can't be loaded: PW-TOP will have no figures.");
     }
-    let core = match context.connect_rc(None) {
+    let mut props = pw::properties::PropertiesBox::new();
+    for (key, value) in CONNECTION {
+        props.insert(key, value);
+    }
+    let core = match context.connect_rc(Some(props)) {
         Ok(c) => c,
         Err(e) => return (commands, e.to_string()),
     };
@@ -497,6 +505,52 @@ struct Setting {
     proxy: u32,
     request: u64,
     sync: i32,
+    /// A device's param: the device, and what is to be read back.
+    check: Option<(u32, Wanted)>,
+    /// Whether `sync` is the read back's.
+    read_back: bool,
+}
+
+/// What a device was asked for, to be read back: a profile by its index, or a route by its
+/// index for the node at a place on the device (BEHAVIOR-ENGINE-DEVICES-02, 03).
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Wanted {
+    Profile(u32),
+    Route { index: u32, place: u32 },
+}
+
+impl Wanted {
+    fn param(self) -> ParamType {
+        match self {
+            Wanted::Profile(_) => ParamType::Profile,
+            Wanted::Route { .. } => ParamType::Route,
+        }
+    }
+}
+
+/// Whether a device, read back, has what it was asked for; where not, the reason said
+/// (BEHAVIOR-ENGINE-DEVICES-02, 03, spec/ui/messages.md).
+fn taken_as_asked(device: Option<&Value>, wanted: Wanted) -> Result<(), &'static str> {
+    let params = device.map_or(&Value::Null, |d| &d["info"]["params"]);
+    let index = |v: &Value| v["index"].as_u64();
+    match wanted {
+        Wanted::Profile(want) => params["Profile"]
+            .as_array()
+            .and_then(|p| p.first())
+            .is_some_and(|p| index(p) == Some(u64::from(want)))
+            .then_some(())
+            .ok_or("the device kept its profile"),
+        Wanted::Route { index: want, place } => params["Route"]
+            .as_array()
+            .is_some_and(|routes| {
+                routes.iter().any(|r| {
+                    index(r) == Some(u64::from(want))
+                        && r["device"].as_u64() == Some(u64::from(place))
+                })
+            })
+            .then_some(())
+            .ok_or("the device kept its route"),
+    }
 }
 
 /// A `Profile` parameter: the profile by its index, to be saved (BEHAVIOR-ENGINE-DEVICES-02,
@@ -658,9 +712,30 @@ impl Session {
             taken
         };
         for s in taken {
+            let result = match s.check {
+                // a device's param: read back first, as PipeWire passes on no refusal of a device
+                // a session manager exports (BEHAVIOR-ENGINE-DEVICES-02, 03)
+                Some((device, wanted)) if !s.read_back => match self.read_again(device, wanted) {
+                    Some(sync) => {
+                        self.setting.borrow_mut().push(Setting {
+                            sync,
+                            read_back: true,
+                            ..s
+                        });
+                        continue;
+                    }
+                    None => Err("the device is gone".to_string()),
+                },
+                Some((device, wanted)) => {
+                    taken_as_asked(shared.store.borrow().objects.get(&device), wanted)
+                        .map(|()| None)
+                        .map_err(str::to_string)
+                }
+                None => Ok(None),
+            };
             shared.tell.send(Update::Done {
                 request: s.request,
-                result: Ok(None),
+                result,
             });
         }
     }
@@ -717,7 +792,8 @@ impl Session {
                 device,
                 id,
                 pod,
-            } => self.set_device(request, device, id, pod),
+                wanted,
+            } => self.set_device(request, device, id, pod, wanted),
             Written::Metadata {
                 request,
                 metadata,
@@ -730,7 +806,14 @@ impl Session {
 
     /// A device's parameter set, marked to be saved; the answer comes as `Done`
     /// (BEHAVIOR-ENGINE-DEVICES-02, 03, INTEGRATION-PIPEWIRE-WRITE-01).
-    fn set_device(&self, request: u64, device: u32, id: ParamType, pod: Option<Vec<u8>>) {
+    fn set_device(
+        &self,
+        request: u64,
+        device: u32,
+        id: ParamType,
+        pod: Option<Vec<u8>>,
+        wanted: Wanted,
+    ) {
         let proxy = self
             .bound
             .borrow()
@@ -745,7 +828,7 @@ impl Session {
             return;
         };
         proxy.set_param(id, 0, pod);
-        self.wait_for(request, proxy.upcast_ref().id());
+        self.wait_for(request, proxy.upcast_ref().id(), Some((device, wanted)));
     }
 
     /// A key of a metadata set, as `written` gives it (BEHAVIOR-ENGINE-DEVICES-04).
@@ -775,20 +858,42 @@ impl Session {
             return;
         };
         proxy.set_property(0, key, Some(kind), Some(value));
-        self.wait_for(request, proxy.upcast_ref().id());
+        self.wait_for(request, proxy.upcast_ref().id(), None);
     }
 
     /// A setting asked of a proxy: answered at the sync after it, unless an error for that
     /// proxy comes first.
-    fn wait_for(&self, request: u64, proxy: u32) {
+    /// `check`: a device's param, read back once PipeWire has it (BEHAVIOR-ENGINE-DEVICES-02,
+    /// 03).
+    fn wait_for(&self, request: u64, proxy: u32, check: Option<(u32, Wanted)>) {
         match self.shared.core.sync(0) {
             Ok(sync) => self.setting.borrow_mut().push(Setting {
                 proxy,
                 request,
                 sync: sync.raw(),
+                check,
+                read_back: false,
             }),
             Err(e) => self.answer(request, Err(e.to_string())),
         }
+    }
+
+    /// A device's param asked of PipeWire again, set in the store at the sync returned.
+    fn read_again(&self, device: u32, wanted: Wanted) -> Option<i32> {
+        let proxy = self
+            .bound
+            .borrow()
+            .get(&device)
+            .and_then(|b| b.proxy::<pw::device::Device>())?;
+        let id = wanted.param();
+        proxy.enum_params(0, Some(id), 0, u32::MAX);
+        let sync = self.shared.core.sync(0).ok()?.raw();
+        self.shared
+            .store
+            .borrow_mut()
+            .params
+            .ask(device, id.as_raw(), sync);
+        Some(sync)
     }
 
     fn answer(&self, request: u64, result: Result<Option<u32>, String>) {
@@ -915,8 +1020,8 @@ impl Session {
         }
     }
 
-    /// Nodes read again once the graph has been still for `reread-after`; the bindings of the
-    /// last reading go first.
+    /// Nodes and links read again once the graph has been still for `reread-after`; the
+    /// bindings of the last reading go first.
     fn read_again_if_still(&self) {
         // the bindings read already go now, outside their own calls
         let done: Vec<u32> = self.read_done.borrow_mut().drain(..).collect();
@@ -933,16 +1038,17 @@ impl Session {
         }
         let last = std::mem::take(&mut *self.read_again.borrow_mut());
         drop(last);
-        let nodes: Vec<u32> = shared
+        // each node and each link (INTEGRATION-PIPEWIRE-READ-01, 02)
+        let read: Vec<(u32, bool)> = shared
             .store
             .borrow()
             .objects
             .iter()
-            .filter(|(_, o)| o["type"] == NODE_TYPE)
-            .map(|(id, _)| *id)
+            .filter(|(_, o)| o["type"] == NODE_TYPE || o["type"] == LINK_TYPE)
+            .map(|(id, o)| (*id, o["type"] == LINK_TYPE))
             .collect();
-        for id in nodes {
-            if let Some(b) = bind::read_again(&self.registry, id, shared, &self.read_done) {
+        for (id, link) in read {
+            if let Some(b) = bind::read_again(&self.registry, id, link, shared, &self.read_done) {
                 self.read_again.borrow_mut().insert(id, b);
             }
         }
@@ -1240,6 +1346,48 @@ mod tests {
         assert_eq!(still_since(since, after(2500)), (false, None));
     }
 
+    /// Patchcord connects as a manager.
+    #[test]
+    fn integration_pipewire_write_02() {
+        assert_eq!(CONNECTION, [("media.category", "Manager")]);
+    }
+
+    /// A device read back after its sync: as asked, or the reason it isn't.
+    #[test]
+    fn behavior_engine_devices_02_read_back() {
+        let device = |params: Value| json!({ "info": { "params": params } });
+        let profile = device(json!({ "Profile": [{ "index": 7, "name": "pro-audio" }] }));
+        assert_eq!(taken_as_asked(Some(&profile), Wanted::Profile(7)), Ok(()));
+        assert_eq!(
+            taken_as_asked(Some(&profile), Wanted::Profile(999)),
+            Err("the device kept its profile")
+        );
+        assert_eq!(
+            taken_as_asked(None, Wanted::Profile(7)),
+            Err("the device kept its profile"),
+            "gone meanwhile"
+        );
+        let routes = device(json!({ "Route": [
+            { "index": 2, "device": 4 }, { "index": 1, "device": 5 } ] }));
+        assert_eq!(
+            taken_as_asked(Some(&routes), Wanted::Route { index: 1, place: 5 }),
+            Ok(())
+        );
+        for (index, place) in [(1, 4), (2, 5), (3, 4)] {
+            assert_eq!(
+                taken_as_asked(Some(&routes), Wanted::Route { index, place }),
+                Err("the device kept its route"),
+                "{index} at {place}"
+            );
+        }
+        let none = device(json!({ "Route": [] }));
+        assert_eq!(
+            taken_as_asked(Some(&none), Wanted::Route { index: 0, place: 0 }),
+            Err("the device kept its route"),
+            "no route at all, as a device whose profile is off"
+        );
+    }
+
     /// A link Patchcord makes lingers: it stays when Patchcord quits (P-4); asked between the
     /// ports and nodes given.
     #[test]
@@ -1385,20 +1533,30 @@ mod tests {
         // 03), as PipeWire would hand them on
         let param = |w: &Written| match w {
             Written::Param {
-                device, id, pod, ..
-            } => (*device, *id, pod::to_json(pod.as_ref().unwrap())),
+                device,
+                id,
+                pod,
+                wanted,
+                ..
+            } => (*device, *id, pod::to_json(pod.as_ref().unwrap()), *wanted),
             other => panic!("a param: {other:?}"),
         };
         assert_eq!(
             param(&written[3]),
-            (40, ParamType::Profile, json!({ "index": 3, "save": true }))
+            (
+                40,
+                ParamType::Profile,
+                json!({ "index": 3, "save": true }),
+                Wanted::Profile(3)
+            )
         );
         assert_eq!(
             param(&written[4]),
             (
                 40,
                 ParamType::Route,
-                json!({ "index": 2, "device": 4, "save": true })
+                json!({ "index": 2, "device": 4, "save": true }),
+                Wanted::Route { index: 2, place: 4 }
             )
         );
         // the configured default output and input in the `default` metadata, by node.name, as
