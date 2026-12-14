@@ -135,6 +135,7 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `group-top` | 12 px | above a group's blocks: its frame's line, its title on it |
 | `group-margin` | 8 px | a group's frame beside its blocks |
 | `group-bottom` | 8 px | a group's frame under its blocks |
+| `not-linked-columns` | 4 | how many columns wide the nodes with no link stand, with no chain to take the width from (UI-ENGINE-AREA-01) |
 | `slot` | 112 px | from one whole position in a column to the next: a two-row block and `block-gap` |
 | `slot-up` | 0.35 px | how much link one position up is worth: room used, not kept |
 | `frame-clear` | 12 px | the least room between a group's frame and a block outside it |

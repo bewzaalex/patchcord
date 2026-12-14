@@ -444,7 +444,8 @@ the widest chain, else it begins the next row, `chain-gap` from the lowest block
 the row before to the highest of its own. Under them, under a line in `area-line` titled «NOT
 LINKED» in `font-mono`, `size-area`, `area-title`, its title at least `block-gap` under the lowest
 block or frame, MUST
-stand the nodes with no link, in rows as wide as the widest chain, by id, each row as many
+stand the nodes with no link, in rows as wide as the widest chain, or, with no chain at all,
+`not-linked-columns` columns wide; by id, each row as many
 `slot`s under the one before as its tallest block takes; their first row `block-gap` under the
 line. Whether a node
 runs is not shown by where it stands: its links show it (UI-ENGINE-LINK-03).
@@ -601,7 +602,7 @@ removed, the others' places compared.
 One thing is selected at a time: a node, a port or a link; or, from Under the hood, an object
 the graph doesn't show (BEHAVIOR-ENGINE-UTH-03), seen in the inspector only, the graph left
 as with nothing selected. What isn't tied to a node, a port or a link selected is dimmed,
-blocks, links, frames and their arrows alike: faded to `dim`, its colours turned grey, its lines dotted
+blocks, links, frames and their arrows alike: faded to `dim`, its lines and dots in `text-dim`, its lines dotted
 (`dim-dash`), but a group's frame and its arrows, which keep their dashes (`group-dash`), so a
 group dimmed still reads as a group; a dimmed block's body and its ports' dots stay solid, so
 nothing under them shows through. A group's frame that holds a node left as it is stays as it is, and its arrows. The selection's colour
@@ -612,7 +613,8 @@ is `selected`.
 A selected node's frame MUST be in `selected`, `frame-line-selected` thick; its ports' dots
 in `selected`; every link of it, in and out, in `selected` and `link-width-selected`, under the
 blocks as any link: only a link selected itself is drawn over them (UI-ENGINE-SELECT-03). The
-nodes it is linked to MUST stay as they are; everything else MUST be dimmed.
+nodes it is linked to MUST stay as they are; everything else MUST be dimmed, another node of
+its group with no link to it too, while the group's frame and arrows stay as they are.
 
 Acceptance: test `ui_engine_select_01`; reference `design/ui/engine/layout.png`, «a node
 selected».
