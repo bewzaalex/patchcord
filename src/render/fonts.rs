@@ -95,16 +95,20 @@ impl<'a> Config<'a> {
             match file {
                 None => (lib.FcInitLoadConfigAndFonts)(),
                 Some(file) => {
-                    let raw = (lib.FcConfigCreate)();
                     let path = CString::new(file.as_os_str().as_encoded_bytes())
                         .map_err(|_| "a fontconfig file's path with a 0 in it")?;
-                    if raw.is_null()
-                        || (lib.FcConfigParseAndLoad)(raw, path.as_ptr().cast(), 1) == 0
+                    let raw = (lib.FcConfigCreate)();
+                    if raw.is_null() {
+                        return Err("fontconfig loads no configuration".into());
+                    }
+                    // held at once, so it is freed however this ends
+                    let config = Config { lib, raw };
+                    if (lib.FcConfigParseAndLoad)(raw, path.as_ptr().cast(), 1) == 0
                         || (lib.FcConfigBuildFonts)(raw) == 0
                     {
                         return Err(format!("fontconfig can't read {}", file.display()));
                     }
-                    raw
+                    return Ok(config);
                 }
             }
         };

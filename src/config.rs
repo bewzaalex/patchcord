@@ -110,11 +110,11 @@ pub fn settings_template() -> String {
          # hinting = false\n\
          \n\
          [render]\n\
-         # whether what floats over the graph, Devices and its lists, casts a soft shadow\n\
+         # whether what stands over the graph, the panels and Devices' lists, casts a soft shadow\n\
          # shadows = true\n\
          \n\
          # whether the graph's room is lit, brighter a little above its middle: false shows it\n\
-         # in one colour\n\
+         # in its background colour alone\n\
          # scene_light = true\n\
          \n\
          # whether edges of lines and frames are smoothed: false shows them stepped, but takes\n\

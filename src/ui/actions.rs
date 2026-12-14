@@ -315,7 +315,7 @@ impl App {
 
     /// Links Patchcord made, as PipeWire settles them (BEHAVIOR-ENGINE-LINK-03, 04): one that
     /// works ends a move, the old link taken away; one PipeWire puts in error says so, once, and
-    /// for a move is taken away, the old one kept.
+    /// stays, drawn in error, a move's too: Ctrl+Z moves it back.
     pub(super) fn watch_made_links(&mut self) {
         for (id, how) in self.settled_links() {
             if let Some(made) = self.made.remove(&id) {

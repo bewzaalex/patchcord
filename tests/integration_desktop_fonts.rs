@@ -122,6 +122,13 @@ fn integration_desktop_fonts_01() {
         inter.width("ii", 10.0) < inter.width("MM", 10.0),
         "Inter's letters each as wide as they are"
     );
+    // a fontconfig file it can't read: said, nothing chosen
+    let none = choose(Some(Path::new("/nonexistent/fonts.conf")), None, None);
+    assert!(
+        none.as_ref().is_err_and(|e| e.contains("can't read")),
+        "{:?}",
+        none.map(|_| ())
+    );
 }
 
 /// What the fonts lack, from the next font fontconfig sorts that has it; and nothing set, the

@@ -55,12 +55,6 @@ pub fn font_system_of(choice: &Choice) -> FontSystem {
     FontSystem::new_with_locale_and_db_and_fallback(locale, db, Sorted(sorted))
 }
 
-/// The system's fonts, as the settings name them (None: the system's own).
-pub fn font_system(sans: Option<&str>, mono: Option<&str>) -> Result<(FontSystem, Choice), String> {
-    let choice = super::fonts::choose(None, sans, mono)?;
-    Ok((font_system_of(&choice), choice))
-}
-
 /// The fonts made ready on a thread of their own, from the program's start: finding the
 /// desktop's fonts and shaping a first text in each face take some 270 ms, measured, which
 /// would otherwise stand between the start and the first frame (QUALITY-PERFORMANCE-START-01).

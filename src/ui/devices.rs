@@ -649,23 +649,11 @@ impl Devices {
         ink: crate::tokens::Colour,
     ) {
         let rect = [x, line + FIELD_TOP, w, FIELD_HEIGHT];
-        let ground = pic.plain(Look::solid(SHEET));
-        pic.fan(
-            &rounded_rect(rect[0], rect[1], w, FIELD_HEIGHT, FIELD_RADIUS),
-            ground,
+        let (ground, edge) = (
+            pic.plain(Look::solid(SHEET)),
+            pic.plain(Look::solid(AREA_LINE)),
         );
-        let edge = pic.plain(Look::solid(AREA_LINE));
-        pic.line(
-            &closed(rounded_rect(
-                rect[0],
-                rect[1],
-                w,
-                FIELD_HEIGHT,
-                FIELD_RADIUS,
-            )),
-            1.0,
-            edge,
-        );
+        pic.rounded_box(rect, FIELD_RADIUS, ground, edge, LINE_WIDTH);
         let room = w - FIELD_PAD + FIELD_WORDS - 1.0;
         pic.labels.push(Label::new(
             value,
@@ -742,17 +730,11 @@ impl Devices {
         if self.shadows {
             super::sheet::shadow(pic, rect, LIST_RADIUS, SHADOW_DROP);
         }
-        let ground = pic.plain(Look::solid(PANEL_GROUND));
-        pic.fan(
-            &rounded_rect(rect[0], y, width, height, LIST_RADIUS),
-            ground,
+        let (ground, edge) = (
+            pic.plain(Look::solid(PANEL_GROUND)),
+            pic.plain(Look::solid(AREA_LINE)),
         );
-        let edge = pic.plain(Look::solid(AREA_LINE));
-        pic.line(
-            &closed(rounded_rect(rect[0], y, width, height, LIST_RADIUS)),
-            1.0,
-            edge,
-        );
+        pic.rounded_box(rect, LIST_RADIUS, ground, edge, LINE_WIDTH);
         let mut lines = Vec::new();
         for (k, c) in choices.iter().enumerate() {
             let line = [
