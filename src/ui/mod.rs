@@ -1713,7 +1713,7 @@ pub fn run() {
         settings.font_mono.as_deref(),
     )
     .unwrap_or_else(|e| cannot_start(e));
-    crate::render::text::measure_mono(&choice);
+    crate::render::text::measure_text(&choice);
     if let Some(p) = &paths {
         notices.extend(config::fonts_set_aside(&p.settings, &choice.set_aside));
     }

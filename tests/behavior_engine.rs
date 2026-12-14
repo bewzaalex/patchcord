@@ -1178,6 +1178,21 @@ fn behavior_keys_rules_02() {
     r.app.wheel(Wheel::Lines(2.0));
     r.key("0", true, false);
     assert_eq!(r.app.view().zoom, 1.0);
+
+    // a link carried has the keyboard: Ctrl+= and I do nothing, Esc drops it, Ctrl+Q quits
+    let mut r = running();
+    let dot = r.dot(11);
+    r.press_and_move(dot, [dot[0] + 40.0, dot[1] + 30.0]);
+    assert!(r.app.carried().is_some());
+    let (zoom, room) = (r.app.view().zoom, r.app.graph_room());
+    r.key("=", true, false);
+    r.key("i", false, false);
+    assert_eq!(r.app.view().zoom, zoom, "not zoomed");
+    assert_eq!(r.app.graph_room(), room, "the inspector not turned on");
+    assert!(r.app.carried().is_some(), "still carried");
+    assert!(r.key("q", true, false), "Ctrl+Q quits");
+    r.named(NamedKey::Escape);
+    assert_eq!(r.app.carried(), None, "Esc drops it");
 }
 
 #[test]

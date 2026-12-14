@@ -153,7 +153,7 @@ impl App {
             let why = self
                 .lost
                 .clone()
-                .unwrap_or_else(|| "Patchcord's PipeWire thread ended".into());
+                .unwrap_or_else(|| "Patchcord's PipeWire thread stopped".into());
             self.lost(why);
             return;
         }

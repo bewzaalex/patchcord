@@ -125,6 +125,26 @@ fn integration_pipewire_lost_01() {
         "laid out afresh"
     );
     assert_eq!(r.app.selection(), None);
+
+    // the thread that talks to PipeWire gone, a link taken away: Patchcord's own reason
+    // (spec/ui/messages.md)
+    let mut r = Running::cut_off(
+        Dump::new()
+            .node(10, json!({ "media.class": "Stream/Output/Audio" }))
+            .audio(11, 10, "output", "output_FL", "FL")
+            .node(20, json!({ "media.class": "Audio/Sink" }))
+            .audio(21, 20, "input", "playback_FL", "FL")
+            .link(50, (10, 11), (20, 21), "active"),
+    );
+    r.click(r.link_middle(50));
+    r.named(winit::keyboard::NamedKey::Delete);
+    assert!(
+        r.app.said().iter().any(|t| t.starts_with(
+            "Patchcord lost its connection to PipeWire: Patchcord's PipeWire thread stopped."
+        )),
+        "{:?}",
+        r.app.said()
+    );
 }
 
 #[test]

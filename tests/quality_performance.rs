@@ -381,7 +381,7 @@ fn quality_performance_start_01() {
     // them made ready on a thread of their own, the rest meanwhile
     let started = Instant::now();
     let choice = patchcord::render::fonts::choose(None, None, None).expect("the system's fonts");
-    patchcord::render::text::measure_mono(&choice);
+    patchcord::render::text::measure_text(&choice);
     let fonts = patchcord::render::text::fonts_ready(choice);
     let scene = Scene::of("typical");
     let (device, queue, gpu) = device(false);

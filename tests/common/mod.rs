@@ -29,7 +29,7 @@ pub fn choice() -> patchcord::render::fonts::Choice {
 
 /// The fonts chosen, as Patchcord chooses them at its start: text measured in them.
 pub fn ready() {
-    patchcord::render::text::measure_mono(&choice());
+    patchcord::render::text::measure_text(&choice());
 }
 
 /// The tests' fonts, ready to shape text.
@@ -216,12 +216,24 @@ impl Running {
         settings: &patchcord::config::Settings,
         notices: Vec<String>,
     ) -> Running {
-        Running::started(dump, whole, settings, notices, None)
+        Running::started(dump, whole, settings, notices, None, true)
+    }
+
+    /// Patchcord shown as `new` shows it, its thread for PipeWire gone: nothing asked arrives.
+    pub fn cut_off(dump: Dump) -> Running {
+        Running::started(dump, true, &Default::default(), Vec::new(), None, false)
     }
 
     /// Patchcord shown with the objects of `dump`, its settings and state at `paths`.
     pub fn keeping(dump: Dump, paths: patchcord::config::Paths) -> Running {
-        Running::started(dump, true, &Default::default(), Vec::new(), Some(paths))
+        Running::started(
+            dump,
+            true,
+            &Default::default(),
+            Vec::new(),
+            Some(paths),
+            true,
+        )
     }
 
     fn started(
@@ -230,6 +242,7 @@ impl Running {
         settings: &patchcord::config::Settings,
         notices: Vec<String>,
         paths: Option<patchcord::config::Paths>,
+        answers: bool,
     ) -> Running {
         ready();
         use patchcord::config::State;
@@ -238,7 +251,7 @@ impl Running {
         let kept = asked.clone();
         let to_pipewire = Box::new(move |c| {
             kept.borrow_mut().push(c);
-            true
+            answers
         });
         let app = patchcord::ui::App::new(
             receiver,

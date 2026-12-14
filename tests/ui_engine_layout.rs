@@ -974,6 +974,48 @@ fn ui_engine_area_04() {
         .expect("the reason");
     assert!(label.centred && label.baseline > centre[1] && !label.wrap && label.tip);
     assert_eq!(label.colour, ERROR);
+    // on a box as wide as the reason measured in the font it is drawn in, 8 px each side, no
+    // wider than the block less 12 px each side (INTEGRATION-DESKTOP-FONTS-01)
+    let box_width = |reason: &str| {
+        let g = Dump::new()
+            .object(
+                10,
+                "Node",
+                json!({ "device.id": 1, "media.class": "Audio/Sink" }),
+                json!({ "state": "error", "error": reason }),
+            )
+            .audio(11, 10, "input", "playback_FL", "FL")
+            .graph();
+        let pic = Picture::of(&g, &Layout::afresh_whole(&g));
+        let drawn = pic.drawn();
+        let boxed = drawn
+            .iter()
+            .find(|d| {
+                *d.owner == Owner::Node(10) && d.look == Look::solid(patchcord::tokens::TIP_GROUND)
+            })
+            .expect("a box under the reason");
+        let xs = boxed.points.iter().map(|p| p[0]);
+        xs.clone().fold(f32::MIN, f32::max) - xs.fold(f32::MAX, f32::min)
+    };
+    // the width the reason takes shaped in `font-sans`, as the renderer draws it
+    let (size, mut fonts) = (label.size, common::font_system());
+    for reason in [reason, "Device or resource busy", "busy"] {
+        let shaped = patchcord::render::picture::Label::new(
+            reason,
+            patchcord::render::picture::Face::Sans,
+            size,
+            ERROR,
+            [0.0, 0.0],
+            1000.0,
+        );
+        let measured = patchcord::render::text::shape(&mut fonts, &shaped, false).width;
+        let want = (measured + 16.0).min(BLOCK_WIDTH - 24.0);
+        let width = box_width(reason);
+        assert!(
+            (width - want).abs() < 1.0,
+            "{reason}: {width} for {measured} measured"
+        );
+    }
 
     // PipeWire gave no reason: the cross alone
     let g = Dump::new()

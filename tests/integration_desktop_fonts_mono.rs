@@ -7,13 +7,13 @@ mod common;
 use patchcord::engine::geometry::pill_width;
 use patchcord::render::fonts::choose;
 use patchcord::render::picture::{Owner, Part};
-use patchcord::render::text::measure_mono;
+use patchcord::render::text::measure_text;
 use patchcord::tokens::{SIZE_PORT, SIZE_TITLE};
 
 #[test]
 fn integration_desktop_fonts_01_measured() {
     let inter = choose(Some(&common::fonts_conf()), None, Some("Inter")).expect("the tests' fonts");
-    measure_mono(&inter);
+    measure_text(&inter);
     // a port's pill as wide as its name in that font: narrow letters, a narrow pill
     let (narrow, wide) = (pill_width("iiii", false), pill_width("MMMM", false));
     assert!(narrow < wide, "{narrow} against {wide}");

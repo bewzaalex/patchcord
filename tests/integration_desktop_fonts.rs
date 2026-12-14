@@ -6,7 +6,7 @@ use glyphon::cosmic_text::CacheKeyFlags;
 use glyphon::{Buffer, FontSystem, Metrics, Shaping, fontdb};
 use patchcord::render::fonts::{Choice, choose};
 use patchcord::render::picture::Face;
-use patchcord::render::text::{MonoWidths, attrs, font_system_of};
+use patchcord::render::text::{FaceWidths, attrs, font_system_of};
 use std::path::{Path, PathBuf};
 
 /// The files a text is drawn from, each glyph's, and whether it had the glyph (not its
@@ -112,8 +112,8 @@ fn integration_desktop_fonts_01() {
     );
 
     // a monospace font narrower than another: measured in it, never assumed
-    let jetbrains = MonoWidths::of(&chosen(None, None));
-    let inter = MonoWidths::of(&chosen(None, Some("Inter")));
+    let jetbrains = FaceWidths::mono(&chosen(None, None));
+    let inter = FaceWidths::mono(&chosen(None, Some("Inter")));
     assert!(
         (jetbrains.width("i0", 10.0) - 2.0 * 6.0).abs() < 0.01,
         "JetBrains Mono's letters 600 of 1000 wide"

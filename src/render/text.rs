@@ -89,11 +89,11 @@ pub fn fonts_ready(choice: Choice) -> std::thread::JoinHandle<FontSystem> {
 /// How far `MonoTracked` spreads its letters, in parts of its size.
 pub const TRACKING: f32 = 0.1;
 
-/// How wide `font-mono`'s letters are, read from the fonts fontconfig chose: its own, then
+/// How wide a face's letters are, read from the fonts fontconfig chose: the face's own, then
 /// those sorted after it for a letter it lacks. Chosen once, at the start, before anything is
 /// laid out (INTEGRATION-DESKTOP-FONTS-01).
-pub struct MonoWidths {
-    /// Each face, read when a letter first asks for it: `font-mono`'s at once, those after it
+pub struct FaceWidths {
+    /// Each face, read when a letter first asks for it: the face's own at once, those after it
     /// only for a letter it lacks, so a large font that is never needed is never read.
     faces: Vec<(
         FaceFile,
@@ -101,14 +101,23 @@ pub struct MonoWidths {
     )>,
 }
 
-impl MonoWidths {
-    /// From `choice`'s files; what is read of them kept while Patchcord runs.
-    pub fn of(choice: &Choice) -> MonoWidths {
-        let faces: Vec<_> = std::iter::once(&choice.mono[0])
+impl FaceWidths {
+    /// `font-mono`'s, from `choice`'s files; what is read of them kept while Patchcord runs.
+    pub fn mono(choice: &Choice) -> FaceWidths {
+        FaceWidths::of(&choice.mono[0], choice)
+    }
+
+    /// `font-sans`'s, as it is, not semibold nor italic.
+    pub fn sans(choice: &Choice) -> FaceWidths {
+        FaceWidths::of(&choice.sans[0], choice)
+    }
+
+    fn of(first: &FaceFile, choice: &Choice) -> FaceWidths {
+        let faces: Vec<_> = std::iter::once(first)
             .chain(&choice.fallback)
             .map(|f| (f.clone(), std::sync::OnceLock::new()))
             .collect();
-        let widths = MonoWidths { faces };
+        let widths = FaceWidths { faces };
         widths.face(0);
         widths
     }
@@ -141,20 +150,34 @@ impl MonoWidths {
     }
 }
 
-static MONO: std::sync::OnceLock<MonoWidths> = std::sync::OnceLock::new();
+static MONO: std::sync::OnceLock<FaceWidths> = std::sync::OnceLock::new();
+static SANS: std::sync::OnceLock<FaceWidths> = std::sync::OnceLock::new();
 
-/// `font-mono`'s widths, from the fonts chosen; once a run, the first chosen kept.
-pub fn measure_mono(choice: &Choice) {
-    let _ = MONO.set(MonoWidths::of(choice));
+/// `font-mono`'s and `font-sans`'s widths, from the fonts chosen; once a run, the first chosen
+/// kept.
+pub fn measure_text(choice: &Choice) {
+    let _ = MONO.set(FaceWidths::mono(choice));
+    let _ = SANS.set(FaceWidths::sans(choice));
 }
 
 /// How wide a text in `font-mono` is at `size`, measured in its font.
 ///
 /// # Panics
 ///
-/// Before the fonts are chosen (`measure_mono`): a width never assumed.
+/// Before the fonts are chosen (`measure_text`): a width never assumed.
 pub fn mono_width(text: &str, size: f32) -> f32 {
     MONO.get()
+        .expect("the fonts chosen before text is measured")
+        .width(text, size)
+}
+
+/// How wide a text in `font-sans`, as it is, is at `size`, measured in its font.
+///
+/// # Panics
+///
+/// As `mono_width`.
+pub fn sans_width(text: &str, size: f32) -> f32 {
+    SANS.get()
         .expect("the fonts chosen before text is measured")
         .width(text, size)
 }

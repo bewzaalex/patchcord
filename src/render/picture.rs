@@ -735,9 +735,9 @@ fn error_mark(pic: &mut Picture, mark: &Mark) {
         (Face::Sans, 10.0, y + 27.0)
     };
     if !on_link {
-        // a node's reason in a box as wide as it, by Inter's mean advance (about 0.55 of its
-        // size), no wider than the block
-        let width = (reason.chars().count() as f32 * size * 0.55 + 16.0).min(widest);
+        // a node's reason in a box as wide as it, measured in the font it is drawn in
+        // (INTEGRATION-DESKTOP-FONTS-01), no wider than the block
+        let width = (crate::render::text::sans_width(reason, size) + 16.0).min(widest);
         let boxed = pic.element(owner, Part::Plain, Look::solid(TIP_GROUND));
         pic.rounded_box(
             [x - width / 2.0, y + 15.0, width, 17.0],
