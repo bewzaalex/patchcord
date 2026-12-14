@@ -269,7 +269,7 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn metadata_read_down_to_read_depth() {
+    fn integration_pipewire_read_01_metadata_depth() {
         use crate::tokens::READ_DEPTH;
         let nested = |levels: usize| "[".repeat(levels) + "7" + &"]".repeat(levels);
         let down = |mut v: Value, levels: usize| {

@@ -225,7 +225,7 @@ fn pipewire_live_a_node_that_goes() {
 /// (INTEGRATION-PIPEWIRE-LOST-01).
 #[test]
 #[ignore = "changes the live graph: PipeWire is restarted by hand while it runs"]
-fn integration_pipewire_lost_01() {
+fn integration_pipewire_lost_01_live() {
     let (tx, rx) = channel();
     let _commands = start(tx, || {});
     let mut objects = Objects::default();

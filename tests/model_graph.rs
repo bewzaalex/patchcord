@@ -184,6 +184,8 @@ fn model_graph_rel_02() {
         .node(153, json!({ "node.link-group": "a b", "media.class": "Audio/Sink" }))
         .node(154, json!({ "node.link-group": "a,b", "media.class": "Audio/Sink" }))
         .node(155, json!({ "node.link-group": "\"one group\"", "media.class": "Audio/Sink" }))
+        .node(156, json!({ "node.link-group": "a:b", "media.class": "Audio/Sink" }))
+        .node(157, json!({ "node.link-group": "a=b", "media.class": "Audio/Sink" }))
         .graph();
     let groups = g.groups();
     assert_eq!(groups["filter-chain-3"].len(), 2);
@@ -217,6 +219,9 @@ fn model_graph_rel_02() {
     );
     assert_eq!(g.nodes[&154].group, None, "a list, by a comma");
     assert_eq!(g.nodes[&155].group.as_deref(), Some("one group"));
+    // a colon and an equals sign part a list too (pw_strv_parse)
+    assert_eq!(g.nodes[&156].group, None, "a list, by a colon");
+    assert_eq!(g.nodes[&157].group, None, "a list, by an equals sign");
 }
 
 #[test]

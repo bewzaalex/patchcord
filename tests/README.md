@@ -11,6 +11,11 @@ Helpers, beside the tests that drive Patchcord whole:
 - `quality_performance.rs` `fdinfo_sizes_read_in_kib`: the kernel's sizes read as it writes them,
   for the GPU memory measured (QUALITY-PERFORMANCE-MEMORY-03).
 
+Run with the rest, checking no single requirement:
+
+- `ui_engine_layout.rs` `a_long_chain_on_a_small_stack`: a chain far longer than any real one,
+  laid out on a small stack: the layout's walk never overflows its thread's (review of d62c290).
+
 Run by hand, `#[ignore]`d, as each one's reason says:
 
 - `integration_desktop_render.rs` `the_selection_drawn_over_the_graph`: what turns `selected`,
@@ -23,6 +28,9 @@ Run by hand, `#[ignore]`d, as each one's reason says:
 - `pipewire_live.rs` `pipewire_live_*`: on the running PipeWire, only reading it, or asking what
   changes nothing; `integration_pipewire_read_02_live`: two null sinks of its own and a silent
   stream moved between them, for some ten seconds, taken away at its end;
+  `integration_pipewire_lost_01_live`: PipeWire restarted by hand while it runs, Patchcord
+  connected again (INTEGRATION-PIPEWIRE-LOST-01; `integration_pipewire_lost_01` checks the same
+  without PipeWire);
   `integration_pipewire_read_02_live_link`: a null sink of its own and a silent stream paused,
   till the sink suspends and its link goes to `init`, taken away at its end;
   `behavior_engine_devices_02_live`: each ACP or Bluetooth device asked for its own profile and

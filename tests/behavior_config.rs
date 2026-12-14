@@ -6,12 +6,27 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 use std::time::Duration;
 
-/// An empty folder for one test.
-fn folder(test: &str) -> PathBuf {
+/// An empty folder for one test, taken away however the test ends.
+struct Folder(PathBuf);
+
+impl std::ops::Deref for Folder {
+    type Target = std::path::Path;
+    fn deref(&self) -> &std::path::Path {
+        &self.0
+    }
+}
+
+impl Drop for Folder {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn folder(test: &str) -> Folder {
     let dir = std::env::temp_dir().join(format!("patchcord-{test}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    dir
+    Folder(dir)
 }
 
 fn env<'a>(vars: &'a [(&str, &str)]) -> impl Fn(&str) -> Option<OsString> + 'a {
@@ -56,7 +71,8 @@ fn behavior_config_files_01() {
 
 #[test]
 fn behavior_config_settings_01() {
-    let path = folder("settings").join("patchcord/config.toml");
+    let dir = folder("settings");
+    let path = dir.join("patchcord/config.toml");
 
     // the first start: the file written, every setting commented out, the defaults used
     let first = read_settings(&path);
@@ -103,7 +119,8 @@ fn behavior_config_settings_01() {
 
 #[test]
 fn behavior_config_state_01() {
-    let path = folder("state").join("patchcord/state.toml");
+    let dir = folder("state");
+    let path = dir.join("patchcord/state.toml");
 
     // no file: as the first time
     let first = read_state(&path);
@@ -252,6 +269,18 @@ fn behavior_config_bad_01() {
             settings.display()
         )]
     );
+    // every section so, each said once
+    for section in ["undo", "messages", "font", "text", "render"] {
+        std::fs::write(&settings, format!("{section} = 5\n")).unwrap();
+        let read = read_settings(&settings);
+        assert_eq!(read.values, Settings::default(), "{section}");
+        assert_eq!(read.notices.len(), 1, "{section}: {:?}", read.notices);
+        assert!(
+            read.notices[0].contains(&format!("{section} = 5 can't be used")),
+            "{section}: {:?}",
+            read.notices
+        );
+    }
 
     // the bounds, «from 1», at their edge: 1 taken, 0 set aside
     std::fs::write(&settings, "[undo]\nsteps = 1\n[messages]\ntime = 1\n").unwrap();
@@ -305,6 +334,8 @@ fn behavior_config_bad_01() {
     for (text, key) in [
         ("engine = 5\n", "engine"),
         ("[engine]\ninspector = 5\n", "engine.inspector"),
+        ("[engine]\nunder-the-hood = 5\n", "engine.under-the-hood"),
+        ("[engine]\ndevices = 5\n", "engine.devices"),
     ] {
         std::fs::write(&state, text).unwrap();
         let read = read_state(&state);

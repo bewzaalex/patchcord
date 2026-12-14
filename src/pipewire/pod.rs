@@ -288,7 +288,7 @@ mod tests {
     }
 
     #[test]
-    fn read_down_to_read_depth() {
+    fn integration_pipewire_read_01_depth() {
         use crate::tokens::READ_DEPTH;
         // read-depth structs in: all read, the int inside
         let v = to_json(&nested(READ_DEPTH));
