@@ -13,12 +13,14 @@ Acceptance: test `behavior_keys_rules_01`: no key twice in one key context below
 
 Where key contexts sit in one another (a field in Engine), the innermost MUST answer the key; a
 key it doesn't name goes to the one around it, but where a text field has the keyboard, every
-key that types, and the field's own editing keys, go to the field.
+key that types, and the field's own editing keys, go to the field; and where a link is carried,
+it has the keyboard, as «Engine / a link carried» says.
 
 Cases:
 - the find field open, A pressed: an «a» typed, the graph not arranged;
 - the find field open, Ctrl+Z: undoes typing in the field, not a link.
 - the find field open, a link selected, Delete: the link stays.
+- a link carried, Ctrl+= or I: nothing; Esc drops it; Ctrl+Q quits.
 
 Acceptance: test `behavior_keys_rules_02`.
 
@@ -80,6 +82,10 @@ Acceptance: test `behavior_keys_rules_04`.
 | Esc | closes it, nothing chosen | BEHAVIOR-ENGINE-DEVICES-02 |
 
 ## Engine / a link carried
+
+While a link is carried, it has the keyboard: every key but Esc does nothing, Ctrl+Q aside,
+which quits from anywhere (BEHAVIOR-KEYS-RULES-02). Nothing moves under the link in the hand:
+no undo, no arrange, no zoom, no panel opened or closed.
 
 | Key | What it does | Requirement |
 |---|---|---|
