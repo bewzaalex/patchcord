@@ -184,14 +184,6 @@ fn ui_engine_picture() {
     // LINE-02)
     {
         let state = patchcord::config::State::default();
-        let uth = std::env::var("PICTURE_UTH").ok().map(|tab| {
-            let mut panel = state.under_the_hood.clone();
-            panel.on = true;
-            panel.tab = tab;
-            patchcord::ui::under_the_hood::UnderTheHood::new(panel)
-                .zoomed(k)
-                .place(size)
-        });
         let inspector_w = std::env::var("PICTURE_INSPECT").ok().map_or(0.0, |tab| {
             let mut panel = state.inspector.clone();
             panel.on = true;
@@ -199,11 +191,19 @@ fn ui_engine_picture() {
             Inspector::new(panel).zoomed(k).width(size[0])
         });
         let graph_width = size[0] - inspector_w;
-        let room_bottom = uth.map_or(size[1], |u| u[1]);
         let band = devices
             .as_ref()
             .map_or(0.0, |d| d.band(graph_width, size[1]));
         let top = TOOLBAR_HEIGHT + band;
+        let uth = std::env::var("PICTURE_UTH").ok().map(|tab| {
+            let mut panel = state.under_the_hood.clone();
+            panel.on = true;
+            panel.tab = tab;
+            patchcord::ui::under_the_hood::UnderTheHood::new(panel)
+                .zoomed(k)
+                .place(size, top)
+        });
+        let room_bottom = uth.map_or(size[1], |u| u[1]);
         // the graph's room lit, first, as the program draws it (UI-ENGINE-LIGHT-01)
         window.lit([0.0, top, graph_width, room_bottom - top]);
         let mut measure = |t: &str, face, size| renderer.measure(t, face, size);
@@ -242,7 +242,16 @@ fn ui_engine_picture() {
         panel.on = true;
         panel.tab = tab;
         let mut uth = patchcord::ui::under_the_hood::UnderTheHood::new(panel).zoomed(k);
-        under = uth.place(size);
+        // under the toolbar and Devices' band, as the program has it (`uth-max`)
+        let inspector_w = std::env::var("PICTURE_INSPECT").ok().map_or(0.0, |_| {
+            Inspector::new(patchcord::config::State::default().inspector)
+                .zoomed(k)
+                .width(size[0])
+        });
+        let band = devices
+            .as_ref()
+            .map_or(0.0, |d| d.band(size[0] - inspector_w, size[1]));
+        under = uth.place(size, TOOLBAR_HEIGHT + band);
         let events = std::collections::VecDeque::new();
         // a first drawing finds how tall it is, to scroll it as the wheel would
         let profile = patchcord::ui::under_the_hood::Profile::new();

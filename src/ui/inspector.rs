@@ -286,7 +286,7 @@ impl Inspector {
 
     /// Its width in a window `window` wide (BEHAVIOR-ENGINE-INSPECT-02).
     pub fn width(&self, window: f32) -> f32 {
-        self.frame.size([window, 0.0])
+        self.frame.size([window, 0.0], 0.0)
     }
 
     /// Where it stands in a window: from `top`, under the toolbar, to `bottom`, where Under the

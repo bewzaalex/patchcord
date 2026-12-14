@@ -358,7 +358,12 @@ impl Devices {
 
     /// D, or its button (BEHAVIOR-ENGINE-DEVICES-01).
     pub fn toggle(&mut self) {
-        self.on = !self.on;
+        self.set_on(!self.on);
+    }
+
+    /// Turned on or off (BEHAVIOR-ENGINE-PANELS-01).
+    pub fn set_on(&mut self, on: bool) {
+        self.on = on;
         self.open = None;
     }
 

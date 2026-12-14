@@ -152,9 +152,11 @@ impl Panels {
     ) -> Picture {
         let window = [size[0] as f32 / SCALE, size[1] as f32 / SCALE];
         let mut pic = Picture::default();
-        let under = self.under.place(window);
         let graph_width = window[0] - self.inspector.width(window[0]);
         let top = self.devices.band(graph_width, window[1]);
+        let under = self
+            .under
+            .place(window, patchcord::tokens::TOOLBAR_HEIGHT + top);
         let place = self.inspector.place(window, top, under[1]);
         // the graph's room lit, first, as the program draws it (UI-ENGINE-LIGHT-01)
         pic.lit([0.0, top, graph_width, under[1] - top]);

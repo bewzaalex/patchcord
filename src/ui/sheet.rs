@@ -504,6 +504,11 @@ impl PanelFrame {
         self.panel.on = !self.panel.on;
     }
 
+    /// Turned on or off (BEHAVIOR-ENGINE-PANELS-01).
+    pub fn set_on(&mut self, on: bool) {
+        self.panel.on = on;
+    }
+
     /// The window's length across it: its width for the right side, its height for the bottom.
     fn across(&self, window: [f32; 2]) -> f32 {
         match self.side {
@@ -512,15 +517,16 @@ impl PanelFrame {
         }
     }
 
-    /// Its size in a window: as set, within its least and half the window; none when off
-    /// (BEHAVIOR-ENGINE-INSPECT-02, UTH-02, BEHAVIOR-CONFIG-BAD-01).
-    pub fn size(&self, window: [f32; 2]) -> f32 {
+    /// Its size in a window, `before` of it taken across from the far side (the toolbar and
+    /// Devices' band, over Under the hood): as set, within its least and half of what is left;
+    /// none when off (BEHAVIOR-ENGINE-INSPECT-02, UTH-02, `uth-max`, BEHAVIOR-CONFIG-BAD-01).
+    pub fn size(&self, window: [f32; 2], before: f32) -> f32 {
         if !self.panel.on {
             return 0.0;
         }
         (self.panel.size / self.zoom)
             .max(self.least)
-            .min(self.across(window) / 2.0)
+            .min((self.across(window) - before) / 2.0)
     }
 
     /// Whether a point is on it, its inner edge's reach included.
@@ -574,13 +580,15 @@ impl PanelFrame {
     }
 
     /// The pointer moved while pressed: its edge or the thumb follows. True when it did.
-    pub fn drag_to(&mut self, p: [f32; 2], window: [f32; 2]) -> bool {
+    /// `before` as for its size.
+    pub fn drag_to(&mut self, p: [f32; 2], window: [f32; 2], before: f32) -> bool {
         if self.resizing {
             let (at, across) = match self.side {
                 Side::Right => (p[0], window[0]),
                 Side::Bottom => (p[1], window[1]),
             };
-            self.panel.size = (across - at).max(self.least).min(across / 2.0) * self.zoom;
+            self.panel.size =
+                (across - at).max(self.least).min((across - before) / 2.0) * self.zoom;
             return true;
         }
         self.scroll.drag(p)

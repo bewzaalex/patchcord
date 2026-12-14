@@ -550,14 +550,15 @@ impl UnderTheHood {
         self.frame.toggle();
     }
 
-    /// Its height in a window `window` high (BEHAVIOR-ENGINE-UTH-02).
-    pub fn height(&self, window: f32) -> f32 {
-        self.frame.size([0.0, window])
+    /// Its height in a window `window` high, `top` of it the toolbar's and Devices' band's
+    /// (BEHAVIOR-ENGINE-UTH-02, `uth-max`).
+    pub fn height(&self, window: f32, top: f32) -> f32 {
+        self.frame.size([0.0, window], top)
     }
 
     /// Where it stands: the window's bottom, its whole width (UI-ENGINE-UTH-01).
-    pub fn place(&self, window: [f32; 2]) -> Rect {
-        let h = self.height(window[1]);
+    pub fn place(&self, window: [f32; 2], top: f32) -> Rect {
+        let h = self.height(window[1], top);
         [0.0, window[1] - h, window[0], h]
     }
 

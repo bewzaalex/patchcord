@@ -131,7 +131,7 @@ fn ui_engine_devices_01() {
     // the inspector on and the window narrower: the card's least doesn't fit beside it, so a
     // band across the top, the graph and the inspector under it
     r.key("i", false, false);
-    let pic = r.draw_in([800.0, WINDOW[1]]);
+    let pic = r.draw_in([900.0, WINDOW[1]]);
     let [_, y, _, _] = r.app.graph_room();
     let title = label(&pic, "DEVICE");
     assert!(title.x < 14.0, "from the window's left: {}", title.x);
@@ -168,7 +168,7 @@ fn ui_engine_devices_01() {
     assert!(own_right(&pic, b), "its own line at its right");
     // the inspector on, the window narrowed till the panel is as wide as the room left
     r.key("i", false, false);
-    let met = (700..=1280).rev().step_by(10).find_map(|width| {
+    let met = (840..=1280).rev().step_by(10).find_map(|width| {
         let pic = r.draw_in([width as f32, WINDOW[1]]);
         let room = r.app.graph_room();
         let (b, vertices) = panel(&pic);
@@ -291,7 +291,7 @@ fn ui_engine_devices_01() {
     let mut r = Running::new(many());
     r.key("d", false, false);
     r.key("i", false, false);
-    let pic = r.draw_in([600.0, WINDOW[1]]);
+    let pic = r.draw_in([900.0, WINDOW[1]]);
     let room = r.app.graph_room();
     assert!(
         (room[1] - (TOOLBAR_HEIGHT + WINDOW[1] / 2.0)).abs() < 0.5,
@@ -569,7 +569,9 @@ fn ui_engine_devices_03() {
         "a profile and a route offered elsewhere: no column moves"
     );
     // a narrow window: the card no wider than the room less its margins, words cut whole under
-    // the pointer
+    // the pointer; the window small, Devices alone on by D (BEHAVIOR-ENGINE-PANELS-01)
+    r.draw_in([560.0, WINDOW[1]]);
+    r.key("d", false, false);
     let pic = r.draw_in([560.0, WINDOW[1]]);
     let [x, _, w, _] = r.app.graph_room();
     let right = pic
@@ -637,6 +639,8 @@ fn ui_engine_devices_04() {
     for width in (600..=1280).step_by(40) {
         let window = [width as f32, 800.0];
         let mut r = Running::new(graph());
+        // the window first: D in a small one turns Devices on alone (BEHAVIOR-ENGINE-PANELS-01)
+        r.draw_in(window);
         r.key("d", false, false);
         let pic = r.draw_in(window);
         let route = pic
@@ -675,6 +679,7 @@ fn ui_engine_devices_04() {
         }
     }
     let mut r = Running::new(dump);
+    r.draw_in(window);
     r.key("d", false, false);
     let pic = r.draw_in(window);
     let field = pic

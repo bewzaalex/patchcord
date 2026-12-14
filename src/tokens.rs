@@ -131,6 +131,9 @@ pub const UTH_HEIGHT: f32 = 330.0;
 /// width and height (`inspector-max`, `uth-max`)
 pub const INSPECTOR_MIN: f32 = 320.0;
 pub const UTH_MIN: f32 = 160.0;
+/// `small-width`, `small-height`: a window narrower or lower is small, one panel at a time
+/// (BEHAVIOR-ENGINE-PANELS-01).
+pub const SMALL_SIZE: [f32; 2] = [700.0, 450.0];
 
 /// `block-width`; `block-head`: the name, the id and class, what it carries; `port-row`
 pub const BLOCK_WIDTH: f32 = 230.0;

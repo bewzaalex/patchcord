@@ -13,7 +13,7 @@ use std::collections::VecDeque;
 fn ui_engine_uth_01() {
     let uth = under_the_hood_on("system");
     assert_eq!(
-        uth.place(WINDOW),
+        uth.place(WINDOW, patchcord::tokens::TOOLBAR_HEIGHT),
         [0.0, 470.0, 1280.0, 330.0],
         "the window's bottom, its whole width"
     );
@@ -28,7 +28,7 @@ fn ui_engine_uth_01() {
         .objects();
     let mut uth = uth;
     let mut pic = Picture::default();
-    let place = uth.place(WINDOW);
+    let place = uth.place(WINDOW, patchcord::tokens::TOOLBAR_HEIGHT);
     let events = VecDeque::from([Event {
         time: "12:03:41.120".into(),
         kind: EventKind::Added,
@@ -206,7 +206,7 @@ fn ui_engine_uth_03() {
     // the selected object's row marked in `selected`
     let objects = common::test_objects("typical");
     let mut uth = under_the_hood_on("objects");
-    let place = uth.place(WINDOW);
+    let place = uth.place(WINDOW, patchcord::tokens::TOOLBAR_HEIGHT);
     let draw_with = |uth: &mut patchcord::ui::under_the_hood::UnderTheHood, id| {
         let mut pic = Picture::default();
         uth.draw(
@@ -418,7 +418,7 @@ fn ui_engine_uth_04() {
         .objects();
     let mut uth = under_the_hood_on("pw-top");
     let mut pic = Picture::default();
-    let place = uth.place(WINDOW);
+    let place = uth.place(WINDOW, patchcord::tokens::TOOLBAR_HEIGHT);
     uth.draw(
         &mut pic,
         place,

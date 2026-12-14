@@ -13,7 +13,7 @@ use std::collections::VecDeque;
 
 fn draw(uth: &mut UnderTheHood, objects: &Objects) -> Picture {
     let mut pic = Picture::default();
-    let place = uth.place(WINDOW);
+    let place = uth.place(WINDOW, patchcord::tokens::TOOLBAR_HEIGHT);
     uth.draw(
         &mut pic,
         place,
@@ -56,9 +56,16 @@ fn many() -> Objects {
 #[test]
 fn behavior_engine_uth_01() {
     let mut uth = UnderTheHood::new(State::default().under_the_hood);
-    assert_eq!(uth.height(WINDOW[1]), 0.0, "off: no room taken");
+    assert_eq!(
+        uth.height(WINDOW[1], patchcord::tokens::TOOLBAR_HEIGHT),
+        0.0,
+        "off: no room taken"
+    );
     uth.toggle();
-    assert_eq!(uth.height(WINDOW[1]), 330.0);
+    assert_eq!(
+        uth.height(WINDOW[1], patchcord::tokens::TOOLBAR_HEIGHT),
+        330.0
+    );
     uth.toggle();
     assert!(draw(&mut uth, &many()).labels.is_empty());
 
@@ -81,15 +88,45 @@ fn behavior_engine_uth_02() {
         uth.frame.resizes([600.0, 100.0]),
         "the resize cursor while dragged"
     );
-    uth.frame.drag_to([600.0, top - 50.0], WINDOW);
-    assert_eq!(uth.height(WINDOW[1]), 380.0);
-    uth.frame.drag_to([600.0, WINDOW[1] - 20.0], WINDOW);
-    assert_eq!(uth.height(WINDOW[1]), 160.0, "uth-min");
-    uth.frame.drag_to([600.0, 10.0], WINDOW);
+    uth.frame.drag_to(
+        [600.0, top - 50.0],
+        WINDOW,
+        patchcord::tokens::TOOLBAR_HEIGHT,
+    );
     assert_eq!(
-        uth.height(WINDOW[1]),
-        WINDOW[1] / 2.0,
-        "uth-max: half the window"
+        uth.height(WINDOW[1], patchcord::tokens::TOOLBAR_HEIGHT),
+        380.0
+    );
+    uth.frame.drag_to(
+        [600.0, WINDOW[1] - 20.0],
+        WINDOW,
+        patchcord::tokens::TOOLBAR_HEIGHT,
+    );
+    assert_eq!(
+        uth.height(WINDOW[1], patchcord::tokens::TOOLBAR_HEIGHT),
+        160.0,
+        "uth-min"
+    );
+    uth.frame
+        .drag_to([600.0, 10.0], WINDOW, patchcord::tokens::TOOLBAR_HEIGHT);
+    assert_eq!(
+        uth.height(WINDOW[1], patchcord::tokens::TOOLBAR_HEIGHT),
+        (WINDOW[1] - patchcord::tokens::TOOLBAR_HEIGHT) / 2.0,
+        "uth-max: half the window under the toolbar"
+    );
+    // Devices a band 276 high under the toolbar: half of what is under both, whether the band
+    // came after the drag or was there while it was dragged
+    let top = patchcord::tokens::TOOLBAR_HEIGHT + 276.0;
+    assert_eq!(
+        uth.height(WINDOW[1], top),
+        (WINDOW[1] - top) / 2.0,
+        "uth-max: half the window under the toolbar and the band"
+    );
+    uth.frame.drag_to([600.0, 10.0], WINDOW, top);
+    assert_eq!(
+        uth.height(WINDOW[1], patchcord::tokens::TOOLBAR_HEIGHT),
+        (WINDOW[1] - top) / 2.0,
+        "dragged as high as it went: the band gone, as high still"
     );
     assert!(uth.frame.release());
 }
@@ -198,7 +235,7 @@ fn behavior_engine_uth_04() {
     let mut log = under_the_hood_on("events");
     let draw_events = |uth: &mut UnderTheHood, events: &VecDeque<Event>| {
         let mut pic = Picture::default();
-        let place = uth.place(WINDOW);
+        let place = uth.place(WINDOW, patchcord::tokens::TOOLBAR_HEIGHT);
         uth.draw(
             &mut pic,
             place,
@@ -322,7 +359,10 @@ fn behavior_engine_uth_05() {
     state.write(&path).unwrap();
     let again = UnderTheHood::new(read_state(&path).values.under_the_hood);
     assert_eq!(again.frame.panel(), &kept);
-    assert_eq!(again.height(WINDOW[1]), 250.0);
+    assert_eq!(
+        again.height(WINDOW[1], patchcord::tokens::TOOLBAR_HEIGHT),
+        250.0
+    );
     let _ = std::fs::remove_dir_all(dir);
 
     // with nothing kept: off, uth-height high, on SYSTEM

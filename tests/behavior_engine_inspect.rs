@@ -102,11 +102,13 @@ fn behavior_engine_inspect_02() {
         inspector.press([edge, 300.0]),
         "its left edge takes the press"
     );
-    inspector.frame.drag_to([edge - 100.0, 300.0], WINDOW);
+    inspector.frame.drag_to([edge - 100.0, 300.0], WINDOW, 0.0);
     assert_eq!(inspector.width(WINDOW[0]), 560.0);
-    inspector.frame.drag_to([WINDOW[0] - 100.0, 300.0], WINDOW);
+    inspector
+        .frame
+        .drag_to([WINDOW[0] - 100.0, 300.0], WINDOW, 0.0);
     assert_eq!(inspector.width(WINDOW[0]), 320.0, "inspector-min");
-    inspector.frame.drag_to([10.0, 300.0], WINDOW);
+    inspector.frame.drag_to([10.0, 300.0], WINDOW, 0.0);
     assert_eq!(
         inspector.width(WINDOW[0]),
         WINDOW[0] / 2.0,

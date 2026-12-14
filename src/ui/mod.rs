@@ -23,7 +23,8 @@ use crate::pipewire::{self, Command, Update};
 use crate::render::Renderer;
 use crate::render::picture::{Face, Look, Owner, Picture, Rect, arrow_tip};
 use crate::tokens::{
-    AREA_LINE, EVENTS_KEPT, TEXT, TIP_GROUND, TIP_OFFSET, TOOLBAR_HEIGHT, ZOOM_MAX, ZOOM_MIN,
+    AREA_LINE, EVENTS_KEPT, SMALL_SIZE, TEXT, TIP_GROUND, TIP_OFFSET, TOOLBAR_HEIGHT, ZOOM_MAX,
+    ZOOM_MIN,
 };
 use actions::{Carrying, Pending};
 use find::Find;
@@ -74,6 +75,24 @@ struct Surface {
     renderer: Renderer,
 }
 
+/// Which panels are on: the inspector, Under the hood, Devices.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Panels([bool; 3]);
+
+impl Panels {
+    const INSPECTOR: usize = 0;
+    const UNDER_THE_HOOD: usize = 1;
+    const DEVICES: usize = 2;
+}
+
+/// A small window's panels: those on when it became small, and whether one was pressed since
+/// (BEHAVIOR-ENGINE-PANELS-01).
+#[derive(Clone, Copy, Debug)]
+struct Small {
+    kept: Panels,
+    pressed: bool,
+}
+
 /// Patchcord's window and what it shows, apart from the window itself: what PipeWire sent,
 /// the user's mouse and keys, what is asked of PipeWire. The window's events come in through
 /// its methods, so the tests drive it as the user would (spec/behavior/engine.md).
@@ -114,6 +133,9 @@ pub struct App {
     to_pipewire: Box<dyn Fn(Command) -> bool>,
     /// The window's size in logical pixels, and how many of the screen's a logical pixel is.
     window_size: [f32; 2],
+    /// While the window is small: the panels that were on, and whether one was turned on or
+    /// off since (BEHAVIOR-ENGINE-PANELS-01).
+    small: Option<Small>,
     scale: f32,
     /// Something changed what is seen: a frame is to be drawn (UI-ENGINE-SHOWN-07).
     wants_frame: bool,
@@ -200,7 +222,7 @@ impl App {
             0.0,
             top,
             w - self.inspector.width(w),
-            (h - top - self.under_the_hood.height(h)).max(0.0),
+            (h - top - self.under_the_hood.height(h, top)).max(0.0),
         ]
     }
 
@@ -614,9 +636,9 @@ impl App {
             Action::ActualSize => self.view.actual_size(middle),
             Action::ZoomIn => self.view.zoom_at(middle, KEY_ZOOM),
             Action::ZoomOut => self.view.zoom_at(middle, 1.0 / KEY_ZOOM),
-            Action::Inspector => self.inspector.toggle(),
-            Action::UnderTheHood => self.under_the_hood.toggle(),
-            Action::Devices => self.devices.toggle(),
+            Action::Inspector => self.panel_pressed(Panels::INSPECTOR),
+            Action::UnderTheHood => self.panel_pressed(Panels::UNDER_THE_HOOD),
+            Action::Devices => self.panel_pressed(Panels::DEVICES),
         }
         self.tip_again();
         self.redraw();
@@ -688,7 +710,9 @@ impl App {
         // laid out in the window's own units, drawn `zoom` times as large
         let window = self.ui(window);
         let mut pic = Picture::default();
-        let under = self.under_the_hood.place(window);
+        let under = self
+            .under_the_hood
+            .place(window, self.under_toolbar(window));
         let id = self.selected_id();
         let place = self
             .inspector
@@ -901,6 +925,7 @@ impl App {
             carrying: None,
             to_pipewire,
             window_size: crate::tokens::WINDOW_SIZE,
+            small: None,
             scale: 1.0,
             wants_frame: false,
             next_request: 0,
@@ -974,7 +999,62 @@ impl App {
     pub fn resized(&mut self, window: [f32; 2], scale: f32) {
         self.window_size = window;
         self.scale = scale;
+        self.panels_for_window();
         self.redraw();
+    }
+
+    /// Which panels are on: the inspector, Under the hood, Devices.
+    fn panels_on(&self) -> Panels {
+        Panels([
+            self.inspector.frame.panel().on,
+            self.under_the_hood.frame.panel().on,
+            self.devices.on,
+        ])
+    }
+
+    fn set_panels(&mut self, Panels([inspector, uth, devices]): Panels) {
+        self.inspector.frame.set_on(inspector);
+        self.under_the_hood.frame.set_on(uth);
+        self.devices.set_on(devices);
+    }
+
+    /// The window made small: every panel off, those on kept; no longer small: those kept on
+    /// again, unless one was turned on or off meanwhile (BEHAVIOR-ENGINE-PANELS-01). Patchcord
+    /// started in a small window is as one made small: its first size comes here.
+    fn panels_for_window(&mut self) {
+        let ([w, h], [least_w, least_h]) = (self.ui_size(), SMALL_SIZE);
+        let small = w < least_w || h < least_h;
+        match (small, self.small) {
+            (true, None) => {
+                self.small = Some(Small {
+                    kept: self.panels_on(),
+                    pressed: false,
+                });
+                self.set_panels(Panels([false; 3]));
+            }
+            (false, Some(s)) => {
+                self.small = None;
+                if !s.pressed {
+                    self.set_panels(s.kept);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// A panel's button or key: it on or off; in a small window, it alone (BEHAVIOR-ENGINE-
+    /// PANELS-01).
+    fn panel_pressed(&mut self, which: usize) {
+        let mut on = self.panels_on();
+        if let Some(s) = &mut self.small {
+            s.pressed = true;
+            let mine = !on.0[which];
+            on = Panels([false; 3]);
+            on.0[which] = mine;
+        } else {
+            on.0[which] = !on.0[which];
+        }
+        self.set_panels(on);
     }
 
     pub fn set_modifiers(&mut self, modifiers: ModifiersState) {
@@ -1007,8 +1087,9 @@ impl App {
     /// A panel's edge, or its scrollbar's thumb, dragged: true when one was.
     fn drag_panel_edges(&mut self, at: [f32; 2]) -> bool {
         let (at, window) = (self.ui(at), self.ui_size());
-        let dragged = self.inspector.frame.drag_to(at, window)
-            || self.under_the_hood.frame.drag_to(at, window)
+        let top = self.under_toolbar(window);
+        let dragged = self.inspector.frame.drag_to(at, window, 0.0)
+            || self.under_the_hood.frame.drag_to(at, window, top)
             || self.devices.drag(at);
         if dragged {
             self.redraw();
@@ -1308,17 +1389,33 @@ impl App {
 
     /// What is kept of Patchcord for its next run, as it stands now: the panels on or off,
     /// their sizes and tabs (BEHAVIOR-ENGINE-INSPECT-06, BEHAVIOR-ENGINE-UTH-05).
+    /// In a small window, the panels that would come back where none was pressed
+    /// (BEHAVIOR-ENGINE-PANELS-01).
     pub fn kept_state(&self) -> State {
         let mut state = self.state.clone();
         state.inspector = self.inspector.frame.panel().clone();
         state.under_the_hood = self.under_the_hood.frame.panel().clone();
         state.devices = self.devices.on;
+        if let Some(Small {
+            kept: Panels([inspector, uth, devices]),
+            pressed: false,
+        }) = self.small
+        {
+            state.inspector.on = inspector;
+            state.under_the_hood.on = uth;
+            state.devices = devices;
+        }
         state
     }
 
     /// The pointer shown now (INTEGRATION-DESKTOP-CURSOR-02).
     pub fn pointer_shape(&self) -> CursorIcon {
         self.pointer_shape
+    }
+
+    /// Which panels are on now: the inspector, Under the hood, Devices.
+    pub fn panels(&self) -> [bool; 3] {
+        self.panels_on().0
     }
 
     pub fn selection(&self) -> Option<Selection> {

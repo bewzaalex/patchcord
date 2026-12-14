@@ -44,9 +44,9 @@ goes is a link you can see ([docs/principles.md](docs/principles.md)).
 | F | fit the whole graph in the window |
 | Ctrl+0 | zoom 100 % |
 | Ctrl+= / Ctrl+- | zoom in / out |
-| I | the inspector, on and off |
-| U | Under the hood, on and off |
-| D | Devices, on and off |
+| I | the inspector, on and off; in a small window, it alone |
+| U | Under the hood, on and off; in a small window, it alone |
+| D | Devices, on and off; in a small window, it alone |
 | Ctrl+Q | quit |
 
 All of them: [spec/behavior/keys.md](spec/behavior/keys.md).
