@@ -779,7 +779,8 @@ a driver runs, the profiler sends every one of its cycles, hundreds a second, an
 cost 1 % of a core, measured, over `idle-cpu` (QUALITY-PERFORMANCE-IDLE-01). Elsewhere it
 doesn't listen, and nothing of the profiler is shown.
 
-Acceptance: test `ui_engine_uth_04`; reference `design/ui/engine/uth.png`, «3», «6».
+Acceptance: tests `ui_engine_uth_04`, and `behavior_engine_uth_04` for the profiler listened
+to only while PW-TOP or PROBLEMS is shown; reference `design/ui/engine/uth.png`, «3», «6».
 
 ### UI-ENGINE-UTH-05 — EVENTS
 

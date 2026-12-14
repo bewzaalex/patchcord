@@ -31,7 +31,9 @@ Cases:
   one; Patchcord reads them again.
 
 Acceptance: test `integration_pipewire_read_01`, live and read only, run after the graph has
-changed and with each new PipeWire: what Patchcord has against `pw-dump`, the same.
+changed and with each new PipeWire: what Patchcord has against `pw-dump`, the same; tests
+`integration_pipewire_read_01_depth` and `integration_pipewire_read_01_metadata_depth`: a param
+and a metadata value nested past `read-depth`, read down to it.
 
 ### INTEGRATION-PIPEWIRE-READ-02 — Read again once the graph is still
 
