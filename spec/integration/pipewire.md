@@ -44,8 +44,10 @@ Cases:
 - a node suspends: its links, told `paused`, are `init` once read again;
 - a node moved to another driver with no object added or removed and no state changed, as
   PipeWire may do when it works the graph out again (1.6.9 `context.c`, `impl-node.c`
-  `pw_impl_node_set_driver`, which tells the driver's listeners, not the node's: the node's
-  clients learn its new `node.driver-id` only with its next info, as when its state changes):
+  `pw_impl_node_set_driver`, which tells the driver's listeners, not the node's: it leaves the
+  change pending, so the node's clients learn its new `node.driver-id` with its next info only
+  where no client bound the node meanwhile, as binding sends it whole and clears what is
+  pending (`global_bind`); only reading it again is sure):
   not read again until the graph next changes; Patchcord reads nothing again on a timer of its
   own;
 - a stream moved from one sink to another by its links: cut from the one first, its state

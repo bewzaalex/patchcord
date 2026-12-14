@@ -105,7 +105,8 @@ Acceptance: test `model_graph_rel_02`.
 ### MODEL-GRAPH-REL-03 — The same program
 
 Nodes made by the same client, when the client is a program (MODEL-GRAPH-ORIGIN-01, 6), MUST
-be known as one program's.
+be known as one program's. Nothing shows it yet: it is kept for the views that will (the Rack,
+the Mixer), and its test checks the model alone.
 
 Cases:
 - EasyEffects: its sink, its source and every effect, in every version;
