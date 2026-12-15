@@ -452,7 +452,8 @@ impl App {
         self.refocus();
     }
 
-    /// The looks again for what is selected or found.
+    /// The looks again for what is selected or found, and what the find field found, found
+    /// again (UI-ENGINE-SELECT-01, BEHAVIOR-ENGINE-FIND-02, 03).
     fn refocus(&mut self) {
         let Some(layout) = &self.layout else { return };
         if let Some(f) = &mut self.find {
@@ -495,6 +496,8 @@ impl App {
         }
     }
 
+    /// Selects a node or a link, or nothing; the looks made again only when that changes
+    /// (BEHAVIOR-ENGINE-SELECT-01, 02).
     fn select(&mut self, selection: Option<Selection>) {
         if selection != self.selection {
             self.selection = selection;
@@ -534,6 +537,8 @@ impl App {
         self.select(under);
     }
 
+    /// Opens the find field ready to type, the typed text and the input method's going to it;
+    /// opened already, it stays as it is (BEHAVIOR-ENGINE-FIND-01, 04).
     fn open_find(&mut self) {
         if self.find.is_none() {
             self.find = Some(Find::default());
@@ -544,6 +549,8 @@ impl App {
         self.refocus();
     }
 
+    /// Closes the find field: nothing is dimmed by it any more, and a node Enter selected stays
+    /// selected (BEHAVIOR-ENGINE-FIND-04).
     fn close_find(&mut self) {
         self.find = None;
         if let Some(s) = &self.surface {
