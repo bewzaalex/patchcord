@@ -1,7 +1,10 @@
 # Tokens
 
 Every number and colour the specification names. Sizes are in pixels at a scale of 1; on
-screen they are multiplied by the window's scale and by the zoom.
+screen they are multiplied by the window's scale; the graph's, by its zoom too
+(«Navigation»); what the window shows over the graph, by `font-size`'s share of
+`font-size-base` (INTEGRATION-DESKTOP-FONTS-03). The window's size and a panel's width or
+height are the window's pixels, followed by neither.
 
 | Token | Value | Meaning |
 |---|---|---|
