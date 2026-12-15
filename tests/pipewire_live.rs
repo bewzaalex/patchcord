@@ -20,7 +20,11 @@ fn read_both(wait: Duration) -> (Objects, Objects) {
             Update::Put(v) => objects.put(v),
             Update::Remove(id) => objects.remove(id),
             Update::Gone(why) => panic!("PipeWire: {why}"),
-            Update::Done { .. } | Update::Event(_) | Update::Profile(_) | Update::Connected => {}
+            Update::Done { .. }
+            | Update::Has { .. }
+            | Update::Event(_)
+            | Update::Profile(_)
+            | Update::Connected => {}
         }
     }
     let dump = std::process::Command::new("pw-dump")
@@ -721,6 +725,8 @@ fn behavior_engine_devices_02_live() {
                 Update::Put(v) => objects.put(v),
                 Update::Remove(id) => objects.remove(id),
                 Update::Done { request, result } => answers.push((request, result)),
+                // what a device has, read back not as asked (UI-MESSAGES-TEXT-18)
+                Update::Has { request, now } => answers.push((request, Err(format!("has {now}")))),
                 _ => {}
             }
         }
@@ -744,11 +750,15 @@ fn behavior_engine_devices_02_live() {
         "an audio device of ACP or Bluetooth with a profile"
     );
     let mut request = 0;
-    for (device, profile) in devices {
-        for (index, want) in [
-            (profile, None),
-            (0x7fff_0000, Some("the device kept its profile")),
-        ] {
+    let answer_of = |answers: &[(u64, Result<Option<u32>, String>)], request: u64| {
+        answers
+            .iter()
+            .find(|(r, _)| *r == request)
+            .map(|(_, a)| a.clone())
+    };
+    for (device, profile) in devices.clone() {
+        let bluez = objects.get(device).unwrap().raw["info"]["props"]["device.api"] == "bluez5";
+        for index in [profile, 0x7fff_0000] {
             request += 1;
             commands
                 .send(Command::Profile {
@@ -758,14 +768,39 @@ fn behavior_engine_devices_02_live() {
                 })
                 .expect("PipeWire's thread");
             take(1.0, &mut objects, &mut answers);
-            let answer = answers
-                .iter()
-                .find(|(r, _)| *r == request)
-                .map(|(_, a)| a.clone());
+            let answer = answer_of(&answers, request);
             eprintln!("device {device}, profile {index}: {answer:?}");
-            match want {
-                None => assert_eq!(answer, Some(Ok(None)), "its own profile taken"),
-                Some(why) => assert_eq!(answer, Some(Err(why.to_string())), "refused, found so"),
+            if index == profile {
+                assert_eq!(answer, Some(Ok(None)), "its own profile taken");
+            } else if !bluez {
+                // ACP: refused without a word, found at once, said as what it has
+                assert!(
+                    matches!(&answer, Some(Err(has)) if has.starts_with("has ")),
+                    "what it has said: {answer:?}"
+                );
+            } else {
+                // bluez5 tells nothing of a refused profile, as of one switching codec: waited
+                // for; its own asked again drops that wait, nothing said of it
+                assert_eq!(answer, None, "waited for");
+                request += 1;
+                commands
+                    .send(Command::Profile {
+                        request,
+                        device,
+                        index: profile,
+                    })
+                    .expect("PipeWire's thread");
+                take(1.0, &mut objects, &mut answers);
+                assert_eq!(
+                    answer_of(&answers, request - 1),
+                    Some(Ok(None)),
+                    "the one before dropped, nothing said"
+                );
+                assert_eq!(
+                    answer_of(&answers, request),
+                    Some(Ok(None)),
+                    "its own taken"
+                );
             }
         }
     }
@@ -797,11 +832,14 @@ fn behavior_engine_devices_02_live() {
                     index,
                 })
                 .expect("PipeWire's thread");
-            take(2.0, &mut objects, &mut answers);
-            let answer = answers
-                .iter()
-                .find(|(r, _)| *r == request)
-                .map(|(_, a)| a.clone());
+            // a Bluetooth codec switch answered when it ends, within codec-switch-wait
+            let until = Instant::now() + patchcord::tokens::CODEC_SWITCH_WAIT;
+            let started = Instant::now();
+            while answer_of(&answers, request).is_none() && Instant::now() < until {
+                take(0.2, &mut objects, &mut answers);
+            }
+            eprintln!("answered after {:?}", started.elapsed());
+            let answer = answer_of(&answers, request);
             eprintln!("device {device}, profile {index}, a change: {answer:?}");
             assert_eq!(answer, Some(Ok(None)), "taken, as read back");
         }

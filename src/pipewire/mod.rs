@@ -56,6 +56,10 @@ pub enum Update {
         request: u64,
         result: Result<Option<u32>, String>,
     },
+    /// A device's param read back not as asked: what it has now, by its description, «none»
+    /// where it has none; said as such, not as a refusal (BEHAVIOR-ENGINE-DEVICES-02, 03,
+    /// UI-MESSAGES-TEXT-18, 19).
+    Has { request: u64, now: String },
 }
 
 /// What Patchcord asks PipeWire to do, each with a number its answer comes back with.
@@ -509,6 +513,18 @@ struct Setting {
     check: Option<(u32, Wanted)>,
     /// Whether `sync` is the read back's.
     read_back: bool,
+    /// How many times the device had told its param changed when it was asked.
+    told: u64,
+}
+
+/// A Bluetooth device's profile read back while its codec switches: judged when it tells its
+/// `Profile` changed and that is read, or at `until` (BEHAVIOR-ENGINE-DEVICES-02).
+struct Waiting {
+    request: u64,
+    device: u32,
+    wanted: Wanted,
+    told: u64,
+    until: Instant,
 }
 
 /// What a device was asked for, to be read back: a profile by its index, or a route by its
@@ -528,29 +544,40 @@ impl Wanted {
     }
 }
 
-/// Whether a device, read back, has what it was asked for; where not, the reason said
-/// (BEHAVIOR-ENGINE-DEVICES-02, 03, spec/ui/messages.md).
-fn taken_as_asked(device: Option<&Value>, wanted: Wanted) -> Result<(), &'static str> {
+/// Whether a device, read back, has what it was asked for; where not, what it has, by its
+/// description, «none» where it has none (BEHAVIOR-ENGINE-DEVICES-02, 03, UI-MESSAGES-TEXT-18,
+/// 19).
+fn taken_as_asked(device: Option<&Value>, wanted: Wanted) -> Result<(), String> {
     let params = device.map_or(&Value::Null, |d| &d["info"]["params"]);
     let index = |v: &Value| v["index"].as_u64();
-    match wanted {
-        Wanted::Profile(want) => params["Profile"]
-            .as_array()
-            .and_then(|p| p.first())
-            .is_some_and(|p| index(p) == Some(u64::from(want)))
-            .then_some(())
-            .ok_or("the device kept its profile"),
-        Wanted::Route { index: want, place } => params["Route"]
-            .as_array()
-            .is_some_and(|routes| {
-                routes.iter().any(|r| {
-                    index(r) == Some(u64::from(want))
-                        && r["device"].as_u64() == Some(u64::from(place))
-                })
-            })
-            .then_some(())
-            .ok_or("the device kept its route"),
+    let now = match wanted {
+        Wanted::Profile(_) => params["Profile"].as_array().and_then(|p| p.first()),
+        Wanted::Route { place, .. } => params["Route"].as_array().and_then(|r| {
+            r.iter()
+                .find(|r| r["device"].as_u64() == Some(u64::from(place)))
+        }),
+    };
+    let want = match wanted {
+        Wanted::Profile(want) | Wanted::Route { index: want, .. } => want,
+    };
+    match now {
+        Some(p) if index(p) == Some(u64::from(want)) => Ok(()),
+        Some(p) => Err(p["description"]
+            .as_str()
+            .or_else(|| p["name"].as_str())
+            .unwrap_or("none")
+            .to_string()),
+        None => Err("none".to_string()),
     }
+}
+
+/// Whether a profile read back not as asked may still be on its way: a Bluetooth device that has
+/// told nothing of its `Profile` since it was asked is switching codec, telling the end when it
+/// comes (BEHAVIOR-ENGINE-DEVICES-02; 1.6.9 `bluez5-device.c` `set_profile`, `codec_switched`).
+fn switching(device: Option<&Value>, wanted: Wanted, told_since: bool) -> bool {
+    matches!(wanted, Wanted::Profile(_))
+        && !told_since
+        && device.is_some_and(|d| d["info"]["props"]["device.api"] == "bluez5")
 }
 
 /// A `Profile` parameter: the profile by its index, to be saved (BEHAVIOR-ENGINE-DEVICES-02,
@@ -613,6 +640,8 @@ struct Session {
     /// says so before it, as an error on the core for the asking proxy (1.6.9 impl-device.c
     /// device_set_param, resource.c pw_resource_errorv_id).
     setting: RefCell<Vec<Setting>>,
+    /// Bluetooth profiles waited for while their codec switches.
+    waiting: RefCell<Vec<Waiting>>,
     /// The profiler PipeWire lists, bound only while the window wants it.
     profiler: RefCell<ProfilerState>,
     registry: pw::registry::RegistryRc,
@@ -644,6 +673,7 @@ impl Session {
             finished: Rc::default(),
             unlinking: RefCell::default(),
             setting: RefCell::default(),
+            waiting: RefCell::default(),
             profiler: RefCell::new(ProfilerState {
                 wanted: connection.profiler_wanted.get(),
                 ..Default::default()
@@ -727,9 +757,29 @@ impl Session {
                     None => Err("the device is gone".to_string()),
                 },
                 Some((device, wanted)) => {
-                    taken_as_asked(shared.store.borrow().objects.get(&device), wanted)
-                        .map(|()| None)
-                        .map_err(str::to_string)
+                    let store = shared.store.borrow();
+                    let object = store.objects.get(&device);
+                    match taken_as_asked(object, wanted) {
+                        Ok(()) => Ok(None),
+                        Err(now) => {
+                            let told = store.params.told(device, wanted.param().as_raw());
+                            if switching(object, wanted, told != s.told) {
+                                self.waiting.borrow_mut().push(Waiting {
+                                    request: s.request,
+                                    device,
+                                    wanted,
+                                    told,
+                                    until: Instant::now() + crate::tokens::CODEC_SWITCH_WAIT,
+                                });
+                            } else {
+                                shared.tell.send(Update::Has {
+                                    request: s.request,
+                                    now,
+                                });
+                            }
+                            continue;
+                        }
+                    }
                 }
                 None => Ok(None),
             };
@@ -737,6 +787,65 @@ impl Session {
                 request: s.request,
                 result,
             });
+        }
+        self.judge_waiting(Instant::now());
+    }
+
+    /// The Bluetooth profiles waited for, judged where their device has told its `Profile`
+    /// changed and that is read, or where `codec-switch-wait` is past; gone with their device
+    /// (BEHAVIOR-ENGINE-DEVICES-02).
+    fn judge_waiting(&self, now: Instant) {
+        let shared = &self.shared;
+        let judged: Vec<(u64, Result<(), String>, bool)> = {
+            let store = shared.store.borrow();
+            let mut waiting = self.waiting.borrow_mut();
+            let mut judged = Vec::new();
+            waiting.retain(|w| {
+                let id = w.wanted.param().as_raw();
+                let Some(object) = store.objects.get(&w.device) else {
+                    judged.push((w.request, Err(String::new()), true));
+                    return false;
+                };
+                let told = store.params.told(w.device, id) != w.told;
+                if (told && !store.params.pending(w.device, id)) || now >= w.until {
+                    judged.push((w.request, taken_as_asked(Some(object), w.wanted), false));
+                    return false;
+                }
+                true
+            });
+            judged
+        };
+        for (request, result, gone) in judged {
+            match (result, gone) {
+                (_, true) => self.answer(request, Err("the device is gone".into())),
+                (Ok(()), _) => self.answer(request, Ok(None)),
+                (Err(now), _) => shared.tell.send(Update::Has { request, now }),
+            }
+        }
+    }
+
+    /// A profile asked of a device again: the one before, not yet judged, is no longer, and
+    /// nothing is said of it, as bluez5 drops its switch for the new one (BEHAVIOR-ENGINE-
+    /// DEVICES-02, `codec_switch_cancel`).
+    fn drop_profiles_asked_before(&self, device: u32) {
+        let is_profile = |check: Option<(u32, Wanted)>| matches!(check, Some((d, Wanted::Profile(_))) if d == device);
+        let mut dropped: Vec<u64> = Vec::new();
+        self.setting.borrow_mut().retain(|s| {
+            let keep = !is_profile(s.check);
+            if !keep {
+                dropped.push(s.request);
+            }
+            keep
+        });
+        self.waiting.borrow_mut().retain(|w| {
+            let keep = !is_profile(Some((w.device, w.wanted)));
+            if !keep {
+                dropped.push(w.request);
+            }
+            keep
+        });
+        for request in dropped {
+            self.answer(request, Ok(None));
         }
     }
 
@@ -827,6 +936,9 @@ impl Session {
             self.answer(request, Err("the parameter couldn't be made".into()));
             return;
         };
+        if matches!(wanted, Wanted::Profile(_)) {
+            self.drop_profiles_asked_before(device);
+        }
         proxy.set_param(id, 0, pod);
         self.wait_for(request, proxy.upcast_ref().id(), Some((device, wanted)));
     }
@@ -866,6 +978,10 @@ impl Session {
     /// `check`: a device's param, read back once PipeWire has it (BEHAVIOR-ENGINE-DEVICES-02,
     /// 03).
     fn wait_for(&self, request: u64, proxy: u32, check: Option<(u32, Wanted)>) {
+        let told = check.map_or(0, |(device, wanted)| {
+            let store = self.shared.store.borrow();
+            store.params.told(device, wanted.param().as_raw())
+        });
         match self.shared.core.sync(0) {
             Ok(sync) => self.setting.borrow_mut().push(Setting {
                 proxy,
@@ -873,6 +989,7 @@ impl Session {
                 sync: sync.raw(),
                 check,
                 read_back: false,
+                told,
             }),
             Err(e) => self.answer(request, Err(e.to_string())),
         }
@@ -1023,6 +1140,8 @@ impl Session {
     /// Nodes and links read again once the graph has been still for `reread-after`; the
     /// bindings of the last reading go first.
     fn read_again_if_still(&self) {
+        // a Bluetooth profile waited for past codec-switch-wait, judged (BEHAVIOR-ENGINE-DEVICES-02)
+        self.judge_waiting(Instant::now());
         // the bindings read already go now, outside their own calls
         let done: Vec<u32> = self.read_done.borrow_mut().drain(..).collect();
         let dropped: Vec<bind::Bound> = done
@@ -1352,40 +1471,59 @@ mod tests {
         assert_eq!(CONNECTION, [("media.category", "Manager")]);
     }
 
-    /// A device read back after its sync: as asked, or the reason it isn't.
+    /// A device read back after its sync: as asked, or what it has (UI-MESSAGES-TEXT-18, 19).
     #[test]
     fn behavior_engine_devices_02_read_back() {
         let device = |params: Value| json!({ "info": { "params": params } });
-        let profile = device(json!({ "Profile": [{ "index": 7, "name": "pro-audio" }] }));
+        let profile = device(json!({ "Profile": [
+            { "index": 7, "name": "pro-audio", "description": "Pro Audio" } ] }));
         assert_eq!(taken_as_asked(Some(&profile), Wanted::Profile(7)), Ok(()));
         assert_eq!(
             taken_as_asked(Some(&profile), Wanted::Profile(999)),
-            Err("the device kept its profile")
+            Err("Pro Audio".to_string()),
+            "what it has, by its description"
         );
         assert_eq!(
             taken_as_asked(None, Wanted::Profile(7)),
-            Err("the device kept its profile"),
+            Err("none".to_string()),
             "gone meanwhile"
         );
         let routes = device(json!({ "Route": [
-            { "index": 2, "device": 4 }, { "index": 1, "device": 5 } ] }));
+            { "index": 2, "device": 4, "description": "Speakers" },
+            { "index": 1, "device": 5, "description": "Microphone" } ] }));
         assert_eq!(
             taken_as_asked(Some(&routes), Wanted::Route { index: 1, place: 5 }),
             Ok(())
         );
-        for (index, place) in [(1, 4), (2, 5), (3, 4)] {
+        for (index, place, now) in [(1, 4, "Speakers"), (2, 5, "Microphone"), (3, 6, "none")] {
             assert_eq!(
                 taken_as_asked(Some(&routes), Wanted::Route { index, place }),
-                Err("the device kept its route"),
+                Err(now.to_string()),
                 "{index} at {place}"
             );
         }
-        let none = device(json!({ "Route": [] }));
-        assert_eq!(
-            taken_as_asked(Some(&none), Wanted::Route { index: 0, place: 0 }),
-            Err("the device kept its route"),
-            "no route at all, as a device whose profile is off"
+    }
+
+    /// A profile read back not as asked waited for only where a Bluetooth device has told
+    /// nothing of its `Profile` since it was asked: it switches codec (BEHAVIOR-ENGINE-DEVICES-02).
+    #[test]
+    fn behavior_engine_devices_02_codec_switch() {
+        let device = |api: &str| json!({ "info": { "props": { "device.api": api } } });
+        let (bluez, acp) = (device("bluez5"), device("alsa"));
+        assert!(switching(Some(&bluez), Wanted::Profile(131073), false));
+        assert!(
+            !switching(Some(&bluez), Wanted::Profile(131073), true),
+            "it told its Profile changed since: judged now"
         );
+        assert!(
+            !switching(Some(&acp), Wanted::Profile(3), false),
+            "ACP gives a profile before the sync"
+        );
+        assert!(
+            !switching(Some(&bluez), Wanted::Route { index: 1, place: 1 }, false),
+            "bluez5 sets a route at once"
+        );
+        assert!(!switching(None, Wanted::Profile(131073), false), "gone");
     }
 
     /// A link Patchcord makes lingers: it stays when Patchcord quits (P-4); asked between the

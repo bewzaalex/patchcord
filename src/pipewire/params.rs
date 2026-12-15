@@ -20,6 +20,8 @@ pub struct Params {
     /// (as `pw_node_info_update` sees it).
     flags: HashMap<u32, HashMap<u32, u32>>,
     asked: HashMap<(u32, u32), Asked>,
+    /// How many times each object's info has told a parameter changed.
+    told: HashMap<(u32, u32), u64>,
 }
 
 /// A parameter that changed, and whether it can be read.
@@ -36,6 +38,7 @@ impl Params {
         for info in infos {
             let (id, flags) = (info.id().as_raw(), info.flags());
             if known.insert(id, flags.bits()) != Some(flags.bits()) {
+                *self.told.entry((object, id)).or_default() += 1;
                 changed.push(Changed {
                     id,
                     readable: flags.contains(ParamInfoFlags::READ),
@@ -83,9 +86,21 @@ impl Params {
             .collect()
     }
 
+    /// How many times an object's info has told a parameter changed: two counts apart, it told
+    /// so between them.
+    pub fn told(&self, object: u32, id: u32) -> u64 {
+        self.told.get(&(object, id)).copied().unwrap_or(0)
+    }
+
+    /// Whether a parameter is asked for and not all in yet.
+    pub fn pending(&self, object: u32, id: u32) -> bool {
+        self.asked.contains_key(&(object, id))
+    }
+
     /// An object gone.
     pub fn forget(&mut self, object: u32) {
         self.flags.remove(&object);
         self.asked.retain(|(o, _), _| *o != object);
+        self.told.retain(|(o, _), _| *o != object);
     }
 }

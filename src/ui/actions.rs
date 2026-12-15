@@ -65,6 +65,26 @@ fn link_words(e: &Ends) -> String {
     )
 }
 
+/// What Patchcord says when a device, read back, hasn't what Devices asked: what it has, not a
+/// refusal (UI-MESSAGES-TEXT-18, 19).
+fn device_has(ask: &Ask, now: &str) -> String {
+    match ask {
+        Ask::Profile {
+            device_name,
+            profile,
+            ..
+        } => format!("{device_name} has the profile {now}, not {profile} as asked."),
+        Ask::Route { node, route, .. } => {
+            format!("{node} has the route {now}, not {route} as asked.")
+        }
+        // a default is no device's param: never read back
+        Ask::Default { node, sink, .. } => {
+            let way = if *sink { "output" } else { "input" };
+            format!("PipeWire didn't make {node} the default {way}.")
+        }
+    }
+}
+
 /// What Patchcord says when PipeWire refuses what Devices asked (UI-MESSAGES-TEXT-15..17).
 fn device_refused(ask: &Ask, reason: &str) -> String {
     match ask {
@@ -235,6 +255,19 @@ impl App {
     fn move_link(&mut self, old: u32, to: Ends, then: Then) {
         let old = self.seen_link(old);
         self.ask(link_command(&to), Asked::MoveMake { old, to }, then);
+    }
+
+    /// A device's param read back not as asked: what it has said (BEHAVIOR-ENGINE-DEVICES-02,
+    /// 03).
+    pub(super) fn has(&mut self, request: u64, now: &str) {
+        let Some(Pending { asked, then }) = self.pending.remove(&request) else {
+            return;
+        };
+        if let Asked::Device(ask) = &asked {
+            self.messages.error(device_has(ask, now));
+        }
+        self.drop_failed_step(then);
+        self.redraw();
     }
 
     /// PipeWire's answer to a request.

@@ -888,6 +888,17 @@ fn behavior_engine_devices_02() {
         "{asked:?}"
     );
     assert!(!label_drawn(&r.draw(), "Analog Stereo Output"));
+    // read back not as asked: what it has said, not a refusal (UI-MESSAGES-TEXT-18)
+    r.send(Update::Has {
+        request: common::request(&asked[0]),
+        now: "Analog Stereo Duplex".into(),
+    });
+    assert_eq!(
+        r.app.said(),
+        [
+            "Built-in Audio · HDA Intel PCH has the profile Analog Stereo Duplex, not Analog Stereo Output as asked."
+        ]
+    );
     // a profile not available: not on `sheet` under the pointer, nothing asked, the list open
     let pic = r.draw();
     r.click(on(label(&pic, "Off")));
@@ -994,6 +1005,20 @@ fn behavior_engine_devices_03() {
     assert_eq!(
         r.app.said(),
         ["PipeWire didn't give Built-in Audio Analog Stereo the route Line Out: no."]
+    );
+    // read back not as asked: what it has said (UI-MESSAGES-TEXT-19)
+    let pic = r.draw();
+    r.click(on(label(&pic, "Speakers")));
+    let pic = r.draw();
+    r.click(on(label(&pic, "Line Out")));
+    let asked = r.asked();
+    r.send(Update::Has {
+        request: common::request(&asked[0]),
+        now: "Speakers".into(),
+    });
+    assert_eq!(
+        r.app.said().last().copied(),
+        Some("Built-in Audio Analog Stereo has the route Speakers, not Line Out as asked.")
     );
 
     // the headphones' route chosen, the headphones then unplugged, not available: clicked,

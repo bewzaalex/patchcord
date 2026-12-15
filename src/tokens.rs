@@ -159,6 +159,9 @@ pub const CARRY_PULL: f32 = 80.0;
 
 /// `reread-after`: how long the graph is still before nodes are read again
 pub const REREAD_AFTER: std::time::Duration = std::time::Duration::from_secs(1);
+/// `codec-switch-wait`: the longest a Bluetooth device's codec switch is waited for
+/// (BEHAVIOR-ENGINE-DEVICES-02).
+pub const CODEC_SWITCH_WAIT: std::time::Duration = std::time::Duration::from_secs(90);
 /// `read-depth`: how deep a param or a metadata value is read (INTEGRATION-PIPEWIRE-READ-01)
 pub const READ_DEPTH: usize = 128;
 /// `layout-stop`: past it a layout's search stops where it is, so a graph too big for it never

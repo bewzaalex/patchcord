@@ -359,6 +359,7 @@ impl App {
                 Update::Gone(why) => self.lost(why),
                 Update::Connected => self.connected(),
                 Update::Done { request, result } => self.done(request, result),
+                Update::Has { request, now } => self.has(request, &now),
             }
             self.changed = true;
         }
