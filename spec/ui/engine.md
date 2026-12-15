@@ -243,7 +243,7 @@ Cases:
   stands, faded with `block`;
 - `render.scene_light` false: `background`, no light.
 
-Acceptance: test `ui_engine_light_01`; reference `design/ui/engine/devices.png`;
+Acceptance: test `ui_engine_light_01`; reference `design/ui/engine/devices.png`, «B»;
 `design/ui/engine/inspector.png`, «1», dimmed blocks on the light.
 
 ## The block
@@ -314,7 +314,7 @@ Acceptance: test `ui_engine_block_06`.
 Under a block's last row of ports MUST be `frame-radius` of room, no more, so a port's click
 area never reaches into the frame's rounded corner.
 
-Acceptance: test `ui_engine_block_07`; reference `design/ui/engine/layout.png`.
+Acceptance: test `ui_engine_block_07`; reference `design/ui/engine/layout.png`, «the graph».
 
 ## Ports
 
@@ -323,7 +323,7 @@ Acceptance: test `ui_engine_block_07`; reference `design/ui/engine/layout.png`.
 Each port MUST have a dot on its block's edge, where its row meets the frame: `port-dot`
 across, in its port colour (UI-ENGINE-PORT-02), ringed in `port-dot-ring`.
 
-Acceptance: test `ui_engine_port_01`; reference `design/ui/engine/layout.png`.
+Acceptance: test `ui_engine_port_01`; reference `design/ui/engine/layout.png`, «the graph».
 
 ### UI-ENGINE-PORT-02 — Port colours
 
@@ -352,7 +352,7 @@ Each port MUST show the place to click it: a pill from the inside of the frame's
 `pill-pad` past the end of its name, in `pill` for every port; square where it meets the
 frame, round at its other end, never over the frame's line.
 
-Acceptance: test `ui_engine_port_03`; reference `design/ui/engine/layout.png`.
+Acceptance: test `ui_engine_port_03`; reference `design/ui/engine/layout.png`, «the graph».
 
 ### UI-ENGINE-PORT-04 — A port's name
 
@@ -374,7 +374,7 @@ Acceptance: test `ui_engine_port_04`; reference `design/ui/engine/layout.png`, �
 A link MUST be drawn as one smooth curve, `link-width` thick, from its output port's dot,
 leaving it to the right, to its input port's dot, entering it from the left.
 
-Acceptance: test `ui_engine_link_01`; reference `design/ui/engine/layout.png`.
+Acceptance: test `ui_engine_link_01`; reference `design/ui/engine/layout.png`, «the graph».
 
 ### UI-ENGINE-LINK-02 — A link's colour
 
@@ -778,7 +778,7 @@ Cases:
   tooltip;
 - a value not cut: no tooltip.
 
-Acceptance: test `ui_engine_uth_01`; reference `design/ui/engine/uth.png`.
+Acceptance: test `ui_engine_uth_01`; reference `design/ui/engine/uth.png`, «1».
 
 ### UI-ENGINE-UTH-02 — SYSTEM
 

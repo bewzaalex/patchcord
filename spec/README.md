@@ -51,9 +51,11 @@ is kept for it and is never a layer.
   means `typical`, `stress` and `showcase` in `tests/graphs/`, made up as a real computer's
   graph is (P-6); «the largest test graph» is `stress`. A test that checks a rule's cases on
   small graphs of its own names no test graph. A requirement no
-  one can check is not finished. A reference image is an approved mockup at
-  `design/<layer>/<file>/` (PROC-8): one sheet may show many requirements, so a requirement
-  names the sheet and, in «», the panel on it that shows the case.
+  one can check is not finished. A reference image is an approved mockup under `design/` at
+  its specification file's own path (PROC-8): `spec/ui/engine.md`'s in `design/ui/engine/`,
+  `spec/tokens.md`'s in `design/tokens/`. One sheet may show many requirements, so a requirement
+  names the sheet and, in «», the panel on it that shows the case; a sheet that is one panel
+  (an icon, the palette) is named alone.
   Where no program can check it (the desktop's own dialog, an input method, how sharp the
   screen shows it), it is checked by hand: `Acceptance: by hand:`, then the steps, each to be
   done as written, and what is seen when it holds. A check by hand is done before a release.
