@@ -93,6 +93,8 @@ pub struct Messages {
     shown: Vec<Toast>,
     /// Every message said while Patchcord runs, the last `messages-kept`.
     said: VecDeque<Said>,
+    /// How many said have gone, the oldest past `messages-kept`.
+    gone: u64,
     /// The id the next toast takes.
     next: u64,
     drawn: Vec<Drawn>,
@@ -112,6 +114,7 @@ impl Messages {
         Messages {
             shown: Vec::new(),
             said: VecDeque::new(),
+            gone: 0,
             next: 0,
             drawn: Vec::new(),
             time,
@@ -132,6 +135,7 @@ impl Messages {
     fn put(&mut self, text: String, error: bool, closable: bool) {
         if self.said.len() == MESSAGES_KEPT {
             self.said.pop_front();
+            self.gone += 1;
         }
         self.said.push_back(Said {
             time: crate::pipewire::events::clock(),
@@ -161,6 +165,11 @@ impl Messages {
     /// Every message said while Patchcord runs, the last `messages-kept`, oldest first.
     pub fn said(&self) -> &VecDeque<Said> {
         &self.said
+    }
+
+    /// How many said have gone, the oldest past `messages-kept`, since Patchcord started.
+    pub fn gone(&self) -> u64 {
+        self.gone
     }
 
     /// What is said now, oldest first.

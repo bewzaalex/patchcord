@@ -282,6 +282,68 @@ fn behavior_engine_uth_04() {
     assert_eq!(first(&pic), before, "scrolled up, it stays where it is");
     assert!(!seen(&pic, "event 119"));
 
+    // in the window, past `events-kept`: the oldest go as new come; scrolled up, the rows in
+    // sight stay where they are
+    use patchcord::tokens::EVENTS_KEPT;
+    let mut r = common::Running::new(Dump::new());
+    let send = |r: &mut common::Running, k: u32| {
+        r.send(patchcord::pipewire::Update::Event(Event {
+            time: "12:00:00.000".into(),
+            kind: EventKind::Changed,
+            type_name: "Node".into(),
+            id: k,
+            what: format!("event {k}"),
+        }))
+    };
+    for k in 0..EVENTS_KEPT as u32 {
+        send(&mut r, k);
+    }
+    r.key("u", false, false);
+    let tab = r
+        .draw()
+        .labels
+        .into_iter()
+        .find(|l| l.text.starts_with("EVENTS"))
+        .expect("the EVENTS tab");
+    r.app.pointer_moved([tab.x + 10.0, tab.baseline - 4.0]);
+    r.app.press();
+    r.app.release();
+    r.draw();
+    r.app.pointer_moved([600.0, 700.0]);
+    for _ in 0..400 {
+        r.app.wheel(patchcord::ui::Wheel::Lines(-1.0));
+    }
+    for _ in 0..5 {
+        r.app.wheel(patchcord::ui::Wheel::Lines(1.0));
+    }
+    let rows_of = |pic: &Picture| -> Vec<(String, f32)> {
+        pic.labels
+            .iter()
+            .filter(|l| {
+                l.text.starts_with("event ")
+                    && l.clip
+                        .is_some_and(|[_, y, _, h]| l.baseline > y && l.baseline <= y + h)
+            })
+            .map(|l| (l.text.clone(), l.baseline))
+            .collect()
+    };
+    let before = rows_of(&r.draw());
+    assert!(!before.is_empty() && !before.iter().any(|(t, _)| t == "event 999"));
+    for k in 0..10 {
+        send(&mut r, EVENTS_KEPT as u32 + k);
+    }
+    assert_eq!(
+        rows_of(&r.draw()),
+        before,
+        "the rows in sight where they were"
+    );
+    // MESSAGES' oldest counted as they go, for the same (BEHAVIOR-ENGINE-UTH-04)
+    let mut said = patchcord::ui::messages::Messages::default();
+    for k in 0..patchcord::tokens::MESSAGES_KEPT + 5 {
+        said.notice(format!("notice {k}"));
+    }
+    assert_eq!(said.gone(), 5);
+
     // the tab stays as it was when shown again
     uth.toggle();
     uth.toggle();

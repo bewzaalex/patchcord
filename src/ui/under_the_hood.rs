@@ -530,6 +530,8 @@ pub struct UnderTheHood {
     /// On, height, tab and scrolling, and its top edge dragged, as the inspector's are.
     pub frame: PanelFrame,
     drawn: Drawn,
+    /// How many of EVENTS' and of MESSAGES' rows had gone at the last look.
+    gone: [u64; 2],
 }
 
 impl UnderTheHood {
@@ -537,6 +539,7 @@ impl UnderTheHood {
         UnderTheHood {
             frame: PanelFrame::new(panel, Side::Bottom, crate::tokens::UTH_MIN),
             drawn: Drawn::default(),
+            gone: [0, 0],
         }
     }
 
@@ -589,6 +592,24 @@ impl UnderTheHood {
             return Press::Select(d.rows[r]);
         }
         Press::Taken
+    }
+
+    /// How many of EVENTS' and of MESSAGES' oldest rows have gone since Patchcord started: the
+    /// one shown, scrolled up, scrolled up as many rows, so the rows in sight stay where they
+    /// are (BEHAVIOR-ENGINE-UTH-04).
+    pub fn rows_gone(&mut self, events: u64, said: u64) {
+        let shown = self.frame.panel.tab.clone();
+        for (k, (tab, count)) in [(tab::EVENTS, events), (tab::MESSAGES, said)]
+            .into_iter()
+            .enumerate()
+        {
+            let new = count.saturating_sub(self.gone[k]);
+            self.gone[k] = count;
+            if new > 0 && shown == tab && !self.frame.scroll.at_end() {
+                let scroll = &mut self.frame.scroll;
+                scroll.offset = (scroll.offset - new as f32 * sheet::TABLE_ROW).max(0.0);
+            }
+        }
     }
 
     /// The whole of a table's cell cut, under the pointer (UI-ENGINE-UTH-01).

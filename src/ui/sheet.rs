@@ -692,7 +692,7 @@ pub type Column = (&'static str, f32);
 const TABLE_FIRST: f32 = 22.0;
 /// The line under a table's heading, from the heading's baseline: what the rows go under.
 const HEADING_LINE: f32 = 7.0;
-const TABLE_ROW: f32 = 17.0;
+pub(crate) const TABLE_ROW: f32 = 17.0;
 /// The rule under a table's heading, from the heading's baseline.
 const HEADING_RULE: f32 = 6.0;
 /// A row's top above its baseline; room under the last row's baseline.

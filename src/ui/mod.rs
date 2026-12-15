@@ -160,6 +160,8 @@ pub struct App {
     scene_light: bool,
     /// What PipeWire reported, the last `events-kept` of it (UI-ENGINE-UTH-05).
     events: VecDeque<Event>,
+    /// How many events have gone, the oldest past `events-kept`.
+    events_gone: u64,
     /// The profiler's latest cycle of each driver (UI-ENGINE-UTH-04), and whether it is
     /// listened to.
     profile: under_the_hood::Profile,
@@ -328,6 +330,7 @@ impl App {
                 Update::Event(event) => {
                     if self.events.len() == EVENTS_KEPT {
                         self.events.pop_front();
+                        self.events_gone += 1;
                     }
                     self.events.push_back(event);
                     if self.under_the_hood.frame.panel().on {
@@ -767,6 +770,8 @@ impl App {
         );
         // Under the hood after the inspector, which stands on it: its top edge, dragged, whole
         // in `selected` (UI-ENGINE-LINE-01)
+        self.under_the_hood
+            .rows_gone(self.events_gone, self.messages.gone());
         let contents = under_the_hood::Contents {
             objects: &self.objects,
             events: &self.events,
@@ -943,6 +948,7 @@ impl App {
             shadows: settings.render_shadows,
             scene_light: settings.render_scene_light,
             events: VecDeque::new(),
+            events_gone: 0,
             profile: under_the_hood::Profile::new(),
             profiler_on: false,
             pointer_shape: CursorIcon::Default,
