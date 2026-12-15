@@ -729,7 +729,10 @@ adds: what it infers (UI-ENGINE-SHOWN-08), and that it runs the object (UI-ENGIN
 Cases:
 - `error` with no error: «null»; `node.driver`: «true».
 
-Acceptance: test `ui_engine_inspect_02` on the test graphs: every key of the object found.
+Acceptance: test `ui_engine_inspect_02` on the test graphs: every key of the object found;
+as `pw-dump` has them, `ui_engine_inspect_02_values_spelled`: a property's value;
+`ui_engine_inspect_02_spa_json`: a metadata value in SPA JSON; `ui_engine_inspect_02_a_format`:
+a param's format; `ui_engine_inspect_02_in_a_line`: a list or an object in one line.
 
 ### UI-ENGINE-INSPECT-03 — Three tabs
 
@@ -778,7 +781,8 @@ Cases:
   tooltip;
 - a value not cut: no tooltip.
 
-Acceptance: test `ui_engine_uth_01`; reference `design/ui/engine/uth.png`, «1».
+Acceptance: test `ui_engine_uth_01`; `ui_engine_uth_01_a_long_value`: a value too long goes on
+under itself, broken after a comma where it can; reference `design/ui/engine/uth.png`, «1».
 
 ### UI-ENGINE-UTH-02 — SYSTEM
 
@@ -814,7 +818,7 @@ doesn't listen, and nothing of the profiler is shown.
 
 Acceptance: tests `ui_engine_uth_04`, and `ui_engine_uth_04_profiler` for the profiler
 listened to only while PW-TOP or PROBLEMS is shown; reference `design/ui/engine/uth.png`, «3»,
-«6».
+«6»; `ui_engine_uth_04_a_cycle`: a profiler's cycle read as `pw-top` reads it.
 
 ### UI-ENGINE-UTH-05 — EVENTS
 
@@ -824,7 +828,9 @@ what Patchcord corrects on reading again (INTEGRATION-PIPEWIRE-READ-02), as corr
 MUST keep the last `events-kept`; past them the oldest goes, so its memory doesn't grow while
 Patchcord runs (QUALITY-PERFORMANCE-MEMORY-02).
 
-Acceptance: test `ui_engine_uth_05`; reference `design/ui/engine/uth.png`, «4».
+Acceptance: test `ui_engine_uth_05`; `ui_engine_uth_05_a_link_added`: a link added said by its
+ends; `ui_engine_uth_05_the_time`: the time a clock's, to the millisecond; reference
+`design/ui/engine/uth.png`, «4».
 
 ### UI-ENGINE-UTH-06 — PROBLEMS
 

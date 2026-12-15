@@ -61,7 +61,8 @@ Acceptance: test `integration_pipewire_read_02`: a node's driver changed without
 read again, corrected and listed; on the running PipeWire, by hand,
 `integration_pipewire_read_02_live`: a stream linked to the second of two null sinks of its own
 before it is cut from the first, its new driver read again, corrected and listed, as `pw-dump`
-has it.
+has it; `integration_pipewire_read_02_once_still`: read again once the graph is still for
+`reread-after`, and not again until it changes.
 
 ### INTEGRATION-PIPEWIRE-LOST-01 — Connected again
 
@@ -78,7 +79,9 @@ Cases:
 
 Acceptance: test `integration_pipewire_lost_01`: the connection dropped, connected again, the
 graph read and laid out afresh, nothing selected; test `ui_messages_text_11`: the loss's message gone,
-the new one said.
+the new one said; `integration_pipewire_lost_01_every_reconnect_time`: tried again each
+`reconnect-time`; `integration_pipewire_lost_01_while_listing`: lost while PipeWire listed its
+objects, those not listed yet still known, so they can be told gone.
 
 ### INTEGRATION-PIPEWIRE-LOST-02 — While it is lost
 

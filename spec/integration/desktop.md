@@ -34,7 +34,9 @@ Ctrl+Q MUST quit Patchcord as closing its window does: its state written
 (BEHAVIOR-CONFIG-STATE-01), its own nodes and their links gone, the links it made between
 others' nodes left (P-4). A link being carried is dropped, nothing made.
 
-Acceptance: test `integration_desktop_window_02`.
+Acceptance: test `integration_desktop_window_02`;
+`integration_desktop_window_02_a_made_link_lingers`: a link Patchcord makes asked to linger,
+so it stays when Patchcord quits.
 
 ### INTEGRATION-DESKTOP-WINDOW-03 — Its size
 
@@ -172,7 +174,9 @@ Cases:
 
 Acceptance: test `integration_desktop_fonts_01`, on a fontconfig of its own (`FONTCONFIG_FILE`)
 that knows only the fonts the tests and mockups are drawn with, Inter and JetBrains Mono, kept
-in the repository for them alone and in no package.
+in the repository for them alone and in no package;
+`integration_desktop_fonts_01_measured`: a text measured in the font chosen, a port's pill as
+wide as its name in it.
 
 ### INTEGRATION-DESKTOP-FONTS-02 — Hinted or not, as the user sets
 

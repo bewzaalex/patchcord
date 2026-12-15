@@ -1,8 +1,13 @@
 # The tests
 
 A test is named as the requirement it checks, in lower case with `_` (spec/README.md): its
-acceptance names it, and it checks every case the requirement gives. The tests below check no
-single requirement, so they carry names of their own; each says in its comment what it is for.
+acceptance names it, and it checks every case the requirement gives. A case checked in a test
+of its own is named as the requirement with what it checks after it
+(`integration_pipewire_lost_01_every_reconnect_time`), and the acceptance names it too, with
+what it checks. A test is here, in `tests/`, driving Patchcord as the user does where it can;
+one that needs what Patchcord doesn't make public (the PipeWire thread's own reading and
+deciding) sits beside that code in `src/`. The tests below check no single requirement, so
+they carry names of their own; each says in its comment what it is for.
 
 Helpers, beside the tests that drive Patchcord whole:
 
@@ -15,6 +20,8 @@ Run with the rest, checking no single requirement:
 
 - `ui_engine_layout.rs` `a_long_chain_on_a_small_stack`: a chain far longer than any real one,
   laid out on a small stack: the layout's walk never overflows its thread's (review of d62c290).
+- `every_test.rs` `every_test_named`: every `#[test]` in `src/` and `tests/` named in an
+  acceptance or here, so none is there without saying what it is for (review f753bca 3.40).
 
 Run by hand, `#[ignore]`d, as each one's reason says:
 

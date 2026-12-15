@@ -106,7 +106,9 @@ Cases:
   Patchcord says so, and Ctrl+Z puts the old one back;
 - a link of Patchcord's own: its ends don't move (BEHAVIOR-ENGINE-LINK-05).
 
-Acceptance: test `behavior_engine_link_04`; reference `design/ui/engine/drag.png`, «3», «4».
+Acceptance: test `behavior_engine_link_04`; `behavior_engine_link_04_another_link_under_its_id`:
+a link's id given to another link, that one not taken away in its place; reference
+`design/ui/engine/drag.png`, «3», «4».
 
 ### BEHAVIOR-ENGINE-LINK-05 — Patchcord's own links
 
@@ -185,7 +187,8 @@ Cases:
   where the two new ports are linked to each other, that link stays;
 - a link made, then taken away in qpwgraph, then Ctrl+Z: «the link is already gone».
 
-Acceptance: test `behavior_engine_undo_02`.
+Acceptance: test `behavior_engine_undo_02`; `behavior_engine_undo_02_another_port_under_its_id`:
+a port's id given to another port, no link asked to that one in its place.
 
 ### BEHAVIOR-ENGINE-UNDO-03 — A new change ends the way forward
 
@@ -249,7 +252,8 @@ Cases:
 - a graph far taller: its top at the room's top;
 - one that fits: centred, as before.
 
-Acceptance: test `behavior_engine_nav_03`.
+Acceptance: test `behavior_engine_nav_03`; `behavior_engine_nav_03_beside_devices`: with Devices
+down to the room's bottom, the graph fitted beside it, not under it.
 
 ### BEHAVIOR-ENGINE-NAV-04 — Where Engine starts
 
@@ -457,7 +461,10 @@ Cases:
   closes, nothing chosen;
 - HDMI's profile with no screen plugged in, not available: nothing asked, the list open.
 
-Acceptance: test `behavior_engine_devices_02`.
+Acceptance: test `behavior_engine_devices_02`; `behavior_engine_devices_02_read_back`: a device
+read back as asked, or not and what it has (UI-MESSAGES-TEXT-18, 19);
+`behavior_engine_devices_02_codec_switch`: waited for only where a Bluetooth device switches
+codec.
 
 ### BEHAVIOR-ENGINE-DEVICES-03 — A route chosen
 
