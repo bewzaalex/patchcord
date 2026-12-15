@@ -92,8 +92,9 @@ pub enum Owner {
     Nobody,
     /// A group's frame, with the nodes in it.
     Frame(Vec<u32>),
-    /// The arrow inside a group, from one node to another.
-    Arrow(u32, u32),
+    /// The arrow inside a group, from one node to another, with the nodes of its group's frame:
+    /// dimmed as its frame is.
+    Arrow(u32, u32, Vec<u32>),
     Link(u32),
     Node(u32),
     /// A port's pill, dot and name: (node, port).
@@ -497,7 +498,7 @@ fn dimmed(owner: &Owner, focus: &Focus) -> bool {
     match owner {
         Owner::Nobody => false,
         Owner::Frame(members) => focus.frame_dimmed(members),
-        Owner::Arrow(a, b) => focus.dimmed(*a) && focus.dimmed(*b),
+        Owner::Arrow(_, _, members) => focus.frame_dimmed(members),
         Owner::Link(l) => focus.link_dimmed(*l),
         Owner::Node(n) => focus.dimmed(*n),
         Owner::Port(n, p) => focus.port_dimmed(*n, *p),
@@ -941,7 +942,13 @@ impl Picture {
         }
         for (from, to) in &layout.arrows {
             if let Some(curve) = layout.arrow_curve(*from, *to) {
-                group_arrow(&mut pic, *from, *to, &curve);
+                let members = layout
+                    .frames
+                    .iter()
+                    .find(|f| f.members.contains(from))
+                    .map(|f| f.members.clone())
+                    .unwrap_or_else(|| vec![*from, *to]);
+                group_arrow(&mut pic, *from, *to, members, &curve);
             }
         }
         // links, under the blocks
@@ -1166,8 +1173,8 @@ fn group_frame(pic: &mut Picture, f: &crate::engine::layout::Frame) {
 
 /// The arrow inside a group, from what takes the sound in to what sends it on
 /// (UI-ENGINE-AREA-03).
-fn group_arrow(pic: &mut Picture, from: u32, to: u32, curve: &[P; 4]) {
-    let owner = Owner::Arrow(from, to);
+fn group_arrow(pic: &mut Picture, from: u32, to: u32, members: Vec<u32>, curve: &[P; 4]) {
+    let owner = Owner::Arrow(from, to, members);
     let t = curve[3];
     let look = pic.element(&owner, Part::Line, Look::of(TEXT_DIM, 1.0, GROUP_DASH));
     let points: Vec<P> = (0..=16).map(|k| on_curve(curve, k as f32 / 16.0)).collect();

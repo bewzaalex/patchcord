@@ -152,8 +152,49 @@ fn ui_engine_select_01() {
         "the other of its group, not linked to it: dimmed"
     );
     assert!(!f.frame_dimmed(&[60, 70]), "the group's frame as it is");
-    // an arrow is dimmed only where both its ends are
-    assert!(!f.dimmed(60), "its arrow as it is: one end left as it is");
+
+    // a group of three, a program playing into one of its sinks selected: the group's other
+    // two dimmed, the arrow between them too in its ends, yet as it is with its frame
+    let g = Dump::new()
+        .node(
+            10,
+            json!({ "media.class": "Audio/Sink", "node.link-group": "g" }),
+        )
+        .audio(11, 10, "input", "playback_FL", "FL")
+        .node(
+            15,
+            json!({ "media.class": "Audio/Sink", "node.link-group": "g" }),
+        )
+        .audio(16, 15, "input", "playback_FL", "FL")
+        .node(
+            20,
+            json!({ "media.class": "Stream/Output/Audio", "node.link-group": "g" }),
+        )
+        .audio(21, 20, "output", "output_FL", "FL")
+        .node(30, json!({ "media.class": "Stream/Output/Audio" }))
+        .audio(31, 30, "output", "output_FL", "FL")
+        .link(40, (30, 31), (10, 11), "active")
+        .graph();
+    let layout = Layout::afresh(&g);
+    assert!(layout.arrows.contains(&(15, 20)), "{:?}", layout.arrows);
+    let f = Focus::of_selection(&g, Selection::Node(30));
+    assert!(f.dimmed(15) && f.dimmed(20) && !f.dimmed(10));
+    let pic = Picture::of(&g, &layout);
+    let looks = pic.looks(&f);
+    let arrows: Vec<Look> = pic
+        .drawn()
+        .iter()
+        .zip(&looks)
+        .filter(|(d, _)| matches!(d.owner, Owner::Arrow(..)) && d.part == Part::Line)
+        .map(|(_, l)| *l)
+        .collect();
+    assert_eq!(arrows.len(), 2);
+    assert!(
+        arrows
+            .iter()
+            .all(|l| *l == Look::of(TEXT_DIM, 1.0, GROUP_DASH)),
+        "every arrow as it is, with its frame: {arrows:?}"
+    );
 }
 
 #[test]
