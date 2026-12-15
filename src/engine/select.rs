@@ -48,7 +48,7 @@ impl Focus {
         self.dimming && !self.kept_links.contains(&link) && !self.chosen_links.contains(&link)
     }
 
-    /// A group's or a driver's frame: dimmed unless it holds a node left as it is.
+    /// A group's frame: dimmed unless it holds a node left as it is.
     pub fn frame_dimmed(&self, members: &[u32]) -> bool {
         self.dimming && !members.iter().any(|m| self.kept.contains(m))
     }

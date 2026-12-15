@@ -51,15 +51,11 @@ pub struct Place {
     pub height: f32,
 }
 
-#[derive(Clone, Debug, PartialEq)]
-pub enum FrameKind {
-    /// A group's dashed frame, by its `node.link-group` (UI-ENGINE-AREA-03).
-    Group(String),
-}
-
+/// A group's dashed frame (UI-ENGINE-AREA-03).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Frame {
-    pub kind: FrameKind,
+    /// The group's `node.link-group`.
+    pub group: String,
     /// The program that made the group, as its client names itself (MODEL-GRAPH-REL-02).
     pub maker: Option<String>,
     pub x: f32,
@@ -904,7 +900,7 @@ fn group_frame(
     }
     let [x, y, right, low] = frame_round(ps.iter().map(|p| [p.x, p.y, p.height]));
     Some(Frame {
-        kind: FrameKind::Group(group.to_string()),
+        group: group.to_string(),
         maker: graph.group_maker(members),
         x,
         y,

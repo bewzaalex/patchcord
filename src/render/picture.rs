@@ -8,7 +8,7 @@ use crate::engine::geometry::{
     BLOCK_WIDTH, PILL_TEXT, link_curve_of, on_curve, ordered_ports, pill_width, port_dot,
     port_row_y, widest_pill,
 };
-use crate::engine::layout::{FrameKind, Layout};
+use crate::engine::layout::Layout;
 use crate::engine::select::Focus;
 use crate::model::{Graph, Media, Node, Origin, Port};
 use crate::tokens::*;
@@ -1148,8 +1148,7 @@ fn not_linked(pic: &mut Picture, y: f32) {
 /// (UI-ENGINE-AREA-03).
 fn group_frame(pic: &mut Picture, f: &crate::engine::layout::Frame) {
     let owner = Owner::Frame(f.members.clone());
-    let FrameKind::Group(g) = &f.kind;
-    let title = group_title(f.maker.as_deref(), g);
+    let title = group_title(f.maker.as_deref(), &f.group);
     // the title's width measured in `font-mono` before it is shaped
     let room = f.width - 2.0 * TITLE_INSET;
     let wide = crate::render::text::mono_width(&title, SIZE_TITLE).min(room);

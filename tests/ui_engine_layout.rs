@@ -5,7 +5,7 @@ mod common;
 
 use common::{Dump, test_graph};
 use patchcord::engine::geometry::{BLOCK_WIDTH, link_curve_of, on_curve};
-use patchcord::engine::layout::{FrameKind, Layout, NOT_LINKED_LINE};
+use patchcord::engine::layout::{Layout, NOT_LINKED_LINE};
 use patchcord::model::Graph;
 use patchcord::render::picture::{Look, Owner, Part, Picture};
 use patchcord::tokens::{
@@ -320,7 +320,7 @@ fn ui_engine_area_03() {
     let group = layout
         .frames
         .iter()
-        .find(|f| matches!(&f.kind, FrameKind::Group(k) if k == "filter-chain-12"))
+        .find(|f| f.group == "filter-chain-12")
         .expect("a group's frame");
     assert_eq!(group.members.len(), 2);
     assert!(
@@ -487,11 +487,7 @@ fn ui_engine_layout_02() {
     for name in ["typical", "stress", "showcase"] {
         let g = test_graph(name);
         let layout = Layout::afresh_whole(&g);
-        for f in layout
-            .frames
-            .iter()
-            .filter(|f| matches!(f.kind, FrameKind::Group(_)))
-        {
+        for f in &layout.frames {
             // a group's nodes next to each other: none further than a column apart
             let columns: Vec<usize> = f.members.iter().map(|m| layout.columns[m]).collect();
             let (first, last) = (columns.iter().min().unwrap(), columns.iter().max().unwrap());
