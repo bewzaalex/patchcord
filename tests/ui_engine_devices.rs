@@ -847,6 +847,30 @@ fn behavior_engine_devices_02() {
         label_drawn(&r.draw(), "Digital Stereo (HDMI) Output"),
         "the list open"
     );
+
+    // HDMI's profile chosen while its screen was plugged in, the screen now gone, not
+    // available: clicked, nothing asked, the list stays open
+    let mut dump = graph();
+    for o in dump.0.iter_mut() {
+        if o["id"] == 42 {
+            o["info"]["params"]["Profile"] = json!([{ "index": 1, "name": "output:hdmi-stereo", "description": "Digital Stereo (HDMI) Output", "available": "no", "save": false }]);
+        }
+    }
+    let mut r = Running::new(dump);
+    r.key("d", false, false);
+    let pic = r.draw();
+    r.click(on(label(&pic, "Digital Stereo (HDMI) Output")));
+    let pic = r.draw();
+    let chosen = pic
+        .labels
+        .iter()
+        .filter(|l| l.text == "Digital Stereo (HDMI) Output")
+        .find(|l| l.colour == SELECTED)
+        .expect("the one chosen now, in selected")
+        .clone();
+    r.click(on(&chosen));
+    assert!(r.asked().is_empty());
+    assert!(label_drawn(&r.draw(), "Off"), "the list open");
 }
 
 #[test]
@@ -906,6 +930,30 @@ fn behavior_engine_devices_03() {
         r.app.said(),
         ["PipeWire didn't give Built-in Audio Analog Stereo the route Line Out: no."]
     );
+
+    // the headphones' route chosen, the headphones then unplugged, not available: clicked,
+    // nothing asked, the list stays open
+    let mut dump = graph();
+    for o in dump.0.iter_mut() {
+        if o["id"] == 43 {
+            o["info"]["params"]["Route"][1] = json!({ "index": 3, "direction": "Output", "name": "analog-output-headphones", "description": "Headphones", "available": "no", "device": 4, "save": false });
+        }
+    }
+    let mut r = Running::new(dump);
+    r.key("d", false, false);
+    let pic = r.draw();
+    r.click(on(label(&pic, "Headphones")));
+    let pic = r.draw();
+    let chosen = pic
+        .labels
+        .iter()
+        .filter(|l| l.text == "Headphones")
+        .find(|l| l.colour == SELECTED)
+        .expect("the one chosen now, in selected")
+        .clone();
+    r.click(on(&chosen));
+    assert!(r.asked().is_empty());
+    assert!(label_drawn(&r.draw(), "Speakers"), "the list open");
 }
 
 #[test]
