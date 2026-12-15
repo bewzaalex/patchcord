@@ -9,8 +9,8 @@ How Patchcord works with the desktop it runs in.
 Patchcord MUST run as a Wayland client.
 
 Cases:
-- an X11 session: Patchcord doesn't start, and says on its standard error that it needs
-  Wayland;
+- an X11 session: Patchcord doesn't start, says on its standard error that it needs
+  Wayland, and exits with 1;
 - a Wayland display named that can't be reached, or no GPU and no software renderer to draw
   with: Patchcord doesn't start, says on its standard error what failed, and exits with 1.
 

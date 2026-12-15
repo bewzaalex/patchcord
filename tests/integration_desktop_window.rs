@@ -69,8 +69,12 @@ fn integration_desktop_window_01() {
         .env("DISPLAY", ":0")
         .output()
         .unwrap();
-    assert!(!run.status.success(), "it doesn't start");
     let said = String::from_utf8_lossy(&run.stderr);
+    assert_eq!(
+        run.status.code(),
+        Some(1),
+        "it doesn't start, exits with 1: {said}"
+    );
     assert!(said.contains("needs Wayland"), "and says why: {said}");
 
     // a Wayland display named that can't be reached: said, exit 1, no panic
