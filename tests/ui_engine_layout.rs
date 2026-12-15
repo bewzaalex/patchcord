@@ -1018,6 +1018,22 @@ fn ui_engine_layout_03() {
         let under = links_under(&g, &layout);
         eprintln!("{name}: {under} times a link passes under a block it doesn't end at");
         assert_eq!(under, 0, "{name}: links under blocks they don't end at");
+
+        // where its links are shortest and its chain highest: none better moved alone
+        assert_eq!(
+            Layout::better_alone(&g),
+            Vec::<u32>::new(),
+            "{name}: blocks that would stand better elsewhere"
+        );
+
+        // the same anywhere: the graph's objects in another order, the same places
+        let mut dump = common::test_dump(name);
+        dump.0.reverse();
+        assert_eq!(
+            Layout::afresh_whole(&dump.graph()).places,
+            layout.places,
+            "{name}: objects in another order"
+        );
     }
 }
 

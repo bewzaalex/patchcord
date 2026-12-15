@@ -1100,6 +1100,36 @@ impl Layout {
         Layout::laid(graph, &|| true)
     }
 
+    /// For the tests that judge UI-ENGINE-LAYOUT-03: each chain laid out with its whole search,
+    /// the blocks that, moved alone to another free whole position of their column, would
+    /// cost less there, their wrongs counted as the search counts them.
+    pub fn better_alone(graph: &Graph) -> Vec<u32> {
+        let mut better = Vec::new();
+        for members in chains(graph).0 {
+            let groups = groups_of(graph, &members);
+            let (column, arrows) = chain_columns(graph, &members);
+            let mut chain = Chain::new(graph, &members, &column, &arrows, &groups);
+            chain.search(&|| true);
+            let last = (0..chain.ids.len())
+                .map(|i| chain.slot[i] + chain.span[i])
+                .max()
+                .unwrap_or(0)
+                + 1;
+            for k in 0..chain.ids.len() {
+                let here = chain.slot[k];
+                let now = chain.cost(k, here) + WRONG * chain.wrongs(k, here, usize::MAX) as f32;
+                let cheaper = chain.free_places(k, last).into_iter().any(|s| {
+                    let there = chain.cost(k, s) + WRONG * (chain.wrongs(k, s, usize::MAX) as f32);
+                    s != here && there < now - CHEAPER
+                });
+                if cheaper {
+                    better.push(chain.ids[k]);
+                }
+            }
+        }
+        better
+    }
+
     fn laid(graph: &Graph, in_time: &dyn Fn() -> bool) -> Layout {
         let mut layout = Layout::default();
         let (chains, alone) = chains(graph);
