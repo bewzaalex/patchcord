@@ -31,7 +31,12 @@ git keeps its history.
   draws with that isn't a token in spec/tokens.md, named and in one place, so what goes into the
   specification from it is seen at once and nothing is taken from it by eye.
   Found so far: a toast's text 12 px, the inspector's name 14, tab labels 10, column titles
-  spread 1 px where `size-heading` says 0.9 (review of 21dfcf9, 4.29).
+  spread 1 px where `size-heading` says 0.9 (review of 21dfcf9, 4.29); a port dot's ring
+  1.8 px, a pill 16 px high (round 8), a tooltip's text 11 px, 22 high, corners 4, inset 10,
+  Devices' radio ring r 5, its line 1.3, its dot r 2.4, a field's corners 3 and a list's 4,
+  the grip's dots r 1.4, 6 apart, sheet.py's ring fill #0e0f11 (review f753bca 4.48). The code
+  has taken most of them as constants of its own (TIP_SIZE, DOT, RING_LINE, GRIP_DOT,
+  GRIP_STEP), the pill's round and the dot's ring as bare numbers in picture.rs: tokens to be.
 - Patchcord's own licence, chosen knowingly: MIT now, taken as the default, never weighed.
   To weigh: may someone make a closed program of it (MIT, MIT OR Apache-2.0: yes; MPL-2.0: its
   files stay open; GPL-3.0-or-later: no), a patent grant (Apache-2.0, MPL-2.0, GPL-3.0 have one),
