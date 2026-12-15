@@ -445,7 +445,8 @@ the row before to the highest of its own. Under them, under a line in `area-line
 LINKED» in `font-mono`, `size-area`, `area-title`, its title at least `block-gap` under the lowest
 block or frame, MUST
 stand the nodes with no link, in rows as wide as the widest chain, or, with no chain at all,
-`not-linked-columns` columns wide; by id, each row as many
+`not-linked-columns` columns wide; by id where the graph is laid out afresh (as the graph
+changes, UI-ENGINE-LAYOUT-06 places them), each row as many
 `slot`s under the one before as its tallest block takes; their first row `block-gap` under the
 line. Whether a node
 runs is not shown by where it stands: its links show it (UI-ENGINE-LINK-03).
@@ -582,7 +583,12 @@ When the graph changes, nodes already on it MUST keep their places, and chains t
 rows; a new node MUST be put in the nearest place in its chain that keeps
 UI-ENGINE-LAYOUT-01 to 03. Where its chain's row has no such place, the rows under it MUST
 move down by whole positions, each as it is, to make one. A node left with no link MUST move
-under «not linked» (UI-ENGINE-AREA-01); the others stay. The whole graph is laid out afresh, in
+under «not linked» (UI-ENGINE-AREA-01); the others stay. A node under «not linked» that gets a
+link MUST be put in its chain as a new node is, its place under the line left empty. A new
+node with no link MUST stand in the first free place under «not linked», left to right and
+down, the others staying where they are. A chain all of new nodes, or of nodes that stood
+under «not linked», MUST stand as a row of its own under the others, `chain-gap` under their
+lowest block or frame. The whole graph is laid out afresh, in
 the order of UI-ENGINE-AREA-01, only when the user asks (BEHAVIOR-ENGINE-RELAYOUT-01), when
 Patchcord is connected to PipeWire again (INTEGRATION-PIPEWIRE-LOST-01), or when the rules can't
 be kept otherwise.
@@ -590,6 +596,11 @@ be kept otherwise.
 Cases:
 - a program starts and plays to the Scarlett: its block appears, nothing else moves;
 - the same, no free place in the Scarlett's row: the rows under it move down, as they are;
+- OBS starts recording a microphone that stood under «not linked»: the microphone goes to OBS's
+  chain, its place under the line stays empty;
+- a program's stream appears before it is linked: it stands in the first free place under «not
+  linked»;
+- a program starts and records a microphone, both new: a row of their own under the others;
 - a chain grows bigger than the one before it: both stay where they are, until A;
 - a node goes away: the others stay, its place left empty until the graph is laid out afresh;
 - the EQ between Firefox and the Scarlett goes away: Firefox and the Scarlett, left with no
