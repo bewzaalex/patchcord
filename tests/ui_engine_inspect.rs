@@ -122,7 +122,7 @@ fn every_key_shown(objects: &Objects) {
 
 #[test]
 fn ui_engine_inspect_02() {
-    for name in ["typical", "stress"] {
+    for name in ["typical", "stress", "showcase"] {
         every_key_shown(&common::test_objects(name));
     }
     // a value as PipeWire gives it: no error is «null», a driver «true»

@@ -34,7 +34,7 @@ fn drawn(g: &Graph) -> (BTreeSet<u32>, BTreeSet<u32>, BTreeSet<u32>) {
 
 #[test]
 fn ui_engine_shown_02() {
-    for name in ["typical", "stress"] {
+    for name in ["typical", "stress", "showcase"] {
         let g = test_graph(name);
         let (nodes, ports, _) = drawn(&g);
         for node in nodes {
@@ -54,7 +54,7 @@ fn ui_engine_shown_02() {
 
 #[test]
 fn ui_engine_shown_03() {
-    for name in ["typical", "stress"] {
+    for name in ["typical", "stress", "showcase"] {
         let g = test_graph(name);
         let links: BTreeSet<u32> = g.links.keys().copied().collect();
         assert_eq!(drawn(&g).2, links, "{name}: every link");

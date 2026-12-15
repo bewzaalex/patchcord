@@ -184,6 +184,16 @@ fn behavior_engine_uth_03() {
         Some(Selection::Node(40)),
         "a node: on the graph too"
     );
+    // a port's row: the port, on the graph
+    r.draw();
+    r.app.pointer_moved(row(2.0));
+    r.app.press();
+    r.app.release();
+    assert_eq!(
+        r.app.selection(),
+        Some(Selection::Port(41)),
+        "a port: on the graph too"
+    );
 }
 
 #[test]

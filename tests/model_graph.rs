@@ -180,6 +180,8 @@ fn model_graph_rel_02() {
         .node(151, json!({ "node.link-group": "ee_sink_group", "client.id": EASYEFFECTS }))
         // a list: in no group until one is seen
         .node(152, json!({ "node.link-group": ["a", "b"], "media.class": "Audio/Sink" }))
+        // a list of one, in its brackets: a list still
+        .node(158, json!({ "node.link-group": ["x"], "media.class": "Audio/Sink" }))
         // a list without its brackets, as PipeWire reads one too; one name in quotes: a group
         .node(153, json!({ "node.link-group": "a b", "media.class": "Audio/Sink" }))
         .node(154, json!({ "node.link-group": "a,b", "media.class": "Audio/Sink" }))
@@ -213,6 +215,7 @@ fn model_graph_rel_02() {
     assert_eq!(g.group_maker(&[142, 143]), None, "no client listed");
     assert_eq!(g.group_maker(&[140, 150]), None, "two clients");
     assert_eq!(g.nodes[&152].group, None);
+    assert_eq!(g.nodes[&158].group, None, "a list of one, in brackets");
     assert_eq!(
         g.nodes[&153].group, None,
         "a list, its items parted by a space"

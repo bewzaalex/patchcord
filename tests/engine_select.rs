@@ -424,12 +424,17 @@ fn behavior_engine_find_02() {
         find(&bare, &Layout::afresh(&bare).places, "no media class"),
         [40]
     );
-    // on a test graph: what matches stays, the rest dimmed
-    let t = test_graph("typical");
-    let matches = find(&t, &Layout::afresh(&t).places, "sound card 1");
-    let f = Focus::of_search(&matches);
-    assert!(!matches.is_empty());
-    assert!(t.nodes.keys().all(|n| f.dimmed(*n) != matches.contains(n)));
+    // on the test graphs: what matches stays, the rest dimmed
+    for name in ["typical", "stress", "showcase"] {
+        let t = test_graph(name);
+        let matches = find(&t, &Layout::afresh(&t).places, "audio/sink");
+        let f = Focus::of_search(&matches);
+        assert!(!matches.is_empty(), "{name}: a sink found");
+        assert!(
+            t.nodes.keys().all(|n| f.dimmed(*n) != matches.contains(n)),
+            "{name}"
+        );
+    }
 
     // as the user types: what matches is counted; nothing, «none»
     let mut r = common::Running::new(

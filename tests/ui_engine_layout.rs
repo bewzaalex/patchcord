@@ -371,6 +371,24 @@ fn ui_engine_area_03() {
         )
         .graph();
     assert!(Layout::afresh(&g).frames.is_empty());
+    // the same, its one node shown linked in a chain: no frame either
+    let g = Dump::new()
+        .node(
+            10,
+            json!({ "node.link-group": "loopback-3-1", "media.class": "Audio/Sink" }),
+        )
+        .audio(11, 10, "input", "playback_FL", "FL")
+        .node(
+            20,
+            json!({ "node.link-group": "loopback-3-1", "media.class": "Stream/Output/Audio" }),
+        )
+        .node(30, json!({ "media.class": "Stream/Output/Audio" }))
+        .audio(31, 30, "output", "output_FL", "FL")
+        .link(40, (30, 31), (10, 11), "active")
+        .graph();
+    let layout = Layout::afresh(&g);
+    assert!(layout.chains.contains_key(&10), "in a chain");
+    assert!(layout.frames.is_empty(), "no frame round one node");
 }
 
 #[test]
@@ -466,7 +484,7 @@ fn ui_engine_layout_01() {
 
 #[test]
 fn ui_engine_layout_02() {
-    for name in ["typical", "stress"] {
+    for name in ["typical", "stress", "showcase"] {
         let g = test_graph(name);
         let layout = Layout::afresh_whole(&g);
         for f in layout
@@ -986,7 +1004,7 @@ fn ui_engine_layout_06() {
     assert_eq!(after.places, Layout::afresh(&g).places);
 
     // on the test graphs: a node at the end of a chain goes, a program comes to a sink
-    for name in ["typical", "stress"] {
+    for name in ["typical", "stress", "showcase"] {
         let g = test_graph(name);
         let before = Layout::afresh_whole(&g);
         let end = g
@@ -1129,7 +1147,7 @@ fn ui_engine_layout_06() {
 /// at (UI-ENGINE-LAYOUT-03).
 #[test]
 fn ui_engine_layout_03() {
-    for name in ["typical", "stress"] {
+    for name in ["typical", "stress", "showcase"] {
         let g = test_graph(name);
         let layout = Layout::afresh_whole(&g);
         let mut tops: std::collections::BTreeMap<u32, f32> = Default::default();

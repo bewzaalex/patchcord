@@ -115,6 +115,26 @@ fn behavior_engine_inspect_02() {
         "inspector-max: half the window"
     );
     assert!(inspector.frame.release());
+    // a kept width under its least, as a state file may hold one (BEHAVIOR-CONFIG-BAD-01): held
+    // at inspector-min, not dragged; Under the hood's kept height the same, at uth-min
+    let mut narrow = State::default().inspector;
+    narrow.on = true;
+    narrow.size = 100.0;
+    let inspector = Inspector::new(narrow);
+    assert_eq!(
+        inspector.width(WINDOW[0]),
+        patchcord::tokens::INSPECTOR_MIN,
+        "a kept width held at inspector-min"
+    );
+    let mut low = State::default().under_the_hood;
+    low.on = true;
+    low.size = 40.0;
+    let uth = patchcord::ui::under_the_hood::UnderTheHood::new(low);
+    assert_eq!(
+        uth.frame.size(WINDOW, patchcord::tokens::TOOLBAR_HEIGHT),
+        patchcord::tokens::UTH_MIN,
+        "a kept height held at uth-min"
+    );
 }
 
 #[test]

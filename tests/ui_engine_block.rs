@@ -34,7 +34,7 @@ fn frame(pic: &Picture, node: u32) -> (Look, Vec<[f32; 2]>) {
 
 #[test]
 fn ui_engine_block_01() {
-    for name in ["typical", "stress"] {
+    for name in ["typical", "stress", "showcase"] {
         let g = test_graph(name);
         let (layout, pic) = picture(&g);
         let grounds: Vec<_> = pic

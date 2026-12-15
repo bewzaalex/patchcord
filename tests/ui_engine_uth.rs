@@ -419,6 +419,55 @@ fn ui_engine_uth_06() {
             "a driver's errors from the profiler"
         );
     }
+
+    // its tab says how many it lists: the profiler not listened to, the nodes and links in
+    // error alone; listened to, a driver's errors too
+    use patchcord::ui::under_the_hood::problem_count;
+    assert_eq!(problem_count(&objects, &Default::default()), 2);
+    let (with_driver, profile) = profiled();
+    assert_eq!(problem_count(&with_driver, &profile), 1);
+    // in the window: PROBLEMS shown, the profiler listened to, a driver's xruns counted; another
+    // tab, no longer listened to, they go
+    let point = profile.values().next().unwrap().clone();
+    let mut r = common::Running::new(
+        Dump::new()
+            .object(5, "Profiler", json!({}), json!({}))
+            .object(
+                47,
+                "Node",
+                json!({ "node.name": "alsa_output.usb-Scarlett" }),
+                json!({ "state": "running" }),
+            ),
+    );
+    r.key("u", false, false);
+    let tab = |r: &mut common::Running, name: &str| {
+        r.draw()
+            .labels
+            .into_iter()
+            .find(|l| l.text.starts_with(name))
+            .unwrap_or_else(|| panic!("the {name} tab"))
+    };
+    let click = |r: &mut common::Running, name: &str| {
+        let t = tab(r, name);
+        r.app.pointer_moved([t.x + 10.0, t.baseline - 4.0]);
+        r.app.press();
+        r.app.release();
+    };
+    click(&mut r, "PROBLEMS");
+    r.settle();
+    r.send(patchcord::pipewire::Update::Profile(vec![point]));
+    assert_eq!(
+        tab(&mut r, "PROBLEMS").text,
+        "PROBLEMS 1",
+        "listened to: its xruns"
+    );
+    click(&mut r, "OBJECTS");
+    r.settle();
+    assert_eq!(
+        tab(&mut r, "PROBLEMS").text,
+        "PROBLEMS 0",
+        "no longer: they go"
+    );
 }
 
 /// A driver running Firefox, as the profiler tells its cycle.
