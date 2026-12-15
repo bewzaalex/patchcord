@@ -422,7 +422,7 @@
 </g>
 <rect x="36" y="96" width="1448" height="460" rx="6" fill="none" stroke="#3a3e46"/>
 <rect x="20" y="600" width="1480" height="520" rx="8" fill="#1d1f23" stroke="#3a3e46"/>
-<text x="36" y="622" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">2 · THE POINTER OVER THE INSPECTOR'S EDGE: ITS DOTS IN TEXT, THE THEME'S RESIZE POINTER · 3 · UNDER THE HOOD'S EDGE DRAGGED: ITS LINE IN SELECTED</text>
+<text x="36" y="622" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">2 · THE POINTER OVER THE INSPECTOR'S EDGE: ITS DOTS IN TEXT; THE POINTER THE THEME'S RESIZE CURSOR, NOT DRAWN (INTEGRATION-DESKTOP-CURSOR-02) · 3 · UNDER THE HOOD'S EDGE DRAGGED: ITS LINE IN SELECTED</text>
 <clipPath id="w36_636"><rect x="36" y="636" width="1448" height="460" rx="6"/></clipPath>
 <g clip-path="url(#w36_636)"><rect x="36" y="636" width="1448" height="460" fill="#1d1f23"/>
 <defs><radialGradient id="lightw36_636" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgw36_636" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(36,660) scale(1128,276)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
