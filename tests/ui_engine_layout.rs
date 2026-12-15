@@ -850,6 +850,100 @@ fn ui_engine_layout_06() {
     assert_eq!(links_under(&g, &after), 0);
     let before = Layout::afresh_whole(&rows().graph());
 
+    // the mixer's ports come, sixteen more: it stays where it stands, as tall as its ports; the
+    // rows under it move down by whole positions, each as it is (seen live: Carla's equalizer)
+    let mut d = rows();
+    for k in 0..16u32 {
+        d = d.audio(380 + k, 300, "input", &format!("aux_{k}"), "FL");
+    }
+    let g = d.graph();
+    let after = before.update(&g);
+    let tall = Layout::afresh_whole(&g).places[&300].height;
+    assert!(tall > before.places[&300].height);
+    assert_eq!(after.places[&300].height, tall, "as tall as its ports");
+    assert_eq!(
+        (after.places[&300].x, after.places[&300].y),
+        (before.places[&300].x, before.places[&300].y),
+        "where it stood"
+    );
+    let down = after.places[&500].y - before.places[&500].y;
+    assert!(
+        down > 0.0 && down % SLOT == 0.0,
+        "down by whole positions: {down}"
+    );
+    for (id, p) in &before.places {
+        let q = after.places[id];
+        let under = before.rows.get(id).is_none_or(|r| *r > row(300));
+        assert_eq!(
+            (q.x, q.y),
+            (p.x, p.y + if under { down } else { 0.0 }),
+            "node {id}"
+        );
+    }
+    assert_eq!(links_under(&g, &after), 0);
+
+    // under «not linked»: a node there gets its ports later; the row under its own moves down
+    let alone = |more: bool| {
+        let mut d = rows()
+            .node(650, json!({ "node.name": "equalizer" }))
+            .audio(651, 650, "input", "events-in", "FL")
+            .audio(652, 650, "output", "events-out", "FL");
+        for k in 0..8u32 {
+            let id = 800 + 2 * k;
+            d = d
+                .node(
+                    id,
+                    json!({ "device.id": id, "media.class": "Audio/Source" }),
+                )
+                .audio(id + 1, id, "output", "capture_FL", "FL");
+        }
+        if more {
+            for k in 0..4u32 {
+                d = d.audio(653 + k, 650, "input", &format!("Input {k}"), "FL");
+            }
+        }
+        d.graph()
+    };
+    let before = Layout::afresh_whole(&alone(false));
+    let g = alone(true);
+    let after = before.update(&g);
+    let p = before.places[&650];
+    let q = after.places[&650];
+    assert_eq!((q.x, q.y), (p.x, p.y), "where it stood");
+    assert_eq!(q.height, Layout::afresh_whole(&g).places[&650].height);
+    for (id, b) in &before.places {
+        let a = after.places[id];
+        if *id != 650 {
+            assert!(
+                a.x != q.x
+                    || a.y + a.height + BLOCK_GAP <= q.y
+                    || q.y + q.height + BLOCK_GAP <= a.y,
+                "node {id} clear of it"
+            );
+        }
+        if b.y <= p.y || before.rows.contains_key(id) {
+            assert_eq!(
+                (a.x, a.y),
+                (b.x, b.y),
+                "node {id} above or in its row stays"
+            );
+        }
+    }
+    let under: Vec<f32> = before
+        .places
+        .iter()
+        .filter(|(id, b)| !before.rows.contains_key(id) && b.y > p.y)
+        .map(|(id, b)| after.places[id].y - b.y)
+        .collect();
+    assert!(!under.is_empty(), "a row under it");
+    assert!(
+        under
+            .iter()
+            .all(|d| *d == under[0] && *d > 0.0 && d % SLOT == 0.0),
+        "the row under moved down as it is: {under:?}"
+    );
+    let before = Layout::afresh_whole(&rows().graph());
+
     // a node joins two chains into one: laid out afresh
     let g = rows().link(900, (410, 411), (300, 301), "active").graph();
     let after = before.update(&g);

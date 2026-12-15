@@ -1258,6 +1258,7 @@ impl Layout {
                 next.columns.insert(*id, self.columns[id]);
             }
         }
+        next.take_heights(graph)?;
         for members in &chains {
             next.grow_chain(self, graph, members)?;
         }
@@ -1279,6 +1280,39 @@ impl Layout {
         next.keep_not_linked(graph, &alone, self, y);
         next.place_loops(graph);
         Some(next)
+    }
+
+    /// The kept nodes of the chains as tall as their ports make them now, from the highest down:
+    /// one grown past its row's end moves the rows under down by whole positions, each as it
+    /// is; None where it grows onto a block of its own row (UI-ENGINE-LAYOUT-06).
+    fn take_heights(&mut self, graph: &Graph) -> Option<()> {
+        let mut kept: Vec<u32> = self.rows.keys().copied().collect();
+        kept.sort_by(|a, b| self.places[a].y.total_cmp(&self.places[b].y));
+        for id in kept {
+            let height = block_height(&graph.nodes[&id]);
+            let place = self.places[&id];
+            if height == place.height {
+                continue;
+            }
+            let grown = Place { height, ..place };
+            let row = self.rows[&id];
+            let onto = self.rows.iter().any(|(o, r)| {
+                *o != id
+                    && *r == row
+                    && self.places[o].y > place.y
+                    && !apart(&grown, &self.places[o])
+            });
+            if onto {
+                return None;
+            }
+            let end = self.row_end(row);
+            let by = ((grown.y + height + BLOCK_GAP - end) / SLOT).ceil() * SLOT;
+            if by > 0.0 && by.is_finite() {
+                self.move_rows_under(row, by);
+            }
+            self.places.insert(id, grown);
+        }
+        Some(())
     }
 
     /// A chain as it is now, its nodes kept where they stood in `before` and its new ones put in;
@@ -1347,6 +1381,39 @@ impl Layout {
                     );
                 }
                 _ => new.push(*id),
+            }
+        }
+        // each as tall as its ports make it now, from the highest down: one grown onto a block
+        // under it moves the rows under its own down by whole positions (UI-ENGINE-LAYOUT-06)
+        let mut kept: Vec<u32> = alone
+            .iter()
+            .filter(|id| self.places.contains_key(id))
+            .copied()
+            .collect();
+        kept.sort_by(|a, b| self.places[a].y.total_cmp(&self.places[b].y));
+        for id in kept {
+            let place = self.places[&id];
+            let grown = Place {
+                height: block_height(&graph.nodes[&id]),
+                ..place
+            };
+            self.places.insert(id, grown);
+            let reach = alone
+                .iter()
+                .filter(|o| **o != id)
+                .filter_map(|o| self.places.get(o))
+                .filter(|q| q.y > place.y && !apart(&grown, q))
+                .map(|q| grown.y + grown.height + BLOCK_GAP - q.y)
+                .fold(0.0, f32::max);
+            if reach > 0.0 {
+                let by = (reach / SLOT).ceil() * SLOT;
+                for o in alone {
+                    if let Some(q) = self.places.get_mut(o)
+                        && q.y > place.y
+                    {
+                        q.y += by;
+                    }
+                }
             }
         }
         let widest = self
