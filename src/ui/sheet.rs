@@ -26,6 +26,12 @@ const TAB_SIZE: f32 = 10.0;
 /// The inspector's tabs, then Under the hood's, as their mockups have them.
 pub const TAB_HEIGHT: f32 = 26.0;
 pub const UTH_TAB_HEIGHT: f32 = 24.0;
+/// A tab's corners; its words' baseline this far over its bottom; its width its words' and
+/// `TAB_PAD`; `TAB_GAP` between two tabs: as their mockups have them.
+const TAB_RADIUS: f32 = 5.0;
+const TAB_BASELINE: f32 = 9.0;
+const TAB_PAD: f32 = 24.0;
+const TAB_GAP: f32 = 2.0;
 /// A wheel's step, in lines.
 const WHEEL_LINES: f32 = 3.0;
 
@@ -337,7 +343,7 @@ pub fn label(
 
 /// A tab's edge: up its left side, round its top, down its right side.
 fn tab_edge(x: f32, top: f32, w: f32, bottom: f32) -> Vec<[f32; 2]> {
-    let r = 5.0;
+    let r = TAB_RADIUS;
     let mut edge = vec![[x, bottom]];
     let corners = [([x + r, top + r], 2.0f32), ([x + w - r, top + r], 3.0)];
     for (c, quarter) in corners {
@@ -361,13 +367,13 @@ pub fn tabs(
     tabs: &[(String, bool)],
 ) -> Vec<Rect> {
     let bottom = top + height;
-    let baseline = bottom - 9.0;
+    let baseline = bottom - TAB_BASELINE;
     let mut places = Vec::new();
     let mut tx = x;
     for (text, _) in tabs {
-        let w = tracked_width(text, TAB_SIZE) + 24.0;
+        let w = tracked_width(text, TAB_SIZE) + TAB_PAD;
         places.push([tx, top, w, height]);
-        tx += w + 2.0;
+        tx += w + TAB_GAP;
     }
     // the tabs behind, the sheet over them, the shown tab over the sheet's top line, so no line
     // stands where it meets the sheet

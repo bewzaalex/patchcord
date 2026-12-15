@@ -691,6 +691,13 @@ pub fn arrow_tip(graph: &Graph, from: u32, to: u32) -> String {
 
 /// Where a group's frame's title begins on its top line, from the frame's left.
 const TITLE_INSET: f32 = 16.0;
+/// The frame's line broken this far before and after its title; its corners' round, the
+/// mockup's own, not `group-margin` though as many pixels (design/ui/engine/layout.py
+/// `frame_box`).
+const TITLE_GAP: f32 = 6.0;
+const FRAME_ROUND: f32 = 8.0;
+/// A group's arrowhead: this long, this far each side of its line, as the mockup's.
+const ARROWHEAD: [f32; 2] = [6.0, 3.5];
 
 /// A group's kind: its `node.link-group` without its numbers (UI-ENGINE-AREA-03).
 fn group_kind(group: &str) -> String {
@@ -700,6 +707,13 @@ fn group_kind(group: &str) -> String {
         .collect::<Vec<_>>()
         .join("-")
 }
+
+/// A reason under an error mark: no wider than a block less `REASON_MARGIN`; its baseline
+/// `REASON_BELOW` under the mark's middle, a link's then a node's, and a node's box's top
+/// `BOX_BELOW` under it: as the approved mockup has them (design/ui/engine/layout.py).
+const REASON_MARGIN: f32 = 24.0;
+const REASON_BELOW: [f32; 2] = [20.0, 27.0];
+const BOX_BELOW: f32 = 15.0;
 
 /// A cross in a red ring, with PipeWire's reason, if it gave one, under it on one line
 /// (UI-ENGINE-LINK-03, AREA-04).
@@ -730,11 +744,11 @@ fn error_mark(pic: &mut Picture, mark: &Mark) {
     if reason.is_empty() {
         return;
     }
-    let widest = BLOCK_WIDTH - 24.0;
+    let widest = BLOCK_WIDTH - REASON_MARGIN;
     let (face, size, baseline) = if *on_link {
-        (Face::Mono, SIZE_ERROR_LINK, y + 20.0)
+        (Face::Mono, SIZE_ERROR_LINK, y + REASON_BELOW[0])
     } else {
-        (Face::Sans, SIZE_ERROR_NODE, y + 27.0)
+        (Face::Sans, SIZE_ERROR_NODE, y + REASON_BELOW[1])
     };
     if !on_link {
         // a node's reason in a box as wide as it, measured in the font it is drawn in
@@ -743,7 +757,7 @@ fn error_mark(pic: &mut Picture, mark: &Mark) {
         let width = (crate::render::text::sans_width(reason, size) + 2.0 * side).min(widest);
         let boxed = pic.element(owner, Part::Plain, Look::solid(TIP_GROUND));
         pic.rounded_box(
-            [x - width / 2.0, y + 15.0, width, high],
+            [x - width / 2.0, y + BOX_BELOW, width, high],
             corner,
             boxed,
             in_error,
@@ -1152,9 +1166,12 @@ fn group_frame(pic: &mut Picture, f: &crate::engine::layout::Frame) {
     // the title's width measured in `font-mono` before it is shaped
     let room = f.width - 2.0 * TITLE_INSET;
     let wide = crate::render::text::mono_width(&title, SIZE_TITLE).min(room);
-    let (gap_from, gap_to) = (f.x + TITLE_INSET - 6.0, f.x + TITLE_INSET + wide + 6.0);
+    let (gap_from, gap_to) = (
+        f.x + TITLE_INSET - TITLE_GAP,
+        f.x + TITLE_INSET + wide + TITLE_GAP,
+    );
     let mut edge = vec![[gap_to, f.y]];
-    edge.extend(rounded_rect(f.x, f.y, f.width, f.height, 8.0));
+    edge.extend(rounded_rect(f.x, f.y, f.width, f.height, FRAME_ROUND));
     edge.push([gap_from, f.y]);
     let look = pic.element(&owner, Part::Line, Look::of(GROUP_LINE, 1.0, GROUP_DASH));
     pic.line(&edge, 1.0, look);
@@ -1180,7 +1197,11 @@ fn group_arrow(pic: &mut Picture, from: u32, to: u32, members: Vec<u32>, curve: 
     pic.line(&points, 1.0, look);
     let head = pic.element(&owner, Part::Plain, Look::solid(TEXT_DIM));
     pic.fan(
-        &[t, [t[0] - 6.0, t[1] - 3.5], [t[0] - 6.0, t[1] + 3.5]],
+        &[
+            t,
+            [t[0] - ARROWHEAD[0], t[1] - ARROWHEAD[1]],
+            [t[0] - ARROWHEAD[0], t[1] + ARROWHEAD[1]],
+        ],
         head,
     );
 }

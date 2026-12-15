@@ -43,6 +43,12 @@ const BODY_REACH: f32 = 4.0;
 /// (UI-ENGINE-AREA-03, LAYOUT-02).
 pub const ARROW_Y: f32 = 24.0;
 const GROUP_PULL: f32 = 200.0;
+/// The arrow leaves `ARROW_FROM` past its first block's right side and ends `ARROW_TO` short of
+/// the next's left, its handles reaching `ARROW_HANDLE` out from those sides, as the approved
+/// mockup has it (design/ui/engine/layout.py).
+const ARROW_FROM: f32 = 4.0;
+const ARROW_TO: f32 = 6.0;
+const ARROW_HANDLE: f32 = 30.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Place {
@@ -1580,10 +1586,15 @@ impl Layout {
     pub fn arrow_curve(&self, from: u32, to: u32) -> Option<[[f32; 2]; 4]> {
         let (a, b) = (self.places.get(&from)?, self.places.get(&to)?);
         let (s, t) = (
-            [a.x + BLOCK_WIDTH + 4.0, a.y + ARROW_Y],
-            [b.x - 6.0, b.y + ARROW_Y],
+            [a.x + BLOCK_WIDTH + ARROW_FROM, a.y + ARROW_Y],
+            [b.x - ARROW_TO, b.y + ARROW_Y],
         );
-        Some([s, [s[0] + 26.0, s[1]], [t[0] - 24.0, t[1]], t])
+        Some([
+            s,
+            [a.x + BLOCK_WIDTH + ARROW_HANDLE, s[1]],
+            [b.x - ARROW_HANDLE, t[1]],
+            t,
+        ])
     }
 
     /// Where what is drawn begins and ends, left, top, right, bottom, `PAD` round it: its blocks,

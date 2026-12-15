@@ -49,6 +49,10 @@ pub fn port_row_y(row: usize) -> f32 {
 /// The shortest a forward link's handles reach out of its ports: a short link still leaves to
 /// the right and enters from the left (UI-ENGINE-LINK-01).
 const LEAST_HANDLE: f32 = 40.0;
+/// A loop's handles: `LOOP_SPREAD` of the way back across, at least `LOOP_LEAST_HANDLE` out, so
+/// it swings wide of the blocks it passes (UI-ENGINE-LINK-06).
+const LOOP_SPREAD: f32 = 0.45;
+const LOOP_LEAST_HANDLE: f32 = 160.0;
 
 /// Whether a link from `from` to `to` goes back, as a loop: its input left of its output, or
 /// right of it by no more than `loop-reach` (UI-ENGINE-LINK-06); drawn swinging round below,
@@ -59,7 +63,7 @@ pub fn goes_back(from: [f32; 2], to: [f32; 2]) -> bool {
 
 /// A link's curve as a cubic: out to the right of its output, in from the left of its input,
 /// its handles half the way across and at least `LEAST_HANDLE` out; going back (a loop), it
-/// swings out wide, nearly half its width and at least 160, and `sag` below
+/// swings out wide, `LOOP_SPREAD` of its width and at least `LOOP_LEAST_HANDLE`, and `sag` below
 /// (UI-ENGINE-LINK-01, 06).
 pub fn link_curve(from: [f32; 2], to: [f32; 2], sag: f32) -> [[f32; 2]; 4] {
     let ([x1, y1], [x2, y2]) = (from, to);
@@ -67,7 +71,7 @@ pub fn link_curve(from: [f32; 2], to: [f32; 2], sag: f32) -> [[f32; 2]; 4] {
         let dx = ((x2 - x1) / 2.0).max(LEAST_HANDLE);
         [from, [x1 + dx, y1], [x2 - dx, y2], to]
     } else {
-        let dx = ((x1 - x2) * 0.45).max(160.0);
+        let dx = ((x1 - x2) * LOOP_SPREAD).max(LOOP_LEAST_HANDLE);
         [from, [x1 + dx, y1 + sag], [x2 - dx, y2 + sag], to]
     }
 }

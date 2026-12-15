@@ -23,6 +23,16 @@ pub(super) const TEXT_SIZE: f32 = crate::tokens::SIZE_FIELD;
 const SAID_SIZE: f32 = crate::tokens::SIZE_DETAIL;
 /// The field's ground (`field-ground`, spec/tokens.md).
 const GROUND: Colour = crate::tokens::FIELD_GROUND;
+/// The field's corners, as the approved mockup has them (design/ui/engine/toolbar.py `field`).
+const RADIUS: f32 = 5.0;
+/// From the field's top, the baselines of what is typed and of what is found, as the mockup's.
+const TEXT_BASELINE: f32 = 14.5;
+const SAID_BASELINE: f32 = 14.0;
+/// The caret: `CARET_GAP` past what is typed, `CARET_INSET` short of the field's top and bottom,
+/// `CARET_WIDTH` thick, as the mockup's.
+const CARET_GAP: f32 = 2.0;
+const CARET_INSET: f32 = 4.0;
+const CARET_WIDTH: f32 = 1.2;
 
 /// How the find field lays out, as it is now (BEHAVIOR-ENGINE-FIND-01).
 struct Laid {
@@ -158,7 +168,7 @@ impl Find {
         let edge = pic.plain(Look::solid(SELECTED));
         pic.rounded_box(
             [x, y, width, HEIGHT],
-            5.0,
+            RADIUS,
             ground,
             edge,
             crate::tokens::FIND_EDGE,
@@ -175,18 +185,22 @@ impl Find {
             Face::Sans,
             TEXT_SIZE,
             TEXT,
-            [x + TEXT_X, y + 14.5],
+            [x + TEXT_X, y + TEXT_BASELINE],
             width - TEXT_X,
         ));
         let caret = pic.plain(Look::solid(TEXT));
-        let cx = x + TEXT_X + text_w + 2.0;
-        pic.line(&[[cx, y + 4.0], [cx, y + HEIGHT - 4.0]], 1.2, caret);
+        let cx = x + TEXT_X + text_w + CARET_GAP;
+        pic.line(
+            &[[cx, y + CARET_INSET], [cx, y + HEIGHT - CARET_INSET]],
+            CARET_WIDTH,
+            caret,
+        );
         pic.labels.push(Label::new(
             &said,
             Face::Mono,
             SAID_SIZE,
             TEXT,
-            [x + width - PAD - said_w, y + 14.0],
+            [x + width - PAD - said_w, y + SAID_BASELINE],
             said_w + 1.0,
         ));
     }
