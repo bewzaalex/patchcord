@@ -1,7 +1,7 @@
 """Engine's inspector, beside the graph, on the same graph and rules as layout.py; needs what
 layout.py needs. Writes inspector.svg and inspector.png; run: python3 -I inspector.py. The node's data is shaped on a real Scarlett's
-(13-ee-scarlett4i4 in the graph base), made stereo to match the graph; its serial
-number masked (P-6)."""
+(13-ee-scarlett4i4 in the graph base), made stereo to match the graph; named as the
+Scarlett 2i2 USB of 66-jdsp-scarlett2i2, as the graph names it; its serial number masked (P-6)."""
 import json, os, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -15,16 +15,16 @@ NODE = {
              'max-input-ports': 65, 'max-output-ports': 0,
              'change-mask': ['input-ports', 'output-ports', 'state', 'props', 'params'],
              'n-input-ports': 2, 'n-output-ports': 2, 'state': 'running', 'error': None},
-    'Props': {'alsa.card': 0, 'alsa.card_name': 'Scarlett 2i2 4th Gen', 'alsa.class': 'generic', 'alsa.device': 0,
+    'Props': {'alsa.card': 0, 'alsa.card_name': 'Scarlett 2i2 USB', 'alsa.class': 'generic', 'alsa.device': 0,
               'alsa.driver_name': 'snd_usb_audio', 'alsa.id': 'USB Audio',
-              'alsa.long_card_name': 'Focusrite Scarlett 2i2 4th Gen at usb-0000:09:00.3-6.4, high speed',
+              'alsa.long_card_name': 'Focusrite Scarlett 2i2 USB at usb-0000:09:00.3-6.4, high speed',
               'api.alsa.path': 'front:0', 'api.alsa.pcm.stream': 'playback', 'api.alsa.period-size': 128,
               'audio.channels': 2, 'audio.position': 'FL,FR', 'client.id': 43, 'device.api': 'alsa',
               'device.id': 238, 'device.profile.description': 'Analog Stereo', 'device.profile.name': 'analog-stereo',
               'factory.name': 'api.alsa.pcm.sink', 'media.class': 'Audio/Sink',
               'node.description': 'Scarlett 2i2 USB Analog Stereo', 'node.driver': True,
-              'node.name': 'alsa_output.usb-Focusrite_Scarlett_2i2_4th_Gen_S2XXXXXXXXXXX-00.analog-stereo',
-              'node.nick': 'Scarlett 2i2 4th Gen', 'object.id': 47, 'object.path': 'alsa:pcm:0:front:0:playback',
+              'node.name': 'alsa_output.usb-Focusrite_Scarlett_2i2_USB_Y8XXXXXXXXXXXX-00.analog-stereo',
+              'node.nick': 'Scarlett 2i2 USB', 'object.id': 47, 'object.path': 'alsa:pcm:0:front:0:playback',
               'object.serial': 4994, 'priority.driver': 1009, 'priority.session': 1009},
     'Params': {'EnumFormat': [{'mediaType': 'audio', 'mediaSubtype': 'raw', 'format': {'default': 'S32P', 'alt1': 'S32P', 'alt2': 'S32LE'},
                                'rate': {'default': 48000, 'min': 44100, 'max': 192000}, 'channels': 2, 'position': ['FL', 'FR']}],
