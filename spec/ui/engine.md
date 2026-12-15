@@ -766,8 +766,15 @@ under the inspector, which are made shorter by it; `uth-height` high at first, w
 tabs as the inspector's (UI-ENGINE-INSPECT-03): SYSTEM, OBJECTS, PW-TOP, EVENTS, PROBLEMS,
 MESSAGES, each but SYSTEM and PW-TOP with how many it holds, at its top with no caption over
 them: the toolbar's button names the panel, and it is never empty. Keys and values MUST be as PipeWire spells them
-(UI-ENGINE-INSPECT-02); a value too long MUST go on to the next line. A table's column titles
-MUST be in `font-mono`, `size-heading`, `text-dim`.
+(UI-ENGINE-INSPECT-02); in SYSTEM a value too long MUST go on to the next line; in a table, a
+cell too long MUST be cut with «…», and the pointer over it show it whole in a tooltip
+(UI-ENGINE-TIP-01). A table's column titles MUST be in `font-mono`, `size-heading`,
+`text-dim`.
+
+Cases:
+- a long PipeWire error in EVENTS: cut with «…» in its row; the pointer over it, whole in a
+  tooltip;
+- a value not cut: no tooltip.
 
 Acceptance: test `ui_engine_uth_01`; reference `design/ui/engine/uth.png`.
 
@@ -828,7 +835,8 @@ Acceptance: test `ui_engine_uth_06`; reference `design/ui/engine/uth.png`, «5»
 ### UI-ENGINE-UTH-07 — MESSAGES
 
 MESSAGES MUST list what Patchcord said (`spec/ui/messages.md`), as it said it: the time, its
-severity, the message word for word; the oldest first. Every message is listed, the notices said
+severity, the message word for word, whole in a tooltip where its row cuts it
+(UI-ENGINE-UTH-01); the oldest first. Every message is listed, the notices said
 before the window showed and the toasts closed or gone included. It MUST keep the last
 `messages-kept`; past them the oldest goes, so its memory doesn't grow while Patchcord runs
 (QUALITY-PERFORMANCE-MEMORY-02). Nothing of it is kept between runs.
