@@ -82,8 +82,9 @@ Acceptance: test `behavior_engine_link_03`; reference `design/ui/engine/drag.png
 
 Pressing on a port at an end of the selected link, and moving, MUST carry that end: the old
 line in `selected`, dashed `link-dash`, the new one from the other end to the pointer in
-`selected`, solid; both ports of the old link stay lit. Ports take the end as in
-BEHAVIOR-ENGINE-LINK-02 and 03. Let go on a port that takes it, Patchcord MUST ask PipeWire for
+`selected`, solid; both ports of the old link stay lit. Ports take the end as
+BEHAVIOR-ENGINE-LINK-02 and 03 have them for a new link carried from its other, fixed end. Let
+go on a port that takes it, Patchcord MUST ask PipeWire for
 the new link first, and take the old one away as soon as PipeWire has made the new one, whatever
 its state: a move never waits for sound to flow. Where PipeWire refuses to make it, the old one
 MUST stay, and Patchcord says so (UI-MESSAGES-TEXT-04). Where PipeWire puts the new one in
