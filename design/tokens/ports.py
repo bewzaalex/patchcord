@@ -46,8 +46,7 @@ s, pp, py, po = score(best[1])
 ports = sorted(best[1], key=lambda p: p[2])
 print(f'ports among themselves ΔE ≥ {pp:.1f}; from the yellow ≥ {py:.1f}; from origin colours ≥ {po:.1f}')
 out = {'origins': {k: rgb2hex(v) for k, v in O.items()}, 'selected': '#f5bf5b',
-       'ports': {t: rgb2hex(oklch2rgb(*p)[0]) for t, p in zip(TYPES, ports)},
-       'frames': {k: rgb2hex(oklch2rgb(.30, v[1] * .45, v[2])[0]) for k, v in ORIGIN.items()}}
+       'ports': {t: rgb2hex(oklch2rgb(*p)[0]) for t, p in zip(TYPES, ports)}}
 for t, hx in out['ports'].items():
     r = hex2rgb(hx)
     print(f'  {t:12} {hx}  on Engine ground {contrast(r, DARK[0]):.1f}:1   on darkest frame {min(contrast(r, d) for d in DARK[1:]):.1f}:1')

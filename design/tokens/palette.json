@@ -19,14 +19,5 @@
   "AUX / other": "#a8b5f9",
   "MIDI": "#f8b8f3",
   "video": "#d979b5"
- },
- "frames": {
-  "hardware": "#163048",
-  "program": "#352645",
-  "virtual": "#043633",
-  "network": "#432512",
-  "internal": "#2e2e2e",
-  "patchcord": "#19351b",
-  "unknown": "#481f23"
  }
 }

@@ -1,12 +1,12 @@
-"""The palette on its three layers: a rackmount filled with its origin's colour, frames in it a
-darker tone of the same colour, ports on the frames in their own colours; and the same ports on
-Engine's blocks. Writes palette.svg and palette.png.
+"""The palette on its layers: in Rack, a rackmount (a stand-in until Rack is specified), its
+frames plates edged in their origin's colour, ports on them in their own colours; and the same
+ports on Engine's blocks. Writes palette.svg and palette.png.
 Needs rsvg-convert and Inter and JetBrains Mono; run from this folder: python3 -I sheet.py"""
 import json, os, subprocess, sys
 sys.path.insert(0, '.')
 from colour import hex2rgb, contrast
 P = json.load(open('palette.json'))
-O, F, PT, SEL = P['origins'], P['frames'], P['ports'], P['selected']
+O, PT, SEL = P['origins'], P['ports'], P['selected']
 BG, TEXT, DIM, INK = '#1d1f23', '#e3e5e8', '#8b9098', '#16181b'
 SANS, MONO = 'Inter, sans-serif', 'JetBrains Mono, monospace'
 out = []
