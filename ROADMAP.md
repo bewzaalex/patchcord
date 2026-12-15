@@ -37,6 +37,11 @@ git keeps its history.
   the grip's dots r 1.4, 6 apart, sheet.py's ring fill #0e0f11 (review f753bca 4.48). The code
   has taken most of them as constants of its own (TIP_SIZE, DOT, RING_LINE, GRIP_DOT,
   GRIP_STEP), the pill's round and the dot's ring as bare numbers in picture.rs: tokens to be.
+  To settle with it: spec/README.md and tokens.md say tokens.md holds every number, yet the
+  code names 147 sizes of its own outside src/tokens.rs, most from the approved mockups (a
+  panel's paddings, its text's sizes, its tabs' heights): either they become tokens, or the
+  rule says a panel's inner sizes are its mockup's, named in the code with the mockup they are
+  from (review f753bca 5.52).
 - Patchcord's own licence, chosen knowingly: MIT now, taken as the default, never weighed.
   To weigh: may someone make a closed program of it (MIT, MIT OR Apache-2.0: yes; MPL-2.0: its
   files stay open; GPL-3.0-or-later: no), a patent grant (Apache-2.0, MPL-2.0, GPL-3.0 have one),
