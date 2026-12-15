@@ -942,6 +942,23 @@ fn ui_engine_layout_06() {
             .all(|d| *d == under[0] && *d > 0.0 && d % SLOT == 0.0),
         "the row under moved down as it is: {under:?}"
     );
+
+    // a chain all new comes on a graph laid out already: its search too stops past
+    // layout-stop (QUALITY-PERFORMANCE-LAYOUT-01); stopped at once, its places as settled,
+    // not as the whole search finds them
+    let small = Dump::new()
+        .node(1, json!({ "node.name": "x" }))
+        .audio(2, 1, "output", "out", "FL")
+        .node(3, json!({ "node.name": "y" }))
+        .audio(4, 3, "input", "in", "FL")
+        .link(5, (1, 2), (3, 4), "active");
+    let laid = Layout::afresh_whole(&small.graph());
+    let g = common::test_graph("typical");
+    assert_ne!(
+        laid.update_within(&g, &|| false).places,
+        laid.update_within(&g, &|| true).places,
+        "the all-new chains' search stopped"
+    );
     let before = Layout::afresh_whole(&rows().graph());
 
     // a node joins two chains into one: laid out afresh

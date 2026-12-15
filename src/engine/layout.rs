@@ -1235,12 +1235,20 @@ impl Layout {
     /// The layout after the graph changed (UI-ENGINE-LAYOUT-06): what was placed keeps its place,
     /// and chains their order and rows; laid out afresh only where the rules can't be kept so.
     pub fn update(&self, graph: &Graph) -> Layout {
-        self.kept(graph).unwrap_or_else(|| Layout::afresh(graph))
+        let stop = Instant::now() + crate::tokens::LAYOUT_STOP;
+        self.update_within(graph, &move || Instant::now() < stop)
+    }
+
+    /// The same, its search going on while `in_time` says so: `update` stops it past
+    /// `layout-stop` (QUALITY-PERFORMANCE-LAYOUT-01); the tests stop it where they choose.
+    pub fn update_within(&self, graph: &Graph, in_time: &dyn Fn() -> bool) -> Layout {
+        self.kept(graph, in_time)
+            .unwrap_or_else(|| Layout::laid(graph, in_time))
     }
 
     /// The places kept, the new nodes put in: None where the rules can't be kept so, when a
     /// node joins two chains into one or a chain's columns change.
-    fn kept(&self, graph: &Graph) -> Option<Layout> {
+    fn kept(&self, graph: &Graph, in_time: &dyn Fn() -> bool) -> Option<Layout> {
         if self.places.is_empty() {
             return None;
         }
@@ -1260,7 +1268,7 @@ impl Layout {
         }
         next.take_heights(graph)?;
         for members in &chains {
-            next.grow_chain(self, graph, members)?;
+            next.grow_chain(self, graph, members, in_time)?;
         }
         for members in &chains {
             let key = *members.first()?;
@@ -1323,6 +1331,7 @@ impl Layout {
         before: &Layout,
         graph: &Graph,
         members: &BTreeSet<u32>,
+        in_time: &dyn Fn() -> bool,
     ) -> Option<()> {
         let (column, arrows) = chain_columns(graph, members);
         self.arrows.extend(arrows);
@@ -1332,7 +1341,7 @@ impl Layout {
             .copied()
             .collect();
         let Some(&anchor) = kept.first() else {
-            self.new_row(graph, members);
+            self.new_row(graph, members, in_time);
             return Some(());
         };
         // from one chain before, its columns as they were
@@ -1460,9 +1469,9 @@ impl Layout {
 
     /// A chain all new: laid out on its own, as a row of its own under the others, chain-gap
     /// under their lowest block or frame (UI-ENGINE-AREA-01).
-    fn new_row(&mut self, graph: &Graph, members: &BTreeSet<u32>) {
+    fn new_row(&mut self, graph: &Graph, members: &BTreeSet<u32>, in_time: &dyn Fn() -> bool) {
         let mut part = Layout::default();
-        lay_chain(graph, members, &|| true, &mut part);
+        lay_chain(graph, members, in_time, &mut part);
         part.frames.clear();
         let top = self.rows_bottom().map_or(0.0, |bottom| bottom + CHAIN_GAP);
         self.take_in(part, 0, top);
