@@ -41,7 +41,7 @@ def pcol(port, media='audio'):
         if port.endswith('_' + t): return PT[g]
     return PT['AUX / other']
 
-BG, PANEL, BLOCK, LINE, TEXT, DIM = '#1d1f23', '#23262b', '#2b2e34', '#3a3e46', '#e3e5e8', '#8b9098'
+BG, BLOCK, LINE, TEXT, DIM = '#1d1f23', '#2b2e34', '#3a3e46', '#e3e5e8', '#8b9098'
 ORIGIN = PAL['origins']
 SELECTED = '#f5bf5b'
 SEL_INK = '#2a1d05'

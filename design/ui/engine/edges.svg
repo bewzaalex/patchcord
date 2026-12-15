@@ -2,7 +2,7 @@
 <defs><filter id="desat" filterUnits="userSpaceOnUse" x="-50" y="-50" width="4000" height="20000"><feColorMatrix type="saturate" values="0"/></filter><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8b9098"/></marker></defs>
 <rect width="1520" height="1140" fill="#1d1f23"/>
 <text x="30" y="38" font-family="JetBrains Mono, monospace" font-size="13" fill="#d99a3c" letter-spacing="1">ENGINE · THE PANELS' EDGES, THIN · MOCKUP</text>
-<rect x="20" y="60" width="1480" height="520" rx="8" fill="#23262b" stroke="#3a3e46"/>
+<rect x="20" y="60" width="1480" height="520" rx="8" fill="#1d1f23" stroke="#3a3e46"/>
 <text x="36" y="82" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">1 · AT REST: EVERY LINE PARTING ENGINE'S PARTS THIN, 1 IN AREA-LINE; A PANEL'S EDGE THAT DRAGS, THREE DOTS BESIDE IT INSIDE THE PANEL</text>
 <clipPath id="w36_96"><rect x="36" y="96" width="1448" height="460" rx="6"/></clipPath>
 <g clip-path="url(#w36_96)"><rect x="36" y="96" width="1448" height="460" fill="#1d1f23"/>
@@ -354,14 +354,14 @@
 <text x="1055.0833333333335" y="577" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">2</text>
 <text x="993.3333333333334" y="604" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">METADATA DEFAULT</text>
 <text x="993.3333333333334" y="622" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">default.audio.sink</text>
-<text x="1106.8333333333335" y="622" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">{"name": "alsa_output.usb-Focusrite_Scarlett_2i2-00.analo</text>
-<text x="1106.8333333333335" y="637" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">g-stereo"}</text>
+<text x="1106.8333333333335" y="622" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">{"name": "alsa_output.usb-Focusrite_Scarlett_2i2_USB_Y8XX</text>
+<text x="1106.8333333333335" y="637" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">XXXXXXXXXX-00.analog-stereo"}</text>
 <text x="993.3333333333334" y="652" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">default.audio.source</text>
-<text x="1118.3333333333335" y="652" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">{"name": "alsa_input.usb-Focusrite_Scarlett_2i2-00.anal</text>
-<text x="1118.3333333333335" y="667" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">og-stereo"}</text>
+<text x="1118.3333333333335" y="652" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">{"name": "alsa_input.usb-Focusrite_Scarlett_2i2_USB_Y8X</text>
+<text x="1118.3333333333335" y="667" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">XXXXXXXXXXX-00.analog-stereo"}</text>
 <text x="993.3333333333334" y="682" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">default.configured.audio.sink</text>
 <text x="1170.0833333333335" y="682" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">{"name": "alsa_output.usb-Focusrite_Scarlett_2</text>
-<text x="1170.0833333333335" y="697" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">i2-00.analog-stereo"}</text>
+<text x="1170.0833333333335" y="697" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">i2_USB_Y8XXXXXXXXXXXX-00.analog-stereo"}</text>
 </g>
 <rect x="1466" y="436" width="4" height="42.95890410958904" rx="2" fill="#4a4e56"/>
 <rect x="36" y="96" width="1448" height="24" fill="#202226"/>
@@ -421,7 +421,7 @@
 <circle cx="766.0" cy="401" r="1.4" fill="#8b9098"/>
 </g>
 <rect x="36" y="96" width="1448" height="460" rx="6" fill="none" stroke="#3a3e46"/>
-<rect x="20" y="600" width="1480" height="520" rx="8" fill="#23262b" stroke="#3a3e46"/>
+<rect x="20" y="600" width="1480" height="520" rx="8" fill="#1d1f23" stroke="#3a3e46"/>
 <text x="36" y="622" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">2 · THE POINTER OVER THE INSPECTOR'S EDGE: ITS DOTS IN TEXT, THE THEME'S RESIZE POINTER · 3 · UNDER THE HOOD'S EDGE DRAGGED: ITS LINE IN SELECTED</text>
 <clipPath id="w36_636"><rect x="36" y="636" width="1448" height="460" rx="6"/></clipPath>
 <g clip-path="url(#w36_636)"><rect x="36" y="636" width="1448" height="460" fill="#1d1f23"/>
@@ -773,14 +773,14 @@
 <text x="1055.0833333333335" y="1117" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">2</text>
 <text x="993.3333333333334" y="1144" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">METADATA DEFAULT</text>
 <text x="993.3333333333334" y="1162" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">default.audio.sink</text>
-<text x="1106.8333333333335" y="1162" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">{"name": "alsa_output.usb-Focusrite_Scarlett_2i2-00.analo</text>
-<text x="1106.8333333333335" y="1177" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">g-stereo"}</text>
+<text x="1106.8333333333335" y="1162" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">{"name": "alsa_output.usb-Focusrite_Scarlett_2i2_USB_Y8XX</text>
+<text x="1106.8333333333335" y="1177" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">XXXXXXXXXX-00.analog-stereo"}</text>
 <text x="993.3333333333334" y="1192" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">default.audio.source</text>
-<text x="1118.3333333333335" y="1192" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">{"name": "alsa_input.usb-Focusrite_Scarlett_2i2-00.anal</text>
-<text x="1118.3333333333335" y="1207" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">og-stereo"}</text>
+<text x="1118.3333333333335" y="1192" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">{"name": "alsa_input.usb-Focusrite_Scarlett_2i2_USB_Y8X</text>
+<text x="1118.3333333333335" y="1207" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">XXXXXXXXXXX-00.analog-stereo"}</text>
 <text x="993.3333333333334" y="1222" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">default.configured.audio.sink</text>
 <text x="1170.0833333333335" y="1222" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">{"name": "alsa_output.usb-Focusrite_Scarlett_2</text>
-<text x="1170.0833333333335" y="1237" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">i2-00.analog-stereo"}</text>
+<text x="1170.0833333333335" y="1237" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e3e5e8">i2_USB_Y8XXXXXXXXXXXX-00.analog-stereo"}</text>
 </g>
 <rect x="1466" y="976" width="4" height="42.95890410958904" rx="2" fill="#4a4e56"/>
 <rect x="36" y="636" width="1448" height="24" fill="#202226"/>

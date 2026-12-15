@@ -74,7 +74,7 @@ y = 60
 for title, states in (
         ('1 · AT REST: EVERY LINE PARTING ENGINE\'S PARTS THIN, 1 IN AREA-LINE; A PANEL\'S EDGE THAT DRAGS, THREE DOTS BESIDE IT INSIDE THE PANEL', ('resting', 'resting')),
         ('2 · THE POINTER OVER THE INSPECTOR\'S EDGE: ITS DOTS IN TEXT, THE THEME\'S RESIZE POINTER · 3 · UNDER THE HOOD\'S EDGE DRAGGED: ITS LINE IN SELECTED', ('hover', 'dragging'))):
-    out.append(f'<rect x="20" y="{y}" width="1480" height="{H + 60}" rx="8" fill="{L.PANEL}" stroke="{L.LINE}"/>')
+    out.append(f'<rect x="20" y="{y}" width="1480" height="{H + 60}" rx="8" fill="{L.BG}" stroke="{L.LINE}"/>')
     out.append(f'<text x="36" y="{y + 22}" font-family="{L.MONO}" font-size="10" fill="#d99a3c" letter-spacing="1">{L.esc(title)}</text>')
     window(out, 36, y + 36, edge, *states)
     y += H + 80

@@ -93,7 +93,7 @@ for title, ww, toasts in (
          [(LONG, True, False, None), (BACK, False, False, .3)]),
         ('5 · THE CONNECTION TO PIPEWIRE LOST: NO CROSS, IT CAN\'T BE CLOSED; IT GOES ONCE CONNECTED AGAIN', 1448,
          [(GONE, True, False, None), (LOST, True, False, None, False)])):
-    out.append(f'<rect x="20" y="{y}" width="1480" height="{VH + 50}" rx="8" fill="{L.PANEL}" stroke="{L.LINE}"/>')
+    out.append(f'<rect x="20" y="{y}" width="1480" height="{VH + 50}" rx="8" fill="{L.BG}" stroke="{L.LINE}"/>')
     out.append(f'<text x="36" y="{y + 22}" font-family="{L.MONO}" font-size="10" fill="#d99a3c" letter-spacing="1">{L.esc(title)}</text>')
     viewport(out, 36, y + 36, ww, VH)
     bottom = y + 36 + VH - 16

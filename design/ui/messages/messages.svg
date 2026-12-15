@@ -2,7 +2,7 @@
 <defs><filter id="desat" filterUnits="userSpaceOnUse" x="-50" y="-50" width="4000" height="20000"><feColorMatrix type="saturate" values="0"/></filter><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8b9098"/></marker></defs>
 <rect width="1520" height="2510" fill="#1d1f23"/>
 <text x="30" y="38" font-family="JetBrains Mono, monospace" font-size="13" fill="#d99a3c" letter-spacing="1">PATCHCORD · MESSAGES · MOCKUP</text>
-<rect x="20" y="60" width="1480" height="470" rx="8" fill="#23262b" stroke="#3a3e46"/>
+<rect x="20" y="60" width="1480" height="470" rx="8" fill="#1d1f23" stroke="#3a3e46"/>
 <text x="36" y="82" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">1 · A NOTICE: GOES BY ITSELF, A RING ROUND ITS CROSS SHOWING THE TIME LEFT; THE CROSS CLOSES IT SOONER</text>
 <defs><clipPath id="vp96"><rect x="36" y="96" width="1448" height="420"/></clipPath></defs>
 <g clip-path="url(#vp96)">
@@ -255,7 +255,7 @@
 <path d="M1026.1,457.5 L1033.1,464.5 M1033.1,457.5 L1026.1,464.5" stroke="#8b9098" stroke-width="1.6" stroke-linecap="round"/>
 <circle cx="1029.6" cy="461" r="9" fill="none" stroke="#3a3e46" stroke-width="2"/>
 <path d="M1029.6,452 A9,9 0 1 1 1026.82,469.56" fill="none" stroke="#8b9098" stroke-width="2" stroke-linecap="round"/>
-<rect x="20" y="550" width="1480" height="470" rx="8" fill="#23262b" stroke="#3a3e46"/>
+<rect x="20" y="550" width="1480" height="470" rx="8" fill="#1d1f23" stroke="#3a3e46"/>
 <text x="36" y="572" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">2 · AN ERROR: NO RING, IT STAYS TILL CLOSED; THE SPINE'S COLOUR SAYS ITS SEVERITY</text>
 <defs><clipPath id="vp586"><rect x="36" y="586" width="1448" height="420"/></clipPath></defs>
 <g clip-path="url(#vp586)">
@@ -506,7 +506,7 @@
 <text x="493.4" y="955" font-family="Inter, sans-serif" font-size="12" fill="#e3e5e8">Can't undo the last change: WH-1000XM4 playback_FL is no longer in PipeWire. The change is</text>
 <text x="493.4" y="973" font-family="Inter, sans-serif" font-size="12" fill="#e3e5e8">taken off the undo list.</text>
 <path d="M1026.1,947.5 L1033.1,954.5 M1033.1,947.5 L1026.1,954.5" stroke="#8b9098" stroke-width="1.6" stroke-linecap="round"/>
-<rect x="20" y="1040" width="1480" height="470" rx="8" fill="#23262b" stroke="#3a3e46"/>
+<rect x="20" y="1040" width="1480" height="470" rx="8" fill="#1d1f23" stroke="#3a3e46"/>
 <text x="36" y="1062" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">3 · SEVERAL, THE NEWEST AT THE BOTTOM; ONE WIDTH FOR ALL; A LONG ONE GROWS IN HEIGHT</text>
 <defs><clipPath id="vp1076"><rect x="36" y="1076" width="1448" height="420"/></clipPath></defs>
 <g clip-path="url(#vp1076)">
@@ -768,7 +768,7 @@
 <text x="493.4" y="1327" font-family="Inter, sans-serif" font-size="12" fill="#e3e5e8">Can't undo the last change: WH-1000XM4 playback_FL is no longer in PipeWire. The change is</text>
 <text x="493.4" y="1345" font-family="Inter, sans-serif" font-size="12" fill="#e3e5e8">taken off the undo list.</text>
 <path d="M1026.1,1319.5 L1033.1,1326.5 M1033.1,1319.5 L1026.1,1326.5" stroke="#8b9098" stroke-width="1.6" stroke-linecap="round"/>
-<rect x="20" y="1530" width="1480" height="470" rx="8" fill="#23262b" stroke="#3a3e46"/>
+<rect x="20" y="1530" width="1480" height="470" rx="8" fill="#1d1f23" stroke="#3a3e46"/>
 <text x="36" y="1552" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">4 · A NARROWER WINDOW: THE TOASTS NARROWER WITH IT, THE TEXT ON MORE LINES</text>
 <defs><clipPath id="vp1566"><rect x="36" y="1566" width="900" height="420"/></clipPath></defs>
 <g clip-path="url(#vp1566)">
@@ -1028,7 +1028,7 @@
 <text x="329.0" y="1867" font-family="Inter, sans-serif" font-size="12" fill="#e3e5e8">link-factory: can't link ports 76 and 67: Operation not</text>
 <text x="329.0" y="1885" font-family="Inter, sans-serif" font-size="12" fill="#e3e5e8">permitted.</text>
 <path d="M642.5,1823.5 L649.5,1830.5 M649.5,1823.5 L642.5,1830.5" stroke="#8b9098" stroke-width="1.6" stroke-linecap="round"/>
-<rect x="20" y="2020" width="1480" height="470" rx="8" fill="#23262b" stroke="#3a3e46"/>
+<rect x="20" y="2020" width="1480" height="470" rx="8" fill="#1d1f23" stroke="#3a3e46"/>
 <text x="36" y="2042" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">5 · THE CONNECTION TO PIPEWIRE LOST: NO CROSS, IT CAN'T BE CLOSED; IT GOES ONCE CONNECTED AGAIN</text>
 <defs><clipPath id="vp2056"><rect x="36" y="2056" width="1448" height="420"/></clipPath></defs>
 <g clip-path="url(#vp2056)">
