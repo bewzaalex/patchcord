@@ -101,6 +101,7 @@ Patchcord's own terms are added here as the vision and the specification name th
 - **Natural order**: names in order with no difference between capital and small letters, and
   a number in a name taken as a number: «Card 2» before «Card 10».
 - **Area**: one of Engine's two parts of the graph, top to bottom: the chains, and not linked.
-- **Key context**: what a key is pressed in: a view (Engine, Rack, Mixer) and, within it, what
-  is going on (the graph, a link carried, a field being typed in). A key means one thing in a
-  key context; the same key may mean another in another.
+- **Key context**: what a key is pressed in: Patchcord as a whole («anywhere»), or a view
+  (Engine, Rack, Mixer) and, within it, what is going on (the graph, a link carried, a field
+  being typed in, a list open). A key means one thing in a key context; the same key may mean
+  another in another.
