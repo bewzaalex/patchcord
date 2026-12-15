@@ -305,8 +305,9 @@ mod tests {
         assert!(read);
     }
 
+    /// A property's value spelled as `pw-dump` spells it (UI-ENGINE-INSPECT-02).
     #[test]
-    fn values_spelled_as_pw_dump_spells_them() {
+    fn ui_engine_inspect_02_values_spelled() {
         assert_eq!(simple(Some("48000")), json!(48000));
         assert_eq!(simple(Some("-0.5")), json!(-0.5));
         assert_eq!(simple(Some("0.1")), json!(0.1));
@@ -328,8 +329,9 @@ mod tests {
         assert_eq!(simple(Some(" ")), json!(" "));
     }
 
+    /// A metadata value in SPA JSON read as `pw-dump` reads it (UI-ENGINE-INSPECT-02).
     #[test]
-    fn spa_json_read_as_pw_dump_reads_it() {
+    fn ui_engine_inspect_02_spa_json() {
         let json = Some("Spa:String:JSON");
         assert_eq!(
             metadata_value(json, "{ name = \"Mono\" default = false min = 0.064 }"),

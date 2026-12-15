@@ -182,6 +182,22 @@ fn ui_engine_uth_01() {
     );
 }
 
+/// A value too long goes on under itself, broken after a comma where it can (UI-ENGINE-UTH-01).
+#[test]
+fn ui_engine_uth_01_a_long_value() {
+    use patchcord::ui::sheet::wrap;
+    assert_eq!(wrap("short", 10), ["short"]);
+    assert_eq!(
+        wrap(r#"["input-ports", "output-ports", "state"]"#, 20),
+        [r#"["input-ports","#, r#""output-ports","#, r#""state"]"#]
+    );
+    assert_eq!(
+        wrap("abcdefghij", 4),
+        ["abcd", "efgh", "ij"],
+        "no place to break"
+    );
+}
+
 #[test]
 fn ui_engine_uth_02() {
     let objects = Dump::new()
@@ -379,6 +395,26 @@ fn ui_engine_uth_05() {
     assert!(said("event 5") && !said("event 4"), "the oldest five gone");
 }
 
+/// A link added said by its ends; a node, by its name (UI-ENGINE-UTH-05).
+#[test]
+fn ui_engine_uth_05_a_link_added() {
+    use patchcord::pipewire::events::added;
+    let link = json!({ "id": 143, "type": "PipeWire:Interface:Link", "info": { "props": {
+        "link.output.node": 140, "link.output.port": 141, "link.input.node": 61, "link.input.port": 62 } } });
+    assert_eq!(added(&link).what, "140:141 → 61:62");
+    let node = json!({ "id": 140, "type": "PipeWire:Interface:Node", "info": { "props": { "node.name": "Spotify" } } });
+    assert_eq!(added(&node).what, "Spotify");
+}
+
+/// The time a clock's, to the millisecond: `12:03:41.120` (UI-ENGINE-UTH-05).
+#[test]
+fn ui_engine_uth_05_the_time() {
+    let t = patchcord::pipewire::events::clock();
+    assert_eq!(t.len(), 12, "{t}");
+    assert_eq!(&t[2..3], ":");
+    assert_eq!(&t[8..9], ".");
+}
+
 #[test]
 fn ui_engine_uth_06() {
     let objects = Dump::new()
@@ -572,6 +608,117 @@ fn ui_engine_uth_04() {
         l.text
             .starts_with("PipeWire's profiler module isn't loaded")
     }));
+}
+
+/// A profiler's property: a struct of `fields`.
+fn property(key: u32, fields: Vec<pipewire::spa::pod::Value>) -> pipewire::spa::pod::Property {
+    use pipewire::spa::pod::{Property, PropertyFlags, Value};
+    Property {
+        key,
+        flags: PropertyFlags::empty(),
+        value: Value::Struct(fields),
+    }
+}
+
+/// A node's block in a profiler's cycle: its id, name and times, then `more`.
+fn block(
+    id: i32,
+    name: &str,
+    times: [i64; 4],
+    more: Vec<pipewire::spa::pod::Value>,
+) -> Vec<pipewire::spa::pod::Value> {
+    use pipewire::spa::pod::Value;
+    use pipewire::spa::utils::Fraction;
+    let mut fields = vec![Value::Int(id), Value::String(name.into())];
+    fields.extend(times.map(Value::Long));
+    fields.push(Value::Int(0));
+    fields.push(Value::Fraction(Fraction {
+        num: 1024,
+        denom: 48000,
+    }));
+    fields.extend(more);
+    fields
+}
+
+/// A profiler's cycle read as `pw-top` reads it (UI-ENGINE-UTH-04).
+#[test]
+fn ui_engine_uth_04_a_cycle() {
+    use patchcord::pipewire::profiler::points;
+    use pipewire::spa::pod::serialize::PodSerializer;
+    use pipewire::spa::pod::{Object, Value};
+    use pipewire::spa::sys as spa;
+    use pipewire::spa::utils::Fraction;
+    use std::io::Cursor;
+    let cycle = Value::Struct(vec![Value::Object(Object {
+        type_: spa::SPA_TYPE_OBJECT_Profiler,
+        id: 0,
+        properties: vec![
+            property(
+                spa::SPA_PROFILER_info,
+                vec![
+                    Value::Long(7),
+                    Value::Float(0.1),
+                    Value::Float(0.2),
+                    Value::Float(0.3),
+                    Value::Int(3),
+                ],
+            ),
+            property(
+                spa::SPA_PROFILER_clock,
+                vec![
+                    Value::Int(0),
+                    Value::Int(47),
+                    Value::String("api.alsa.0".into()),
+                    Value::Long(1),
+                    Value::Fraction(Fraction {
+                        num: 1,
+                        denom: 48000,
+                    }),
+                    Value::Long(2),
+                    Value::Long(1024),
+                    Value::Long(0),
+                    Value::Double(1.0),
+                    Value::Long(3),
+                    Value::Int(2),
+                ],
+            ),
+            property(
+                spa::SPA_PROFILER_driverBlock,
+                block(47, "sink", [0, 100, 63_700, 74_900], vec![]),
+            ),
+            property(
+                spa::SPA_PROFILER_followerBlock,
+                block(
+                    71,
+                    "Firefox",
+                    [0, 100, 35_900, 40_100],
+                    vec![Value::Int(1), Value::Bool(true)],
+                ),
+            ),
+        ],
+    })]);
+    let bytes = PodSerializer::serialize(Cursor::new(Vec::new()), &cycle)
+        .unwrap()
+        .0
+        .into_inner();
+    let points = points(&bytes);
+    assert_eq!(points.len(), 1);
+    let p = &points[0];
+    assert_eq!(p.info.xruns, 3);
+    assert_eq!(
+        (p.clock.rate, p.clock.duration, p.clock.transport),
+        ((1, 48000), 1024, Some(2))
+    );
+    assert_eq!(
+        (p.driver.id, p.driver.awake, p.driver.xruns),
+        (47, 63_700, None)
+    );
+    assert_eq!(p.followers.len(), 1);
+    let f = &p.followers[0];
+    assert_eq!(
+        (f.id, f.name.as_str(), f.xruns, f.asynchronous),
+        (71, "Firefox", Some(1), true)
+    );
 }
 
 #[test]

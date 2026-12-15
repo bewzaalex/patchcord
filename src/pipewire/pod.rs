@@ -320,8 +320,9 @@ mod tests {
             .into_inner()
     }
 
+    /// A param's format written as `pw-dump` writes it (UI-ENGINE-INSPECT-02).
     #[test]
-    fn a_format_as_pw_dump_writes_it() {
+    fn ui_engine_inspect_02_a_format() {
         let format = p::Value::Object(p::Object {
             type_: spa::SPA_TYPE_OBJECT_Format,
             id: spa::SPA_PARAM_EnumFormat,

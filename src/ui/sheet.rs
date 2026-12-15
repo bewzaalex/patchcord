@@ -831,35 +831,3 @@ pub fn table_row(sheet: &Sheet, scroll: f32, rows: usize, p: [f32; 2]) -> Option
     let r = ((p[1] - first_top) / TABLE_ROW).floor();
     (r >= 0.0 && (r as usize) < rows).then_some(r as usize)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-
-    #[test]
-    fn values_as_a_line_shows_them() {
-        assert_eq!(value_text(&json!("running")), "running");
-        assert_eq!(value_text(&Value::Null), "null");
-        assert_eq!(value_text(&json!(true)), "true");
-        assert_eq!(value_text(&json!(["r", "w"])), r#"["r", "w"]"#);
-        assert_eq!(
-            value_text(&json!({ "mediaType": "audio", "rate": 48000 })),
-            r#"{"mediaType": "audio", "rate": 48000}"#
-        );
-    }
-
-    #[test]
-    fn a_long_value_goes_on_under_itself() {
-        assert_eq!(wrap("short", 10), ["short"]);
-        assert_eq!(
-            wrap(r#"["input-ports", "output-ports", "state"]"#, 20),
-            [r#"["input-ports","#, r#""output-ports","#, r#""state"]"#]
-        );
-        assert_eq!(
-            wrap("abcdefghij", 4),
-            ["abcd", "efgh", "ij"],
-            "no place to break"
-        );
-    }
-}

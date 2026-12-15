@@ -142,6 +142,20 @@ fn ui_engine_inspect_02() {
     assert_eq!(text(props(o), "node.driver"), "true");
 }
 
+/// A list or an object in one line, a string as it is (UI-ENGINE-INSPECT-02).
+#[test]
+fn ui_engine_inspect_02_in_a_line() {
+    use patchcord::ui::sheet::value_text;
+    assert_eq!(value_text(&json!("running")), "running");
+    assert_eq!(value_text(&Value::Null), "null");
+    assert_eq!(value_text(&json!(true)), "true");
+    assert_eq!(value_text(&json!(["r", "w"])), r#"["r", "w"]"#);
+    assert_eq!(
+        value_text(&json!({ "mediaType": "audio", "rate": 48000 })),
+        r#"{"mediaType": "audio", "rate": 48000}"#
+    );
+}
+
 #[test]
 fn ui_engine_inspect_03() {
     let dump = Dump::new().object(

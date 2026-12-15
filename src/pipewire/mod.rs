@@ -1584,8 +1584,10 @@ mod tests {
         assert!(!still_the_link(None, Some(500)), "gone");
     }
 
+    /// Lost while PipeWire listed its objects: those not listed yet still known, so they can
+    /// be told gone (INTEGRATION-PIPEWIRE-LOST-01).
     #[test]
-    fn known_after_a_connection_lost_while_listing() {
+    fn integration_pipewire_lost_01_while_listing() {
         let known = HashSet::from([1, 2]);
         // listed whole: what it listed, 2 told gone already
         assert_eq!(
