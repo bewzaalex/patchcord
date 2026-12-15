@@ -360,8 +360,31 @@ fn behavior_engine_uth_04() {
     draw(&mut uth, &objects);
     assert_eq!(uth.frame.panel().tab, "objects");
 
-    // as the user goes: PW-TOP shown, the profiler listened to; Under the hood hidden, no more;
-    // shown again, on the same tab
+    // as the user goes: PW-TOP shown, Under the hood hidden, shown again, on the same tab
+    let mut r = common::Running::new(Dump::new());
+    r.key("u", false, false);
+    let tab = r
+        .draw()
+        .labels
+        .into_iter()
+        .find(|l| l.text.starts_with("PW-TOP"))
+        .expect("the PW-TOP tab");
+    r.app.pointer_moved([tab.x + 10.0, tab.baseline - 4.0]);
+    r.app.press();
+    r.app.release();
+    r.key("u", false, false);
+    r.key("u", false, false);
+    assert_eq!(
+        r.app.kept_state().under_the_hood.tab,
+        "pw-top",
+        "the same tab"
+    );
+}
+
+/// The profiler listened to only while Under the hood shows PW-TOP or PROBLEMS
+/// (UI-ENGINE-UTH-04).
+#[test]
+fn ui_engine_uth_04_profiler() {
     use patchcord::pipewire::Command;
     let mut r = common::Running::new(Dump::new());
     r.key("u", false, false);
@@ -386,11 +409,6 @@ fn behavior_engine_uth_04() {
         "no more, hidden"
     );
     r.key("u", false, false);
-    assert_eq!(
-        r.app.kept_state().under_the_hood.tab,
-        "pw-top",
-        "the same tab"
-    );
     // listened to on PW-TOP and PROBLEMS only: OBJECTS, no more; PROBLEMS, again
     r.settle();
     r.asked();
