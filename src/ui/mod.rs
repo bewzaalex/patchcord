@@ -1388,10 +1388,10 @@ impl App {
         if let Some(paths) = &self.paths
             && let Err(e) = self.state.write(&paths.state)
         {
-            eprintln!(
-                "Patchcord can't write {}: {e}",
-                crate::config::said(&paths.state)
-            );
+            crate::stderr::say(&crate::stderr::state_unwritten(
+                &crate::config::said(&paths.state),
+                e,
+            ));
         }
     }
 
@@ -1510,7 +1510,7 @@ pub fn window_attributes() -> winit::window::WindowAttributes {
 /// What stops Patchcord before its window is drawn: said on standard error, and it exits with
 /// 1, no panic (INTEGRATION-DESKTOP-WINDOW-01).
 fn cannot_start(what: impl std::fmt::Display) -> ! {
-    eprintln!("Patchcord can't start: {what}");
+    crate::stderr::say(&crate::stderr::cannot_start(what));
     std::process::exit(1)
 }
 
@@ -1690,7 +1690,7 @@ pub fn quits(key: &Key, modifiers: ModifiersState) -> bool {
 /// Runs Patchcord until its window is closed. Wayland only (INTEGRATION-DESKTOP-WINDOW-01).
 pub fn run() {
     if std::env::var_os("WAYLAND_DISPLAY").is_none() {
-        eprintln!("Patchcord needs Wayland: WAYLAND_DISPLAY is not set.");
+        crate::stderr::say(crate::stderr::NEEDS_WAYLAND);
         std::process::exit(1);
     }
     let event_loop = EventLoop::<PipeWireChanged>::with_user_event()

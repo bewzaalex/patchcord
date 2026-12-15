@@ -6,5 +6,6 @@ pub mod engine;
 pub mod model;
 pub mod pipewire;
 pub mod render;
+pub mod stderr;
 pub mod tokens;
 pub mod ui;

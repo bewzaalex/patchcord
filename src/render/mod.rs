@@ -124,6 +124,9 @@ pub struct Renderer {
     window_text: TextRenderer,
     /// The text of what floats over the window's own (`Picture::float`).
     floating_text: TextRenderer,
+    /// A failure drawing text, said once until its reason changes
+    /// (INTEGRATION-DESKTOP-STDERR-01).
+    text_failed: std::cell::RefCell<crate::stderr::Once>,
     /// The window's text, shaped once and kept while it is shown: a panel's lines stay the
     /// same from frame to frame, while a notice's ring asks for a frame each 16 ms. Measured on
     /// `stress` with the inspector, Under the hood and Devices open, the same frame drawn again
@@ -370,6 +373,7 @@ impl Renderer {
             over_text,
             window_text,
             floating_text,
+            text_failed: Default::default(),
             window_shaped: HashMap::new(),
             viewport,
         }
@@ -701,7 +705,9 @@ impl Renderer {
                 areas,
                 &mut self.swash,
             ) {
-                eprintln!("text: {e}");
+                self.text_failed
+                    .borrow_mut()
+                    .say(crate::stderr::text_undrawn(e));
             }
         }
     }
@@ -751,7 +757,9 @@ impl Renderer {
         draw_part(pass, &self.chosen, 0, under);
         draw_part(pass, &self.graph, blocks, over);
         if let Err(e) = self.text.render(&self.atlas, &self.viewport, pass) {
-            eprintln!("text: {e}");
+            self.text_failed
+                .borrow_mut()
+                .say(crate::stderr::text_undrawn(e));
         }
         // the text drawn with its own pipeline: ours again for what goes over it
         pass.set_pipeline(&self.pipeline);
@@ -759,7 +767,9 @@ impl Renderer {
         draw_part(pass, &self.graph, over, u32::MAX);
         draw_part(pass, &self.chosen, under, u32::MAX);
         if let Err(e) = self.over_text.render(&self.atlas, &self.viewport, pass) {
-            eprintln!("text: {e}");
+            self.text_failed
+                .borrow_mut()
+                .say(crate::stderr::text_undrawn(e));
         }
     }
 
@@ -795,7 +805,9 @@ impl Renderer {
                 pass.set_scissor_rect(0, 0, size[0], size[1]);
             }
             if let Err(e) = text.render(&self.atlas, &self.viewport, pass) {
-                eprintln!("text: {e}");
+                self.text_failed
+                    .borrow_mut()
+                    .say(crate::stderr::text_undrawn(e));
             }
         }
     }

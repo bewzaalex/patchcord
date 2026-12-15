@@ -284,7 +284,7 @@ pub fn read_settings(path: &Path) -> Read<Settings> {
         Ok(Some(table)) => table,
         Ok(None) => {
             if let Err(e) = write_new(path, &settings_template()) {
-                eprintln!("Patchcord can't write {}: {e}", said(path));
+                crate::stderr::say(&crate::stderr::settings_unwritten(&said(path), e));
             }
             return Read {
                 values: settings,

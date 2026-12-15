@@ -474,7 +474,7 @@ fn run(
         Err(e) => return (commands, e.to_string()),
     };
     if !profiler::load_protocol(&context) {
-        eprintln!("PipeWire's profiler protocol can't be loaded: PW-TOP will have no figures.");
+        crate::stderr::say(crate::stderr::NO_PROFILER_PROTOCOL);
     }
     let mut props = pw::properties::PropertiesBox::new();
     for (key, value) in CONNECTION {
