@@ -12,7 +12,8 @@ Acceptance: test `behavior_messages_life_01`.
 ### BEHAVIOR-MESSAGES-LIFE-02 — An error stays
 
 An error MUST stay until it is closed, or until what it says is no longer so: the lost
-connection to PipeWire (UI-MESSAGES-TEXT-10) goes once it is connected again.
+connection to PipeWire (UI-MESSAGES-TEXT-10) goes once it is connected again; or until newer
+messages send it away (BEHAVIOR-MESSAGES-STACK-01), still in MESSAGES.
 
 Acceptance: test `behavior_messages_life_02`.
 
@@ -26,12 +27,15 @@ Acceptance: test `behavior_messages_life_03`.
 
 ### BEHAVIOR-MESSAGES-STACK-01 — Several
 
-Messages MUST stand one over another, the newest at the bottom, at most `toast-count` at once;
-a new one past that sends away the oldest notice. Errors are never sent away so, so there may be
-more of them.
+Messages MUST stand one over another, the newest at the bottom, at most `toast-count` at once:
+a new one past that MUST send away the oldest, notice or error, but the lost connection's
+(UI-MESSAGES-TEXT-10), which stays while it is so (BEHAVIOR-MESSAGES-LIFE-03). What is sent
+away stays in MESSAGES (UI-ENGINE-UTH-07).
 
 Cases:
-- `toast-count` errors shown, a notice comes: it is the oldest notice, so it is sent away at
-  once, not shown; it is in MESSAGES (UI-ENGINE-UTH-07).
+- `toast-count` errors shown, a notice comes: the oldest error goes, the notice shows;
+- twenty links put in error at once: the last `toast-count` shown, every one in MESSAGES;
+- the connection lost, then more errors: the lost connection's stays, the others turn over
+  beside it.
 
 Acceptance: test `behavior_messages_stack_01`; reference `design/ui/messages/messages.png`, «3».
