@@ -69,7 +69,7 @@ Acceptance: test `behavior_keys_rules_04`.
 | A | lays the graph out afresh (arrange) | BEHAVIOR-ENGINE-RELAYOUT-01 |
 | F | fits the whole graph in the graph's room | BEHAVIOR-ENGINE-NAV-03 |
 | Ctrl+0 | zoom 100 % | BEHAVIOR-ENGINE-NAV-03 |
-| Ctrl+= / Ctrl+- | zoom in / out, about the middle | BEHAVIOR-ENGINE-NAV-01 |
+| Ctrl+= or Ctrl++ / Ctrl+- | zoom in / out, about the middle; «+» as typed with Shift or on the number pad | BEHAVIOR-ENGINE-NAV-01 |
 | Ctrl+F | opens the find field, the keyboard in it | BEHAVIOR-ENGINE-FIND-01 |
 | I | turns the inspector on and off; in a small window, it alone | BEHAVIOR-ENGINE-INSPECT-01, BEHAVIOR-ENGINE-PANELS-01 |
 | U | turns Under the hood on and off; in a small window, it alone | BEHAVIOR-ENGINE-UTH-01, BEHAVIOR-ENGINE-PANELS-01 |
