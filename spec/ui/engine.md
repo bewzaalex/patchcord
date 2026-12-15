@@ -420,7 +420,8 @@ goes, and keeping links clear of other dots took most of a layout's search.
 ### UI-ENGINE-LINK-06 — A loop
 
 A link whose input is left of its output, or right of it by no more than `loop-reach` (it
-closes a loop), MUST be drawn as the same kind of curve, leaving to the right, swinging round
+is drawn as a loop: a link that closes one, UI-ENGINE-LAYOUT-01, stands so), MUST be drawn as
+the same kind of curve, leaving to the right, swinging round
 below, and entering from the left; nothing else marks it. Its lowest point is `loop-gap` below
 the lower of its own two blocks; on its way it may pass across other blocks, as any link may.
 An input nearer than `loop-reach` is taken as a loop because a link leaving to the right and
@@ -526,15 +527,20 @@ Acceptance: test `ui_engine_area_04`; reference `design/ui/engine/layout.png`,
 
 In each chain, a node MUST stand in a column, columns `column-pitch` apart, by how
 far the sound has come: a node no link comes into is in the first column; any other is one
-column right of the furthest node linking into it. A link that closes a loop
-(UI-ENGINE-LINK-06) doesn't count. Where sound goes on inside a group (MODEL-GRAPH-REL-02), it
+column right of the furthest node linking into it. A link that closes a loop doesn't count:
+following the sound through the chain from its nodes in turn, first those no link comes
+into, then those outside a group, then by the lowest id, a link that leads back to a node
+the sound is still on its way from closes a loop. Where sound goes on inside a group
+(MODEL-GRAPH-REL-02), it
 counts as a link from each node that takes it in to each that sends it on, as its arrow
 (UI-ENGINE-AREA-03), so a group's nodes stand left to right too.
 
 Cases:
 - a microphone, Bitwig recording it, the Scarlett playing Bitwig: three columns;
 - Bitwig sends to an EQ that returns to Bitwig and plays to the Scarlett: Bitwig, then the
-  EQ's sink, then its output, then the Scarlett; the return is the loop;
+  EQ's sink, then its output, then the Scarlett; every node has a link coming in, so the
+  sound is followed from Bitwig, outside the EQ's group; the return is the loop, whichever
+  of them has the lower id;
 - a Bluetooth headset's internal stream, then its microphone, then what records it.
 
 Acceptance: test `ui_engine_layout_01`.
