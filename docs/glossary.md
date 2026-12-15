@@ -87,11 +87,12 @@ Patchcord's own terms are added here as the vision and the specification name th
 - **Toolbar**: the strip at the window's top: the view, undo and redo, arrange, fit, 1:1, the
   zoom, the find field, Devices and the panels.
 - **Graph's room**: the part of the window Engine's graph is seen in: the window less the
-  toolbar, the panels shown, and Devices where it is a band.
+  toolbar, the inspector and Under the hood shown, and Devices where it is a band; Devices in
+  its corner stands over the room, taking none of it (UI-ENGINE-TOOLBAR-01).
 - **Devices**: the panel in the graph's corner, or the band under the toolbar where the panel
   doesn't fit, where every audio device's profile, its nodes' routes, and the default input
-  and output are seen and chosen. It stands over the graph as the inspector and Under the hood
-  do, though the toolbar names it apart from them.
+  and output are seen and chosen. In its corner it stands over the graph's room, as the inspector
+  and Under the hood stand beside it; the toolbar names it apart from them.
 - **Find field**: the field in the toolbar where nodes are found by what their blocks show.
 - **Toast**: a message over the window's bottom: an error stays until closed, or until what it
   says is no longer so; a notice goes by itself.
