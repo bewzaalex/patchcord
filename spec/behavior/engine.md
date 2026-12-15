@@ -414,7 +414,7 @@ Acceptance: test `behavior_engine_devices_01`.
 
 A profile clicked in a device's list MUST ask PipeWire to give the device that profile, for
 WirePlumber to keep (P-5), and the list closes. A profile PipeWire says is not available MUST
-NOT be asked for: clicked, nothing is asked and the list stays open. As WirePlumber, of itself,
+NOT be asked for: clicked, nothing is asked and the list stays open, the one chosen now too. As WirePlumber, of itself,
 chooses none that is not available (0.5.15 `find-best-profile.lua`, `state-profile.lua`; only
 the user's own profile rules may name one), neither does the user here: HDMI with no screen has
 no route, and what plays to it goes nowhere. Esc, or a click anywhere else, MUST close a list with nothing
@@ -434,7 +434,9 @@ Cases:
 - a device PipeWire makes without ACP or Bluetooth (ALSA with `api.alsa.use-acp` false, JACK,
   compress-offload): its `Profile` carries no `save`, so WirePlumber doesn't keep the profile
   chosen (0.5.15 `state-profile.lua`); it lasts until WirePlumber chooses again;
-- the profile it has chosen again: nothing asked, the list closes;
+- the profile it has chosen again, available: nothing asked, the list closes;
+- HDMI's profile chosen while its screen was plugged in, the screen now gone, not available:
+  clicked, nothing asked, the list stays open;
 - no list open, a click on the panel where nothing is to be chosen: nothing; with one open, it
   closes, nothing chosen;
 - HDMI's profile with no screen plugged in, not available: nothing asked, the list open.
@@ -445,13 +447,15 @@ Acceptance: test `behavior_engine_devices_02`.
 
 A route clicked in a node's list MUST ask PipeWire to make it the node's route, for WirePlumber
 to keep; the list closes. A route PipeWire says is not available MUST NOT be asked for: clicked,
-nothing is asked and the list stays open. Where PipeWire refuses, Patchcord says why
+nothing is asked and the list stays open, the one chosen now too. Where PipeWire refuses, Patchcord says why
 (UI-MESSAGES-TEXT-16); a refusal PipeWire doesn't pass on is found as for a profile
 (BEHAVIOR-ENGINE-DEVICES-02): the device's `Route` for that node read again, and where it isn't
 the one asked, the reason «the device kept its route».
 
 Cases:
-- the route it has chosen again: nothing asked, the list closes;
+- the route it has chosen again, available: nothing asked, the list closes;
+- the headphones' route chosen, the headphones then unplugged, not available: clicked,
+  nothing asked, the list stays open;
 - headphones not plugged in, their route not available: nothing asked, the list open.
 
 Acceptance: test `behavior_engine_devices_03`.

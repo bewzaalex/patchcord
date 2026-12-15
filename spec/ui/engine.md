@@ -934,7 +934,8 @@ offers; the one chosen now in `selected`, the one under the pointer on `sheet`. 
 route PipeWire says is not available (`available` no) MUST be in `text-dim`, «not available» at its
 right in `font-mono`, `text-dim`, and MUST NOT be on `sheet` under the pointer: it can't be
 chosen (BEHAVIOR-ENGINE-DEVICES-02, 03). One chosen now that is not available is in `selected`
-as any chosen; one whose availability is unknown is as any other.
+as any chosen, but as any not available under the pointer, not on `sheet`; one whose
+availability is unknown is as any other.
 
 Cases:
 - the output's route list wider than the room right of its field: moved left, whole in the
