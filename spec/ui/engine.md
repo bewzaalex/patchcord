@@ -596,7 +596,10 @@ link MUST be put in its chain as a new node is, its place under the line left em
 node with no link MUST stand in the first free place under «not linked», left to right and
 down, the others staying where they are. A chain all of new nodes, or of nodes that stood
 under «not linked», MUST stand as a row of its own under the others, `chain-gap` under their
-lowest block or frame. The whole graph is laid out afresh, in
+lowest block or frame. A node whose ports come or go MUST keep its place and be as tall as
+its ports make it; where it then reaches a block under it, the rows under it MUST move down by
+whole positions, each as it is, as for a new node; under «not linked», the rows under its own.
+The whole graph is laid out afresh, in
 the order of UI-ENGINE-AREA-01, only when the user asks (BEHAVIOR-ENGINE-RELAYOUT-01), when
 Patchcord is connected to PipeWire again (INTEGRATION-PIPEWIRE-LOST-01), or when the rules can't
 be kept otherwise.
@@ -609,6 +612,8 @@ Cases:
 - a program's stream appears before it is linked: it stands in the first free place under «not
   linked»;
 - a program starts and records a microphone, both new: a row of their own under the others;
+- Carla's equalizer appears with its events ports, its audio ports a moment later: it stays
+  where it stands, as tall as all its ports; what stands under it moves down if it must;
 - a chain grows bigger than the one before it: both stay where they are, until A;
 - a node goes away: the others stay, its place left empty until the graph is laid out afresh;
 - the EQ between Firefox and the Scarlett goes away: Firefox and the Scarlett, left with no
