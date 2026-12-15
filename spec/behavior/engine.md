@@ -424,13 +424,27 @@ PipeWire 1.6.9 passes on no refusal of a device a session manager exports throug
 `device_marshal_set_param` answers at once, `impl-device.c` `device_set_param` then sends no
 error), and ACP takes a profile it can't give without a word (`alsa-acp-device.c`). So once
 PipeWire has answered the request's sync, Patchcord MUST read the device's `Profile` again,
-and where it isn't the one asked, say so as a refusal, its reason «the device kept its
-profile» (UI-MESSAGES-TEXT-15).
+and where it isn't the one asked, say what it is (UI-MESSAGES-TEXT-18): not that it was
+refused, as another (the session manager's own switch to a headset, say) may have changed it
+since. A Bluetooth device (`device.api` `bluez5`) may give a
+profile that needs another codec only later: it asks the headset over BlueZ for A2DP and BAP,
+or by an AT command for HFP, telling nothing of its `Profile` until the switch ends, taken or
+not, when it tells its `Profile` changed (1.6.9 `bluez5-device.c` `set_profile`,
+`codec_switched`; `bluez5-dbus.c`; `backend-native.c`). So for one, where what is read after
+the sync isn't the profile asked and the device has told no change of its `Profile` since it
+was asked, Patchcord MUST wait for that change, at most `codec-switch-wait`, and judge by
+what it is then. A profile asked of the same device before the one before is judged ends that
+wait, nothing said of the one before: bluez5 drops a switch for a newer one.
 
 Cases:
 - Off chosen: the device's nodes go from the graph, its line stays, dim;
-- a profile the device refuses without a word: «PipeWire didn't give Built-in Audio the
-  profile Pro Audio: the device kept its profile.»;
+- a profile the device refuses without a word: «Built-in Audio has the profile Analog Stereo
+  Duplex, not Pro Audio as asked.»;
+- the headphones' A2DP codec changed, AAC to SBC: nothing said while it switches; taken
+  when its `Profile` changes;
+- a codec the headset can't take: said when bluez5 tells the profile it fell back to;
+- another profile asked before the first is judged: nothing said of the first;
+- oFono or hsphfpd behind HFP: given at once, judged after the sync as any;
 - a device PipeWire makes without ACP or Bluetooth (ALSA with `api.alsa.use-acp` false, JACK,
   compress-offload): its `Profile` carries no `save`, so WirePlumber doesn't keep the profile
   chosen (0.5.15 `state-profile.lua`); it lasts until WirePlumber chooses again;
@@ -450,7 +464,8 @@ to keep; the list closes. A route PipeWire says is not available MUST NOT be ask
 nothing is asked and the list stays open, the one chosen now too. Where PipeWire refuses, Patchcord says why
 (UI-MESSAGES-TEXT-16); a refusal PipeWire doesn't pass on is found as for a profile
 (BEHAVIOR-ENGINE-DEVICES-02): the device's `Route` for that node read again, and where it isn't
-the one asked, the reason «the device kept its route».
+the one asked, said what it is (UI-MESSAGES-TEXT-19). A Bluetooth device gives a route at once:
+bluez5 sets only its volume and mute (1.6.9 `bluez5-device.c`), so no wait.
 
 Cases:
 - the route it has chosen again, available: nothing asked, the list closes;

@@ -18,6 +18,7 @@ height are the window's pixels, followed by neither.
 | `messages-kept` | 1000 | the most messages Under the hood keeps |
 | `reread-after` | 1 s | how long the graph is still before nodes are read again |
 | `reconnect-time` | 3 s | between tries to connect to PipeWire again |
+| `codec-switch-wait` | 90 s | the longest Patchcord waits for a Bluetooth device's codec switch to end: bluez5's longest for A2DP, a dropped switch's D-Bus reply (25 s) and two endpoints each after BlueZ's 3 s pause with a 25 s reply, 81 s; HFP's own 20 s within it; BAP's, varying by device, not bounded by bluez5 |
 | `read-depth` | 128 levels | how deep a param or a metadata value is read |
 | `zoom-min` | 25 % | the least Engine zooms out |
 | `zoom-max` | 300 % | the most Engine zooms in |

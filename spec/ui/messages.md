@@ -40,7 +40,7 @@ Each message Patchcord says, in one place; a requirement that needs one names it
 (with its line and column), the system's; or, where Patchcord can't even ask PipeWire, its own:
 «the device is gone», «the parameter couldn't be made», «PipeWire's default metadata isn't
 there», «a port is gone», «the connection to PipeWire was lost», «Patchcord's PipeWire thread
-stopped», «the device kept its profile», «the device kept its route»; `{file}` is the file's
+stopped»; `{file}` is the file's
 whole path, the home directory
 written «~» (P-6); `{node}` a node's
 name, as its block names it; `{device}` a device's name, as Devices names it
@@ -48,7 +48,8 @@ name, as its block names it; `{device}` a device's name, as Devices names it
 `{input or output}` «input» or «output», by the node's direction; `{port}` a port's `port.name`; `{route}` a route's description, as
 its `Route` gives it; `{key}` and `{value}` a key and its
 value as the file has them; `{allowed}` what values the key takes; `{default}` what is used
-instead; `{reconnect-time}` that token.
+instead; `{reconnect-time}` that token; `{now}` the profile or the route a device has as it is
+read back, by its description, «none» where it has none.
 
 | ID | Severity | Text | Requirement |
 |---|---|---|---|
@@ -69,3 +70,5 @@ instead; `{reconnect-time}` that token.
 | UI-MESSAGES-TEXT-15 | error | PipeWire didn't give {device} the profile {profile}: {reason}. | BEHAVIOR-ENGINE-DEVICES-02 |
 | UI-MESSAGES-TEXT-16 | error | PipeWire didn't give {node} the route {route}: {reason}. | BEHAVIOR-ENGINE-DEVICES-03 |
 | UI-MESSAGES-TEXT-17 | error | PipeWire didn't make {node} the default {input or output}: {reason}. | BEHAVIOR-ENGINE-DEVICES-04 |
+| UI-MESSAGES-TEXT-18 | error | {device} has the profile {now}, not {profile} as asked. | BEHAVIOR-ENGINE-DEVICES-02 |
+| UI-MESSAGES-TEXT-19 | error | {node} has the route {now}, not {route} as asked. | BEHAVIOR-ENGINE-DEVICES-03 |
