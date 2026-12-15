@@ -8,11 +8,8 @@ use super::devices::Ask;
 use crate::engine::link::{Ends, Step, own_link, own_port, takers};
 use crate::engine::select::Selection;
 use crate::pipewire::Command;
-use crate::tokens::{EDGE_ZONE, LINK_SNAP};
+use crate::tokens::{EDGE_SPEED, EDGE_ZONE, LINK_SNAP};
 use std::collections::BTreeSet;
-
-/// The most the graph moves in a frame when a carried link is at the very edge.
-const EDGE_SPEED: f32 = 12.0;
 
 /// What is carried: a new link from a port, or an end of the selected link, its other end fixed.
 #[derive(Clone, Copy, Debug)]

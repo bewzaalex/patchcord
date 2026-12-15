@@ -598,6 +598,13 @@ fn behavior_engine_edge_01() {
     let next = r.app.settle(std::time::Instant::now());
     let moved = r.app.view().pan[0] - before[0];
     assert!(moved < 0.0, "near the right edge: the graph moves left");
+    // edge-speed at the edge, nothing at edge-zone's inner end, evenly between: 30 px in, a
+    // quarter of it
+    use patchcord::tokens::{EDGE_SPEED, EDGE_ZONE};
+    assert!(
+        near(moved, -EDGE_SPEED * (EDGE_ZONE - 30.0) / EDGE_ZONE),
+        "{moved}"
+    );
     assert!(next.is_some(), "and goes on moving");
     r.app.pointer_moved([right - 5.0, 400.0]);
     let before = r.app.view().pan;
@@ -614,6 +621,13 @@ fn behavior_engine_edge_01() {
     assert!(
         r.app.view().pan[0] - before[0] > left,
         "faster the nearer, at the left too"
+    );
+    assert!(
+        near(
+            r.app.view().pan[0] - before[0],
+            EDGE_SPEED * (EDGE_ZONE - 5.0) / EDGE_ZONE
+        ),
+        "edge-speed's share 5 px in, at the left"
     );
     // the top and the bottom edges: down and up
     let [_, y, _, h] = r.app.graph_room();
@@ -672,7 +686,10 @@ fn behavior_engine_nav_01() {
     r.app.pointer_moved(at);
     let (before, under) = (r.app.view(), scene(r.app.view(), at));
     r.app.wheel(Wheel::Lines(1.0));
-    assert!(r.app.view().zoom > before.zoom);
+    assert!(
+        (r.app.view().zoom / before.zoom - patchcord::tokens::ZOOM_STEP).abs() < 1e-4,
+        "zoom-step a step"
+    );
     let after = scene(r.app.view(), at);
     assert!((after[0] - under[0]).abs() < 0.01 && (after[1] - under[1]).abs() < 0.01);
     // a touchpad's pinch, too
@@ -696,6 +713,10 @@ fn behavior_engine_nav_01() {
     assert!(r.app.view().zoom > ZOOM_MIN);
     let after = scene(r.app.view(), middle);
     assert!((after[0] - under[0]).abs() < 0.01 && (after[1] - under[1]).abs() < 0.01);
+    assert!(
+        (r.app.view().zoom / ZOOM_MIN - patchcord::tokens::ZOOM_STEP).abs() < 1e-4,
+        "Ctrl+=: zoom-step"
+    );
     let zoom = r.app.view().zoom;
     r.key("-", true, false);
     assert!(r.app.view().zoom < zoom);
@@ -724,6 +745,14 @@ fn behavior_engine_nav_02() {
     let pan = r.app.view().pan;
     assert!(near(pan[0] - before[0], 40.0) && near(pan[1] - before[1], 30.0));
     assert_eq!(r.app.selection(), None, "nothing selected");
+    // moved less than drag-from: a click, the graph still; just past it, a drag
+    use patchcord::tokens::DRAG_FROM;
+    let pan = r.app.view().pan;
+    r.drag([3.0, top], [3.0 + DRAG_FROM - 1.0, top]);
+    assert_eq!(r.app.view().pan, pan, "less than drag-from: no drag");
+    r.drag([3.0, top], [3.0 + DRAG_FROM + 2.0, top]);
+    assert_ne!(r.app.view().pan, pan, "past it: dragged");
+    let pan = r.app.view().pan;
     // a two-finger swipe, any way
     r.app.pointer_moved([600.0, 400.0]);
     r.app.wheel(Wheel::Pixels([-25.0, 15.0]));

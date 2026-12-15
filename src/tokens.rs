@@ -183,6 +183,12 @@ pub const TOAST_SPINE: f32 = 9.0;
 /// `link-snap`, `edge-zone`
 pub const LINK_SNAP: f32 = 14.0;
 pub const EDGE_ZONE: f32 = 40.0;
+/// `edge-speed`: how far the graph moves each 16 ms with a link carried at the very edge
+pub const EDGE_SPEED: f32 = 12.0;
+/// `zoom-step`: one step of the wheel, or Ctrl+= or Ctrl+-
+pub const ZOOM_STEP: f32 = 1.197;
+/// `drag-from`: a press that moves less is a click, not a drag
+pub const DRAG_FROM: f32 = 4.0;
 /// `grip-inset`: how far inside a panel from its edge the three dots that say it drags stand
 /// (UI-ENGINE-LINE-01).
 pub const GRIP_INSET: f32 = 5.0;

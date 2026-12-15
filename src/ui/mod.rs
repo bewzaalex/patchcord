@@ -23,8 +23,8 @@ use crate::pipewire::{self, Command, Update};
 use crate::render::Renderer;
 use crate::render::picture::{Face, Look, Owner, Picture, Rect, arrow_tip};
 use crate::tokens::{
-    AREA_LINE, EVENTS_KEPT, SMALL_SIZE, TEXT, TIP_GROUND, TIP_OFFSET, TOOLBAR_HEIGHT, ZOOM_MAX,
-    ZOOM_MIN,
+    AREA_LINE, DRAG_FROM, EVENTS_KEPT, SMALL_SIZE, TEXT, TIP_GROUND, TIP_OFFSET, TOOLBAR_HEIGHT,
+    ZOOM_MAX, ZOOM_MIN, ZOOM_STEP,
 };
 use actions::{Carrying, Pending};
 use find::Find;
@@ -48,13 +48,6 @@ use winit::window::{CursorIcon, Window, WindowId};
 /// The application's id (INTEGRATION-DESKTOP-ENTRY-01).
 pub const APP_ID: &str = "io.github.bewzaalex.Patchcord";
 
-/// A wheel's turn zooms by this much each 1/120 of a step, so one step (120) by its 120th power
-/// (BEHAVIOR-ENGINE-NAV-01).
-const WHEEL: f32 = 1.0015;
-/// Ctrl+= and Ctrl+-: as one wheel step.
-const KEY_ZOOM: f32 = 1.197;
-/// A press that moves less than this is a click, not a drag.
-const DRAG_FROM: f32 = 4.0;
 /// A tooltip: its text's size, from one line to the next, its first baseline from its top, the
 /// room its lines leave above and below together, beside them, and its corners.
 const TIP_SIZE: f32 = 11.0;
@@ -640,8 +633,8 @@ impl App {
                 }
             }
             Action::ActualSize => self.view.actual_size(middle),
-            Action::ZoomIn => self.view.zoom_at(middle, KEY_ZOOM),
-            Action::ZoomOut => self.view.zoom_at(middle, 1.0 / KEY_ZOOM),
+            Action::ZoomIn => self.view.zoom_at(middle, ZOOM_STEP),
+            Action::ZoomOut => self.view.zoom_at(middle, 1.0 / ZOOM_STEP),
             Action::Inspector => self.panel_pressed(Panels::INSPECTOR),
             Action::UnderTheHood => self.panel_pressed(Panels::UNDER_THE_HOOD),
             Action::Devices => self.panel_pressed(Panels::DEVICES),
@@ -1317,7 +1310,8 @@ impl App {
             return;
         }
         match wheel {
-            Wheel::Lines(y) => self.view.zoom_at(self.pointer_at, WHEEL.powf(y * 120.0)),
+            // `zoom-step` a step, a part of a step by as much of it (BEHAVIOR-ENGINE-NAV-01)
+            Wheel::Lines(y) => self.view.zoom_at(self.pointer_at, ZOOM_STEP.powf(y)),
             Wheel::Pixels(by) => self.view.move_by(by),
         }
         self.tip = None;
