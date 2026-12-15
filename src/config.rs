@@ -378,52 +378,24 @@ pub fn read_settings(path: &Path) -> Read<Settings> {
             )),
         }
     }
-    if let Some(v) = at(&table, "text.hinting") {
-        match v.as_bool() {
-            Some(b) => settings.text_hinting = b,
-            None => notices.push(setting_set_aside(
-                path,
-                "text.hinting",
-                v,
-                "true or false",
-                "false",
-            )),
-        }
-    }
-    if let Some(v) = at(&table, "render.shadows") {
-        match v.as_bool() {
-            Some(b) => settings.render_shadows = b,
-            None => notices.push(setting_set_aside(
-                path,
-                "render.shadows",
-                v,
-                "true or false",
-                "true",
-            )),
-        }
-    }
-    if let Some(v) = at(&table, "render.scene_light") {
-        match v.as_bool() {
-            Some(b) => settings.render_scene_light = b,
-            None => notices.push(setting_set_aside(
-                path,
-                "render.scene_light",
-                v,
-                "true or false",
-                "true",
-            )),
-        }
-    }
-    if let Some(v) = at(&table, "render.smoothing") {
-        match v.as_bool() {
-            Some(b) => settings.render_smoothing = b,
-            None => notices.push(setting_set_aside(
-                path,
-                "render.smoothing",
-                v,
-                "true or false",
-                "true",
-            )),
+    // true or false: what can't be used set aside for the default, which the field still holds
+    for (key, value) in [
+        ("text.hinting", &mut settings.text_hinting),
+        ("render.shadows", &mut settings.render_shadows),
+        ("render.scene_light", &mut settings.render_scene_light),
+        ("render.smoothing", &mut settings.render_smoothing),
+    ] {
+        if let Some(v) = at(&table, key) {
+            match v.as_bool() {
+                Some(b) => *value = b,
+                None => notices.push(setting_set_aside(
+                    path,
+                    key,
+                    v,
+                    "true or false",
+                    &value.to_string(),
+                )),
+            }
         }
     }
     Read {
