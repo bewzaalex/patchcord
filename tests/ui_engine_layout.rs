@@ -727,6 +727,86 @@ fn ui_engine_layout_06() {
     assert_eq!(moved(&before, &after), vec![500]);
     assert!(after.places[&500].y > after.not_linked.unwrap());
 
+    // the microphone under «not linked» starts playing to HDMI: it goes to HDMI's chain as a
+    // new node, its place under the line left empty; the others stay, the camera under the
+    // line moved down with it where HDMI's row grows
+    let g = rows().link(900, (600, 601), (500, 501), "active").graph();
+    let after = before.update(&g);
+    assert_eq!(after.rows[&600], row(500), "in HDMI's row");
+    assert!(after.places[&600].y < after.not_linked.unwrap());
+    let down = after.not_linked.unwrap() - before.not_linked.unwrap();
+    for (id, p) in &before.places {
+        let q = after.places[id];
+        if *id != 600 {
+            let by = if before.rows.contains_key(id) {
+                0.0
+            } else {
+                down
+            };
+            assert_eq!((q.x, q.y), (p.x, p.y + by), "node {id}");
+        }
+    }
+    assert!(
+        !after
+            .places
+            .iter()
+            .any(|(id, q)| !after.rows.contains_key(id) && q.x == before.places[&600].x),
+        "its place under the line left empty"
+    );
+
+    // a recorder comes and records the camera under «not linked»: a row of their own under the
+    // others, chain-gap under the lowest; the chains stay, the microphone under the line moved
+    // down with it
+    let g = rows()
+        .node(
+            800,
+            json!({ "media.class": "Stream/Input/Audio", "node.name": "recorder" }),
+        )
+        .audio(801, 800, "input", "input_FL", "FL")
+        .link(802, (700, 701), (800, 801), "active")
+        .graph();
+    let after = before.update(&g);
+    let down = after.not_linked.unwrap() - before.not_linked.unwrap();
+    for (id, p) in &before.places {
+        let q = after.places[id];
+        if *id != 700 {
+            let by = if before.rows.contains_key(id) {
+                0.0
+            } else {
+                down
+            };
+            assert_eq!((q.x, q.y), (p.x, p.y + by), "node {id}");
+        }
+    }
+    assert_eq!(after.rows[&700], after.rows[&800], "one row");
+    let lowest = before
+        .rows
+        .keys()
+        .map(|id| before.places[id].y + before.places[id].height)
+        .fold(0.0, f32::max);
+    let top = after.places[&700].y.min(after.places[&800].y);
+    assert_eq!(top, lowest + CHAIN_GAP, "chain-gap under the lowest row");
+
+    // a stream appears, not yet linked, its id lower than all: the first free place under «not
+    // linked», beside the camera, not first by id; the others stay
+    let g = rows()
+        .node(
+            5,
+            json!({ "media.class": "Stream/Output/Audio", "node.name": "stream" }),
+        )
+        .audio(6, 5, "output", "output_FL", "FL")
+        .graph();
+    let after = before.update(&g);
+    assert_eq!(moved(&before, &after), Vec::<u32>::new());
+    assert_eq!(
+        after.places[&5].y, before.places[&600].y,
+        "in the first row"
+    );
+    assert!(
+        after.places[&5].x > before.places[&700].x,
+        "after the others"
+    );
+
     // a program whose link to the headphones would pass under Easy Effects wherever it stood
     // in the row: right under the row, never further (seen live)
     let ee = || {
