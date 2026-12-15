@@ -570,7 +570,9 @@ Cases:
 - Bitwig's return from an EQ, a loop: it may pass across a block on its way back.
 
 Acceptance: test `ui_engine_layout_03` on the test graphs: every block at a whole position,
-no link that isn't a loop under a block it doesn't end at.
+no link that isn't a loop under a block it doesn't end at; no block that, moved alone to
+another free whole position of its column with no wrong made, would have its links shorter
+or its chain higher; the graph's objects given in another order, the same places.
 
 ### UI-ENGINE-LAYOUT-04 — Clear of other ports
 
