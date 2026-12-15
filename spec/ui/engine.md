@@ -452,7 +452,8 @@ changes, UI-ENGINE-LAYOUT-06 places them), each row as many
 line. Whether a node
 runs is not shown by where it stands: its links show it (UI-ENGINE-LINK-03).
 
-A group (MODEL-GRAPH-REL-02) counts as linked, so it is never split.
+A group (MODEL-GRAPH-REL-02) on the graph, two or more of its nodes (UI-ENGINE-AREA-03), counts
+as linked, so it is never split.
 
 Cases:
 - Firefox playing into an EQ that plays to the Scarlett, and Spotify paused into HDMI: two
