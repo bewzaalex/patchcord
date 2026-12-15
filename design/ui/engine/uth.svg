@@ -157,6 +157,12 @@
 <path d="M646.8,563.5 H706.0 A8,8 0 0 1 706.0,579.5 H646.8 Z" fill="#363a41"/>
 <circle cx="646" cy="571.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="656" y="575.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_FR</text>
+<path d="M875.2,546.5 H804.5 A8,8 0 0 0 804.5,562.5 H875.2 Z" fill="#363a41"/>
+<circle cx="876" cy="554.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="866" y="558.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M875.2,563.5 H804.5 A8,8 0 0 0 804.5,579.5 H875.2 Z" fill="#363a41"/>
+<circle cx="876" cy="571.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="866" y="575.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
 <rect x="66" y="637" width="230" height="69" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
 <text x="78" y="654" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Integrated Camera (V4L2)</text>
 <text x="78" y="668" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">60 · Video/Source</text>
@@ -239,6 +245,9 @@
 <path d="M356.8,980.5 H427.5 A8,8 0 0 1 427.5,996.5 H356.8 Z" fill="#363a41"/>
 <circle cx="356" cy="988.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
 <text x="366" y="992.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
+<path d="M585.2,980.5 H503.0 A8,8 0 0 0 503.0,996.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="988.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="992.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_MONO</text>
 </g></g>
 <defs><filter id="softu60" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="10"/></filter><clipPath id="shadeu60"><rect x="36" y="120" width="1448" height="606"/></clipPath></defs>
 <g clip-path="url(#shadeu60)"><g opacity=".8" filter="url(#softu60)"><rect x="36" y="396" width="1448" height="330" fill="#000"/></g></g>
@@ -577,6 +586,8 @@
 <rect x="646" y="1209" width="230" height="86" rx="6" fill="url(#lightgvp830)"/><rect x="646" y="1209" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
 <circle cx="646" cy="1264.5" r="5.5" fill="url(#lightgvp830)"/>
 <circle cx="646" cy="1281.5" r="5.5" fill="url(#lightgvp830)"/>
+<circle cx="876" cy="1264.5" r="5.5" fill="url(#lightgvp830)"/>
+<circle cx="876" cy="1281.5" r="5.5" fill="url(#lightgvp830)"/>
 <g opacity="0.25">
 <rect x="646" y="1209" width="230" height="86" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="658" y="1226" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">OBS Studio</text>
@@ -588,6 +599,12 @@
 <path d="M646.8,1273.5 H706.0 A8,8 0 0 1 706.0,1289.5 H646.8 Z" fill="#363a41"/>
 <circle cx="646" cy="1281.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
 <text x="656" y="1285.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_FR</text>
+<path d="M875.2,1256.5 H804.5 A8,8 0 0 0 804.5,1272.5 H875.2 Z" fill="#363a41"/>
+<circle cx="876" cy="1264.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
+<text x="866" y="1268.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M875.2,1273.5 H804.5 A8,8 0 0 0 804.5,1289.5 H875.2 Z" fill="#363a41"/>
+<circle cx="876" cy="1281.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
+<text x="866" y="1285.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
 </g>
 <rect x="66" y="1347" width="230" height="69" rx="6" fill="url(#lightgvp830)"/><rect x="66" y="1347" width="230" height="69" rx="6" fill="#2b2e34" opacity="0.25"/>
 <circle cx="296" cy="1402.5" r="5.5" fill="url(#lightgvp830)"/>
@@ -703,6 +720,7 @@
 </g>
 <rect x="356" y="1643" width="230" height="69" rx="6" fill="url(#lightgvp830)"/><rect x="356" y="1643" width="230" height="69" rx="6" fill="#2b2e34" opacity="0.25"/>
 <circle cx="356" cy="1698.5" r="5.5" fill="url(#lightgvp830)"/>
+<circle cx="586" cy="1698.5" r="5.5" fill="url(#lightgvp830)"/>
 <g opacity="0.25">
 <rect x="356" y="1643" width="230" height="69" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="368" y="1660" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Discord</text>
@@ -711,6 +729,9 @@
 <path d="M356.8,1690.5 H427.5 A8,8 0 0 1 427.5,1706.5 H356.8 Z" fill="#363a41"/>
 <circle cx="356" cy="1698.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
 <text x="366" y="1702.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
+<path d="M585.2,1690.5 H503.0 A8,8 0 0 0 503.0,1706.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="1698.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="1702.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_MONO</text>
 </g>
 </g></g>
 <defs><filter id="softu770" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="10"/></filter><clipPath id="shadeu770"><rect x="36" y="830" width="1448" height="606"/></clipPath></defs>
@@ -1032,6 +1053,12 @@
 <path d="M646.8,1983.5 H706.0 A8,8 0 0 1 706.0,1999.5 H646.8 Z" fill="#363a41"/>
 <circle cx="646" cy="1991.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="656" y="1995.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_FR</text>
+<path d="M875.2,1966.5 H804.5 A8,8 0 0 0 804.5,1982.5 H875.2 Z" fill="#363a41"/>
+<circle cx="876" cy="1974.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="866" y="1978.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M875.2,1983.5 H804.5 A8,8 0 0 0 804.5,1999.5 H875.2 Z" fill="#363a41"/>
+<circle cx="876" cy="1991.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="866" y="1995.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
 <rect x="66" y="2057" width="230" height="69" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
 <text x="78" y="2074" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Integrated Camera (V4L2)</text>
 <text x="78" y="2088" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">60 · Video/Source</text>
@@ -1114,6 +1141,9 @@
 <path d="M356.8,2400.5 H427.5 A8,8 0 0 1 427.5,2416.5 H356.8 Z" fill="#363a41"/>
 <circle cx="356" cy="2408.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
 <text x="366" y="2412.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
+<path d="M585.2,2400.5 H503.0 A8,8 0 0 0 503.0,2416.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="2408.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="2412.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_MONO</text>
 </g></g>
 <defs><filter id="softu1480" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="10"/></filter><clipPath id="shadeu1480"><rect x="36" y="1540" width="1448" height="606"/></clipPath></defs>
 <g clip-path="url(#shadeu1480)"><g opacity=".8" filter="url(#softu1480)"><rect x="36" y="1816" width="1448" height="330" fill="#000"/></g></g>
@@ -1445,6 +1475,12 @@
 <path d="M646.8,2693.5 H706.0 A8,8 0 0 1 706.0,2709.5 H646.8 Z" fill="#363a41"/>
 <circle cx="646" cy="2701.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="656" y="2705.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_FR</text>
+<path d="M875.2,2676.5 H804.5 A8,8 0 0 0 804.5,2692.5 H875.2 Z" fill="#363a41"/>
+<circle cx="876" cy="2684.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="866" y="2688.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M875.2,2693.5 H804.5 A8,8 0 0 0 804.5,2709.5 H875.2 Z" fill="#363a41"/>
+<circle cx="876" cy="2701.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="866" y="2705.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
 <rect x="66" y="2767" width="230" height="69" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
 <text x="78" y="2784" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Integrated Camera (V4L2)</text>
 <text x="78" y="2798" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">60 · Video/Source</text>
@@ -1527,6 +1563,9 @@
 <path d="M356.8,3110.5 H427.5 A8,8 0 0 1 427.5,3126.5 H356.8 Z" fill="#363a41"/>
 <circle cx="356" cy="3118.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
 <text x="366" y="3122.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
+<path d="M585.2,3110.5 H503.0 A8,8 0 0 0 503.0,3126.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="3118.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="3122.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_MONO</text>
 </g></g>
 <defs><filter id="softu2190" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="10"/></filter><clipPath id="shadeu2190"><rect x="36" y="2250" width="1448" height="606"/></clipPath></defs>
 <g clip-path="url(#shadeu2190)"><g opacity=".8" filter="url(#softu2190)"><rect x="36" y="2526" width="1448" height="330" fill="#000"/></g></g>
@@ -1810,6 +1849,12 @@
 <path d="M646.8,3403.5 H706.0 A8,8 0 0 1 706.0,3419.5 H646.8 Z" fill="#363a41"/>
 <circle cx="646" cy="3411.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="656" y="3415.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_FR</text>
+<path d="M875.2,3386.5 H804.5 A8,8 0 0 0 804.5,3402.5 H875.2 Z" fill="#363a41"/>
+<circle cx="876" cy="3394.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="866" y="3398.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M875.2,3403.5 H804.5 A8,8 0 0 0 804.5,3419.5 H875.2 Z" fill="#363a41"/>
+<circle cx="876" cy="3411.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="866" y="3415.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
 <rect x="66" y="3477" width="230" height="69" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
 <text x="78" y="3494" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Integrated Camera (V4L2)</text>
 <text x="78" y="3508" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">60 · Video/Source</text>
@@ -1892,6 +1937,9 @@
 <path d="M356.8,3820.5 H427.5 A8,8 0 0 1 427.5,3836.5 H356.8 Z" fill="#363a41"/>
 <circle cx="356" cy="3828.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
 <text x="366" y="3832.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
+<path d="M585.2,3820.5 H503.0 A8,8 0 0 0 503.0,3836.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="3828.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="3832.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_MONO</text>
 </g></g>
 <defs><filter id="softu2900" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="10"/></filter><clipPath id="shadeu2900"><rect x="36" y="2960" width="1448" height="606"/></clipPath></defs>
 <g clip-path="url(#shadeu2900)"><g opacity=".8" filter="url(#softu2900)"><rect x="36" y="3236" width="1448" height="330" fill="#000"/></g></g>
@@ -2151,6 +2199,12 @@
 <path d="M646.8,4113.5 H706.0 A8,8 0 0 1 706.0,4129.5 H646.8 Z" fill="#363a41"/>
 <circle cx="646" cy="4121.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="656" y="4125.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_FR</text>
+<path d="M875.2,4096.5 H804.5 A8,8 0 0 0 804.5,4112.5 H875.2 Z" fill="#363a41"/>
+<circle cx="876" cy="4104.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="866" y="4108.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M875.2,4113.5 H804.5 A8,8 0 0 0 804.5,4129.5 H875.2 Z" fill="#363a41"/>
+<circle cx="876" cy="4121.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="866" y="4125.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
 <rect x="66" y="4187" width="230" height="69" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
 <text x="78" y="4204" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Integrated Camera (V4L2)</text>
 <text x="78" y="4218" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">60 · Video/Source</text>
@@ -2233,6 +2287,9 @@
 <path d="M356.8,4530.5 H427.5 A8,8 0 0 1 427.5,4546.5 H356.8 Z" fill="#363a41"/>
 <circle cx="356" cy="4538.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
 <text x="366" y="4542.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
+<path d="M585.2,4530.5 H503.0 A8,8 0 0 0 503.0,4546.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="4538.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="4542.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_MONO</text>
 </g></g>
 <defs><filter id="softu3610" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="10"/></filter><clipPath id="shadeu3610"><rect x="36" y="3670" width="1448" height="606"/></clipPath></defs>
 <g clip-path="url(#shadeu3610)"><g opacity=".8" filter="url(#softu3610)"><rect x="36" y="3946" width="1448" height="330" fill="#000"/></g></g>
@@ -2476,6 +2533,12 @@
 <path d="M646.8,4823.5 H706.0 A8,8 0 0 1 706.0,4839.5 H646.8 Z" fill="#363a41"/>
 <circle cx="646" cy="4831.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="656" y="4835.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_FR</text>
+<path d="M875.2,4806.5 H804.5 A8,8 0 0 0 804.5,4822.5 H875.2 Z" fill="#363a41"/>
+<circle cx="876" cy="4814.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="866" y="4818.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M875.2,4823.5 H804.5 A8,8 0 0 0 804.5,4839.5 H875.2 Z" fill="#363a41"/>
+<circle cx="876" cy="4831.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="866" y="4835.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
 <rect x="66" y="4897" width="230" height="69" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
 <text x="78" y="4914" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Integrated Camera (V4L2)</text>
 <text x="78" y="4928" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">60 · Video/Source</text>
@@ -2558,6 +2621,9 @@
 <path d="M356.8,5240.5 H427.5 A8,8 0 0 1 427.5,5256.5 H356.8 Z" fill="#363a41"/>
 <circle cx="356" cy="5248.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
 <text x="366" y="5252.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
+<path d="M585.2,5240.5 H503.0 A8,8 0 0 0 503.0,5256.5 H585.2 Z" fill="#363a41"/>
+<circle cx="586" cy="5248.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="576" y="5252.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_MONO</text>
 </g></g>
 <defs><filter id="softu4320" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="10"/></filter><clipPath id="shadeu4320"><rect x="36" y="4380" width="1448" height="606"/></clipPath></defs>
 <g clip-path="url(#shadeu4320)"><g opacity=".8" filter="url(#softu4320)"><rect x="36" y="4656" width="1448" height="330" fill="#000"/></g></g>

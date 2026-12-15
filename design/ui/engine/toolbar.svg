@@ -156,6 +156,12 @@
 <path d="M650.8,541.5 H710.0 A8,8 0 0 1 710.0,557.5 H650.8 Z" fill="#363a41"/>
 <circle cx="650" cy="549.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="660" y="553.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_FR</text>
+<path d="M879.2,524.5 H808.5 A8,8 0 0 0 808.5,540.5 H879.2 Z" fill="#363a41"/>
+<circle cx="880" cy="532.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="870" y="536.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M879.2,541.5 H808.5 A8,8 0 0 0 808.5,557.5 H879.2 Z" fill="#363a41"/>
+<circle cx="880" cy="549.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="870" y="553.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
 <rect x="70" y="615" width="230" height="69" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
 <text x="82" y="632" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Integrated Camera (V4L2)</text>
 <text x="82" y="646" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">60 · Video/Source</text>
@@ -238,6 +244,9 @@
 <path d="M360.8,958.5 H431.5 A8,8 0 0 1 431.5,974.5 H360.8 Z" fill="#363a41"/>
 <circle cx="360" cy="966.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
 <text x="370" y="970.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
+<path d="M589.2,958.5 H507.0 A8,8 0 0 0 507.0,974.5 H589.2 Z" fill="#363a41"/>
+<circle cx="590" cy="966.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="580" y="970.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_MONO</text>
 <rect x="40" y="104" width="1280" height="24" fill="#202226"/>
 <line x1="40" y1="128" x2="1320" y2="128" stroke="#3a3e46"/>
 <g transform="translate(52,109.0) scale(0.875)">
@@ -289,10 +298,10 @@
 <rect x="40" y="104" width="1280" height="254" rx="6" fill="none" stroke="#3a3e46"/>
 <rect x="20" y="402" width="1320" height="322" rx="8" fill="#1d1f23" stroke="#3a3e46"/>
 <text x="36" y="424" font-family="JetBrains Mono, monospace" font-size="11" fill="#d99a3c" letter-spacing="1">2 · THE POINTER OVER UNDO: WHAT IT WILL UNDO, EXACTLY, AND ITS KEY</text>
-<clipPath id="c291_446"><rect x="40" y="446" width="1280" height="254" rx="6"/></clipPath>
-<g clip-path="url(#c291_446)">
-<defs><radialGradient id="lightc291_446" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgc291_446" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(40,470) scale(1280,230)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
-<rect x="40" y="470" width="1280" height="230" fill="url(#lightc291_446)"/>
+<clipPath id="c300_446"><rect x="40" y="446" width="1280" height="254" rx="6"/></clipPath>
+<g clip-path="url(#c300_446)">
+<defs><radialGradient id="lightc300_446" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgc300_446" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(40,470) scale(1280,230)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
+<rect x="40" y="470" width="1280" height="230" fill="url(#lightc300_446)"/>
 <text x="40" y="1219" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
 <line x1="40" y1="1227" x2="1460" y2="1227" stroke="#3a3e46"/>
 <path d="M652,450 H650 A8,8 0 0 0 642,458 V548 A8,8 0 0 0 650,556 H1170 A8,8 0 0 0 1178,548 V458 A8,8 0 0 0 1170,450 H900.5" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
@@ -441,6 +450,12 @@
 <path d="M650.8,883.5 H710.0 A8,8 0 0 1 710.0,899.5 H650.8 Z" fill="#363a41"/>
 <circle cx="650" cy="891.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="660" y="895.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_FR</text>
+<path d="M879.2,866.5 H808.5 A8,8 0 0 0 808.5,882.5 H879.2 Z" fill="#363a41"/>
+<circle cx="880" cy="874.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="870" y="878.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M879.2,883.5 H808.5 A8,8 0 0 0 808.5,899.5 H879.2 Z" fill="#363a41"/>
+<circle cx="880" cy="891.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="870" y="895.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
 <rect x="70" y="957" width="230" height="69" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
 <text x="82" y="974" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Integrated Camera (V4L2)</text>
 <text x="82" y="988" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">60 · Video/Source</text>
@@ -503,8 +518,8 @@
 <path d="M589.2,1159.5 H518.5 A8,8 0 0 0 518.5,1175.5 H589.2 Z" fill="#363a41"/>
 <circle cx="590" cy="1167.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="580" y="1171.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
-<circle cx="475.0" cy="1132.0" r="11" fill="#ff3b3b" stroke="url(#lightgc291_446)" stroke-width="2"/>
-<path d="M470.5,1127.5 L479.5,1136.5 M479.5,1127.5 L470.5,1136.5" stroke="url(#lightgc291_446)" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="475.0" cy="1132.0" r="11" fill="#ff3b3b" stroke="url(#lightgc300_446)" stroke-width="2"/>
+<path d="M470.5,1127.5 L479.5,1136.5 M479.5,1127.5 L470.5,1136.5" stroke="url(#lightgc300_446)" stroke-width="2.4" stroke-linecap="round"/>
 <rect x="372.625" y="1147.0" width="204.75" height="17" rx="4" fill="#0f1013" stroke="#ff3b3b"/>
 <text x="475.0" y="1159.0" font-family="Inter, sans-serif" font-size="10" fill="#ff3b3b" text-anchor="middle">error changing node state: Device or reso…</text>
 <rect x="70" y="1253" width="230" height="86" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
@@ -523,6 +538,9 @@
 <path d="M360.8,1300.5 H431.5 A8,8 0 0 1 431.5,1316.5 H360.8 Z" fill="#363a41"/>
 <circle cx="360" cy="1308.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
 <text x="370" y="1312.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
+<path d="M589.2,1300.5 H507.0 A8,8 0 0 0 507.0,1316.5 H589.2 Z" fill="#363a41"/>
+<circle cx="590" cy="1308.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="580" y="1312.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_MONO</text>
 <rect x="40" y="446" width="1280" height="24" fill="#202226"/>
 <line x1="40" y1="470" x2="1320" y2="470" stroke="#3a3e46"/>
 <g transform="translate(52,451.0) scale(0.875)">
@@ -578,10 +596,10 @@
 <rect x="40" y="446" width="1280" height="254" rx="6" fill="none" stroke="#3a3e46"/>
 <rect x="20" y="744" width="1320" height="322" rx="8" fill="#1d1f23" stroke="#3a3e46"/>
 <text x="36" y="766" font-family="JetBrains Mono, monospace" font-size="11" fill="#d99a3c" letter-spacing="1">3 · THE POINTER OVER REDO: WHAT IT WILL DO AGAIN</text>
-<clipPath id="c580_788"><rect x="40" y="788" width="1280" height="254" rx="6"/></clipPath>
-<g clip-path="url(#c580_788)">
-<defs><radialGradient id="lightc580_788" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgc580_788" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(40,812) scale(1280,230)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
-<rect x="40" y="812" width="1280" height="230" fill="url(#lightc580_788)"/>
+<clipPath id="c598_788"><rect x="40" y="788" width="1280" height="254" rx="6"/></clipPath>
+<g clip-path="url(#c598_788)">
+<defs><radialGradient id="lightc598_788" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgc598_788" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(40,812) scale(1280,230)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
+<rect x="40" y="812" width="1280" height="230" fill="url(#lightc598_788)"/>
 <text x="40" y="1561" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
 <line x1="40" y1="1569" x2="1460" y2="1569" stroke="#3a3e46"/>
 <path d="M652,792 H650 A8,8 0 0 0 642,800 V890 A8,8 0 0 0 650,898 H1170 A8,8 0 0 0 1178,890 V800 A8,8 0 0 0 1170,792 H900.5" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
@@ -730,6 +748,12 @@
 <path d="M650.8,1225.5 H710.0 A8,8 0 0 1 710.0,1241.5 H650.8 Z" fill="#363a41"/>
 <circle cx="650" cy="1233.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="660" y="1237.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_FR</text>
+<path d="M879.2,1208.5 H808.5 A8,8 0 0 0 808.5,1224.5 H879.2 Z" fill="#363a41"/>
+<circle cx="880" cy="1216.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="870" y="1220.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M879.2,1225.5 H808.5 A8,8 0 0 0 808.5,1241.5 H879.2 Z" fill="#363a41"/>
+<circle cx="880" cy="1233.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="870" y="1237.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
 <rect x="70" y="1299" width="230" height="69" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
 <text x="82" y="1316" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Integrated Camera (V4L2)</text>
 <text x="82" y="1330" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">60 · Video/Source</text>
@@ -792,8 +816,8 @@
 <path d="M589.2,1501.5 H518.5 A8,8 0 0 0 518.5,1517.5 H589.2 Z" fill="#363a41"/>
 <circle cx="590" cy="1509.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="580" y="1513.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
-<circle cx="475.0" cy="1474.0" r="11" fill="#ff3b3b" stroke="url(#lightgc580_788)" stroke-width="2"/>
-<path d="M470.5,1469.5 L479.5,1478.5 M479.5,1469.5 L470.5,1478.5" stroke="url(#lightgc580_788)" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="475.0" cy="1474.0" r="11" fill="#ff3b3b" stroke="url(#lightgc598_788)" stroke-width="2"/>
+<path d="M470.5,1469.5 L479.5,1478.5 M479.5,1469.5 L470.5,1478.5" stroke="url(#lightgc598_788)" stroke-width="2.4" stroke-linecap="round"/>
 <rect x="372.625" y="1489.0" width="204.75" height="17" rx="4" fill="#0f1013" stroke="#ff3b3b"/>
 <text x="475.0" y="1501.0" font-family="Inter, sans-serif" font-size="10" fill="#ff3b3b" text-anchor="middle">error changing node state: Device or reso…</text>
 <rect x="70" y="1595" width="230" height="86" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
@@ -812,6 +836,9 @@
 <path d="M360.8,1642.5 H431.5 A8,8 0 0 1 431.5,1658.5 H360.8 Z" fill="#363a41"/>
 <circle cx="360" cy="1650.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
 <text x="370" y="1654.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
+<path d="M589.2,1642.5 H507.0 A8,8 0 0 0 507.0,1658.5 H589.2 Z" fill="#363a41"/>
+<circle cx="590" cy="1650.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="580" y="1654.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_MONO</text>
 <rect x="40" y="788" width="1280" height="24" fill="#202226"/>
 <line x1="40" y1="812" x2="1320" y2="812" stroke="#3a3e46"/>
 <g transform="translate(52,793.0) scale(0.875)">
@@ -867,10 +894,10 @@
 <rect x="40" y="788" width="1280" height="254" rx="6" fill="none" stroke="#3a3e46"/>
 <rect x="20" y="1086" width="1320" height="322" rx="8" fill="#1d1f23" stroke="#3a3e46"/>
 <text x="36" y="1108" font-family="JetBrains Mono, monospace" font-size="11" fill="#d99a3c" letter-spacing="1">4 · NOTHING TO REDO: ITS ICON DIMMED, AND THE POINTER OVER IT SAYS SO</text>
-<clipPath id="c869_1130"><rect x="40" y="1130" width="1280" height="254" rx="6"/></clipPath>
-<g clip-path="url(#c869_1130)">
-<defs><radialGradient id="lightc869_1130" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgc869_1130" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(40,1154) scale(1280,230)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
-<rect x="40" y="1154" width="1280" height="230" fill="url(#lightc869_1130)"/>
+<clipPath id="c896_1130"><rect x="40" y="1130" width="1280" height="254" rx="6"/></clipPath>
+<g clip-path="url(#c896_1130)">
+<defs><radialGradient id="lightc896_1130" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgc896_1130" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(40,1154) scale(1280,230)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
+<rect x="40" y="1154" width="1280" height="230" fill="url(#lightc896_1130)"/>
 <text x="40" y="1903" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
 <line x1="40" y1="1911" x2="1460" y2="1911" stroke="#3a3e46"/>
 <path d="M652,1134 H650 A8,8 0 0 0 642,1142 V1232 A8,8 0 0 0 650,1240 H1170 A8,8 0 0 0 1178,1232 V1142 A8,8 0 0 0 1170,1134 H900.5" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
@@ -1019,6 +1046,12 @@
 <path d="M650.8,1567.5 H710.0 A8,8 0 0 1 710.0,1583.5 H650.8 Z" fill="#363a41"/>
 <circle cx="650" cy="1575.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="660" y="1579.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_FR</text>
+<path d="M879.2,1550.5 H808.5 A8,8 0 0 0 808.5,1566.5 H879.2 Z" fill="#363a41"/>
+<circle cx="880" cy="1558.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="870" y="1562.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M879.2,1567.5 H808.5 A8,8 0 0 0 808.5,1583.5 H879.2 Z" fill="#363a41"/>
+<circle cx="880" cy="1575.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="870" y="1579.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
 <rect x="70" y="1641" width="230" height="69" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
 <text x="82" y="1658" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Integrated Camera (V4L2)</text>
 <text x="82" y="1672" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">60 · Video/Source</text>
@@ -1081,8 +1114,8 @@
 <path d="M589.2,1843.5 H518.5 A8,8 0 0 0 518.5,1859.5 H589.2 Z" fill="#363a41"/>
 <circle cx="590" cy="1851.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="580" y="1855.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
-<circle cx="475.0" cy="1816.0" r="11" fill="#ff3b3b" stroke="url(#lightgc869_1130)" stroke-width="2"/>
-<path d="M470.5,1811.5 L479.5,1820.5 M479.5,1811.5 L470.5,1820.5" stroke="url(#lightgc869_1130)" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="475.0" cy="1816.0" r="11" fill="#ff3b3b" stroke="url(#lightgc896_1130)" stroke-width="2"/>
+<path d="M470.5,1811.5 L479.5,1820.5 M479.5,1811.5 L470.5,1820.5" stroke="url(#lightgc896_1130)" stroke-width="2.4" stroke-linecap="round"/>
 <rect x="372.625" y="1831.0" width="204.75" height="17" rx="4" fill="#0f1013" stroke="#ff3b3b"/>
 <text x="475.0" y="1843.0" font-family="Inter, sans-serif" font-size="10" fill="#ff3b3b" text-anchor="middle">error changing node state: Device or reso…</text>
 <rect x="70" y="1937" width="230" height="86" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
@@ -1101,6 +1134,9 @@
 <path d="M360.8,1984.5 H431.5 A8,8 0 0 1 431.5,2000.5 H360.8 Z" fill="#363a41"/>
 <circle cx="360" cy="1992.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
 <text x="370" y="1996.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
+<path d="M589.2,1984.5 H507.0 A8,8 0 0 0 507.0,2000.5 H589.2 Z" fill="#363a41"/>
+<circle cx="590" cy="1992.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="580" y="1996.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_MONO</text>
 <rect x="40" y="1130" width="1280" height="24" fill="#202226"/>
 <line x1="40" y1="1154" x2="1320" y2="1154" stroke="#3a3e46"/>
 <g transform="translate(52,1135.0) scale(0.875)">
@@ -1156,10 +1192,10 @@
 <rect x="40" y="1130" width="1280" height="254" rx="6" fill="none" stroke="#3a3e46"/>
 <rect x="20" y="1428" width="1320" height="322" rx="8" fill="#1d1f23" stroke="#3a3e46"/>
 <text x="36" y="1450" font-family="JetBrains Mono, monospace" font-size="11" fill="#d99a3c" letter-spacing="1">5 · THE FIND FIELD OPEN IN THE STRIP (CTRL+F, OR A CLICK ON IT), «FIREFOX» TYPED: THE MATCHES STAY, THE REST DIMMED</text>
-<clipPath id="c1158_1472"><rect x="40" y="1472" width="1280" height="254" rx="6"/></clipPath>
-<g clip-path="url(#c1158_1472)">
-<defs><radialGradient id="lightc1158_1472" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgc1158_1472" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(40,1496) scale(1280,230)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
-<rect x="40" y="1496" width="1280" height="230" fill="url(#lightc1158_1472)"/>
+<clipPath id="c1194_1472"><rect x="40" y="1472" width="1280" height="254" rx="6"/></clipPath>
+<g clip-path="url(#c1194_1472)">
+<defs><radialGradient id="lightc1194_1472" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgc1194_1472" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(40,1496) scale(1280,230)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
+<rect x="40" y="1496" width="1280" height="230" fill="url(#lightc1194_1472)"/>
 <text x="40" y="2245" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
 <line x1="40" y1="2253" x2="1460" y2="2253" stroke="#3a3e46"/>
 <g opacity="0.25">
@@ -1192,9 +1228,9 @@
 <path d="M1170,2055.5 C1210,2055.5 1190,2055.5 1230,2055.5" stroke="#8b9098" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3"/>
 <path d="M300,2176.5 C340,2176.5 320,2176.5 360,2176.5" stroke="#8b9098" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3"/>
 <path d="M300,2193.5 C340,2193.5 320,2193.5 360,2193.5" stroke="#8b9098" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3"/>
-<rect x="70" y="1600" width="230" height="86" rx="6" fill="url(#lightgc1158_1472)"/><rect x="70" y="1600" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
-<circle cx="300" cy="1655.5" r="5.5" fill="url(#lightgc1158_1472)"/>
-<circle cx="300" cy="1672.5" r="5.5" fill="url(#lightgc1158_1472)"/>
+<rect x="70" y="1600" width="230" height="86" rx="6" fill="url(#lightgc1194_1472)"/><rect x="70" y="1600" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
+<circle cx="300" cy="1655.5" r="5.5" fill="url(#lightgc1194_1472)"/>
+<circle cx="300" cy="1672.5" r="5.5" fill="url(#lightgc1194_1472)"/>
 <g opacity="0.25">
 <rect x="70" y="1600" width="230" height="86" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="82" y="1617" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Scarlett 2i2 USB Analog Stereo</text>
@@ -1206,8 +1242,8 @@
 <circle cx="300" cy="1672.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
 <text x="290" y="1676.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_FR</text>
 </g>
-<rect x="70" y="1712" width="230" height="69" rx="6" fill="url(#lightgc1158_1472)"/><rect x="70" y="1712" width="230" height="69" rx="6" fill="#2b2e34" opacity="0.25"/>
-<circle cx="300" cy="1767.5" r="5.5" fill="url(#lightgc1158_1472)"/>
+<rect x="70" y="1712" width="230" height="69" rx="6" fill="url(#lightgc1194_1472)"/><rect x="70" y="1712" width="230" height="69" rx="6" fill="#2b2e34" opacity="0.25"/>
+<circle cx="300" cy="1767.5" r="5.5" fill="url(#lightgc1194_1472)"/>
 <g opacity="0.25">
 <rect x="70" y="1712" width="230" height="69" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="82" y="1729" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Midi-Bridge</text>
@@ -1226,16 +1262,16 @@
 <path d="M299.2,1552.5 H234.25 A8,8 0 0 0 234.25,1568.5 H299.2 Z" fill="#363a41"/>
 <circle cx="300" cy="1560.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="290" y="1564.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
-<rect x="360" y="1600" width="230" height="137" rx="6" fill="url(#lightgc1158_1472)"/><rect x="360" y="1600" width="230" height="137" rx="6" fill="#2b2e34" opacity="0.25"/>
-<circle cx="360" cy="1655.5" r="5.5" fill="url(#lightgc1158_1472)"/>
-<circle cx="360" cy="1672.5" r="5.5" fill="url(#lightgc1158_1472)"/>
-<circle cx="360" cy="1689.5" r="5.5" fill="url(#lightgc1158_1472)"/>
-<circle cx="360" cy="1706.5" r="5.5" fill="url(#lightgc1158_1472)"/>
-<circle cx="360" cy="1723.5" r="5.5" fill="url(#lightgc1158_1472)"/>
-<circle cx="590" cy="1655.5" r="5.5" fill="url(#lightgc1158_1472)"/>
-<circle cx="590" cy="1672.5" r="5.5" fill="url(#lightgc1158_1472)"/>
-<circle cx="590" cy="1689.5" r="5.5" fill="url(#lightgc1158_1472)"/>
-<circle cx="590" cy="1706.5" r="5.5" fill="url(#lightgc1158_1472)"/>
+<rect x="360" y="1600" width="230" height="137" rx="6" fill="url(#lightgc1194_1472)"/><rect x="360" y="1600" width="230" height="137" rx="6" fill="#2b2e34" opacity="0.25"/>
+<circle cx="360" cy="1655.5" r="5.5" fill="url(#lightgc1194_1472)"/>
+<circle cx="360" cy="1672.5" r="5.5" fill="url(#lightgc1194_1472)"/>
+<circle cx="360" cy="1689.5" r="5.5" fill="url(#lightgc1194_1472)"/>
+<circle cx="360" cy="1706.5" r="5.5" fill="url(#lightgc1194_1472)"/>
+<circle cx="360" cy="1723.5" r="5.5" fill="url(#lightgc1194_1472)"/>
+<circle cx="590" cy="1655.5" r="5.5" fill="url(#lightgc1194_1472)"/>
+<circle cx="590" cy="1672.5" r="5.5" fill="url(#lightgc1194_1472)"/>
+<circle cx="590" cy="1689.5" r="5.5" fill="url(#lightgc1194_1472)"/>
+<circle cx="590" cy="1706.5" r="5.5" fill="url(#lightgc1194_1472)"/>
 <g opacity="0.25">
 <rect x="360" y="1600" width="230" height="137" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="372" y="1617" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Bitwig Studio</text>
@@ -1268,11 +1304,11 @@
 <circle cx="590" cy="1706.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
 <text x="580" y="1710.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">out_4</text>
 </g>
-<rect x="650" y="1488" width="230" height="86" rx="6" fill="url(#lightgc1158_1472)"/><rect x="650" y="1488" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
-<circle cx="650" cy="1543.5" r="5.5" fill="url(#lightgc1158_1472)"/>
-<circle cx="650" cy="1560.5" r="5.5" fill="url(#lightgc1158_1472)"/>
-<circle cx="880" cy="1543.5" r="5.5" fill="url(#lightgc1158_1472)"/>
-<circle cx="880" cy="1560.5" r="5.5" fill="url(#lightgc1158_1472)"/>
+<rect x="650" y="1488" width="230" height="86" rx="6" fill="url(#lightgc1194_1472)"/><rect x="650" y="1488" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
+<circle cx="650" cy="1543.5" r="5.5" fill="url(#lightgc1194_1472)"/>
+<circle cx="650" cy="1560.5" r="5.5" fill="url(#lightgc1194_1472)"/>
+<circle cx="880" cy="1543.5" r="5.5" fill="url(#lightgc1194_1472)"/>
+<circle cx="880" cy="1560.5" r="5.5" fill="url(#lightgc1194_1472)"/>
 <g opacity="0.25">
 <rect x="650" y="1488" width="230" height="86" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="662" y="1505" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Speakers EQ</text>
@@ -1290,9 +1326,9 @@
 <circle cx="880" cy="1560.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
 <text x="870" y="1564.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
 </g>
-<rect x="940" y="1488" width="230" height="86" rx="6" fill="url(#lightgc1158_1472)"/><rect x="940" y="1488" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
-<circle cx="1170" cy="1543.5" r="5.5" fill="url(#lightgc1158_1472)"/>
-<circle cx="1170" cy="1560.5" r="5.5" fill="url(#lightgc1158_1472)"/>
+<rect x="940" y="1488" width="230" height="86" rx="6" fill="url(#lightgc1194_1472)"/><rect x="940" y="1488" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
+<circle cx="1170" cy="1543.5" r="5.5" fill="url(#lightgc1194_1472)"/>
+<circle cx="1170" cy="1560.5" r="5.5" fill="url(#lightgc1194_1472)"/>
 <g opacity="0.25">
 <rect x="940" y="1488" width="230" height="86" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="952" y="1505" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Speakers EQ</text>
@@ -1305,11 +1341,11 @@
 <circle cx="1170" cy="1560.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
 <text x="1160" y="1564.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
 </g>
-<rect x="1230" y="1600" width="230" height="86" rx="6" fill="url(#lightgc1158_1472)"/><rect x="1230" y="1600" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
-<circle cx="1230" cy="1655.5" r="5.5" fill="url(#lightgc1158_1472)"/>
-<circle cx="1230" cy="1672.5" r="5.5" fill="url(#lightgc1158_1472)"/>
-<circle cx="1460" cy="1655.5" r="5.5" fill="url(#lightgc1158_1472)"/>
-<circle cx="1460" cy="1672.5" r="5.5" fill="url(#lightgc1158_1472)"/>
+<rect x="1230" y="1600" width="230" height="86" rx="6" fill="url(#lightgc1194_1472)"/><rect x="1230" y="1600" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
+<circle cx="1230" cy="1655.5" r="5.5" fill="url(#lightgc1194_1472)"/>
+<circle cx="1230" cy="1672.5" r="5.5" fill="url(#lightgc1194_1472)"/>
+<circle cx="1460" cy="1655.5" r="5.5" fill="url(#lightgc1194_1472)"/>
+<circle cx="1460" cy="1672.5" r="5.5" fill="url(#lightgc1194_1472)"/>
 <g opacity="0.25">
 <rect x="1230" y="1600" width="230" height="86" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="1242" y="1617" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Scarlett 2i2 USB Analog Stereo</text>
@@ -1327,9 +1363,9 @@
 <circle cx="1460" cy="1672.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
 <text x="1450" y="1676.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
 </g>
-<rect x="70" y="1845" width="230" height="69" rx="6" fill="url(#lightgc1158_1472)"/><rect x="70" y="1845" width="230" height="69" rx="6" fill="#2b2e34" opacity="0.25"/>
-<circle cx="70" cy="1900.5" r="5.5" fill="url(#lightgc1158_1472)"/>
-<circle cx="300" cy="1900.5" r="5.5" fill="url(#lightgc1158_1472)"/>
+<rect x="70" y="1845" width="230" height="69" rx="6" fill="url(#lightgc1194_1472)"/><rect x="70" y="1845" width="230" height="69" rx="6" fill="#2b2e34" opacity="0.25"/>
+<circle cx="70" cy="1900.5" r="5.5" fill="url(#lightgc1194_1472)"/>
+<circle cx="300" cy="1900.5" r="5.5" fill="url(#lightgc1194_1472)"/>
 <g opacity="0.25">
 <rect x="70" y="1845" width="230" height="69" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="82" y="1862" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Bluetooth internal capture st…</text>
@@ -1341,8 +1377,8 @@
 <circle cx="300" cy="1900.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
 <text x="290" y="1904.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_MONO</text>
 </g>
-<rect x="360" y="1845" width="230" height="69" rx="6" fill="url(#lightgc1158_1472)"/><rect x="360" y="1845" width="230" height="69" rx="6" fill="#2b2e34" opacity="0.25"/>
-<circle cx="590" cy="1900.5" r="5.5" fill="url(#lightgc1158_1472)"/>
+<rect x="360" y="1845" width="230" height="69" rx="6" fill="url(#lightgc1194_1472)"/><rect x="360" y="1845" width="230" height="69" rx="6" fill="#2b2e34" opacity="0.25"/>
+<circle cx="590" cy="1900.5" r="5.5" fill="url(#lightgc1194_1472)"/>
 <g opacity="0.25">
 <rect x="360" y="1845" width="230" height="69" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="372" y="1862" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">WH-1000XM4</text>
@@ -1351,9 +1387,11 @@
 <circle cx="590" cy="1900.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
 <text x="580" y="1904.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_MONO</text>
 </g>
-<rect x="650" y="1845" width="230" height="86" rx="6" fill="url(#lightgc1158_1472)"/><rect x="650" y="1845" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
-<circle cx="650" cy="1900.5" r="5.5" fill="url(#lightgc1158_1472)"/>
-<circle cx="650" cy="1917.5" r="5.5" fill="url(#lightgc1158_1472)"/>
+<rect x="650" y="1845" width="230" height="86" rx="6" fill="url(#lightgc1194_1472)"/><rect x="650" y="1845" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
+<circle cx="650" cy="1900.5" r="5.5" fill="url(#lightgc1194_1472)"/>
+<circle cx="650" cy="1917.5" r="5.5" fill="url(#lightgc1194_1472)"/>
+<circle cx="880" cy="1900.5" r="5.5" fill="url(#lightgc1194_1472)"/>
+<circle cx="880" cy="1917.5" r="5.5" fill="url(#lightgc1194_1472)"/>
 <g opacity="0.25">
 <rect x="650" y="1845" width="230" height="86" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="662" y="1862" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">OBS Studio</text>
@@ -1365,9 +1403,15 @@
 <path d="M650.8,1909.5 H710.0 A8,8 0 0 1 710.0,1925.5 H650.8 Z" fill="#363a41"/>
 <circle cx="650" cy="1917.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
 <text x="660" y="1921.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_FR</text>
+<path d="M879.2,1892.5 H808.5 A8,8 0 0 0 808.5,1908.5 H879.2 Z" fill="#363a41"/>
+<circle cx="880" cy="1900.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
+<text x="870" y="1904.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M879.2,1909.5 H808.5 A8,8 0 0 0 808.5,1925.5 H879.2 Z" fill="#363a41"/>
+<circle cx="880" cy="1917.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
+<text x="870" y="1921.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
 </g>
-<rect x="70" y="1983" width="230" height="69" rx="6" fill="url(#lightgc1158_1472)"/><rect x="70" y="1983" width="230" height="69" rx="6" fill="#2b2e34" opacity="0.25"/>
-<circle cx="300" cy="2038.5" r="5.5" fill="url(#lightgc1158_1472)"/>
+<rect x="70" y="1983" width="230" height="69" rx="6" fill="url(#lightgc1194_1472)"/><rect x="70" y="1983" width="230" height="69" rx="6" fill="#2b2e34" opacity="0.25"/>
+<circle cx="300" cy="2038.5" r="5.5" fill="url(#lightgc1194_1472)"/>
 <g opacity="0.25">
 <rect x="70" y="1983" width="230" height="69" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="82" y="2000" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Integrated Camera (V4L2)</text>
@@ -1383,9 +1427,9 @@
 <path d="M360.8,2030.5 H414.25 A8,8 0 0 1 414.25,2046.5 H360.8 Z" fill="#363a41"/>
 <circle cx="360" cy="2038.5" r="4.6" fill="#d979b5" stroke="#111215" stroke-width="1.8"/>
 <text x="370" y="2042.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_1</text>
-<rect x="940" y="1983" width="230" height="86" rx="6" fill="url(#lightgc1158_1472)"/><rect x="940" y="1983" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
-<circle cx="1170" cy="2038.5" r="5.5" fill="url(#lightgc1158_1472)"/>
-<circle cx="1170" cy="2055.5" r="5.5" fill="url(#lightgc1158_1472)"/>
+<rect x="940" y="1983" width="230" height="86" rx="6" fill="url(#lightgc1194_1472)"/><rect x="940" y="1983" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
+<circle cx="1170" cy="2038.5" r="5.5" fill="url(#lightgc1194_1472)"/>
+<circle cx="1170" cy="2055.5" r="5.5" fill="url(#lightgc1194_1472)"/>
 <g opacity="0.25">
 <rect x="940" y="1983" width="230" height="86" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="952" y="2000" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Spotify</text>
@@ -1397,11 +1441,11 @@
 <circle cx="1170" cy="2055.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
 <text x="1160" y="2059.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
 </g>
-<rect x="1230" y="1983" width="230" height="86" rx="6" fill="url(#lightgc1158_1472)"/><rect x="1230" y="1983" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
-<circle cx="1230" cy="2038.5" r="5.5" fill="url(#lightgc1158_1472)"/>
-<circle cx="1230" cy="2055.5" r="5.5" fill="url(#lightgc1158_1472)"/>
-<circle cx="1460" cy="2038.5" r="5.5" fill="url(#lightgc1158_1472)"/>
-<circle cx="1460" cy="2055.5" r="5.5" fill="url(#lightgc1158_1472)"/>
+<rect x="1230" y="1983" width="230" height="86" rx="6" fill="url(#lightgc1194_1472)"/><rect x="1230" y="1983" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
+<circle cx="1230" cy="2038.5" r="5.5" fill="url(#lightgc1194_1472)"/>
+<circle cx="1230" cy="2055.5" r="5.5" fill="url(#lightgc1194_1472)"/>
+<circle cx="1460" cy="2038.5" r="5.5" fill="url(#lightgc1194_1472)"/>
+<circle cx="1460" cy="2055.5" r="5.5" fill="url(#lightgc1194_1472)"/>
 <g opacity="0.25">
 <rect x="1230" y="1983" width="230" height="86" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="1242" y="2000" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Radeon HDMI / DisplayPort 1 O…</text>
@@ -1419,9 +1463,9 @@
 <circle cx="1460" cy="2055.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
 <text x="1450" y="2059.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
 </g>
-<rect x="70" y="2121" width="230" height="86" rx="6" fill="url(#lightgc1158_1472)"/><rect x="70" y="2121" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
-<circle cx="300" cy="2176.5" r="5.5" fill="url(#lightgc1158_1472)"/>
-<circle cx="300" cy="2193.5" r="5.5" fill="url(#lightgc1158_1472)"/>
+<rect x="70" y="2121" width="230" height="86" rx="6" fill="url(#lightgc1194_1472)"/><rect x="70" y="2121" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
+<circle cx="300" cy="2176.5" r="5.5" fill="url(#lightgc1194_1472)"/>
+<circle cx="300" cy="2193.5" r="5.5" fill="url(#lightgc1194_1472)"/>
 <g opacity="0.25">
 <rect x="70" y="2121" width="230" height="86" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="82" y="2138" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">mpv</text>
@@ -1434,11 +1478,11 @@
 <circle cx="300" cy="2193.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
 <text x="290" y="2197.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
 </g>
-<rect x="360" y="2121" width="230" height="86" rx="6" fill="url(#lightgc1158_1472)"/><rect x="360" y="2121" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
-<circle cx="360" cy="2176.5" r="5.5" fill="url(#lightgc1158_1472)"/>
-<circle cx="360" cy="2193.5" r="5.5" fill="url(#lightgc1158_1472)"/>
-<circle cx="590" cy="2176.5" r="5.5" fill="url(#lightgc1158_1472)"/>
-<circle cx="590" cy="2193.5" r="5.5" fill="url(#lightgc1158_1472)"/>
+<rect x="360" y="2121" width="230" height="86" rx="6" fill="url(#lightgc1194_1472)"/><rect x="360" y="2121" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
+<circle cx="360" cy="2176.5" r="5.5" fill="url(#lightgc1194_1472)"/>
+<circle cx="360" cy="2193.5" r="5.5" fill="url(#lightgc1194_1472)"/>
+<circle cx="590" cy="2176.5" r="5.5" fill="url(#lightgc1194_1472)"/>
+<circle cx="590" cy="2193.5" r="5.5" fill="url(#lightgc1194_1472)"/>
 <g opacity="0.25">
 <rect x="360" y="2121" width="230" height="86" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="372" y="2138" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">USB Audio Device Analog Stereo</text>
@@ -1455,14 +1499,14 @@
 <path d="M589.2,2185.5 H518.5 A8,8 0 0 0 518.5,2201.5 H589.2 Z" fill="#363a41"/>
 <circle cx="590" cy="2193.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
 <text x="580" y="2197.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
-<circle cx="475.0" cy="2158.0" r="11" fill="#ff3b3b" stroke="url(#lightgc1158_1472)" stroke-width="2"/>
-<path d="M470.5,2153.5 L479.5,2162.5 M479.5,2153.5 L470.5,2162.5" stroke="url(#lightgc1158_1472)" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="475.0" cy="2158.0" r="11" fill="#ff3b3b" stroke="url(#lightgc1194_1472)" stroke-width="2"/>
+<path d="M470.5,2153.5 L479.5,2162.5 M479.5,2153.5 L470.5,2162.5" stroke="url(#lightgc1194_1472)" stroke-width="2.4" stroke-linecap="round"/>
 <rect x="372.625" y="2173.0" width="204.75" height="17" rx="4" fill="#0f1013" stroke="#ff3b3b"/>
 <text x="475.0" y="2185.0" font-family="Inter, sans-serif" font-size="10" fill="#ff3b3b" text-anchor="middle">error changing node state: Device or reso…</text>
 </g>
-<rect x="70" y="2279" width="230" height="86" rx="6" fill="url(#lightgc1158_1472)"/><rect x="70" y="2279" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
-<circle cx="300" cy="2334.5" r="5.5" fill="url(#lightgc1158_1472)"/>
-<circle cx="300" cy="2351.5" r="5.5" fill="url(#lightgc1158_1472)"/>
+<rect x="70" y="2279" width="230" height="86" rx="6" fill="url(#lightgc1194_1472)"/><rect x="70" y="2279" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
+<circle cx="300" cy="2334.5" r="5.5" fill="url(#lightgc1194_1472)"/>
+<circle cx="300" cy="2351.5" r="5.5" fill="url(#lightgc1194_1472)"/>
 <g opacity="0.25">
 <rect x="70" y="2279" width="230" height="86" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="82" y="2296" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Built-in Audio Analog Stereo</text>
@@ -1474,8 +1518,9 @@
 <circle cx="300" cy="2351.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
 <text x="290" y="2355.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_FR</text>
 </g>
-<rect x="360" y="2279" width="230" height="69" rx="6" fill="url(#lightgc1158_1472)"/><rect x="360" y="2279" width="230" height="69" rx="6" fill="#2b2e34" opacity="0.25"/>
-<circle cx="360" cy="2334.5" r="5.5" fill="url(#lightgc1158_1472)"/>
+<rect x="360" y="2279" width="230" height="69" rx="6" fill="url(#lightgc1194_1472)"/><rect x="360" y="2279" width="230" height="69" rx="6" fill="#2b2e34" opacity="0.25"/>
+<circle cx="360" cy="2334.5" r="5.5" fill="url(#lightgc1194_1472)"/>
+<circle cx="590" cy="2334.5" r="5.5" fill="url(#lightgc1194_1472)"/>
 <g opacity="0.25">
 <rect x="360" y="2279" width="230" height="69" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="372" y="2296" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Discord</text>
@@ -1484,6 +1529,9 @@
 <path d="M360.8,2326.5 H431.5 A8,8 0 0 1 431.5,2342.5 H360.8 Z" fill="#363a41"/>
 <circle cx="360" cy="2334.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
 <text x="370" y="2338.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
+<path d="M589.2,2326.5 H507.0 A8,8 0 0 0 507.0,2342.5 H589.2 Z" fill="#363a41"/>
+<circle cx="590" cy="2334.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
+<text x="580" y="2338.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_MONO</text>
 </g>
 <rect x="40" y="1472" width="1280" height="24" fill="#202226"/>
 <line x1="40" y1="1496" x2="1320" y2="1496" stroke="#3a3e46"/>
@@ -1539,10 +1587,10 @@
 <rect x="40" y="1472" width="1280" height="254" rx="6" fill="none" stroke="#3a3e46"/>
 <rect x="20" y="1770" width="1320" height="528" rx="8" fill="#1d1f23" stroke="#3a3e46"/>
 <text x="36" y="1792" font-family="JetBrains Mono, monospace" font-size="11" fill="#d99a3c" letter-spacing="1">6 · THE INSPECTOR AND UNDER THE HOOD ON: BOTH UNDER THE STRIP, WHICH KEEPS THE WINDOW'S WIDTH; UNDER THE HOOD ITS WHOLE WIDTH</text>
-<clipPath id="c1541_1814"><rect x="40" y="1814" width="1280" height="460" rx="6"/></clipPath>
-<g clip-path="url(#c1541_1814)">
-<defs><radialGradient id="lightc1541_1814" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgc1541_1814" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(40,1838) scale(1280,436)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
-<rect x="40" y="1838" width="1280" height="436" fill="url(#lightc1541_1814)"/>
+<clipPath id="c1589_1814"><rect x="40" y="1814" width="1280" height="460" rx="6"/></clipPath>
+<g clip-path="url(#c1589_1814)">
+<defs><radialGradient id="lightc1589_1814" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgc1589_1814" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(40,1838) scale(1280,436)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
+<rect x="40" y="1838" width="1280" height="436" fill="url(#lightc1589_1814)"/>
 <text x="40" y="2587" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
 <line x1="40" y1="2595" x2="1460" y2="2595" stroke="#3a3e46"/>
 <path d="M652,1818 H650 A8,8 0 0 0 642,1826 V1916 A8,8 0 0 0 650,1924 H1170 A8,8 0 0 0 1178,1916 V1826 A8,8 0 0 0 1170,1818 H900.5" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
@@ -1691,6 +1739,12 @@
 <path d="M650.8,2251.5 H710.0 A8,8 0 0 1 710.0,2267.5 H650.8 Z" fill="#363a41"/>
 <circle cx="650" cy="2259.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="660" y="2263.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_FR</text>
+<path d="M879.2,2234.5 H808.5 A8,8 0 0 0 808.5,2250.5 H879.2 Z" fill="#363a41"/>
+<circle cx="880" cy="2242.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="870" y="2246.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M879.2,2251.5 H808.5 A8,8 0 0 0 808.5,2267.5 H879.2 Z" fill="#363a41"/>
+<circle cx="880" cy="2259.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="870" y="2263.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
 <rect x="70" y="2325" width="230" height="69" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
 <text x="82" y="2342" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Integrated Camera (V4L2)</text>
 <text x="82" y="2356" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">60 · Video/Source</text>
@@ -1753,8 +1807,8 @@
 <path d="M589.2,2527.5 H518.5 A8,8 0 0 0 518.5,2543.5 H589.2 Z" fill="#363a41"/>
 <circle cx="590" cy="2535.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="580" y="2539.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
-<circle cx="475.0" cy="2500.0" r="11" fill="#ff3b3b" stroke="url(#lightgc1541_1814)" stroke-width="2"/>
-<path d="M470.5,2495.5 L479.5,2504.5 M479.5,2495.5 L470.5,2504.5" stroke="url(#lightgc1541_1814)" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="475.0" cy="2500.0" r="11" fill="#ff3b3b" stroke="url(#lightgc1589_1814)" stroke-width="2"/>
+<path d="M470.5,2495.5 L479.5,2504.5 M479.5,2495.5 L470.5,2504.5" stroke="url(#lightgc1589_1814)" stroke-width="2.4" stroke-linecap="round"/>
 <rect x="372.625" y="2515.0" width="204.75" height="17" rx="4" fill="#0f1013" stroke="#ff3b3b"/>
 <text x="475.0" y="2527.0" font-family="Inter, sans-serif" font-size="10" fill="#ff3b3b" text-anchor="middle">error changing node state: Device or reso…</text>
 <rect x="70" y="2621" width="230" height="86" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
@@ -1773,8 +1827,11 @@
 <path d="M360.8,2668.5 H431.5 A8,8 0 0 1 431.5,2684.5 H360.8 Z" fill="#363a41"/>
 <circle cx="360" cy="2676.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
 <text x="370" y="2680.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
-<defs><filter id="softc1541_1814" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="10"/></filter><clipPath id="shadec1541_1814"><rect x="40" y="1838" width="1280" height="436"/></clipPath></defs>
-<g clip-path="url(#shadec1541_1814)"><g opacity=".8" filter="url(#softc1541_1814)"><rect x="40" y="2114" width="1280" height="160" fill="#000"/><rect x="1000" y="1838" width="320" height="276" fill="#000"/></g></g>
+<path d="M589.2,2668.5 H507.0 A8,8 0 0 0 507.0,2684.5 H589.2 Z" fill="#363a41"/>
+<circle cx="590" cy="2676.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="580" y="2680.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_MONO</text>
+<defs><filter id="softc1589_1814" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="10"/></filter><clipPath id="shadec1589_1814"><rect x="40" y="1838" width="1280" height="436"/></clipPath></defs>
+<g clip-path="url(#shadec1589_1814)"><g opacity=".8" filter="url(#softc1589_1814)"><rect x="40" y="2114" width="1280" height="160" fill="#000"/><rect x="1000" y="1838" width="320" height="276" fill="#000"/></g></g>
 <rect x="40" y="2114" width="1280" height="160" fill="#202226"/>
 <line x1="40" y1="2114" x2="1320" y2="2114" stroke="#3a3e46"/>
 <circle cx="674.0" cy="2119" r="1.4" fill="#8b9098"/>
@@ -1941,10 +1998,10 @@
 <rect x="40" y="1814" width="1280" height="460" rx="6" fill="none" stroke="#3a3e46"/>
 <rect x="20" y="2318" width="1040" height="322" rx="8" fill="#1d1f23" stroke="#3a3e46"/>
 <text x="36" y="2340" font-family="JetBrains Mono, monospace" font-size="11" fill="#d99a3c" letter-spacing="1">7 · A WINDOW 1000 WIDE, WHERE ALL OF IT NO LONGER FITS: THE FIND FIELD A MAGNIFIER FIRST</text>
-<clipPath id="c1943_2362"><rect x="40" y="2362" width="1000" height="254" rx="6"/></clipPath>
-<g clip-path="url(#c1943_2362)">
-<defs><radialGradient id="lightc1943_2362" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgc1943_2362" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(40,2386) scale(1000,230)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
-<rect x="40" y="2386" width="1000" height="230" fill="url(#lightc1943_2362)"/>
+<clipPath id="c2000_2362"><rect x="40" y="2362" width="1000" height="254" rx="6"/></clipPath>
+<g clip-path="url(#c2000_2362)">
+<defs><radialGradient id="lightc2000_2362" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgc2000_2362" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(40,2386) scale(1000,230)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
+<rect x="40" y="2386" width="1000" height="230" fill="url(#lightc2000_2362)"/>
 <text x="40" y="3135" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
 <line x1="40" y1="3143" x2="1460" y2="3143" stroke="#3a3e46"/>
 <path d="M652,2366 H650 A8,8 0 0 0 642,2374 V2464 A8,8 0 0 0 650,2472 H1170 A8,8 0 0 0 1178,2464 V2374 A8,8 0 0 0 1170,2366 H900.5" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
@@ -2093,6 +2150,12 @@
 <path d="M650.8,2799.5 H710.0 A8,8 0 0 1 710.0,2815.5 H650.8 Z" fill="#363a41"/>
 <circle cx="650" cy="2807.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="660" y="2811.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_FR</text>
+<path d="M879.2,2782.5 H808.5 A8,8 0 0 0 808.5,2798.5 H879.2 Z" fill="#363a41"/>
+<circle cx="880" cy="2790.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="870" y="2794.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M879.2,2799.5 H808.5 A8,8 0 0 0 808.5,2815.5 H879.2 Z" fill="#363a41"/>
+<circle cx="880" cy="2807.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="870" y="2811.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
 <rect x="70" y="2873" width="230" height="69" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
 <text x="82" y="2890" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Integrated Camera (V4L2)</text>
 <text x="82" y="2904" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">60 · Video/Source</text>
@@ -2155,8 +2218,8 @@
 <path d="M589.2,3075.5 H518.5 A8,8 0 0 0 518.5,3091.5 H589.2 Z" fill="#363a41"/>
 <circle cx="590" cy="3083.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="580" y="3087.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
-<circle cx="475.0" cy="3048.0" r="11" fill="#ff3b3b" stroke="url(#lightgc1943_2362)" stroke-width="2"/>
-<path d="M470.5,3043.5 L479.5,3052.5 M479.5,3043.5 L470.5,3052.5" stroke="url(#lightgc1943_2362)" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="475.0" cy="3048.0" r="11" fill="#ff3b3b" stroke="url(#lightgc2000_2362)" stroke-width="2"/>
+<path d="M470.5,3043.5 L479.5,3052.5 M479.5,3043.5 L470.5,3052.5" stroke="url(#lightgc2000_2362)" stroke-width="2.4" stroke-linecap="round"/>
 <rect x="372.625" y="3063.0" width="204.75" height="17" rx="4" fill="#0f1013" stroke="#ff3b3b"/>
 <text x="475.0" y="3075.0" font-family="Inter, sans-serif" font-size="10" fill="#ff3b3b" text-anchor="middle">error changing node state: Device or reso…</text>
 <rect x="70" y="3169" width="230" height="86" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
@@ -2175,6 +2238,9 @@
 <path d="M360.8,3216.5 H431.5 A8,8 0 0 1 431.5,3232.5 H360.8 Z" fill="#363a41"/>
 <circle cx="360" cy="3224.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
 <text x="370" y="3228.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
+<path d="M589.2,3216.5 H507.0 A8,8 0 0 0 507.0,3232.5 H589.2 Z" fill="#363a41"/>
+<circle cx="590" cy="3224.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="580" y="3228.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_MONO</text>
 <rect x="40" y="2362" width="1000" height="24" fill="#202226"/>
 <line x1="40" y1="2386" x2="1040" y2="2386" stroke="#3a3e46"/>
 <g transform="translate(52,2367.0) scale(0.875)">
@@ -2225,10 +2291,10 @@
 <rect x="40" y="2362" width="1000" height="254" rx="6" fill="none" stroke="#3a3e46"/>
 <rect x="20" y="2660" width="920" height="322" rx="8" fill="#1d1f23" stroke="#3a3e46"/>
 <text x="36" y="2682" font-family="JetBrains Mono, monospace" font-size="11" fill="#d99a3c" letter-spacing="1">8 · 880 WIDE: THEN ARRANGE, FIT AND 1:1 ICONS</text>
-<clipPath id="c2227_2704"><rect x="40" y="2704" width="880" height="254" rx="6"/></clipPath>
-<g clip-path="url(#c2227_2704)">
-<defs><radialGradient id="lightc2227_2704" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgc2227_2704" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(40,2728) scale(880,230)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
-<rect x="40" y="2728" width="880" height="230" fill="url(#lightc2227_2704)"/>
+<clipPath id="c2293_2704"><rect x="40" y="2704" width="880" height="254" rx="6"/></clipPath>
+<g clip-path="url(#c2293_2704)">
+<defs><radialGradient id="lightc2293_2704" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgc2293_2704" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(40,2728) scale(880,230)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
+<rect x="40" y="2728" width="880" height="230" fill="url(#lightc2293_2704)"/>
 <text x="40" y="3477" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
 <line x1="40" y1="3485" x2="1460" y2="3485" stroke="#3a3e46"/>
 <path d="M652,2708 H650 A8,8 0 0 0 642,2716 V2806 A8,8 0 0 0 650,2814 H1170 A8,8 0 0 0 1178,2806 V2716 A8,8 0 0 0 1170,2708 H900.5" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
@@ -2377,6 +2443,12 @@
 <path d="M650.8,3141.5 H710.0 A8,8 0 0 1 710.0,3157.5 H650.8 Z" fill="#363a41"/>
 <circle cx="650" cy="3149.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="660" y="3153.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_FR</text>
+<path d="M879.2,3124.5 H808.5 A8,8 0 0 0 808.5,3140.5 H879.2 Z" fill="#363a41"/>
+<circle cx="880" cy="3132.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="870" y="3136.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M879.2,3141.5 H808.5 A8,8 0 0 0 808.5,3157.5 H879.2 Z" fill="#363a41"/>
+<circle cx="880" cy="3149.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="870" y="3153.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
 <rect x="70" y="3215" width="230" height="69" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
 <text x="82" y="3232" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Integrated Camera (V4L2)</text>
 <text x="82" y="3246" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">60 · Video/Source</text>
@@ -2439,8 +2511,8 @@
 <path d="M589.2,3417.5 H518.5 A8,8 0 0 0 518.5,3433.5 H589.2 Z" fill="#363a41"/>
 <circle cx="590" cy="3425.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="580" y="3429.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
-<circle cx="475.0" cy="3390.0" r="11" fill="#ff3b3b" stroke="url(#lightgc2227_2704)" stroke-width="2"/>
-<path d="M470.5,3385.5 L479.5,3394.5 M479.5,3385.5 L470.5,3394.5" stroke="url(#lightgc2227_2704)" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="475.0" cy="3390.0" r="11" fill="#ff3b3b" stroke="url(#lightgc2293_2704)" stroke-width="2"/>
+<path d="M470.5,3385.5 L479.5,3394.5 M479.5,3385.5 L470.5,3394.5" stroke="url(#lightgc2293_2704)" stroke-width="2.4" stroke-linecap="round"/>
 <rect x="372.625" y="3405.0" width="204.75" height="17" rx="4" fill="#0f1013" stroke="#ff3b3b"/>
 <text x="475.0" y="3417.0" font-family="Inter, sans-serif" font-size="10" fill="#ff3b3b" text-anchor="middle">error changing node state: Device or reso…</text>
 <rect x="70" y="3511" width="230" height="86" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
@@ -2459,6 +2531,9 @@
 <path d="M360.8,3558.5 H431.5 A8,8 0 0 1 431.5,3574.5 H360.8 Z" fill="#363a41"/>
 <circle cx="360" cy="3566.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
 <text x="370" y="3570.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
+<path d="M589.2,3558.5 H507.0 A8,8 0 0 0 507.0,3574.5 H589.2 Z" fill="#363a41"/>
+<circle cx="590" cy="3566.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="580" y="3570.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_MONO</text>
 <rect x="40" y="2704" width="880" height="24" fill="#202226"/>
 <line x1="40" y1="2728" x2="920" y2="2728" stroke="#3a3e46"/>
 <g transform="translate(52,2709.0) scale(0.875)">
@@ -2523,10 +2598,10 @@
 <rect x="40" y="2704" width="880" height="254" rx="6" fill="none" stroke="#3a3e46"/>
 <rect x="20" y="3002" width="760" height="322" rx="8" fill="#1d1f23" stroke="#3a3e46"/>
 <text x="36" y="3024" font-family="JetBrains Mono, monospace" font-size="11" fill="#d99a3c" letter-spacing="1">9 · 720 WIDE: THEN THE PANELS AND DEVICES THEIR ICONS ALONE</text>
-<clipPath id="c2525_3046"><rect x="40" y="3046" width="720" height="254" rx="6"/></clipPath>
-<g clip-path="url(#c2525_3046)">
-<defs><radialGradient id="lightc2525_3046" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgc2525_3046" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(40,3070) scale(720,230)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
-<rect x="40" y="3070" width="720" height="230" fill="url(#lightc2525_3046)"/>
+<clipPath id="c2600_3046"><rect x="40" y="3046" width="720" height="254" rx="6"/></clipPath>
+<g clip-path="url(#c2600_3046)">
+<defs><radialGradient id="lightc2600_3046" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgc2600_3046" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(40,3070) scale(720,230)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
+<rect x="40" y="3070" width="720" height="230" fill="url(#lightc2600_3046)"/>
 <text x="40" y="3819" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
 <line x1="40" y1="3827" x2="1460" y2="3827" stroke="#3a3e46"/>
 <path d="M652,3050 H650 A8,8 0 0 0 642,3058 V3148 A8,8 0 0 0 650,3156 H1170 A8,8 0 0 0 1178,3148 V3058 A8,8 0 0 0 1170,3050 H900.5" fill="none" stroke="#8b9098" stroke-dasharray="5 4"/>
@@ -2675,6 +2750,12 @@
 <path d="M650.8,3483.5 H710.0 A8,8 0 0 1 710.0,3499.5 H650.8 Z" fill="#363a41"/>
 <circle cx="650" cy="3491.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="660" y="3495.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_FR</text>
+<path d="M879.2,3466.5 H808.5 A8,8 0 0 0 808.5,3482.5 H879.2 Z" fill="#363a41"/>
+<circle cx="880" cy="3474.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="870" y="3478.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M879.2,3483.5 H808.5 A8,8 0 0 0 808.5,3499.5 H879.2 Z" fill="#363a41"/>
+<circle cx="880" cy="3491.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
+<text x="870" y="3495.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
 <rect x="70" y="3557" width="230" height="69" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
 <text x="82" y="3574" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Integrated Camera (V4L2)</text>
 <text x="82" y="3588" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">60 · Video/Source</text>
@@ -2737,8 +2818,8 @@
 <path d="M589.2,3759.5 H518.5 A8,8 0 0 0 518.5,3775.5 H589.2 Z" fill="#363a41"/>
 <circle cx="590" cy="3767.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="580" y="3771.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
-<circle cx="475.0" cy="3732.0" r="11" fill="#ff3b3b" stroke="url(#lightgc2525_3046)" stroke-width="2"/>
-<path d="M470.5,3727.5 L479.5,3736.5 M479.5,3727.5 L470.5,3736.5" stroke="url(#lightgc2525_3046)" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="475.0" cy="3732.0" r="11" fill="#ff3b3b" stroke="url(#lightgc2600_3046)" stroke-width="2"/>
+<path d="M470.5,3727.5 L479.5,3736.5 M479.5,3727.5 L470.5,3736.5" stroke="url(#lightgc2600_3046)" stroke-width="2.4" stroke-linecap="round"/>
 <rect x="372.625" y="3747.0" width="204.75" height="17" rx="4" fill="#0f1013" stroke="#ff3b3b"/>
 <text x="475.0" y="3759.0" font-family="Inter, sans-serif" font-size="10" fill="#ff3b3b" text-anchor="middle">error changing node state: Device or reso…</text>
 <rect x="70" y="3853" width="230" height="86" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
@@ -2757,6 +2838,9 @@
 <path d="M360.8,3900.5 H431.5 A8,8 0 0 1 431.5,3916.5 H360.8 Z" fill="#363a41"/>
 <circle cx="360" cy="3908.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
 <text x="370" y="3912.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
+<path d="M589.2,3900.5 H507.0 A8,8 0 0 0 507.0,3916.5 H589.2 Z" fill="#363a41"/>
+<circle cx="590" cy="3908.5" r="4.6" fill="#75e6fa" stroke="#111215" stroke-width="1.8"/>
+<text x="580" y="3912.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_MONO</text>
 <rect x="40" y="3046" width="720" height="24" fill="#202226"/>
 <line x1="40" y1="3070" x2="760" y2="3070" stroke="#3a3e46"/>
 <g transform="translate(52,3051.0) scale(0.875)">
@@ -2818,10 +2902,10 @@
 <rect x="40" y="3046" width="720" height="254" rx="6" fill="none" stroke="#3a3e46"/>
 <rect x="20" y="3344" width="680" height="322" rx="8" fill="#1d1f23" stroke="#3a3e46"/>
 <text x="36" y="3366" font-family="JetBrains Mono, monospace" font-size="11" fill="#d99a3c" letter-spacing="1">10 · AT ITS NARROWEST, THE FIND FIELD OPEN: FIND-MIN, OVER THE BUTTONS</text>
-<clipPath id="c2820_3388"><rect x="40" y="3388" width="472.5" height="254" rx="6"/></clipPath>
-<g clip-path="url(#c2820_3388)">
-<defs><radialGradient id="lightc2820_3388" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgc2820_3388" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(40,3412) scale(472.5,230)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
-<rect x="40" y="3412" width="472.5" height="230" fill="url(#lightc2820_3388)"/>
+<clipPath id="c2904_3388"><rect x="40" y="3388" width="472.5" height="254" rx="6"/></clipPath>
+<g clip-path="url(#c2904_3388)">
+<defs><radialGradient id="lightc2904_3388" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient><radialGradient id="lightgc2904_3388" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.45" r="0.7" gradientTransform="translate(40,3412) scale(472.5,230)"><stop offset="0" stop-color="#302f31"/><stop offset="0.55" stop-color="#1e1f22"/><stop offset="1" stop-color="#111214"/></radialGradient></defs>
+<rect x="40" y="3412" width="472.5" height="230" fill="url(#lightc2904_3388)"/>
 <text x="40" y="4161" font-family="JetBrains Mono, monospace" font-size="10" fill="#d99a3c" letter-spacing="1">NOT LINKED</text>
 <line x1="40" y1="4169" x2="1460" y2="4169" stroke="#3a3e46"/>
 <g opacity="0.25">
@@ -2854,9 +2938,9 @@
 <path d="M1170,3971.5 C1210,3971.5 1190,3971.5 1230,3971.5" stroke="#8b9098" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3"/>
 <path d="M300,4092.5 C340,4092.5 320,4092.5 360,4092.5" stroke="#8b9098" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3"/>
 <path d="M300,4109.5 C340,4109.5 320,4109.5 360,4109.5" stroke="#8b9098" stroke-width="1.8" fill="none" opacity="0.25" stroke-dasharray="2 3"/>
-<rect x="70" y="3516" width="230" height="86" rx="6" fill="url(#lightgc2820_3388)"/><rect x="70" y="3516" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
-<circle cx="300" cy="3571.5" r="5.5" fill="url(#lightgc2820_3388)"/>
-<circle cx="300" cy="3588.5" r="5.5" fill="url(#lightgc2820_3388)"/>
+<rect x="70" y="3516" width="230" height="86" rx="6" fill="url(#lightgc2904_3388)"/><rect x="70" y="3516" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
+<circle cx="300" cy="3571.5" r="5.5" fill="url(#lightgc2904_3388)"/>
+<circle cx="300" cy="3588.5" r="5.5" fill="url(#lightgc2904_3388)"/>
 <g opacity="0.25">
 <rect x="70" y="3516" width="230" height="86" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="82" y="3533" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Scarlett 2i2 USB Analog Stereo</text>
@@ -2868,8 +2952,8 @@
 <circle cx="300" cy="3588.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
 <text x="290" y="3592.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_FR</text>
 </g>
-<rect x="70" y="3628" width="230" height="69" rx="6" fill="url(#lightgc2820_3388)"/><rect x="70" y="3628" width="230" height="69" rx="6" fill="#2b2e34" opacity="0.25"/>
-<circle cx="300" cy="3683.5" r="5.5" fill="url(#lightgc2820_3388)"/>
+<rect x="70" y="3628" width="230" height="69" rx="6" fill="url(#lightgc2904_3388)"/><rect x="70" y="3628" width="230" height="69" rx="6" fill="#2b2e34" opacity="0.25"/>
+<circle cx="300" cy="3683.5" r="5.5" fill="url(#lightgc2904_3388)"/>
 <g opacity="0.25">
 <rect x="70" y="3628" width="230" height="69" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="82" y="3645" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Midi-Bridge</text>
@@ -2888,16 +2972,16 @@
 <path d="M299.2,3468.5 H234.25 A8,8 0 0 0 234.25,3484.5 H299.2 Z" fill="#363a41"/>
 <circle cx="300" cy="3476.5" r="4.6" fill="#f6aca0" stroke="#111215" stroke-width="1.8"/>
 <text x="290" y="3480.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
-<rect x="360" y="3516" width="230" height="137" rx="6" fill="url(#lightgc2820_3388)"/><rect x="360" y="3516" width="230" height="137" rx="6" fill="#2b2e34" opacity="0.25"/>
-<circle cx="360" cy="3571.5" r="5.5" fill="url(#lightgc2820_3388)"/>
-<circle cx="360" cy="3588.5" r="5.5" fill="url(#lightgc2820_3388)"/>
-<circle cx="360" cy="3605.5" r="5.5" fill="url(#lightgc2820_3388)"/>
-<circle cx="360" cy="3622.5" r="5.5" fill="url(#lightgc2820_3388)"/>
-<circle cx="360" cy="3639.5" r="5.5" fill="url(#lightgc2820_3388)"/>
-<circle cx="590" cy="3571.5" r="5.5" fill="url(#lightgc2820_3388)"/>
-<circle cx="590" cy="3588.5" r="5.5" fill="url(#lightgc2820_3388)"/>
-<circle cx="590" cy="3605.5" r="5.5" fill="url(#lightgc2820_3388)"/>
-<circle cx="590" cy="3622.5" r="5.5" fill="url(#lightgc2820_3388)"/>
+<rect x="360" y="3516" width="230" height="137" rx="6" fill="url(#lightgc2904_3388)"/><rect x="360" y="3516" width="230" height="137" rx="6" fill="#2b2e34" opacity="0.25"/>
+<circle cx="360" cy="3571.5" r="5.5" fill="url(#lightgc2904_3388)"/>
+<circle cx="360" cy="3588.5" r="5.5" fill="url(#lightgc2904_3388)"/>
+<circle cx="360" cy="3605.5" r="5.5" fill="url(#lightgc2904_3388)"/>
+<circle cx="360" cy="3622.5" r="5.5" fill="url(#lightgc2904_3388)"/>
+<circle cx="360" cy="3639.5" r="5.5" fill="url(#lightgc2904_3388)"/>
+<circle cx="590" cy="3571.5" r="5.5" fill="url(#lightgc2904_3388)"/>
+<circle cx="590" cy="3588.5" r="5.5" fill="url(#lightgc2904_3388)"/>
+<circle cx="590" cy="3605.5" r="5.5" fill="url(#lightgc2904_3388)"/>
+<circle cx="590" cy="3622.5" r="5.5" fill="url(#lightgc2904_3388)"/>
 <g opacity="0.25">
 <rect x="360" y="3516" width="230" height="137" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="372" y="3533" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Bitwig Studio</text>
@@ -2930,11 +3014,11 @@
 <circle cx="590" cy="3622.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
 <text x="580" y="3626.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">out_4</text>
 </g>
-<rect x="650" y="3404" width="230" height="86" rx="6" fill="url(#lightgc2820_3388)"/><rect x="650" y="3404" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
-<circle cx="650" cy="3459.5" r="5.5" fill="url(#lightgc2820_3388)"/>
-<circle cx="650" cy="3476.5" r="5.5" fill="url(#lightgc2820_3388)"/>
-<circle cx="880" cy="3459.5" r="5.5" fill="url(#lightgc2820_3388)"/>
-<circle cx="880" cy="3476.5" r="5.5" fill="url(#lightgc2820_3388)"/>
+<rect x="650" y="3404" width="230" height="86" rx="6" fill="url(#lightgc2904_3388)"/><rect x="650" y="3404" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
+<circle cx="650" cy="3459.5" r="5.5" fill="url(#lightgc2904_3388)"/>
+<circle cx="650" cy="3476.5" r="5.5" fill="url(#lightgc2904_3388)"/>
+<circle cx="880" cy="3459.5" r="5.5" fill="url(#lightgc2904_3388)"/>
+<circle cx="880" cy="3476.5" r="5.5" fill="url(#lightgc2904_3388)"/>
 <g opacity="0.25">
 <rect x="650" y="3404" width="230" height="86" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="662" y="3421" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Speakers EQ</text>
@@ -2952,9 +3036,9 @@
 <circle cx="880" cy="3476.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
 <text x="870" y="3480.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
 </g>
-<rect x="940" y="3404" width="230" height="86" rx="6" fill="url(#lightgc2820_3388)"/><rect x="940" y="3404" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
-<circle cx="1170" cy="3459.5" r="5.5" fill="url(#lightgc2820_3388)"/>
-<circle cx="1170" cy="3476.5" r="5.5" fill="url(#lightgc2820_3388)"/>
+<rect x="940" y="3404" width="230" height="86" rx="6" fill="url(#lightgc2904_3388)"/><rect x="940" y="3404" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
+<circle cx="1170" cy="3459.5" r="5.5" fill="url(#lightgc2904_3388)"/>
+<circle cx="1170" cy="3476.5" r="5.5" fill="url(#lightgc2904_3388)"/>
 <g opacity="0.25">
 <rect x="940" y="3404" width="230" height="86" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="952" y="3421" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Speakers EQ</text>
@@ -2967,11 +3051,11 @@
 <circle cx="1170" cy="3476.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
 <text x="1160" y="3480.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
 </g>
-<rect x="1230" y="3516" width="230" height="86" rx="6" fill="url(#lightgc2820_3388)"/><rect x="1230" y="3516" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
-<circle cx="1230" cy="3571.5" r="5.5" fill="url(#lightgc2820_3388)"/>
-<circle cx="1230" cy="3588.5" r="5.5" fill="url(#lightgc2820_3388)"/>
-<circle cx="1460" cy="3571.5" r="5.5" fill="url(#lightgc2820_3388)"/>
-<circle cx="1460" cy="3588.5" r="5.5" fill="url(#lightgc2820_3388)"/>
+<rect x="1230" y="3516" width="230" height="86" rx="6" fill="url(#lightgc2904_3388)"/><rect x="1230" y="3516" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
+<circle cx="1230" cy="3571.5" r="5.5" fill="url(#lightgc2904_3388)"/>
+<circle cx="1230" cy="3588.5" r="5.5" fill="url(#lightgc2904_3388)"/>
+<circle cx="1460" cy="3571.5" r="5.5" fill="url(#lightgc2904_3388)"/>
+<circle cx="1460" cy="3588.5" r="5.5" fill="url(#lightgc2904_3388)"/>
 <g opacity="0.25">
 <rect x="1230" y="3516" width="230" height="86" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="1242" y="3533" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Scarlett 2i2 USB Analog Stereo</text>
@@ -2989,9 +3073,9 @@
 <circle cx="1460" cy="3588.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
 <text x="1450" y="3592.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
 </g>
-<rect x="70" y="3761" width="230" height="69" rx="6" fill="url(#lightgc2820_3388)"/><rect x="70" y="3761" width="230" height="69" rx="6" fill="#2b2e34" opacity="0.25"/>
-<circle cx="70" cy="3816.5" r="5.5" fill="url(#lightgc2820_3388)"/>
-<circle cx="300" cy="3816.5" r="5.5" fill="url(#lightgc2820_3388)"/>
+<rect x="70" y="3761" width="230" height="69" rx="6" fill="url(#lightgc2904_3388)"/><rect x="70" y="3761" width="230" height="69" rx="6" fill="#2b2e34" opacity="0.25"/>
+<circle cx="70" cy="3816.5" r="5.5" fill="url(#lightgc2904_3388)"/>
+<circle cx="300" cy="3816.5" r="5.5" fill="url(#lightgc2904_3388)"/>
 <g opacity="0.25">
 <rect x="70" y="3761" width="230" height="69" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="82" y="3778" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Bluetooth internal capture st…</text>
@@ -3003,8 +3087,8 @@
 <circle cx="300" cy="3816.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
 <text x="290" y="3820.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_MONO</text>
 </g>
-<rect x="360" y="3761" width="230" height="69" rx="6" fill="url(#lightgc2820_3388)"/><rect x="360" y="3761" width="230" height="69" rx="6" fill="#2b2e34" opacity="0.25"/>
-<circle cx="590" cy="3816.5" r="5.5" fill="url(#lightgc2820_3388)"/>
+<rect x="360" y="3761" width="230" height="69" rx="6" fill="url(#lightgc2904_3388)"/><rect x="360" y="3761" width="230" height="69" rx="6" fill="#2b2e34" opacity="0.25"/>
+<circle cx="590" cy="3816.5" r="5.5" fill="url(#lightgc2904_3388)"/>
 <g opacity="0.25">
 <rect x="360" y="3761" width="230" height="69" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="372" y="3778" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">WH-1000XM4</text>
@@ -3013,9 +3097,11 @@
 <circle cx="590" cy="3816.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
 <text x="580" y="3820.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_MONO</text>
 </g>
-<rect x="650" y="3761" width="230" height="86" rx="6" fill="url(#lightgc2820_3388)"/><rect x="650" y="3761" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
-<circle cx="650" cy="3816.5" r="5.5" fill="url(#lightgc2820_3388)"/>
-<circle cx="650" cy="3833.5" r="5.5" fill="url(#lightgc2820_3388)"/>
+<rect x="650" y="3761" width="230" height="86" rx="6" fill="url(#lightgc2904_3388)"/><rect x="650" y="3761" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
+<circle cx="650" cy="3816.5" r="5.5" fill="url(#lightgc2904_3388)"/>
+<circle cx="650" cy="3833.5" r="5.5" fill="url(#lightgc2904_3388)"/>
+<circle cx="880" cy="3816.5" r="5.5" fill="url(#lightgc2904_3388)"/>
+<circle cx="880" cy="3833.5" r="5.5" fill="url(#lightgc2904_3388)"/>
 <g opacity="0.25">
 <rect x="650" y="3761" width="230" height="86" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="662" y="3778" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">OBS Studio</text>
@@ -3027,9 +3113,15 @@
 <path d="M650.8,3825.5 H710.0 A8,8 0 0 1 710.0,3841.5 H650.8 Z" fill="#363a41"/>
 <circle cx="650" cy="3833.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
 <text x="660" y="3837.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_FR</text>
+<path d="M879.2,3808.5 H808.5 A8,8 0 0 0 808.5,3824.5 H879.2 Z" fill="#363a41"/>
+<circle cx="880" cy="3816.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
+<text x="870" y="3820.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FL</text>
+<path d="M879.2,3825.5 H808.5 A8,8 0 0 0 808.5,3841.5 H879.2 Z" fill="#363a41"/>
+<circle cx="880" cy="3833.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
+<text x="870" y="3837.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
 </g>
-<rect x="70" y="3899" width="230" height="69" rx="6" fill="url(#lightgc2820_3388)"/><rect x="70" y="3899" width="230" height="69" rx="6" fill="#2b2e34" opacity="0.25"/>
-<circle cx="300" cy="3954.5" r="5.5" fill="url(#lightgc2820_3388)"/>
+<rect x="70" y="3899" width="230" height="69" rx="6" fill="url(#lightgc2904_3388)"/><rect x="70" y="3899" width="230" height="69" rx="6" fill="#2b2e34" opacity="0.25"/>
+<circle cx="300" cy="3954.5" r="5.5" fill="url(#lightgc2904_3388)"/>
 <g opacity="0.25">
 <rect x="70" y="3899" width="230" height="69" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="82" y="3916" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Integrated Camera (V4L2)</text>
@@ -3045,9 +3137,9 @@
 <path d="M360.8,3946.5 H414.25 A8,8 0 0 1 414.25,3962.5 H360.8 Z" fill="#363a41"/>
 <circle cx="360" cy="3954.5" r="4.6" fill="#d979b5" stroke="#111215" stroke-width="1.8"/>
 <text x="370" y="3958.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_1</text>
-<rect x="940" y="3899" width="230" height="86" rx="6" fill="url(#lightgc2820_3388)"/><rect x="940" y="3899" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
-<circle cx="1170" cy="3954.5" r="5.5" fill="url(#lightgc2820_3388)"/>
-<circle cx="1170" cy="3971.5" r="5.5" fill="url(#lightgc2820_3388)"/>
+<rect x="940" y="3899" width="230" height="86" rx="6" fill="url(#lightgc2904_3388)"/><rect x="940" y="3899" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
+<circle cx="1170" cy="3954.5" r="5.5" fill="url(#lightgc2904_3388)"/>
+<circle cx="1170" cy="3971.5" r="5.5" fill="url(#lightgc2904_3388)"/>
 <g opacity="0.25">
 <rect x="940" y="3899" width="230" height="86" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="952" y="3916" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Spotify</text>
@@ -3059,11 +3151,11 @@
 <circle cx="1170" cy="3971.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
 <text x="1160" y="3975.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
 </g>
-<rect x="1230" y="3899" width="230" height="86" rx="6" fill="url(#lightgc2820_3388)"/><rect x="1230" y="3899" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
-<circle cx="1230" cy="3954.5" r="5.5" fill="url(#lightgc2820_3388)"/>
-<circle cx="1230" cy="3971.5" r="5.5" fill="url(#lightgc2820_3388)"/>
-<circle cx="1460" cy="3954.5" r="5.5" fill="url(#lightgc2820_3388)"/>
-<circle cx="1460" cy="3971.5" r="5.5" fill="url(#lightgc2820_3388)"/>
+<rect x="1230" y="3899" width="230" height="86" rx="6" fill="url(#lightgc2904_3388)"/><rect x="1230" y="3899" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
+<circle cx="1230" cy="3954.5" r="5.5" fill="url(#lightgc2904_3388)"/>
+<circle cx="1230" cy="3971.5" r="5.5" fill="url(#lightgc2904_3388)"/>
+<circle cx="1460" cy="3954.5" r="5.5" fill="url(#lightgc2904_3388)"/>
+<circle cx="1460" cy="3971.5" r="5.5" fill="url(#lightgc2904_3388)"/>
 <g opacity="0.25">
 <rect x="1230" y="3899" width="230" height="86" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="1242" y="3916" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Radeon HDMI / DisplayPort 1 O…</text>
@@ -3081,9 +3173,9 @@
 <circle cx="1460" cy="3971.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
 <text x="1450" y="3975.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
 </g>
-<rect x="70" y="4037" width="230" height="86" rx="6" fill="url(#lightgc2820_3388)"/><rect x="70" y="4037" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
-<circle cx="300" cy="4092.5" r="5.5" fill="url(#lightgc2820_3388)"/>
-<circle cx="300" cy="4109.5" r="5.5" fill="url(#lightgc2820_3388)"/>
+<rect x="70" y="4037" width="230" height="86" rx="6" fill="url(#lightgc2904_3388)"/><rect x="70" y="4037" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
+<circle cx="300" cy="4092.5" r="5.5" fill="url(#lightgc2904_3388)"/>
+<circle cx="300" cy="4109.5" r="5.5" fill="url(#lightgc2904_3388)"/>
 <g opacity="0.25">
 <rect x="70" y="4037" width="230" height="86" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="82" y="4054" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">mpv</text>
@@ -3096,11 +3188,11 @@
 <circle cx="300" cy="4109.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
 <text x="290" y="4113.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">output_FR</text>
 </g>
-<rect x="360" y="4037" width="230" height="86" rx="6" fill="url(#lightgc2820_3388)"/><rect x="360" y="4037" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
-<circle cx="360" cy="4092.5" r="5.5" fill="url(#lightgc2820_3388)"/>
-<circle cx="360" cy="4109.5" r="5.5" fill="url(#lightgc2820_3388)"/>
-<circle cx="590" cy="4092.5" r="5.5" fill="url(#lightgc2820_3388)"/>
-<circle cx="590" cy="4109.5" r="5.5" fill="url(#lightgc2820_3388)"/>
+<rect x="360" y="4037" width="230" height="86" rx="6" fill="url(#lightgc2904_3388)"/><rect x="360" y="4037" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
+<circle cx="360" cy="4092.5" r="5.5" fill="url(#lightgc2904_3388)"/>
+<circle cx="360" cy="4109.5" r="5.5" fill="url(#lightgc2904_3388)"/>
+<circle cx="590" cy="4092.5" r="5.5" fill="url(#lightgc2904_3388)"/>
+<circle cx="590" cy="4109.5" r="5.5" fill="url(#lightgc2904_3388)"/>
 <g opacity="0.25">
 <rect x="360" y="4037" width="230" height="86" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="372" y="4054" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">USB Audio Device Analog Stereo</text>
@@ -3117,14 +3209,14 @@
 <path d="M589.2,4101.5 H518.5 A8,8 0 0 0 518.5,4117.5 H589.2 Z" fill="#363a41"/>
 <circle cx="590" cy="4109.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
 <text x="580" y="4113.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_FR</text>
-<circle cx="475.0" cy="4074.0" r="11" fill="#ff3b3b" stroke="url(#lightgc2820_3388)" stroke-width="2"/>
-<path d="M470.5,4069.5 L479.5,4078.5 M479.5,4069.5 L470.5,4078.5" stroke="url(#lightgc2820_3388)" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="475.0" cy="4074.0" r="11" fill="#ff3b3b" stroke="url(#lightgc2904_3388)" stroke-width="2"/>
+<path d="M470.5,4069.5 L479.5,4078.5 M479.5,4069.5 L470.5,4078.5" stroke="url(#lightgc2904_3388)" stroke-width="2.4" stroke-linecap="round"/>
 <rect x="372.625" y="4089.0" width="204.75" height="17" rx="4" fill="#0f1013" stroke="#ff3b3b"/>
 <text x="475.0" y="4101.0" font-family="Inter, sans-serif" font-size="10" fill="#ff3b3b" text-anchor="middle">error changing node state: Device or reso…</text>
 </g>
-<rect x="70" y="4195" width="230" height="86" rx="6" fill="url(#lightgc2820_3388)"/><rect x="70" y="4195" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
-<circle cx="300" cy="4250.5" r="5.5" fill="url(#lightgc2820_3388)"/>
-<circle cx="300" cy="4267.5" r="5.5" fill="url(#lightgc2820_3388)"/>
+<rect x="70" y="4195" width="230" height="86" rx="6" fill="url(#lightgc2904_3388)"/><rect x="70" y="4195" width="230" height="86" rx="6" fill="#2b2e34" opacity="0.25"/>
+<circle cx="300" cy="4250.5" r="5.5" fill="url(#lightgc2904_3388)"/>
+<circle cx="300" cy="4267.5" r="5.5" fill="url(#lightgc2904_3388)"/>
 <g opacity="0.25">
 <rect x="70" y="4195" width="230" height="86" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="82" y="4212" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Built-in Audio Analog Stereo</text>
@@ -3136,8 +3228,9 @@
 <circle cx="300" cy="4267.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
 <text x="290" y="4271.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">capture_FR</text>
 </g>
-<rect x="360" y="4195" width="230" height="69" rx="6" fill="url(#lightgc2820_3388)"/><rect x="360" y="4195" width="230" height="69" rx="6" fill="#2b2e34" opacity="0.25"/>
-<circle cx="360" cy="4250.5" r="5.5" fill="url(#lightgc2820_3388)"/>
+<rect x="360" y="4195" width="230" height="69" rx="6" fill="url(#lightgc2904_3388)"/><rect x="360" y="4195" width="230" height="69" rx="6" fill="#2b2e34" opacity="0.25"/>
+<circle cx="360" cy="4250.5" r="5.5" fill="url(#lightgc2904_3388)"/>
+<circle cx="590" cy="4250.5" r="5.5" fill="url(#lightgc2904_3388)"/>
 <g opacity="0.25">
 <rect x="360" y="4195" width="230" height="69" rx="6" fill="none" stroke="#8b9098" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="372" y="4212" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Discord</text>
@@ -3146,6 +3239,9 @@
 <path d="M360.8,4242.5 H431.5 A8,8 0 0 1 431.5,4258.5 H360.8 Z" fill="#363a41"/>
 <circle cx="360" cy="4250.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
 <text x="370" y="4254.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">input_MONO</text>
+<path d="M589.2,4242.5 H507.0 A8,8 0 0 0 507.0,4258.5 H589.2 Z" fill="#363a41"/>
+<circle cx="590" cy="4250.5" r="4.6" fill="#8b9098" stroke="#111215" stroke-width="1.8"/>
+<text x="580" y="4254.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_MONO</text>
 </g>
 <rect x="40" y="3388" width="472.5" height="24" fill="#202226"/>
 <line x1="40" y1="3412" x2="512.5" y2="3412" stroke="#3a3e46"/>
