@@ -112,7 +112,7 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `size-area` | 10 px | an area's title |
 | `size-toolbar` | 9.5 px | a word in the toolbar |
 | `size-field` | 11 px | words in a field: the find field's, Devices' |
-| `size-heading` | 9 px, `font-mono`, its letters spread a tenth of its size | a table's column titles: Under the hood's, Devices' |
+| `size-heading` | 9 px, `font-mono`, its letters spread a tenth of its size | a table's column titles: Under the hood's, Devices'; «not available» in Devices' lists |
 
 ## Sizes
 
