@@ -402,8 +402,10 @@ TALL = order([dict(d) for d in RAW] + [
     dict(name='Ryzen HD Audio Controller', profile='Analog Stereo Duplex', icon='card',
          nodes=[('out', 'Speakers', ['Speakers', 'Headphones'], False),
                 ('in', 'Internal Microphone', ['Internal Microphone'], False)]),
+    # in Pro Audio, which has no routes: its nodes named as their blocks, dim (UI-ENGINE-DEVICES-02)
     dict(name='USB Audio Interface', profile='Pro Audio', icon='card',
-         nodes=[('out', 'Line Out', ['Line Out'], False), ('in', 'Line In', ['Line In'], False)]),
+         nodes=[('out', None, [], False, 'USB Audio Interface Pro'),
+                ('in', None, [], False, 'USB Audio Interface Pro')]),
     dict(name='Dock Audio', profile='Analog Stereo Output', icon='card',
          nodes=[('out', 'Line Out', ['Line Out'], False)]),
     dict(name='HDMI Capture', profile='Analog Stereo Input', icon='card',

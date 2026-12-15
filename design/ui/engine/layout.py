@@ -123,7 +123,7 @@ NODES = [
     node('eqout', 'Speakers EQ', 'Speakers EQ output', 103, 'Stream/Output/Audio', 'virtual',
          outs=['output_FL', 'output_FR']),
     node('obs', 'OBS Studio', 'OBS Audio Capture', 120, 'Stream/Input/Audio', 'program',
-         ins=['input_FL', 'input_FR']),
+         ins=['input_FL', 'input_FR'], outs=['monitor_FL', 'monitor_FR']),
     node('bw', 'Bitwig Studio', '', 130, '', 'program',
          ins=['in_1', 'in_2', 'midi_in'], outs=['out_1', 'out_2'], media='audio'),
     node('spk', 'Scarlett 2i2 USB Analog Stereo', '', 47, 'Audio/Sink', 'hardware',
@@ -250,27 +250,27 @@ def block(n, x, y, out, joined_top=False, joined_bottom=False, sel=(), chosen=Fa
 
 CASES = [
     ('EVERY ORIGIN (MODEL-GRAPH-ORIGIN-01)', [
-        ('1 patchcord', node('c1', 'Patchcord signal meter', 'Level meter — Firefox', 100, 'Stream/Input/Audio', 'patchcord', ins=['input_FL', 'input_FR'])),
-        ('2 internal · /Internal class', node('c2', 'Bluetooth internal capture stream for WH-1000XM4', '', 91, 'Stream/Input/Audio/Internal', 'internal', ins=['input_MONO'])),
-        ('3 hardware · device.id', node('c3', 'Scarlett 2i2 USB Analog Stereo', '', 47, 'Audio/Sink', 'hardware', ins=['playback_FL', 'playback_FR'])),
-        ('4 network · AirPlay', node('c4', 'Headphones', 'RAOP to Headphones', 101, 'Audio/Sink', 'network', ins=['playback_FL', 'playback_FR'])),
-        ('5 virtual · factory.name', node('c5', 'Dummy Output', '', 42, 'Audio/Sink', 'virtual', ins=['playback_FL', 'playback_FR'])),
+        ('1 patchcord', node('c1', 'Patchcord signal meter', 'Level meter — Firefox', 100, 'Stream/Input/Audio', 'patchcord', ins=['input_FL', 'input_FR'], outs=['monitor_FL', 'monitor_FR'])),
+        ('2 internal · /Internal class', node('c2', 'Bluetooth internal capture stream for WH-1000XM4', '', 91, 'Stream/Input/Audio/Internal', 'internal', ins=['input_MONO'], outs=['monitor_MONO'])),
+        ('3 hardware · device.id', node('c3', 'Scarlett 2i2 USB Analog Stereo', '', 47, 'Audio/Sink', 'hardware', ins=['playback_FL', 'playback_FR'], outs=['monitor_FL', 'monitor_FR'])),
+        ('4 network · AirPlay', node('c4', 'Headphones', 'RAOP to Headphones', 101, 'Audio/Sink', 'network', ins=['playback_FL', 'playback_FR'], outs=['monitor_FL', 'monitor_FR'])),
+        ('5 virtual · factory.name', node('c5', 'Dummy Output', '', 42, 'Audio/Sink', 'virtual', ins=['playback_FL', 'playback_FR'], outs=['monitor_FL', 'monitor_FR'])),
         ('6 program', node('c6', 'Firefox', 'AudioStream', 71, 'Stream/Output/Audio', 'program', outs=['output_FL', 'output_FR'])),
-        ('7 unknown · its client unseen', node('c7', 'ALSA Capture [fmit]', 'ALSA Capture', 270, 'Stream/Input/Audio', 'unknown', ins=['input_MONO'])),
+        ('7 unknown · its client unseen', node('c7', 'ALSA Capture [fmit]', 'ALSA Capture', 270, 'Stream/Input/Audio', 'unknown', ins=['input_MONO'], outs=['monitor_MONO'])),
     ]),
     ('EVERY WAY TO A NAME (MODEL-GRAPH-NAME-01)', [
         ('hardware · node.description', node('n1', 'Scarlett 2i2 USB Analog Stereo', '', 48, 'Audio/Source', 'hardware', outs=['capture_FL', 'capture_FR'])),
-        ('hardware · node.nick (none seen yet)', node('n2', 'ALC287 Analog', '', 52, 'Audio/Sink', 'hardware', ins=['playback_FL', 'playback_FR'])),
-        ('program · its application.name', node('n4', 'PulseAudio Volume Control', 'Peak detect', 80, 'Stream/Input/Audio', 'program', ins=['input_FL', 'input_FR'])),
+        ('hardware · node.nick (none seen yet)', node('n2', 'ALC287 Analog', '', 52, 'Audio/Sink', 'hardware', ins=['playback_FL', 'playback_FR'], outs=['monitor_FL', 'monitor_FR'])),
+        ('program · its application.name', node('n4', 'PulseAudio Volume Control', 'Peak detect', 80, 'Stream/Input/Audio', 'program', ins=['input_FL', 'input_FR'], outs=['monitor_FL', 'monitor_FR'])),
         ('hardware · node.name · port name hovered', node('n3', 'Midi-Bridge', '', 33, 'Midi/Bridge', 'hardware', outs=['Midi Through: Port-0 (capture) Midi Through Port-0'], media='midi')),
         ('program · its client\'s application.name', node('n5', 'kwin_wayland', 'kwin-screencast-HDMI-A-1', 105, 'Stream/Output/Video', 'program', outs=['output_1'], media='video')),
-        ('program · its client\'s binary', node('n6', 'plasmashell', 'PlasmaPA-VolumeMeter', 207, 'Stream/Input/Audio', 'program', ins=['input_FL', 'input_FR'])),
+        ('program · its client\'s binary', node('n6', 'plasmashell', 'PlasmaPA-VolumeMeter', 207, 'Stream/Input/Audio', 'program', ins=['input_FL', 'input_FR'], outs=['monitor_FL', 'monitor_FR'])),
         ('program · node.name (none seen yet)', node('n7', 'rec-bus-out', '', 140, 'Stream/Output/Audio', 'program', outs=['output_FL', 'output_FR'])),
         ('virtual · node.name', node('n8', '.xdg-desktop-portal-wlr-wrapped', 'xdpw-stream-fNPOBE', 66, 'Video/Source', 'virtual', outs=['output_1'], media='video')),
         ('no name at all · its id only', node('n9', '', '', 73, 'Stream/Output/Audio', 'unknown', outs=['output_FL', 'output_FR'])),
     ]),
     ('WHAT IS BELOW THE NAME (MODEL-GRAPH-NAME-02)', [
-        ('node.description, unlike the name', node('s1', 'OBS Studio', 'OBS Audio Capture', 120, 'Stream/Input/Audio', 'program', ins=['input_FL', 'input_FR'])),
+        ('node.description, unlike the name', node('s1', 'OBS Studio', 'OBS Audio Capture', 120, 'Stream/Input/Audio', 'program', ins=['input_FL', 'input_FR'], outs=['monitor_FL', 'monitor_FR'])),
         ('media.name, unlike the name', node('s2', 'mpv', 'Big Buck Bunny.mkv - mpv', 133, 'Stream/Output/Audio', 'program', outs=['output_FL', 'output_FR'])),
         ('both the same as the name: nothing', node('s3', 'mpv', '', 134, 'Stream/Output/Audio', 'program', outs=['output_FL', 'output_FR'])),
     ]),
@@ -359,7 +359,7 @@ EXTRA = {n['key']: n for n in [
     node('spot', 'Spotify', '', 140, 'Stream/Output/Audio', 'program', outs=['output_FL', 'output_FR']),
     node('hdmi', 'Radeon HDMI / DisplayPort 1 Output', '', 61, 'Audio/Sink', 'hardware', ins=['playback_FL', 'playback_FR'], outs=['monitor_FL', 'monitor_FR']),
     node('bia', 'Built-in Audio Analog Stereo', '', 52, 'Audio/Source', 'hardware', outs=['capture_FL', 'capture_FR']),
-    node('disc', 'Discord', 'record', 150, 'Stream/Input/Audio', 'program', ins=['input_MONO']),
+    node('disc', 'Discord', 'record', 150, 'Stream/Input/Audio', 'program', ins=['input_MONO'], outs=['monitor_MONO']),
     node('mpvs', 'mpv', 'Big Buck Bunny.mkv - mpv', 133, 'Stream/Output/Audio', 'program', outs=['output_FL', 'output_FR']),
     dict(node('usb', 'USB Audio Device Analog Stereo', '', 66, 'Audio/Sink', 'hardware', ins=['playback_FL', 'playback_FR'], outs=['monitor_FL', 'monitor_FR']),
          error='error changing node state: Device or resource busy', hover=True),
@@ -458,10 +458,10 @@ def combined_graph():
           node('cs', 'My Combined Sink', 'Combine stream', 34, 'Audio/Sink', 'virtual', ins=['playback_FL', 'playback_FR'], outs=['monitor_FL', 'monitor_FR'])]
     outs = [node(f's{i}', 'My Combined Sink output', '', nid, 'Stream/Output/Audio', 'virtual', outs=['output_FL', 'output_FR'])
             for i, nid in enumerate([74, 50, 62, 83, 122])]
-    tg = [node('h3', 'Ice Lake-LP Smart Sound Technology Audio Controller HDMI / DisplayPort 3 Output', '', 58, 'Audio/Sink', 'hardware', ins=['playback_FL', 'playback_FR']),
-          node('h2', 'Ice Lake-LP Smart Sound Technology Audio Controller HDMI / DisplayPort 2 Output', '', 51, 'Audio/Sink', 'hardware', ins=['playback_FL', 'playback_FR']),
-          node('h1', 'Ice Lake-LP Smart Sound Technology Audio Controller HDMI / DisplayPort 1 Output', '', 80, 'Audio/Sink', 'hardware', ins=['playback_FL', 'playback_FR']),
-          node('sp', 'Ice Lake-LP Smart Sound Technology Audio Controller Speaker + Headphones', '', 59, 'Audio/Sink', 'hardware', ins=['playback_FL', 'playback_FR']),
+    tg = [node('h3', 'Ice Lake-LP Smart Sound Technology Audio Controller HDMI / DisplayPort 3 Output', '', 58, 'Audio/Sink', 'hardware', ins=['playback_FL', 'playback_FR'], outs=['monitor_FL', 'monitor_FR']),
+          node('h2', 'Ice Lake-LP Smart Sound Technology Audio Controller HDMI / DisplayPort 2 Output', '', 51, 'Audio/Sink', 'hardware', ins=['playback_FL', 'playback_FR'], outs=['monitor_FL', 'monitor_FR']),
+          node('h1', 'Ice Lake-LP Smart Sound Technology Audio Controller HDMI / DisplayPort 1 Output', '', 80, 'Audio/Sink', 'hardware', ins=['playback_FL', 'playback_FR'], outs=['monitor_FL', 'monitor_FR']),
+          node('sp', 'Ice Lake-LP Smart Sound Technology Audio Controller Speaker + Headphones', '', 59, 'Audio/Sink', 'hardware', ins=['playback_FL', 'playback_FR'], outs=['monitor_FL', 'monitor_FR']),
           node('ee', 'Easy Effects Sink', '', 104, 'Audio/Sink', 'virtual', ins=['playback_FL', 'playback_FR'], outs=['monitor_FL', 'monitor_FR'])]
     links = [('ffc', 'output_FL', 'cs', 'playback_FL', 'audio'), ('ffc', 'output_FR', 'cs', 'playback_FR', 'audio')]
     for o, t in zip(outs, tg):
