@@ -85,11 +85,15 @@ the new one said.
 While the connection is lost, Patchcord MUST show the graph as it was then and ask PipeWire
 nothing: a link carried is dropped, nothing made; pressing on a port and moving carries no
 link; Delete, Ctrl+Z and Ctrl+Shift+Z do nothing, the undo steps kept as they are; in Devices a
-list opens, but a profile, a route or a default clicked asks nothing. Selecting, zooming, moving
-the graph, finding and the panels work as ever.
+list opens, but a profile, a route or a default clicked asks nothing and the list closes; undo and
+redo are in `area-line`, as with nothing to undo (UI-ENGINE-TOOLBAR-02), their tooltips saying
+why (UI-ENGINE-TOOLBAR-03). Selecting, zooming, moving the graph, finding and the panels work as
+ever.
 
 Cases:
 - PipeWire restarted, a link selected, Delete: the link stays selected, nothing asked;
+- PipeWire restarted, a link made just before: undo in `area-line`, «Can't undo while the
+  connection to PipeWire is lost»; connected again, the steps gone (as below);
 - connected again: the undo steps gone, nothing selected (BEHAVIOR-ENGINE-UNDO-01).
 
 Acceptance: test `integration_pipewire_lost_02`.

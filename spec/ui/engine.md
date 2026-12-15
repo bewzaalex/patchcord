@@ -131,8 +131,8 @@ and + an icon alone; arrange, fit and 1:1 a word; the find field, closed, a magn
 node», the magnifier in `text-dim`. Words in `font-mono`, `size-toolbar`; «Find a node» and what is typed in `font-sans`,
 `size-field`, as the find field's (BEHAVIOR-ENGINE-FIND-01). What is on, the view shown, a panel or Devices on, MUST be in `selected`, icon and word; a
 panel or Devices off, the zoom's number and «Find a node» in `text-dim`; undo with nothing to undo, redo
-with nothing to do again, − at `zoom-min` and + at `zoom-max`, in `area-line`, their tooltips as
-ever; the rest in `text`. The zoom is said as a whole
+with nothing to do again, both while the connection to PipeWire is lost, − at `zoom-min` and +
+at `zoom-max`, in `area-line`, their tooltips as ever; the rest in `text`. The zoom is said as a whole
 percent, rounded, no space: «64%»; its number MUST end at one place, room for `zoom-max` left of
 it, so − and + never move.
 
@@ -154,6 +154,7 @@ its nodes named as their blocks name them and its ports by `port.name`:
 | a link taken away | «Undo · link … again» | «Redo · take the link … away» |
 | a link's end moved | «Undo · move the link back to Speakers EQ playback_FL» | «Redo · move the link to Scarlett playback_FL» |
 | none | «Nothing to undo» | «Nothing to redo» |
+| the connection lost (INTEGRATION-PIPEWIRE-LOST-02) | «Can't undo while the connection to PipeWire is lost» | «Can't redo while the connection to PipeWire is lost» |
 
 each followed by « · » and its key.
 
