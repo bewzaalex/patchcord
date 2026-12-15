@@ -173,6 +173,9 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `panel-radius` | 6 px | Devices' free corner (UI-ENGINE-DEVICES-01) |
 | `grip-inset` | 5 px | how far inside a panel from its edge the three dots that say it drags stand |
 | `edge-zone` | 40 px | how near the edge of the graph's room a carried link moves the graph |
+| `edge-speed` | 12 px each 16 ms | how fast the graph moves with a link carried at the very edge of its room; nothing at `edge-zone`'s inner end, evenly between |
+| `zoom-step` | × 1.197 | how much one step of the wheel, or Ctrl+= or Ctrl+-, zooms: 1.0015 for each 120th of a step |
+| `drag-from` | 4 px | how far a press must move before it is a drag, not a click |
 | `tip-offset` | 14 px, 18 px | a tooltip right of and below the pointer |
 | `field-height` | 20 px | a field: the find field, a field to choose from in Devices |
 | `devices-row` | 24 px | a line in Devices, and in its lists: as `toolbar-height` |

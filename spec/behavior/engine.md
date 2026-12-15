@@ -8,7 +8,8 @@ How Engine answers the user. How it looks is in `spec/ui/engine.md`.
 
 A click MUST select what is under the pointer and seen there: a port, on its pill or dot; a
 node, anywhere else on its block; a link, within `link-hit` (tokens.md) of its line where the
-line is seen, not where it passes under a block.
+line is seen, not where it passes under a block. A press that moves less than `drag-from`
+before it is let go is a click; past it, a drag (BEHAVIOR-ENGINE-NAV-02, LINK-01).
 
 Cases:
 - a click on `playback_FL`'s pill: that port;
@@ -206,7 +207,7 @@ Acceptance: test `behavior_engine_relayout_01`.
 
 While a link or a link's end is carried within `edge-zone` of the edge of the graph's room
 (UI-ENGINE-TOOLBAR-01), the graph MUST move that way, faster the nearer the edge, so a port out
-of sight can be reached.
+of sight can be reached: `edge-speed` at the edge, nothing at `edge-zone`'s inner end.
 
 Acceptance: test `behavior_engine_edge_01`.
 
@@ -216,7 +217,7 @@ Acceptance: test `behavior_engine_edge_01`.
 
 The graph MUST zoom with the mouse wheel and with a touchpad's pinch, about the point under the
 pointer, and with Ctrl+= and Ctrl+-, about the middle of the graph's room
-(UI-ENGINE-TOOLBAR-01); between `zoom-min` and `zoom-max` (tokens.md).
+(UI-ENGINE-TOOLBAR-01), by `zoom-step` a step; between `zoom-min` and `zoom-max` (tokens.md).
 
 Cases:
 - the wheel's steps come as lines; a touchpad's swipe comes as pixels and moves the graph
