@@ -365,6 +365,7 @@ fn ui_engine_toolbar_03() {
             let state = State {
                 undo,
                 redo,
+                lost: false,
                 zoom: 1.0,
                 zoom_min: false,
                 zoom_max: false,

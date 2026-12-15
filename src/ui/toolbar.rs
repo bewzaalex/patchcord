@@ -74,6 +74,8 @@ impl Button {
 pub struct State<'a> {
     pub undo: Option<&'a Step>,
     pub redo: Option<&'a Step>,
+    /// The connection to PipeWire lost: undo and redo can't be done (INTEGRATION-PIPEWIRE-LOST-02).
+    pub lost: bool,
     pub zoom: f32,
     pub zoom_min: bool,
     pub zoom_max: bool,
@@ -88,6 +90,14 @@ pub struct State<'a> {
 /// (UI-ENGINE-TOOLBAR-03).
 pub fn tooltip(button: Button, state: &State) -> String {
     let does = match button {
+        Button::Undo | Button::Redo if state.lost => format!(
+            "Can't {} while the connection to PipeWire is lost",
+            if button == Button::Undo {
+                "undo"
+            } else {
+                "redo"
+            }
+        ),
         Button::Undo => match state.undo {
             Some(step) => format!("{} · {}", button.does(), undone(step)),
             None => "Nothing to undo".into(),
@@ -448,13 +458,13 @@ impl Toolbar {
         strip.part();
         strip.icon(
             Icon::Undo,
-            ink(state.undo.is_none()),
+            ink(state.undo.is_none() || state.lost),
             BETWEEN_ICONS,
             Some(Button::Undo),
         );
         strip.icon(
             Icon::Redo,
-            ink(state.redo.is_none()),
+            ink(state.redo.is_none() || state.lost),
             AFTER_GROUP,
             Some(Button::Redo),
         );

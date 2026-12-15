@@ -208,6 +208,49 @@ fn integration_pipewire_lost_02() {
     r.key("z", true, true);
     assert!(r.asked().is_empty(), "nothing asked of PipeWire");
     assert_eq!(r.app.selection(), Some(Selection::Link(51)));
+    // undo and redo in area-line, as with nothing to undo, their tooltips saying why
+    use patchcord::render::picture::Look;
+    use patchcord::ui::toolbar::Button;
+    let in_area_line = |r: &mut Running, button: Button| {
+        let [x, y, w, h] = r.app.toolbar().button(button).expect("drawn");
+        let pic = r.draw();
+        let looks: Vec<Look> = pic
+            .drawn()
+            .into_iter()
+            .filter(|d| {
+                !d.points.is_empty()
+                    && d.points.iter().all(|p| {
+                        p[0] >= x - 0.01
+                            && p[0] <= x + w + 0.01
+                            && p[1] >= y - 0.01
+                            && p[1] <= y + h + 0.01
+                    })
+            })
+            .map(|d| d.look)
+            .collect();
+        !looks.is_empty()
+            && looks
+                .iter()
+                .all(|l| *l == Look::solid(patchcord::tokens::AREA_LINE))
+    };
+    r.draw();
+    assert!(
+        in_area_line(&mut r, Button::Undo),
+        "undo dim, a step there to undo"
+    );
+    assert!(in_area_line(&mut r, Button::Redo));
+    for (button, what) in [
+        (Button::Undo, "undo · Ctrl+Z"),
+        (Button::Redo, "redo · Ctrl+Shift+Z"),
+    ] {
+        let [x, y, w, h] = r.app.toolbar().button(button).expect("drawn");
+        r.app.pointer_moved([x + w / 2.0, y + h / 2.0]);
+        let (verb, key) = what.split_once(" · ").unwrap();
+        assert_eq!(
+            r.app.tip(),
+            Some(format!("Can't {verb} while the connection to PipeWire is lost · {key}").as_str())
+        );
+    }
     // viewing works as ever: selecting, zooming, finding, the panels
     r.click(r.dot(31));
     assert_eq!(r.app.selection(), Some(Selection::Port(31)));
@@ -235,6 +278,13 @@ fn integration_pipewire_lost_02() {
     // connected again: the undo steps gone, nothing selected
     r.send(Update::Connected);
     assert_eq!(r.app.selection(), None);
+    let [x, y, w, h] = r.app.toolbar().button(Button::Undo).expect("drawn");
+    r.app.pointer_moved([x + w / 2.0, y + h / 2.0]);
+    assert_eq!(
+        r.app.tip(),
+        Some("Nothing to undo · Ctrl+Z"),
+        "as ever once connected"
+    );
     r.key("z", true, false);
     assert!(r.asked().is_empty(), "nothing left to undo");
 }

@@ -671,6 +671,7 @@ impl App {
         toolbar::State {
             undo: self.history.next_undo(),
             redo: self.history.next_redo(),
+            lost: self.lost.is_some(),
             zoom: self.view.zoom,
             zoom_min: self.view.zoom <= ZOOM_MIN,
             zoom_max: self.view.zoom >= ZOOM_MAX,

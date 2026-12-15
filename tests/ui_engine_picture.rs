@@ -350,6 +350,7 @@ fn ui_engine_picture() {
     let state = State {
         undo: None,
         redo: None,
+        lost: false,
         zoom: view.zoom,
         zoom_min: view.zoom <= ZOOM_MIN,
         zoom_max: view.zoom >= ZOOM_MAX,
