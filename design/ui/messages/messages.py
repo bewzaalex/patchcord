@@ -76,6 +76,8 @@ GONE = ("Can't undo the last change: WH-1000XM4 playback_FL is no longer in Pipe
         "is taken off the undo list.")
 LOST = ("Patchcord lost its connection to PipeWire: connection error. What is shown is as it was "
         "then, and changes can't be made until it connects again; it tries every 3 s.")
+# connected again after a loss: a notice that can come after errors the user's own doing made
+BACK = "Patchcord is connected to PipeWire again. The graph is read afresh, and changes can be made."
 # PipeWire's words as it gives them, refusing a link the client may not make (1.6.9:
 # module-link-factory.c, error_create_link; impl-link.c, error_link_not_allowed, -EPERM)
 LONG = ("PipeWire didn't make the link from Firefox output_FL to USB Audio Device Analog Stereo "
@@ -86,9 +88,9 @@ for title, ww, toasts in (
         ('2 · AN ERROR: NO RING, IT STAYS TILL CLOSED; THE SPINE\'S COLOUR SAYS ITS SEVERITY', 1448,
          [(GONE, True, False, None)]),
         ('3 · SEVERAL, THE NEWEST AT THE BOTTOM; ONE WIDTH FOR ALL; A LONG ONE GROWS IN HEIGHT', 1448,
-         [(GONE, True, False, None), (LONG, True, False, None), (NOTE, False, False, .8)]),
+         [(GONE, True, False, None), (LONG, True, False, None), (BACK, False, False, .8)]),
         ('4 · A NARROWER WINDOW: THE TOASTS NARROWER WITH IT, THE TEXT ON MORE LINES', 900,
-         [(LONG, True, False, None), (NOTE, False, False, .3)]),
+         [(LONG, True, False, None), (BACK, False, False, .3)]),
         ('5 · THE CONNECTION TO PIPEWIRE LOST: NO CROSS, IT CAN\'T BE CLOSED; IT GOES ONCE CONNECTED AGAIN', 1448,
          [(GONE, True, False, None), (LOST, True, False, None, False)])):
     out.append(f'<rect x="20" y="{y}" width="1480" height="{VH + 50}" rx="8" fill="{L.PANEL}" stroke="{L.LINE}"/>')
