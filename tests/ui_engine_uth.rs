@@ -93,6 +93,93 @@ fn ui_engine_uth_01() {
             patchcord::tokens::TEXT_DIM
         )
     );
+
+    // a long PipeWire error in EVENTS: cut with «…» in its row, whole in a tooltip; a value
+    // not cut, no tooltip
+    let long = "error: Device or resource busy: the device is held by another program, \
+                which opened it in exclusive mode, so PipeWire can't open it, again and again, \
+                and the node goes to error each time WirePlumber tries to start it again"
+        .to_string();
+    let events = VecDeque::from([
+        Event {
+            time: "12:03:41.120".into(),
+            kind: EventKind::Added,
+            type_name: "Node".into(),
+            id: 47,
+            what: "sink".into(),
+        },
+        Event {
+            time: "12:03:42.500".into(),
+            kind: EventKind::Added,
+            type_name: "Node".into(),
+            id: 48,
+            what: long.clone(),
+        },
+    ]);
+    common::ready();
+    let mut uth = under_the_hood_on("events");
+    let mut pic = Picture::default();
+    uth.draw(
+        &mut pic,
+        place,
+        &patchcord::ui::under_the_hood::Contents {
+            objects: &objects,
+            events: &events,
+            said: &std::collections::VecDeque::new(),
+            profile: &Default::default(),
+        },
+        None,
+    );
+    let on = |text: &str| {
+        let l = pic
+            .labels
+            .iter()
+            .find(|l| l.text.contains(text))
+            .unwrap_or_else(|| panic!("«{text}» drawn"));
+        [l.x + 4.0, l.baseline - 4.0]
+    };
+    let cut = pic.labels.iter().find(|l| l.text == long).expect("its row");
+    assert!(
+        patchcord::render::text::mono_width(&long, cut.size) > cut.width,
+        "cut in its row: {} of {}",
+        patchcord::render::text::mono_width(&long, cut.size),
+        cut.width
+    );
+    assert_eq!(
+        uth.tip_at(on(&long)),
+        Some(long.clone()),
+        "whole in a tooltip"
+    );
+    assert_eq!(uth.tip_at(on("sink")), None, "not cut: no tooltip");
+
+    // in the window: the pointer over a cut cell of OBJECTS, its tooltip whole
+    let name = format!("alsa_output.{}", "very-long-name-of-a-sink-".repeat(12));
+    let mut r = common::Running::new(Dump::new().node(
+        40,
+        json!({ "media.class": "Audio/Sink", "node.name": name }),
+    ));
+    r.key("u", false, false);
+    let tab = r
+        .draw()
+        .labels
+        .into_iter()
+        .find(|l| l.text.starts_with("OBJECTS"))
+        .expect("the OBJECTS tab");
+    r.app.pointer_moved([tab.x + 10.0, tab.baseline - 4.0]);
+    r.app.press();
+    r.app.release();
+    let cell = r
+        .draw()
+        .labels
+        .into_iter()
+        .find(|l| l.text.contains("very-long-name"))
+        .expect("its row");
+    r.app.pointer_moved([cell.x + 4.0, cell.baseline - 4.0]);
+    assert!(
+        r.app.tip().is_some_and(|t| t.contains(&name)),
+        "whole in a tooltip: {:?}",
+        r.app.tip()
+    );
 }
 
 #[test]

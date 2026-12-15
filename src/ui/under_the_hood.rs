@@ -521,6 +521,8 @@ struct Drawn {
     sheet: Option<Sheet>,
     /// The objects of OBJECTS' rows, in order, while it is shown.
     rows: Vec<u32>,
+    /// The table's cells cut in sight, each whole, for its tooltip (UI-ENGINE-UTH-01).
+    cut: Vec<(Rect, String)>,
 }
 
 /// Under the hood's state while Patchcord runs (BEHAVIOR-ENGINE-UTH-01..05).
@@ -589,6 +591,15 @@ impl UnderTheHood {
         Press::Taken
     }
 
+    /// The whole of a table's cell cut, under the pointer (UI-ENGINE-UTH-01).
+    pub fn tip_at(&self, at: [f32; 2]) -> Option<String> {
+        self.drawn
+            .cut
+            .iter()
+            .find(|(r, _)| crate::render::picture::inside(at, *r))
+            .map(|(_, t)| t.clone())
+    }
+
     /// Draws it at `panel`, from what it shows as it is now (BEHAVIOR-ENGINE-UTH-04); the row
     /// of the `selected` object marked.
     pub fn draw(
@@ -646,7 +657,7 @@ impl UnderTheHood {
                     selected.and_then(|s| objects_rows.iter().position(|(id, _)| *id == s));
                 let (ids, rows): (Vec<u32>, Vec<Vec<String>>) = objects_rows.into_iter().unzip();
                 self.frame.scroll.fit(sheet, sheet.table_height(rows.len()));
-                sheet::table(
+                self.drawn.cut = sheet::table(
                     pic,
                     &sheet,
                     &OBJECTS,
@@ -663,7 +674,8 @@ impl UnderTheHood {
                 if follow {
                     self.frame.scroll.offset = self.frame.scroll.most();
                 }
-                sheet::table(pic, &sheet, &EVENTS, &rows, None, self.frame.scroll.offset);
+                self.drawn.cut =
+                    sheet::table(pic, &sheet, &EVENTS, &rows, None, self.frame.scroll.offset);
             }
             tab::MESSAGES => {
                 let rows = message_rows(said);
@@ -672,7 +684,7 @@ impl UnderTheHood {
                 if follow {
                     self.frame.scroll.offset = self.frame.scroll.most();
                 }
-                sheet::table(
+                self.drawn.cut = sheet::table(
                     pic,
                     &sheet,
                     &MESSAGES,
@@ -686,7 +698,7 @@ impl UnderTheHood {
                 self.frame
                     .scroll
                     .fit(sheet, sheet.table_height(problems.len()));
-                sheet::table(
+                self.drawn.cut = sheet::table(
                     pic,
                     &sheet,
                     &PROBLEMS,
@@ -712,7 +724,8 @@ impl UnderTheHood {
             tab::PW_TOP => {
                 let rows = top_rows(objects, profile);
                 self.frame.scroll.fit(sheet, sheet.table_height(rows.len()));
-                sheet::table(pic, &sheet, &TOP, &rows, None, self.frame.scroll.offset);
+                self.drawn.cut =
+                    sheet::table(pic, &sheet, &TOP, &rows, None, self.frame.scroll.offset);
             }
             _ => {
                 let column = (w - SYSTEM_MARGINS) / 3.0;
@@ -733,6 +746,7 @@ impl UnderTheHood {
             tabs: tab_places,
             sheet: Some(sheet),
             rows: rows_ids,
+            cut: std::mem::take(&mut self.drawn.cut),
         };
     }
 }

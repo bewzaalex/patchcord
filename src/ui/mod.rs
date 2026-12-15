@@ -1127,7 +1127,8 @@ impl App {
         }
     }
 
-    /// The tooltip for where the pointer is: a toolbar button's (UI-ENGINE-TOOLBAR-03); on the
+    /// The tooltip for where the pointer is: a toolbar button's (UI-ENGINE-TOOLBAR-03); a cut
+    /// cell's in Under the hood (UI-ENGINE-UTH-01); on the
     /// graph, nothing pressed, a cut name's or what a group's arrow is inferred from
     /// (UI-ENGINE-SELECT-04, AREA-03).
     fn tip_at(&self, at: [f32; 2]) -> Option<String> {
@@ -1136,6 +1137,9 @@ impl App {
         }
         if self.over_devices(at) {
             return self.devices.tip_at(self.ui(at));
+        }
+        if self.under_the_hood.frame.over(self.ui(at)) {
+            return self.under_the_hood.tip_at(self.ui(at));
         }
         if self.press.is_some() || !self.on_graph(at) {
             return None;

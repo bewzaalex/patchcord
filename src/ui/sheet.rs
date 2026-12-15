@@ -706,7 +706,8 @@ const MARK_OUT: f32 = 8.0;
 const MARK_BAR: f32 = 3.0;
 
 /// A table on the sheet from `scroll` down: a heading row, then a row each, a cell cut with
-/// `…` where it is too long; the `selected` row marked. Only rows in sight are drawn.
+/// `…` where it is too long; the `selected` row marked. Only rows in sight are drawn. Where each
+/// cell cut in sight is, and its whole text, for its tooltip (UI-ENGINE-UTH-01).
 pub fn table(
     pic: &mut Picture,
     sheet: &Sheet,
@@ -714,7 +715,7 @@ pub fn table(
     rows: &[Vec<String>],
     selected: Option<usize>,
     scroll: f32,
-) {
+) -> Vec<(Rect, String)> {
     let [cx, top, cw, seen] = sheet.content;
     let x = sheet.text_x;
     let width = sheet.content[2] - TABLE_RIGHT;
@@ -760,6 +761,7 @@ pub fn table(
     let marked = pic.plain(Look::of(crate::tokens::SELECTED, 0.18, [0.0, 0.0]));
     let bar = pic.plain(Look::solid(crate::tokens::SELECTED));
     pic.clip(Some(rows_clip));
+    let mut cut = Vec::new();
     for (r, row) in rows.iter().enumerate() {
         let y = heading + TABLE_FIRST + r as f32 * TABLE_ROW - scroll;
         if y < top - TABLE_ROW || y > top + seen + TABLE_ROW {
@@ -797,9 +799,26 @@ pub fn table(
                 cell_width(i),
                 Some(rows_clip),
             );
+            if mono_width(cell, SIZE) > cell_width(i) {
+                let cell = [lefts[i], y - ROW_ABOVE, cell_width(i), TABLE_ROW];
+                if let Some(seen) = overlap(cell, rows_clip) {
+                    cut.push((seen, row[i].clone()));
+                }
+            }
         }
     }
     pic.clip(clip);
+    cut
+}
+
+/// The part two rectangles share, if any.
+fn overlap(a: Rect, b: Rect) -> Option<Rect> {
+    let (left, top) = (a[0].max(b[0]), a[1].max(b[1]));
+    let (right, bottom) = (
+        (a[0] + a[2]).min(b[0] + b[2]),
+        (a[1] + a[3]).min(b[1] + b[3]),
+    );
+    (right > left && bottom > top).then_some([left, top, right - left, bottom - top])
 }
 
 /// The row of a table under a point, if one is.
