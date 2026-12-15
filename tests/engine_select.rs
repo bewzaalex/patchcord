@@ -335,6 +335,29 @@ fn behavior_engine_select_01() {
             "{end}: its pill"
         );
     }
+
+    // a block where a link passes under it: a click there selects the node; the link
+    // selected, drawn over the block, a click on it there keeps the link. The microphone's
+    // block stood over the call's link, under its head
+    let mut over = layout.clone();
+    over.places.insert(
+        50,
+        patchcord::engine::layout::Place {
+            x: middle[0] - BLOCK_WIDTH / 2.0,
+            y: middle[1] - 10.0,
+            height: layout.places[&50].height,
+        },
+    );
+    assert_eq!(
+        hit(&g, &over, middle, None),
+        Some(Selection::Node(50)),
+        "a click on a block where a link passes under it: the node"
+    );
+    assert_eq!(
+        hit(&g, &over, middle, selected),
+        Some(Selection::Link(40)),
+        "the selected link, drawn over the block: kept"
+    );
 }
 
 #[test]

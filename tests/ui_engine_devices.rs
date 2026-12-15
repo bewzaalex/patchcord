@@ -106,6 +106,15 @@ fn ui_engine_devices_01() {
             ("Scarlett 2i2 USB", None),
         ]
     );
+    // by name, case not counting, before device.name: «alpha» first though its device.name
+    // sorts last; two of one name, by device.name
+    let order = Dump::new()
+        .object(1, "Device", json!({ "media.class": "Audio/Device", "device.description": "beta", "device.name": "alsa_card.a" }), json!({}))
+        .object(2, "Device", json!({ "media.class": "Audio/Device", "device.description": "Alpha", "device.name": "alsa_card.z" }), json!({}))
+        .object(3, "Device", json!({ "media.class": "Audio/Device", "device.description": "Card 10", "device.name": "alsa_card.m2", "device.nick": "x" }), json!({}))
+        .object(4, "Device", json!({ "media.class": "Audio/Device", "device.description": "Card 9", "device.name": "alsa_card.m1", "device.nick": "x" }), json!({}));
+    let names: Vec<String> = listed(&order).iter().map(|d| d.name.clone()).collect();
+    assert_eq!(names, ["Alpha", "beta", "Card 9", "Card 10"]);
     // as the user sees it: a panel in the graph's upper left corner, its titles
     let (mut r, pic) = shown();
     let [x, y, _, _] = r.app.graph_room();
@@ -438,6 +447,14 @@ fn ui_engine_devices_02() {
     let (input, output) = (&pch.nodes[0], &pch.nodes[1]);
     assert_eq!((input.id, input.way), (49, Way::In));
     assert_eq!((output.id, output.way), (48, Way::Out));
+    // a node of its own that is no sink and no source, as a headset's loopback behind
+    // `Audio/Source/Internal`: not listed
+    let internal = graph().node(
+        47,
+        json!({ "media.class": "Audio/Source/Internal", "node.name": "bluez_capture_internal", "device.id": 43, "card.profile.device": 0 }),
+    );
+    let ids: Vec<u32> = listed(&internal)[1].nodes.iter().map(|n| n.id).collect();
+    assert_eq!(ids, [49, 48], "only its sink and its source");
     let ports = |n: &patchcord::model::DeviceNode| {
         n.routes
             .iter()
@@ -537,10 +554,14 @@ fn ui_engine_devices_03() {
     // a longer profile chosen: no column moves (it was as wide as the longest already)
     // Line Out, offered only in the other profile, longer than any route of this one
     let mut first = graph();
+    let mic = "Microphone on the front panel jack";
     for o in first.0.iter_mut() {
         if o["id"] == 43 {
             o["info"]["params"]["EnumRoute"][4]["description"] =
                 json!("Line Out on the back panel");
+            // an input route offered only in the other profile, longer than any here
+            o["info"]["params"]["EnumRoute"][1]["description"] = json!(mic);
+            o["info"]["params"]["EnumRoute"][1]["profiles"] = json!([2]);
         }
     }
     let mut r = Running::new(Dump(first.0.clone()));
@@ -553,6 +574,16 @@ fn ui_engine_devices_03() {
         )
     };
     let before = columns(&pic);
+    let room = common::Measure.measure(
+        mic,
+        patchcord::render::picture::Face::Sans,
+        patchcord::tokens::SIZE_FIELD,
+    );
+    assert!(
+        before.1 - before.0 > room,
+        "DEFAULT INPUT as wide as a route offered in another profile: {} for {room}",
+        before.1 - before.0
+    );
     let mut changed = first;
     for o in changed.0.iter_mut() {
         if o["id"] == 43 {
@@ -633,6 +664,40 @@ fn ui_engine_devices_04() {
     assert_eq!(hdmi.colour, TEXT_DIM);
     let said = label(&pic, "not available");
     assert!(said.baseline == hdmi.baseline && said.x > hdmi.x + 150.0);
+    // wider than its field where a choice with «not available» beside it wouldn't fit: the
+    // words apart, the field narrower than both
+    let m = |l: &Label| common::Measure.measure(&l.text, l.face, l.size);
+    let field = label(&pic, "Off");
+    assert!(
+        field.width < m(hdmi) + m(said),
+        "the field narrower than both"
+    );
+    assert!(
+        said.x - m(said) >= hdmi.x + m(hdmi),
+        "«not available» clear of its words"
+    );
+
+    // the window ending under the field: the list over it
+    let window = [1280.0, 150.0];
+    let mut r = Running::new(graph());
+    r.draw_in(window);
+    r.key("d", false, false);
+    let pic = r.draw_in(window);
+    let field = pic
+        .labels
+        .iter()
+        .find(|l| l.text == "Analog Stereo Duplex")
+        .expect("the PCH's profile")
+        .clone();
+    r.click(on(&field));
+    let pic = r.draw_in(window);
+    let output = label(&pic, "Analog Stereo Output").baseline;
+    assert!(
+        output < field.baseline,
+        "over the field: {output} {}",
+        field.baseline
+    );
+    assert!(output > 0.0, "within the window");
 
     // the output's list near the window's right edge: moved left, whole in the window
     let size = |l: &Label| l.text.chars().count() as f32 * l.size * common::MEASURE_ADVANCE;

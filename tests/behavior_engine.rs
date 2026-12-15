@@ -342,7 +342,11 @@ fn behavior_engine_link_04() {
     for port in [11, 21] {
         assert!(
             !focus.port_dimmed(g.ports[&port].node, port),
-            "port {port} lit"
+            "port {port} not dimmed"
+        );
+        assert!(
+            focus.chosen_ports.contains(&port),
+            "port {port} lit, in selected"
         );
     }
     r.app.release();
@@ -1075,6 +1079,15 @@ fn behavior_keys_rules_03() {
     assert!(r.asked().is_empty(), "Ctrl+W undoes nothing");
     r.key_at("z", KeyCode::KeyW, true, false);
     assert_eq!(r.asked().len(), 1, "Ctrl+Z undoes");
+    // a Latin letter with a mark is the layout's own: on AZERTY the key where a US layout has 0
+    // gives «à», so Ctrl and it is no Ctrl+0, and the zoom stays
+    r.app.wheel(Wheel::Lines(1.0));
+    let zoom = r.app.view().zoom;
+    assert_ne!(zoom, 1.0);
+    r.key_at("à", KeyCode::Digit0, true, false);
+    assert_eq!(r.app.view().zoom, zoom, "Ctrl and «à»: not Ctrl+0");
+    r.key_at("0", KeyCode::Digit0, true, false);
+    assert_eq!(r.app.view().zoom, 1.0, "Ctrl+0: 100 %");
     // the find field open, a Ukrainian layout: «ф» typed, nothing arranged
     r.key_at("а", KeyCode::KeyF, true, false);
     assert_eq!(r.app.find_text(), Some(""), "Ctrl and «а»: Ctrl+F");
@@ -1280,6 +1293,16 @@ fn behavior_engine_find_03() {
     r.named(NamedKey::Backspace);
     assert_eq!(r.app.selection(), None, "typing drops the selection");
     assert!(!r.app.focus().dimmed(60) && !r.app.focus().dimmed(70));
+    // a letter typed, not only Backspace, drops it too
+    r.named(NamedKey::Enter);
+    assert!(r.app.selection().is_some());
+    r.key("s", false, false);
+    assert_eq!(
+        r.app.selection(),
+        None,
+        "a letter typed drops the selection"
+    );
+    assert_eq!(r.app.find_said().as_deref(), Some("2 found"));
     // the second match goes: the field says what is left, never «2 of 1»
     r.send(Update::Remove(71));
     r.send(Update::Remove(70));

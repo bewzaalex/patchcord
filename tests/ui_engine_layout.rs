@@ -254,6 +254,25 @@ fn ui_engine_area_01() {
             }
         }
     }
+
+    // two chains of one size: the one with the lowest id first, though the other has the
+    // lower highest id (5 and 50 against 10 and 20)
+    let pair = |d: Dump, a: u32, b: u32| {
+        d.node(a, json!({ "node.name": format!("from {a}") }))
+            .audio(a + 1, a, "output", "out", "FL")
+            .node(b, json!({ "node.name": format!("to {b}") }))
+            .audio(b + 1, b, "input", "in", "FL")
+            .link(a + 2, (a, a + 1), (b, b + 1), "active")
+    };
+    let g = pair(pair(Dump::new(), 10, 20), 5, 50).graph();
+    let layout = Layout::afresh_whole(&g);
+    let at = |id: u32| (layout.places[&id].y, layout.places[&id].x);
+    assert!(
+        at(5) < at(10),
+        "the chain of 5 first, above or left: {:?} {:?}",
+        layout.places[&5],
+        layout.places[&10]
+    );
 }
 
 #[test]
