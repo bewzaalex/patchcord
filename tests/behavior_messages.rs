@@ -165,24 +165,13 @@ fn behavior_messages_stack_01() {
     let texts = shown(&mut m, t0);
     assert_eq!(texts.len(), TOAST_COUNT, "at most toast-count");
     assert!(
-        texts.contains(&"an error".to_string()),
-        "an error is never sent away"
-    );
-    assert!(
-        !texts.contains(&"notice 0".to_string()),
-        "the oldest notice sent away"
+        !texts.contains(&"an error".to_string()),
+        "the oldest sent away, an error too"
     );
     // drawn newest first, from the bottom up
     assert_eq!(texts[0], "notice 3", "the newest at the bottom");
 
-    // errors are never sent away: there may be more of them
-    let mut m = Messages::default();
-    for k in 0..5 {
-        m.error(format!("error {k}"));
-    }
-    assert_eq!(shown(&mut m, t0).len(), 5);
-
-    // toast-count errors shown, a notice comes: sent away at once, not shown; it is in MESSAGES
+    // toast-count errors shown, a notice comes: the oldest error goes, the notice shows
     let mut m = Messages::default();
     for k in 0..TOAST_COUNT {
         m.error(format!("error {k}"));
@@ -190,6 +179,32 @@ fn behavior_messages_stack_01() {
     m.notice("a notice".into());
     let texts = shown(&mut m, t0);
     assert_eq!(texts.len(), TOAST_COUNT);
-    assert!(!texts.contains(&"a notice".to_string()), "not shown");
-    assert!(m.said().iter().any(|s| s.text == "a notice"), "in MESSAGES");
+    assert!(texts.contains(&"a notice".to_string()), "shown");
+    assert!(
+        !texts.contains(&"error 0".to_string()),
+        "the oldest error gone"
+    );
+
+    // twenty links put in error at once: the last toast-count shown, every one in MESSAGES
+    let mut m = Messages::default();
+    for k in 0..20 {
+        m.error(format!("error {k}"));
+    }
+    let texts = shown(&mut m, t0);
+    assert_eq!(texts, ["error 19", "error 18", "error 17"]);
+    assert_eq!(m.said().len(), 20, "every one in MESSAGES");
+
+    // the connection lost, then more errors: the lost connection's stays, the others turn over
+    let mut m = Messages::default();
+    m.lasting_error("lost".into());
+    for k in 0..5 {
+        m.error(format!("error {k}"));
+    }
+    let texts = shown(&mut m, t0);
+    assert_eq!(texts.len(), TOAST_COUNT);
+    assert!(
+        texts.contains(&"lost".to_string()),
+        "the lost connection's stays"
+    );
+    assert!(texts.contains(&"error 4".to_string()) && texts.contains(&"error 3".to_string()));
 }

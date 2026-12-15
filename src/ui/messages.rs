@@ -152,8 +152,10 @@ impl Messages {
             since: None,
             drawn: false,
         });
+        // past toast-count the oldest goes, notice or error, but the lost connection's, which
+        // has no cross; every one stays in MESSAGES (BEHAVIOR-MESSAGES-STACK-01)
         while self.shown.len() > TOAST_COUNT {
-            match self.shown.iter().position(|t| !t.error) {
+            match self.shown.iter().position(|t| t.closable) {
                 Some(oldest) => {
                     self.shown.remove(oldest);
                 }
