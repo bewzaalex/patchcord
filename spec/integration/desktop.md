@@ -10,11 +10,23 @@ Patchcord MUST run as a Wayland client.
 
 Cases:
 - an X11 session: Patchcord doesn't start, says on its standard error that it needs
-  Wayland, and exits with 1;
+  Wayland (UI-MESSAGES-STDERR-02), and exits with 1;
 - a Wayland display named that can't be reached, or no GPU and no software renderer to draw
-  with: Patchcord doesn't start, says on its standard error what failed, and exits with 1.
+  with: Patchcord doesn't start, says on its standard error what failed
+  (UI-MESSAGES-STDERR-01), and exits with 1.
 
 Acceptance: test `integration_desktop_window_01`.
+
+### INTEGRATION-DESKTOP-STDERR-01 — What goes on standard error
+
+Patchcord MUST write on its standard error only what has no place in its window: that it
+can't start, and what fails where no window or no toast can say it, each in the words
+UI-MESSAGES-STDERR-* give, one line each. Nothing else: no progress, no debugging output. A
+failure that comes again each frame is written once, and again only when its reason changes.
+
+Acceptance: test `integration_desktop_stderr_01`: every text the code writes on standard
+error is one of UI-MESSAGES-STDERR-*, and a failure drawing text, the same for two frames, is
+written once.
 
 ### INTEGRATION-DESKTOP-WINDOW-02 — Quit by a key
 

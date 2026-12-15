@@ -2,7 +2,8 @@
 
 What Patchcord says itself: that something it was asked didn't happen, or happened otherwise.
 PipeWire's own errors have their places (a link or a node in error, PROBLEMS); these are ours.
-Each is also listed in Under the hood's MESSAGES, after its toast is gone (UI-ENGINE-UTH-07).
+Each toast is also listed in Under the hood's MESSAGES, after it is gone (UI-ENGINE-UTH-07);
+what goes on standard error (INTEGRATION-DESKTOP-STDERR-01) is neither a toast nor listed.
 
 ### UI-MESSAGES-TOAST-01 — A toast
 
@@ -72,3 +73,21 @@ read back, by its description, «none» where it has none.
 | UI-MESSAGES-TEXT-17 | error | PipeWire didn't make {node} the default {input or output}: {reason}. | BEHAVIOR-ENGINE-DEVICES-04 |
 | UI-MESSAGES-TEXT-18 | error | {device} has the profile {now}, not {profile} as asked. | BEHAVIOR-ENGINE-DEVICES-02 |
 | UI-MESSAGES-TEXT-19 | error | {node} has the route {now}, not {route} as asked. | BEHAVIOR-ENGINE-DEVICES-03 |
+
+## On standard error
+
+What Patchcord writes on its standard error (INTEGRATION-DESKTOP-STDERR-01), in words as plain
+as a toast's (UI-MESSAGES-WORDS-01). `{what failed}` is one of: «no window: {reason}», «no
+surface to draw on: {reason}», «no GPU, nor a software renderer, can draw in its window», «the
+GPU can't be used: {reason}», «the GPU can't draw in its window», «the Wayland display can't be
+reached: {reason}», «no fonts were chosen», «fontconfig can't be opened: {reason}», «fontconfig
+has no font for {family}», «fontconfig loads no configuration», «fontconfig can't read {file}».
+
+| ID | Text | Requirement |
+|---|---|---|
+| UI-MESSAGES-STDERR-01 | Patchcord can't start: {what failed} | INTEGRATION-DESKTOP-WINDOW-01 |
+| UI-MESSAGES-STDERR-02 | Patchcord needs Wayland: WAYLAND_DISPLAY is not set. | INTEGRATION-DESKTOP-WINDOW-01 |
+| UI-MESSAGES-STDERR-03 | {file} can't be written: {reason}. Patchcord uses its default settings, and tries to write the file again when it next starts. | BEHAVIOR-CONFIG-SETTINGS-01 |
+| UI-MESSAGES-STDERR-04 | Patchcord's state can't be written to {file}: {reason}. It next starts from the state written there before, or as on its first run if there is none. | BEHAVIOR-CONFIG-STATE-01 |
+| UI-MESSAGES-STDERR-05 | Patchcord can't load PipeWire's profiler protocol into its connection: PW-TOP shows no figures, and PROBLEMS no driver's errors. | UI-ENGINE-UTH-04 |
+| UI-MESSAGES-STDERR-06 | Patchcord can't draw its text: {reason} | INTEGRATION-DESKTOP-STDERR-01 |
