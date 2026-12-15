@@ -695,6 +695,13 @@ fn behavior_engine_nav_01() {
     let zoom = r.app.view().zoom;
     r.key("-", true, false);
     assert!(r.app.view().zoom < zoom);
+    // Ctrl++, «+» as typed with Shift or on the number pad: zoomed in as by Ctrl+=
+    let zoom = r.app.view().zoom;
+    r.key("+", true, true);
+    assert!(r.app.view().zoom > zoom, "Ctrl+Shift+=, typing «+»");
+    let zoom = r.app.view().zoom;
+    r.key("+", true, false);
+    assert!(r.app.view().zoom > zoom, "Ctrl and the number pad's +");
     // a touchpad's swipe, in pixels: moves, doesn't zoom
     let before = r.app.view();
     r.app.wheel(Wheel::Pixels([0.0, 30.0]));
