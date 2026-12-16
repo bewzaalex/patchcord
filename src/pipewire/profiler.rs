@@ -164,49 +164,94 @@ fn block(kind: u32, body: &[u8]) -> Option<Block> {
     Some(b)
 }
 
-/// A profile as PipeWire sends it: a struct of profiler objects, a driver's cycle each.
-pub fn points(pod: &[u8]) -> Vec<Point> {
-    let Some((size, kind, body)) = header(pod) else {
-        return Vec::new();
+/// A profile as PipeWire sends it: a struct of profiler objects, a driver's cycle each, as
+/// many as it had to flush (module-profiler.c `do_flush_event`). Each object's body.
+fn objects(pod: &[u8]) -> impl Iterator<Item = &[u8]> {
+    let body = match header(pod) {
+        Some((size, kind, body)) if kind == spa::SPA_TYPE_Struct && body.len() >= size => {
+            &body[..size]
+        }
+        _ => &[],
     };
-    if kind != spa::SPA_TYPE_Struct || body.len() < size {
-        return Vec::new();
-    }
-    let mut found = Vec::new();
-    for (kind, object) in each_pod(&body[..size]) {
-        if kind != spa::SPA_TYPE_Object || u32_at(object, 0) != Some(spa::SPA_TYPE_OBJECT_Profiler)
-        {
-            continue;
-        }
-        let mut point = Point::default();
-        let mut whole = true;
-        let mut props = object.get(8..).unwrap_or(&[]);
+    each_pod(body).filter_map(|(kind, object)| {
+        (kind == spa::SPA_TYPE_Object && u32_at(object, 0) == Some(spa::SPA_TYPE_OBJECT_Profiler))
+            .then_some(object)
+    })
+}
+
+/// A profiler object's properties: each its key, then its value's kind and body.
+fn properties(object: &[u8]) -> impl Iterator<Item = (u32, u32, &[u8])> {
+    let mut props = object.get(8..).unwrap_or(&[]);
+    std::iter::from_fn(move || {
         // each property: its key, its flags, then a POD padded to 8
-        while let Some(key) = u32_at(props, 0)
-            && let Some((size, kind, rest)) = props.get(8..).and_then(header)
-            && let Some(value) = rest.get(..size)
-        {
-            let read = match key {
-                spa::SPA_PROFILER_info => info(kind, value).map(|i| point.info = i),
-                spa::SPA_PROFILER_clock => clock(kind, value).map(|c| point.clock = c),
-                spa::SPA_PROFILER_driverBlock => block(kind, value).map(|b| point.driver = b),
-                spa::SPA_PROFILER_followerBlock => {
-                    block(kind, value).map(|b| point.followers.push(b))
-                }
-                _ => Some(()),
-            };
-            // a part that can't be read spoils the cycle, as in pw-top; a follower's doesn't
-            if read.is_none() && key != spa::SPA_PROFILER_followerBlock {
-                whole = false;
-                break;
-            }
-            props = rest.get(size.next_multiple_of(8)..).unwrap_or(&[]);
-        }
-        if whole && point.driver.id != 0 {
-            found.push(point);
+        let key = u32_at(props, 0)?;
+        let (size, kind, rest) = props.get(8..).and_then(header)?;
+        let value = rest.get(..size)?;
+        props = rest.get(size.next_multiple_of(8)..).unwrap_or(&[]);
+        Some((key, kind, value))
+    })
+}
+
+/// Whose cycle an object is: its driver's id, read alone, nothing else of it.
+fn driver_of(object: &[u8]) -> Option<u32> {
+    let (_, kind, value) =
+        properties(object).find(|(key, _, _)| *key == spa::SPA_PROFILER_driverBlock)?;
+    let id = Fields::of(kind, value)?.int()? as u32;
+    (id != 0).then_some(id)
+}
+
+/// A cycle read whole, as `pw-top` reads it; none where a part of it can't be.
+fn point(object: &[u8]) -> Option<Point> {
+    let mut point = Point::default();
+    for (key, kind, value) in properties(object) {
+        let read = match key {
+            spa::SPA_PROFILER_info => info(kind, value).map(|i| point.info = i),
+            spa::SPA_PROFILER_clock => clock(kind, value).map(|c| point.clock = c),
+            spa::SPA_PROFILER_driverBlock => block(kind, value).map(|b| point.driver = b),
+            spa::SPA_PROFILER_followerBlock => block(kind, value).map(|b| point.followers.push(b)),
+            _ => Some(()),
+        };
+        // a part that can't be read spoils the cycle, as in pw-top; a follower's doesn't
+        if read.is_none() && key != spa::SPA_PROFILER_followerBlock {
+            return None;
         }
     }
-    found
+    (point.driver.id != 0).then_some(point)
+}
+
+/// Every cycle of a profile, read whole.
+pub fn points(pod: &[u8]) -> Vec<Point> {
+    objects(pod).filter_map(point).collect()
+}
+
+/// The newest cycle of each driver as PipeWire sent it, kept unread: PipeWire sends as many
+/// as it runs, hundreds a second, and only the newest goes on to the window, read then.
+#[derive(Default)]
+pub struct Latest(BTreeMap<u32, Vec<u8>>);
+
+impl Latest {
+    /// Each cycle of a profile kept in place of its driver's last.
+    pub fn keep(&mut self, pod: &[u8]) {
+        for object in objects(pod) {
+            if let Some(driver) = driver_of(object) {
+                let kept = self.0.entry(driver).or_default();
+                kept.clear();
+                kept.extend_from_slice(object);
+            }
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    /// The cycles kept, read now, and none kept after.
+    pub fn take(&mut self) -> Vec<Point> {
+        std::mem::take(&mut self.0)
+            .values()
+            .filter_map(|o| point(o))
+            .collect()
+    }
 }
 
 /// The profiler's protocol, loaded into Patchcord's own connection so it can talk to the
@@ -243,7 +288,7 @@ const SEND_EVERY: Duration = Duration::from_secs(1);
 /// driver since it last sent.
 struct Listening {
     shared: Rc<Shared>,
-    latest: RefCell<BTreeMap<u32, Point>>,
+    latest: RefCell<Latest>,
     sent: Cell<Option<Instant>>,
 }
 
@@ -270,14 +315,11 @@ unsafe extern "C" fn on_profile(data: *mut std::os::raw::c_void, pod: *const spa
         std::slice::from_raw_parts(pod as *const u8, size)
     };
     let mut latest = listening.latest.borrow_mut();
-    for point in points(bytes) {
-        latest.insert(point.driver.id, point);
-    }
+    latest.keep(bytes);
     let now = Instant::now();
     if listening.sent.get().is_none_or(|t| now - t >= SEND_EVERY) && !latest.is_empty() {
         listening.sent.set(Some(now));
-        let points = std::mem::take(&mut *latest).into_values().collect();
-        listening.shared.tell.send(Update::Profile(points));
+        listening.shared.tell.send(Update::Profile(latest.take()));
     }
 }
 

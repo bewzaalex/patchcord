@@ -643,64 +643,69 @@ fn block(
 /// A profiler's cycle read as `pw-top` reads it (UI-ENGINE-UTH-04).
 #[test]
 fn ui_engine_uth_04_a_cycle() {
-    use patchcord::pipewire::profiler::points;
+    use patchcord::pipewire::profiler::{Latest, points};
     use pipewire::spa::pod::serialize::PodSerializer;
     use pipewire::spa::pod::{Object, Value};
     use pipewire::spa::sys as spa;
     use pipewire::spa::utils::Fraction;
     use std::io::Cursor;
-    let cycle = Value::Struct(vec![Value::Object(Object {
-        type_: spa::SPA_TYPE_OBJECT_Profiler,
-        id: 0,
-        properties: vec![
-            property(
-                spa::SPA_PROFILER_info,
-                vec![
-                    Value::Long(7),
-                    Value::Float(0.1),
-                    Value::Float(0.2),
-                    Value::Float(0.3),
-                    Value::Int(3),
-                ],
-            ),
-            property(
-                spa::SPA_PROFILER_clock,
-                vec![
-                    Value::Int(0),
-                    Value::Int(47),
-                    Value::String("api.alsa.0".into()),
-                    Value::Long(1),
-                    Value::Fraction(Fraction {
-                        num: 1,
-                        denom: 48000,
-                    }),
-                    Value::Long(2),
-                    Value::Long(1024),
-                    Value::Long(0),
-                    Value::Double(1.0),
-                    Value::Long(3),
-                    Value::Int(2),
-                ],
-            ),
-            property(
-                spa::SPA_PROFILER_driverBlock,
-                block(47, "sink", [0, 100, 63_700, 74_900], vec![]),
-            ),
-            property(
-                spa::SPA_PROFILER_followerBlock,
-                block(
-                    71,
-                    "Firefox",
-                    [0, 100, 35_900, 40_100],
-                    vec![Value::Int(1), Value::Bool(true)],
+    let cycle = |driver: i32, xruns: i32| {
+        Value::Object(Object {
+            type_: spa::SPA_TYPE_OBJECT_Profiler,
+            id: 0,
+            properties: vec![
+                property(
+                    spa::SPA_PROFILER_info,
+                    vec![
+                        Value::Long(7),
+                        Value::Float(0.1),
+                        Value::Float(0.2),
+                        Value::Float(0.3),
+                        Value::Int(xruns),
+                    ],
                 ),
-            ),
-        ],
-    })]);
-    let bytes = PodSerializer::serialize(Cursor::new(Vec::new()), &cycle)
-        .unwrap()
-        .0
-        .into_inner();
+                property(
+                    spa::SPA_PROFILER_clock,
+                    vec![
+                        Value::Int(0),
+                        Value::Int(47),
+                        Value::String("api.alsa.0".into()),
+                        Value::Long(1),
+                        Value::Fraction(Fraction {
+                            num: 1,
+                            denom: 48000,
+                        }),
+                        Value::Long(2),
+                        Value::Long(1024),
+                        Value::Long(0),
+                        Value::Double(1.0),
+                        Value::Long(3),
+                        Value::Int(2),
+                    ],
+                ),
+                property(
+                    spa::SPA_PROFILER_driverBlock,
+                    block(driver, "sink", [0, 100, 63_700, 74_900], vec![]),
+                ),
+                property(
+                    spa::SPA_PROFILER_followerBlock,
+                    block(
+                        71,
+                        "Firefox",
+                        [0, 100, 35_900, 40_100],
+                        vec![Value::Int(1), Value::Bool(true)],
+                    ),
+                ),
+            ],
+        })
+    };
+    let profile = |cycles: Vec<Value>| {
+        PodSerializer::serialize(Cursor::new(Vec::new()), &Value::Struct(cycles))
+            .unwrap()
+            .0
+            .into_inner()
+    };
+    let bytes = profile(vec![cycle(47, 3)]);
     let points = points(&bytes);
     assert_eq!(points.len(), 1);
     let p = &points[0];
@@ -719,6 +724,16 @@ fn ui_engine_uth_04_a_cycle() {
         (f.id, f.name.as_str(), f.xruns, f.asynchronous),
         (71, "Firefox", Some(1), true)
     );
+
+    // PipeWire sends as many cycles as it runs: each driver's newest kept, unread, and read only
+    // when it goes on to the window
+    let mut latest = Latest::default();
+    latest.keep(&profile(vec![cycle(47, 3), cycle(48, 1)]));
+    latest.keep(&profile(vec![cycle(47, 5)]));
+    let sent = latest.take();
+    let xruns: Vec<(u32, u32)> = sent.iter().map(|p| (p.driver.id, p.info.xruns)).collect();
+    assert_eq!(xruns, [(47, 5), (48, 1)], "the newest of each driver");
+    assert!(latest.is_empty(), "none kept once sent");
 }
 
 #[test]
