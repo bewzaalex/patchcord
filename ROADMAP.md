@@ -105,9 +105,10 @@ git keeps its history.
   shadows on, lays itself out twice a frame, each time measuring every name, profile and
   route. Every budget held when measured (review of 21dfcf9, area 6), so left: to be measured
   again, on an idle machine, when either is next worked on (5.33, 5.34).
-- Functions doing more than one thing: `window_picture`, `UnderTheHood::draw` (its EVENTS and
-  MESSAGES arms alike), `read_settings` (one run of read, check, say for each setting). Split
-  only as the maintainer agrees (REVIEW-7) (5.38).
+- Functions doing more than one thing: `window_picture` (103 lines), `picture::block` (120),
+  `devices::device_line` (117); each reads top to bottom with nothing done twice, so left. Split
+  only as the maintainer agrees (REVIEW-7) (5.38; review f753bca 5.56, which split
+  `UnderTheHood::draw`, and 5.50, which made `read_settings`' true-or-false settings one loop).
 
 ## Ideas
 
