@@ -229,7 +229,9 @@ Acceptance: test `ui_engine_line_02`; reference `design/ui/engine/devices.png`, 
 
 The graph's room MUST be lit by `scene-light`: brightest at `scene-light-middle`, darker toward
 its edges, reaching `scene-light-reach`; an oval as the room is, so it looks the same in any
-window. It MUST be fixed to the room, not to the graph: the graph moved or zoomed, it stays; the
+window. Its colour MUST change smoothly, with no ring where one shade the screen shows meets the
+next: each pixel's shade moved by less than one step, in a pattern too fine to be seen. It MUST
+be fixed to the room, not to the graph: the graph moved or zoomed, it stays; the
 room changed (the window resized, a panel shown or hidden, its edge dragged), it is the new
 room's. The panels are not lit. What on the graph is drawn in the ground's
 colour, so nothing under it shows through, MUST take the light where it stands: a dimmed block's
@@ -244,7 +246,9 @@ Cases:
   stands, faded with `block`;
 - `render.scene_light` false: `background`, no light.
 
-Acceptance: test `ui_engine_light_01`; reference `design/ui/engine/devices.png`, «B»;
+Acceptance: test `ui_engine_light_01`; `ui_engine_light_01_drawn`: on a GPU, the light as
+tokens.md gives it within a step, and no run of one shade along it as long as a ring is wide;
+reference `design/ui/engine/devices.png`, «B»;
 `design/ui/engine/inspector.png`, «1», dimmed blocks on the light.
 
 ## The block
