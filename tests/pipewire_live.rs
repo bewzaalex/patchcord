@@ -24,6 +24,7 @@ fn read_both(wait: Duration) -> (Objects, Objects) {
             | Update::Has { .. }
             | Update::Event(_)
             | Update::Profile(_)
+            | Update::Own(_)
             | Update::Connected => {}
         }
     }
@@ -844,4 +845,36 @@ fn behavior_engine_devices_02_live() {
             assert_eq!(answer, Some(Ok(None)), "taken, as read back");
         }
     }
+}
+
+/// The client id PipeWire tells Patchcord's connection is a client the graph lists, made by this
+/// process: Patchcord's own, outside a sandbox (MODEL-GRAPH-ORIGIN-01). Only reads PipeWire.
+#[test]
+#[ignore = "needs a running PipeWire"]
+fn pipewire_live_own_client() {
+    let (tx, rx) = channel();
+    let _commands = start(tx, || {});
+    let mut objects = Objects::default();
+    let mut own = None;
+    let until = Instant::now() + Duration::from_secs(5);
+    while let Ok(update) = rx.recv_timeout(until.saturating_duration_since(Instant::now())) {
+        match update {
+            Update::Put(v) => objects.put(v),
+            Update::Remove(id) => objects.remove(id),
+            Update::Own(id) => own = Some(id),
+            Update::Gone(why) => panic!("PipeWire: {why}"),
+            Update::Connected => break,
+            _ => {}
+        }
+    }
+    let own = own.expect("PipeWire told the connection its client");
+    let client = objects
+        .of(Kind::Client)
+        .find(|c| c.id == own)
+        .unwrap_or_else(|| panic!("client {own} listed"));
+    assert_eq!(
+        client.prop("application.process.id").as_deref(),
+        Some(std::process::id().to_string().as_str()),
+        "client {own}: this process's"
+    );
 }

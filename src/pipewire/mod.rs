@@ -42,6 +42,9 @@ pub enum Update {
     Remove(u32),
     /// PipeWire can't be reached, or went away; said once, until it is connected again.
     Gone(String),
+    /// The id PipeWire gave Patchcord's own connection as its client's, as it connected: what
+    /// that client makes is Patchcord's own (MODEL-GRAPH-ORIGIN-01).
+    Own(u32),
     /// Everything PipeWire lists read whole, each object's info with it: at the first
     /// connection (BEHAVIOR-ENGINE-NAV-04), and again after `Gone`, objects it no longer lists
     /// removed (INTEGRATION-PIPEWIRE-LOST-01).
@@ -719,6 +722,10 @@ impl Session {
     fn sync_done(&self, seq: i32) {
         let shared = &self.shared;
         if Some(seq) == self.all_listed {
+            // told as it connected, before the first sync's done: its own client's id
+            if let Some(id) = own_client(&shared.core) {
+                shared.tell.send(Update::Own(id));
+            }
             let store = shared.store.borrow();
             for id in self
                 .known
@@ -1350,6 +1357,21 @@ fn known_after(
         after.extend(known);
     }
     after
+}
+
+/// The id PipeWire told this connection as its client's: the connection's own client proxy,
+/// bound to its client as the core says hello (1.6.9 `core.c:367`, `impl-core.c:190`); none
+/// before that (MODEL-GRAPH-ORIGIN-01).
+fn own_client(core: &pw::core::CoreRc) -> Option<u32> {
+    // SAFETY: the core is alive while it is borrowed; its client is a proxy of its own, made
+    // with it and freed with it.
+    let client = unsafe { pw::sys::pw_core_get_client(core.as_raw_ptr()) };
+    if client.is_null() {
+        return None;
+    }
+    // SAFETY: as above; a pw_client of the core's is its proxy (`core.c:367`).
+    let id = unsafe { pw::sys::pw_proxy_get_bound_id(client.cast()) };
+    (id != pw::spa::sys::SPA_ID_INVALID).then_some(id)
 }
 
 /// Whether the object under a link's id is still that link: a link, of the `object.serial` it

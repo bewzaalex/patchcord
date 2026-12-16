@@ -198,6 +198,14 @@ impl Running {
         Running::reading(dump, true)
     }
 
+    /// Patchcord shown as `new` shows it, PipeWire having told its connection's client is `own`
+    /// (MODEL-GRAPH-ORIGIN-01).
+    pub fn owning(dump: Dump, own: u32) -> Running {
+        let mut r = Running::new(dump);
+        r.send(Update::Own(own));
+        r
+    }
+
     /// Patchcord shown with the objects of `dump`; with `whole` false, more yet to come, as
     /// while PipeWire's graph is first read.
     pub fn reading(dump: Dump, whole: bool) -> Running {

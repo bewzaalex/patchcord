@@ -20,10 +20,7 @@ fn graph() -> Graph {
 
 fn dump() -> Dump {
     Dump::new()
-        .client(
-            PATCHCORD,
-            json!({ "application.name": "Patchcord", "application.process.id": std::process::id().to_string() }),
-        )
+        .client(PATCHCORD, json!({ "application.name": "Patchcord" }))
         .client(8, json!({ "application.name": "Firefox" }))
         .node(
             10,

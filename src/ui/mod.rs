@@ -17,7 +17,7 @@ use crate::engine::layout::Layout;
 use crate::engine::link::History;
 use crate::engine::select::{self, Focus, Selection};
 use crate::engine::view::View;
-use crate::model::{Graph, Kind, Objects};
+use crate::model::{Graph, Objects};
 use crate::pipewire::events::Event;
 use crate::pipewire::{self, Command, Update};
 use crate::render::Renderer;
@@ -99,6 +99,8 @@ pub struct App {
     fitted: bool,
     /// PipeWire's graph read whole once, not only its first objects.
     read_whole: bool,
+    /// The client PipeWire gave Patchcord's own connection, once told (MODEL-GRAPH-ORIGIN-01).
+    own_client: Option<u32>,
     /// Objects come again while the connection is lost: PipeWire is read anew, its ids given
     /// out again (INTEGRATION-PIPEWIRE-LOST-01).
     read_again: bool,
@@ -306,15 +308,6 @@ impl App {
         self.wants_frame = true;
     }
 
-    /// Patchcord's own client: the one in this process.
-    fn own_client(&self) -> Option<u32> {
-        let me = std::process::id().to_string();
-        self.objects
-            .of(Kind::Client)
-            .find(|c| c.prop("application.process.id").as_deref() == Some(me.as_str()))
-            .map(|c| c.id)
-    }
-
     /// What PipeWire sent since the last look, taken in all at once (UI-ENGINE-SHOWN-05, 07).
     pub fn take_updates(&mut self) {
         while let Ok(update) = self.updates.try_recv() {
@@ -351,6 +344,7 @@ impl App {
                 }
                 Update::Gone(why) => self.lost(why),
                 Update::Connected => self.connected(),
+                Update::Own(id) => self.own_client = Some(id),
                 Update::Done { request, result } => self.done(request, result),
                 Update::Has { request, now } => self.has(request, &now),
             }
@@ -386,6 +380,8 @@ impl App {
         if self.lost.is_none() {
             self.messages.lasting_error(messages::lost_text(&reason));
             self.lost = Some(reason);
+            // connected again, its client is a new one, told again (MODEL-GRAPH-ORIGIN-01)
+            self.own_client = None;
             // what waits on PipeWire's objects waits no more: a link carried is dropped, links
             // made are no longer watched, nothing is to be selected when it comes
             self.carrying = None;
@@ -414,7 +410,7 @@ impl App {
 
     /// The graph, its layout and its picture again, after a change.
     fn rebuild(&mut self) {
-        self.graph = Graph::from_objects(&self.objects, self.own_client());
+        self.graph = Graph::from_objects(&self.objects, self.own_client);
         self.devices.refresh(&self.objects, &self.graph);
         // the graph read again after the connection was lost: ids no longer name what they
         // named, so no place is kept by them (INTEGRATION-PIPEWIRE-LOST-01)
@@ -917,6 +913,7 @@ impl App {
             view: View::default(),
             fitted: false,
             read_whole: false,
+            own_client: None,
             read_again: false,
             changed: false,
             surface: None,

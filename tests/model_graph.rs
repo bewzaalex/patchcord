@@ -113,6 +113,61 @@ fn model_graph_origin_01() {
             Origin::Program
         );
     }
+
+    // as Patchcord goes: its own client is the one PipeWire tells its connection, never one by
+    // the process id a client says of itself, as every Flatpak program's is 2
+    let me = std::process::id().to_string();
+    let mut r = common::Running::new(
+        Dump::new()
+            .client(
+                70,
+                json!({ "application.name": "Telegram", "application.process.id": me }),
+            )
+            .node(
+                71,
+                json!({ "media.class": "Stream/Output/Audio", "client.id": 70 }),
+            )
+            .audio(72, 71, "output", "output_FL", "FL")
+            .client(
+                80,
+                json!({ "application.name": "Patchcord", "application.process.id": me }),
+            )
+            .node(
+                81,
+                json!({ "media.class": "Stream/Input/Audio", "client.id": 80 }),
+            )
+            .audio(82, 81, "input", "input_MONO", "MONO"),
+    );
+    let origin = |r: &common::Running, id: u32| r.app.graph().nodes[&id].origin;
+    assert_eq!(
+        origin(&r, 71),
+        Origin::Program,
+        "not told: none Patchcord's"
+    );
+    assert_eq!(origin(&r, 81), Origin::Program);
+    r.send(patchcord::pipewire::Update::Own(80));
+    assert_eq!(
+        origin(&r, 81),
+        Origin::Patchcord,
+        "the client PipeWire told"
+    );
+    assert_eq!(
+        origin(&r, 71),
+        Origin::Program,
+        "its process id the same: another program's"
+    );
+    // the connection lost: its client gone with it, none Patchcord's till PipeWire tells again
+    r.send(patchcord::pipewire::Update::Gone("restarted".into()));
+    r.send(patchcord::pipewire::Update::Put(
+        Dump::new()
+            .node(
+                81,
+                json!({ "media.class": "Stream/Input/Audio", "client.id": 80 }),
+            )
+            .0
+            .remove(0),
+    ));
+    assert_eq!(origin(&r, 81), Origin::Program, "lost: no client told");
 }
 
 #[test]

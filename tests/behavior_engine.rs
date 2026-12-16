@@ -21,21 +21,30 @@ const PATCHCORD: u32 = 9;
 /// nothing.
 fn graph() -> Dump {
     Dump::new()
-        .client(
-            PATCHCORD,
-            json!({ "application.name": "Patchcord", "application.process.id": std::process::id().to_string() }),
-        )
+        .client(PATCHCORD, json!({ "application.name": "Patchcord" }))
         .client(8, json!({ "application.name": "Firefox" }))
-        .node(10, json!({ "media.class": "Stream/Output/Audio", "client.id": 8 }))
+        .node(
+            10,
+            json!({ "media.class": "Stream/Output/Audio", "client.id": 8 }),
+        )
         .audio(11, 10, "output", "output_FL", "FL")
         .audio(12, 10, "output", "output_FR", "FR")
-        .node(20, json!({ "device.id": 1, "media.class": "Audio/Sink", "node.description": "Speakers" }))
+        .node(
+            20,
+            json!({ "device.id": 1, "media.class": "Audio/Sink", "node.description": "Speakers" }),
+        )
         .audio(21, 20, "input", "playback_FL", "FL")
         .audio(22, 20, "input", "playback_FR", "FR")
-        .node(30, json!({ "device.id": 2, "media.class": "Audio/Sink", "node.description": "HDMI" }))
+        .node(
+            30,
+            json!({ "device.id": 2, "media.class": "Audio/Sink", "node.description": "HDMI" }),
+        )
         .audio(31, 30, "input", "playback_FL", "FL")
         .audio(32, 30, "input", "playback_FR", "FR")
-        .node(40, json!({ "media.class": "Stream/Input/Audio", "client.id": PATCHCORD }))
+        .node(
+            40,
+            json!({ "media.class": "Stream/Input/Audio", "client.id": PATCHCORD }),
+        )
         .audio(41, 40, "input", "input_MONO", "MONO")
         .link(50, (10, 11), (20, 21), "active")
         .link(51, (10, 12), (20, 22), "active")
@@ -43,7 +52,7 @@ fn graph() -> Dump {
 }
 
 fn running() -> Running {
-    Running::new(graph())
+    Running::owning(graph(), PATCHCORD)
 }
 
 /// A link PipeWire now lists, as its registry tells it.
