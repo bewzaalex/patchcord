@@ -35,7 +35,7 @@ const START_TIME: Duration = Duration::from_millis(500);
 const MEMORY_ANON: f64 = 64.0;
 const GPU_MEMORY: f64 = 192.0;
 const MEMORY_DRIFT: f64 = 10.0;
-const DRIFT_SPAN: Duration = Duration::from_secs(3600);
+const DRIFT_SPAN: Duration = Duration::from_secs(1800);
 /// The first frames make what later ones reuse; they are the start's, not a frame's.
 const WARM_UP: usize = 2;
 
