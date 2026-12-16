@@ -1,3 +1,13 @@
+Version 0.9.2
+-------------
+Released: 2026-12-17
+
+Patchcord 0.9.2 tells its own nodes from others' in a Flatpak, and draws the graph's light and a selection more cleanly.
+
+- In a Flatpak, other programs' nodes are no longer taken for Patchcord's own: it knows its own by the client PipeWire gives its connection, not by a process id every Flatpak program shares, so their ports can be linked and their links moved and taken away
+- The graph's room's light changes smoothly, with no rings where one shade meets the next
+- A selected port's pill stops against its block's line; a selected node's dots are drawn over its frame, their rings whole
+
 Version 0.9.1
 -------------
 Released: 2026-12-16
