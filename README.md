@@ -61,12 +61,15 @@ All of them: [spec/behavior/keys.md](spec/behavior/keys.md).
 Every version's packages are on its [GitHub release](https://github.com/bewzaalex/patchcord/releases),
 for amd64 and arm64, with their SHA-256 sums:
 
-- Ubuntu 24.04 and 26.04, Debian 13: `sudo apt install ./patchcord_0.9.0-1_ubuntu24.04_amd64.deb`
+- Ubuntu 24.04 and 26.04, Debian 13: `sudo apt install ./patchcord_*_ubuntu24.04_amd64.deb`
   (the file for your release);
-- Fedora 44 and 45: `sudo dnf install ./patchcord-0.9.0-1.fc44.x86_64.rpm`;
+- Fedora 44 and 45: `sudo dnf install ./patchcord-*.fc44.x86_64.rpm`;
 - Arch: the `PKGBUILD`, then `makepkg -si` beside it;
 - anywhere else, the Flatpak, with Flathub added for its runtime:
-  `flatpak install ./patchcord-0.9.0-x86_64.flatpak`.
+  `flatpak install ./patchcord-*-x86_64.flatpak`.
+
+Each command takes the package from the folder it runs in: run it where the one you downloaded
+is, with no other version of it beside.
 
 ## Building
 
