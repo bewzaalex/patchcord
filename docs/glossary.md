@@ -3,7 +3,9 @@
 One term, one meaning. The specification uses these words exactly as defined here.
 
 A word PipeWire already uses keeps PipeWire's meaning. Something of Patchcord's own gets a
-word of its own, never one of PipeWire's.
+word of its own, never one of PipeWire's. A word that many things have, such as frame, never
+stands alone as a term: it is named with whose it is (block frame, group frame), so a new one
+gets its own name and takes none from the others.
 
 ## PipeWire
 
@@ -72,6 +74,9 @@ Patchcord's own terms are added here as the vision and the specification name th
   it, with no link between them; how sound goes inside is inferred (MODEL-GRAPH-REL-02). Its
   maker is the client that made its members, where one did.
 - **Block**: a node as Engine draws it.
+- **Block frame**: a block's outline, in its node's origin colour.
+- **Group frame**: the dashed outline round a group's blocks, its title on its top line.
+- **Drawn frame**: one picture of the window, as Patchcord draws it on screen.
 - **Pill**: the place on a block where a port's name stands and where the port is clicked.
 - **Port colour**: the colour a port, its dot and its links are drawn in, by its channel
   position or its media type: front, center, LFE, rear, side, mono, MIDI, video, AUX / other
