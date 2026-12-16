@@ -216,7 +216,7 @@ fn behavior_config_bad_01() {
         let read = read_settings(&settings);
         assert_eq!(
             read.values.font_size,
-            patchcord::tokens::FONT_SIZE,
+            patchcord::tokens::FONT_SIZE_BASE,
             "{theirs}"
         );
         assert_eq!(read.values.font_mono, None, "{theirs}");

@@ -4,7 +4,7 @@ mod common;
 
 use common::{Dump, Running, WINDOW};
 use patchcord::config::{Settings, State};
-use patchcord::tokens::SMALL_SIZE;
+use patchcord::tokens::{SMALL_HEIGHT, SMALL_WIDTH};
 
 /// A window narrower than `small-width`, one lower than `small-height`, and one just as large.
 const SMALL: [f32; 2] = [699.0, 800.0];
@@ -27,7 +27,11 @@ fn all_on() -> Running {
 
 #[test]
 fn behavior_engine_panels_01() {
-    assert_eq!(SMALL_SIZE, LARGE, "`small-width`, `small-height`");
+    assert_eq!(
+        [SMALL_WIDTH, SMALL_HEIGHT],
+        LARGE,
+        "`small-width`, `small-height`"
+    );
 
     // all three on, made small (narrow, then low): all off; large again: all three on, each as
     // wide or high as it was

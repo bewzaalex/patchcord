@@ -23,8 +23,8 @@ use crate::pipewire::{self, Command, Update};
 use crate::render::Renderer;
 use crate::render::picture::{Face, Look, Owner, Picture, Rect, arrow_tip};
 use crate::tokens::{
-    AREA_LINE, DRAG_FROM, EVENTS_KEPT, SMALL_SIZE, TEXT, TIP_GROUND, TIP_OFFSET, TOOLBAR_HEIGHT,
-    ZOOM_MAX, ZOOM_MIN, ZOOM_STEP,
+    AREA_LINE, DRAG_FROM, EVENTS_KEPT, SMALL_HEIGHT, SMALL_WIDTH, TEXT, TIP_GROUND, TIP_OFFSET,
+    TOOLBAR_HEIGHT, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP,
 };
 use actions::{Carrying, Pending};
 use find::Find;
@@ -904,7 +904,7 @@ impl App {
         paths: Option<Paths>,
         notices: Vec<String>,
     ) -> App {
-        let zoom = settings.font_size / crate::tokens::FONT_SIZE;
+        let zoom = settings.font_size / crate::tokens::FONT_SIZE_BASE;
         let mut messages = Messages::new(settings.message_time);
         for n in notices {
             messages.notice(n);
@@ -1032,7 +1032,7 @@ impl App {
     /// again, unless one was turned on or off meanwhile (BEHAVIOR-ENGINE-PANELS-01). Patchcord
     /// started in a small window is as one made small: its first size comes here.
     fn panels_for_window(&mut self) {
-        let ([w, h], [least_w, least_h]) = (self.ui_size(), SMALL_SIZE);
+        let ([w, h], [least_w, least_h]) = (self.ui_size(), [SMALL_WIDTH, SMALL_HEIGHT]);
         let small = w < least_w || h < least_h;
         match (small, self.small) {
             (true, None) => {

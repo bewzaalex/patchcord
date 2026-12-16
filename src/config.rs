@@ -1,7 +1,7 @@
 //! What Patchcord keeps between runs: the user's settings, which it reads and never writes once
 //! the file is there, and its own state, written when it quits (spec/behavior/config.md).
 
-use crate::tokens::{FONT_SIZE, FONT_SIZE_LEAST, FONT_SIZE_MOST, UNDO_STEPS};
+use crate::tokens::{FONT_SIZE_BASE, FONT_SIZE_LEAST, FONT_SIZE_MOST, UNDO_STEPS};
 use crate::tokens::{INSPECTOR_WIDTH, MESSAGE_TIME, UTH_HEIGHT};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -67,7 +67,7 @@ impl Default for Settings {
             message_time: MESSAGE_TIME,
             font_sans: None,
             font_mono: None,
-            font_size: FONT_SIZE,
+            font_size: FONT_SIZE_BASE,
             text_hinting: false,
             render_shadows: true,
             render_scene_light: true,
@@ -124,7 +124,7 @@ pub fn settings_template() -> String {
         MESSAGE_TIME.as_secs(),
         FONT_SIZE_LEAST,
         FONT_SIZE_MOST,
-        FONT_SIZE
+        FONT_SIZE_BASE
     )
 }
 
@@ -374,7 +374,7 @@ pub fn read_settings(path: &Path) -> Read<Settings> {
                 "font.size",
                 v,
                 &format!("a number of pixels from {FONT_SIZE_LEAST} to {FONT_SIZE_MOST}"),
-                &FONT_SIZE.to_string(),
+                &FONT_SIZE_BASE.to_string(),
             )),
         }
     }

@@ -1,4 +1,5 @@
-//! The numbers and colours of spec/tokens.md, by their names there.
+//! The numbers and colours of spec/tokens.md, by their names there; a part of a row's value the
+//! code needs alone is named after its row (`SHADOW_ALPHA`: `shadow`'s 80 %).
 
 /// An sRGB colour, 0..1.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -95,6 +96,7 @@ pub const GROUP_DASH: [f32; 2] = [5.0, 4.0];
 /// cross's lines; a node's ring (UI-ENGINE-AREA-04)
 pub const ERROR_MARK_LINK: [f32; 3] = [14.0, 6.0, 1.8];
 pub const ERROR_MARK_NODE: [f32; 3] = [22.0, 9.0, 2.4];
+/// `error-mark-node`'s ring, 2 px
 pub const ERROR_MARK_RING: f32 = 2.0;
 /// `size-error-link`, `size-error-node`: the reason under a link's mark (`font-mono`), a node's
 /// (`font-sans`)
@@ -147,7 +149,8 @@ pub const INSPECTOR_MIN: f32 = 320.0;
 pub const UTH_MIN: f32 = 160.0;
 /// `small-width`, `small-height`: a window narrower or lower is small, one panel at a time
 /// (BEHAVIOR-ENGINE-PANELS-01).
-pub const SMALL_SIZE: [f32; 2] = [700.0, 450.0];
+pub const SMALL_WIDTH: f32 = 700.0;
+pub const SMALL_HEIGHT: f32 = 450.0;
 
 /// `block-width`; `block-head`: the name, the id and class, what it carries; `port-row`
 pub const BLOCK_WIDTH: f32 = 230.0;
@@ -205,6 +208,7 @@ pub const UNDO_STEPS: usize = 100;
 
 /// `shadow`: black at `SHADOW_ALPHA`, blurred `shadow-blur`, `shadow-drop` below what casts it
 pub const SHADOW: Colour = hex(0x000000);
+/// `shadow`'s 80 %
 pub const SHADOW_ALPHA: f32 = 0.8;
 pub const SHADOW_BLUR: f32 = 10.0;
 pub const SHADOW_DROP: f32 = 6.0;
@@ -224,7 +228,7 @@ pub const SCENE_LIGHT_REACH: f32 = 0.7;
 pub const SIZE_FIELD: f32 = 11.0;
 /// `font-size-base`, `font-size` with nothing set: the size the window's parts' tokens are
 /// given for; at `font-size` they are drawn at its share of this (INTEGRATION-DESKTOP-FONTS-03)
-pub const FONT_SIZE: f32 = 11.0;
+pub const FONT_SIZE_BASE: f32 = 11.0;
 /// `font-size-least`, `font-size-most`: `font.size`'s least and most (spec/behavior/config.md)
 pub const FONT_SIZE_LEAST: f32 = 6.0;
 pub const FONT_SIZE_MOST: f32 = 32.0;

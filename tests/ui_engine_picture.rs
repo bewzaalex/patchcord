@@ -165,7 +165,7 @@ fn ui_engine_picture() {
     let k = std::env::var("PICTURE_FONT_SIZE")
         .ok()
         .and_then(|s| s.parse::<f32>().ok())
-        .map_or(1.0, |s| s / patchcord::tokens::FONT_SIZE);
+        .map_or(1.0, |s| s / patchcord::tokens::FONT_SIZE_BASE);
     let size = [w as f32 / scale / k, h as f32 / scale / k];
     let mut under = [0.0, size[1], size[0], 0.0];
     let selected = selection.map(|s| match s {
