@@ -281,14 +281,14 @@ impl App {
     fn set_pointer_shape(&mut self, at: [f32; 2]) {
         let at = self.ui(at);
         // the dots on a panel's edge lighter with the pointer over it (UI-ENGINE-LINE-01)
-        if self.inspector.frame.hover_edge(Some(at))
-            | self.under_the_hood.frame.hover_edge(Some(at))
+        if self.inspector.state.hover_edge(Some(at))
+            | self.under_the_hood.state.hover_edge(Some(at))
         {
             self.redraw();
         }
-        let icon = if self.inspector.frame.resizes(at) {
+        let icon = if self.inspector.state.resizes(at) {
             CursorIcon::EwResize
-        } else if self.under_the_hood.frame.resizes(at) {
+        } else if self.under_the_hood.state.resizes(at) {
             CursorIcon::NsResize
         } else {
             CursorIcon::Default
@@ -326,7 +326,7 @@ impl App {
                         self.events_gone += 1;
                     }
                     self.events.push_back(event);
-                    if self.under_the_hood.frame.panel().on {
+                    if self.under_the_hood.state.panel().on {
                         self.redraw();
                     }
                     continue;
@@ -399,7 +399,7 @@ impl App {
     /// (UI-ENGINE-UTH-04): asked of PipeWire's thread when that changes; what it told is
     /// forgotten when it is no longer listened to.
     fn listen_to_profiler(&mut self) {
-        let uth = self.under_the_hood.frame.panel();
+        let uth = self.under_the_hood.state.panel();
         let wanted = uth.on
             && (uth.tab == crate::config::tab::PW_TOP || uth.tab == crate::config::tab::PROBLEMS);
         if wanted == self.profiler_on {
@@ -682,8 +682,8 @@ impl App {
             zoom: self.view.zoom,
             zoom_min: self.view.zoom <= ZOOM_MIN,
             zoom_max: self.view.zoom >= ZOOM_MAX,
-            inspector: self.inspector.frame.panel().on,
-            under_the_hood: self.under_the_hood.frame.panel().on,
+            inspector: self.inspector.state.panel().on,
+            under_the_hood: self.under_the_hood.state.panel().on,
             devices: self.devices.on,
             find,
         }
@@ -742,8 +742,8 @@ impl App {
                 room[1] + room[3],
             );
             let panels = [
-                (self.inspector.frame.panel().on, place, 0.0),
-                (self.under_the_hood.frame.panel().on, under, 0.0),
+                (self.inspector.state.panel().on, place, 0.0),
+                (self.under_the_hood.state.panel().on, under, 0.0),
             ];
             for (rect, radius) in panels
                 .into_iter()
@@ -1016,15 +1016,15 @@ impl App {
     /// Which panels are on: the inspector, Under the hood, Devices.
     fn panels_on(&self) -> Panels {
         Panels([
-            self.inspector.frame.panel().on,
-            self.under_the_hood.frame.panel().on,
+            self.inspector.state.panel().on,
+            self.under_the_hood.state.panel().on,
             self.devices.on,
         ])
     }
 
     fn set_panels(&mut self, Panels([inspector, uth, devices]): Panels) {
-        self.inspector.frame.set_on(inspector);
-        self.under_the_hood.frame.set_on(uth);
+        self.inspector.state.set_on(inspector);
+        self.under_the_hood.state.set_on(uth);
         self.devices.set_on(devices);
     }
 
@@ -1098,8 +1098,8 @@ impl App {
     fn drag_panel_edges(&mut self, at: [f32; 2]) -> bool {
         let (at, window) = (self.ui(at), self.ui_size());
         let top = self.under_toolbar(window);
-        let dragged = self.inspector.frame.drag_to(at, window, 0.0)
-            || self.under_the_hood.frame.drag_to(at, window, top)
+        let dragged = self.inspector.state.drag_to(at, window, 0.0)
+            || self.under_the_hood.state.drag_to(at, window, top)
             || self.devices.drag(at);
         if dragged {
             self.redraw();
@@ -1146,7 +1146,7 @@ impl App {
         if self.over_devices(at) {
             return self.devices.tip_at(self.ui(at));
         }
-        if self.under_the_hood.frame.over(self.ui(at)) {
+        if self.under_the_hood.state.over(self.ui(at)) {
             return self.under_the_hood.tip_at(self.ui(at));
         }
         if self.press.is_some() || !self.on_graph(at) {
@@ -1165,7 +1165,7 @@ impl App {
 
     pub fn pointer_left(&mut self) {
         self.pointer_in = false;
-        if self.inspector.frame.hover_edge(None) | self.under_the_hood.frame.hover_edge(None) {
+        if self.inspector.state.hover_edge(None) | self.under_the_hood.state.hover_edge(None) {
             self.redraw();
         }
         if self.tip.take().is_some() | self.toolbar.hover.take().is_some() {
@@ -1265,8 +1265,8 @@ impl App {
 
     /// The left button let go.
     pub fn release(&mut self) {
-        if self.inspector.frame.release()
-            | self.under_the_hood.frame.release()
+        if self.inspector.state.release()
+            | self.under_the_hood.state.release()
             | self.devices.release()
         {
             self.set_pointer_shape(self.pointer_at);
@@ -1287,8 +1287,8 @@ impl App {
     pub fn wheel(&mut self, wheel: Wheel) {
         let u = self.ui(self.pointer_at);
         let (on_inspector, on_under) = (
-            self.inspector.frame.over(u),
-            self.under_the_hood.frame.over(u),
+            self.inspector.state.over(u),
+            self.under_the_hood.state.over(u),
         );
         if on_inspector || on_under {
             let (lines, pixels) = match wheel {
@@ -1296,9 +1296,9 @@ impl App {
                 Wheel::Pixels([_, y]) => (0.0, -y / self.zoom),
             };
             if on_inspector {
-                self.inspector.frame.wheel(lines, pixels);
+                self.inspector.state.wheel(lines, pixels);
             } else {
-                self.under_the_hood.frame.wheel(lines, pixels);
+                self.under_the_hood.state.wheel(lines, pixels);
             }
             self.redraw();
             return;
@@ -1408,8 +1408,8 @@ impl App {
     /// (BEHAVIOR-ENGINE-PANELS-01).
     pub fn kept_state(&self) -> State {
         let mut state = self.state.clone();
-        state.inspector = self.inspector.frame.panel().clone();
-        state.under_the_hood = self.under_the_hood.frame.panel().clone();
+        state.inspector = self.inspector.state.panel().clone();
+        state.under_the_hood = self.under_the_hood.state.panel().clone();
         state.devices = self.devices.on;
         if let Some(Small {
             kept: Panels([inspector, uth, devices]),

@@ -59,7 +59,7 @@ pub struct Place {
 
 /// A group's dashed frame (UI-ENGINE-AREA-03).
 #[derive(Clone, Debug, PartialEq)]
-pub struct Frame {
+pub struct GroupFrame {
     /// The group's `node.link-group`.
     pub group: String,
     /// The program that made the group, as its client names itself (MODEL-GRAPH-REL-02).
@@ -78,7 +78,7 @@ pub struct Layout {
     /// Each linked node's chain, by the lowest id in it; a node with no link has none
     /// (UI-ENGINE-AREA-01).
     pub chains: BTreeMap<u32, u32>,
-    pub frames: Vec<Frame>,
+    pub group_frames: Vec<GroupFrame>,
     /// Where «not linked» begins, when a node has no link.
     pub not_linked: Option<f32>,
     /// Inside a group, from the node that takes the sound in to each that sends it on.
@@ -497,7 +497,7 @@ impl Chain {
     }
 
     /// A group's frame, its members where they stand but `k` at `at`: left, top, right, bottom.
-    fn frame(&self, members: &[usize], k: usize, at: i32) -> [f32; 4] {
+    fn group_frame(&self, members: &[usize], k: usize, at: i32) -> [f32; 4] {
         frame_round(members.iter().map(|i| {
             let x = self.column[*i] as f32 * COLUMN_PITCH;
             [x, top_of(self.slot_with(*i, k, at)), self.height[*i]]
@@ -516,7 +516,7 @@ impl Chain {
             a < y + self.height[i] + BODY_REACH && y - BODY_REACH < b
         };
         for g in &self.groups {
-            let f = self.frame(g, k, at);
+            let f = self.group_frame(g, k, at);
             let near = |i: usize, s: i32| {
                 let x = self.column[i] as f32 * COLUMN_PITCH;
                 near_frame([x, top_of(s), self.height[i]], f)
@@ -849,14 +849,14 @@ fn lay_chain(
     }
     for (g, ms) in &groups {
         layout
-            .frames
+            .group_frames
             .extend(group_frame(graph, g, ms, &layout.places));
     }
     let bottom = layout
         .places
         .values()
         .map(|p| p.y + p.height)
-        .chain(layout.frames.iter().map(|f| f.y + f.height))
+        .chain(layout.group_frames.iter().map(|f| f.y + f.height))
         .fold(0.0, f32::max);
     let key = members.first().copied().unwrap_or(0);
     layout.chains.extend(members.iter().map(|id| (*id, key)));
@@ -899,13 +899,13 @@ fn group_frame(
     group: &str,
     members: &[u32],
     places: &BTreeMap<u32, Place>,
-) -> Option<Frame> {
+) -> Option<GroupFrame> {
     let ps: Vec<&Place> = members.iter().filter_map(|m| places.get(m)).collect();
     if ps.is_empty() {
         return None;
     }
     let [x, y, right, low] = frame_round(ps.iter().map(|p| [p.x, p.y, p.height]));
-    Some(Frame {
+    Some(GroupFrame {
         group: group.to_string(),
         maker: graph.group_maker(members),
         x,
@@ -1179,8 +1179,8 @@ impl Layout {
             };
             self.places.insert(id, place);
         }
-        for f in part.frames {
-            self.frames.push(Frame {
+        for f in part.group_frames {
+            self.group_frames.push(GroupFrame {
                 x: f.x + dx,
                 y: f.y + top,
                 ..f
@@ -1276,7 +1276,7 @@ impl Layout {
             let key = *members.first()?;
             next.chains.extend(members.iter().map(|m| (*m, key)));
             for (g, ms) in groups_of(graph, members) {
-                next.frames
+                next.group_frames
                     .extend(group_frame(graph, &g, &ms, &next.places));
             }
         }
@@ -1465,7 +1465,7 @@ impl Layout {
         self.rows
             .keys()
             .map(|id| self.places[id].y + self.places[id].height)
-            .chain(self.frames.iter().map(|f| f.y + f.height))
+            .chain(self.group_frames.iter().map(|f| f.y + f.height))
             .reduce(f32::max)
     }
 
@@ -1474,7 +1474,7 @@ impl Layout {
     fn new_row(&mut self, graph: &Graph, members: &BTreeSet<u32>, in_time: &dyn Fn() -> bool) {
         let mut part = Layout::default();
         lay_chain(graph, members, in_time, &mut part);
-        part.frames.clear();
+        part.group_frames.clear();
         let top = self.rows_bottom().map_or(0.0, |bottom| bottom + CHAIN_GAP);
         self.take_in(part, 0, top);
     }
@@ -1567,7 +1567,7 @@ impl Layout {
     /// How many blocks stand in a group's frame not their own, or nearer than `frame-clear` to
     /// it (UI-ENGINE-LAYOUT-02).
     fn near_frames(&self) -> usize {
-        self.frames
+        self.group_frames
             .iter()
             .map(|f| {
                 self.places
@@ -1607,7 +1607,7 @@ impl Layout {
             .values()
             .map(|p| [p.x, p.y, p.x + BLOCK_WIDTH, p.y + p.height]);
         let frames = self
-            .frames
+            .group_frames
             .iter()
             .map(|f| [f.x, f.y, f.x + f.width, f.y + f.height]);
         let not_linked = self.not_linked.map(|y| [0.0, y, 0.0, y + NOT_LINKED_LINE]);
@@ -1634,13 +1634,13 @@ impl Layout {
             .places
             .values()
             .map(|p| p.x + BLOCK_WIDTH)
-            .chain(self.frames.iter().map(|f| f.x + f.width))
+            .chain(self.group_frames.iter().map(|f| f.x + f.width))
             .fold(0.0, f32::max);
         let low = self
             .places
             .values()
             .map(|p| p.y + p.height)
-            .chain(self.frames.iter().map(|f| f.y + f.height))
+            .chain(self.group_frames.iter().map(|f| f.y + f.height))
             .fold(0.0, f32::max);
         [right + 20.0, low + 20.0]
     }

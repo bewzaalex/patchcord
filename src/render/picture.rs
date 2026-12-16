@@ -91,7 +91,7 @@ pub enum Owner {
     /// Never dimmed: areas' titles and lines, what the window shows over the graph.
     Nobody,
     /// A group's frame, with the nodes in it.
-    Frame(Vec<u32>),
+    GroupFrame(Vec<u32>),
     /// The arrow inside a group, from one node to another, with the nodes of its group's frame:
     /// dimmed as its frame is.
     Arrow(u32, u32, Vec<u32>),
@@ -497,8 +497,8 @@ impl Picture {
 fn dimmed(owner: &Owner, focus: &Focus) -> bool {
     match owner {
         Owner::Nobody => false,
-        Owner::Frame(members) => focus.frame_dimmed(members),
-        Owner::Arrow(_, _, members) => focus.frame_dimmed(members),
+        Owner::GroupFrame(members) => focus.group_frame_dimmed(members),
+        Owner::Arrow(_, _, members) => focus.group_frame_dimmed(members),
         Owner::Link(l) => focus.link_dimmed(*l),
         Owner::Node(n) => focus.dimmed(*n),
         Owner::Port(n, p) => focus.port_dimmed(*n, *p),
@@ -951,13 +951,13 @@ impl Picture {
         if let Some(y) = layout.not_linked {
             not_linked(&mut pic, y);
         }
-        for f in &layout.frames {
+        for f in &layout.group_frames {
             group_frame(&mut pic, f);
         }
         for (from, to) in &layout.arrows {
             if let Some(curve) = layout.arrow_curve(*from, *to) {
                 let members = layout
-                    .frames
+                    .group_frames
                     .iter()
                     .find(|f| f.members.contains(from))
                     .map(|f| f.members.clone())
@@ -1160,8 +1160,8 @@ fn not_linked(pic: &mut Picture, y: f32) {
 
 /// A group's frame, dashed, its title on its top line, the line broken for it
 /// (UI-ENGINE-AREA-03).
-fn group_frame(pic: &mut Picture, f: &crate::engine::layout::Frame) {
-    let owner = Owner::Frame(f.members.clone());
+fn group_frame(pic: &mut Picture, f: &crate::engine::layout::GroupFrame) {
+    let owner = Owner::GroupFrame(f.members.clone());
     let title = group_title(f.maker.as_deref(), &f.group);
     // the title's width measured in `font-mono` before it is shaped
     let room = f.width - 2.0 * TITLE_INSET;

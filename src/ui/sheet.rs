@@ -297,7 +297,8 @@ pub fn ground(pic: &mut Picture, panel: Rect, upright: bool, edge: Edge) {
 /// on the GPU (spec/tokens.md `shadow`). The panels' have no drop, and as they never overlap,
 /// theirs drawn each before any panel are one shape's (UI-ENGINE-LINE-02). One quad: measured
 /// on `stress` with Devices on, as fast as no shadow within noise; rings of growing alpha, tried
-/// before it, took a link carried 36 to 44 ms a frame with llvmpipe, this 28 to 32 (f8ba8eb).
+/// before it, took a link carried 36 to 44 ms a drawn frame with llvmpipe, this 28 to 32
+/// (f8ba8eb).
 /// Every panel casting it, measured on `stress` with all three panels on, three runs each
 /// against 08ea52a's: frames 0.3 to 1 ms slower on the GPU (carry p95 9.0 to 9.3 ms, against 7.1
 /// to 8.4), 1 to 2 with llvmpipe (zoom 18.3 to 18.9, against 16.8 to 18.2), all within budget.
@@ -460,7 +461,7 @@ const EDGE_REACH: f32 = 4.0;
 /// the window, dragged wider by its inner edge, its own scrolling, and where it was drawn last,
 /// to answer the pointer (BEHAVIOR-ENGINE-INSPECT-01..04, BEHAVIOR-ENGINE-UTH-01..04).
 #[derive(Clone, Debug)]
-pub struct PanelFrame {
+pub struct PanelState {
     /// On, size and tab: kept between runs (BEHAVIOR-ENGINE-INSPECT-06, UTH-05).
     pub(super) panel: Panel,
     pub(super) scroll: Scroll,
@@ -477,9 +478,9 @@ pub struct PanelFrame {
     pub(super) drawn_at: Rect,
 }
 
-impl PanelFrame {
-    pub fn new(panel: Panel, side: Side, least: f32) -> PanelFrame {
-        PanelFrame {
+impl PanelState {
+    pub fn new(panel: Panel, side: Side, least: f32) -> PanelState {
+        PanelState {
             panel,
             scroll: Scroll::default(),
             side,

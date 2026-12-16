@@ -49,7 +49,7 @@ impl Focus {
     }
 
     /// A group's frame: dimmed unless it holds a node left as it is.
-    pub fn frame_dimmed(&self, members: &[u32]) -> bool {
+    pub fn group_frame_dimmed(&self, members: &[u32]) -> bool {
         self.dimming && !members.iter().any(|m| self.kept.contains(m))
     }
 

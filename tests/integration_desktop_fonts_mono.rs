@@ -39,7 +39,7 @@ fn integration_desktop_fonts_01_measured() {
     let titles: Vec<_> = pic
         .labels
         .iter()
-        .filter(|l| matches!(l.owner, Owner::Frame(_)) && l.size == SIZE_TITLE)
+        .filter(|l| matches!(l.owner, Owner::GroupFrame(_)) && l.size == SIZE_TITLE)
         .collect();
     assert!(!titles.is_empty(), "a group in the typical graph");
     for title in titles {

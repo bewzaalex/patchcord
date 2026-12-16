@@ -1,7 +1,7 @@
 //! The inspector: everything PipeWire has on the selected object, as it has it, at the graph's
 //! right (spec/ui/engine.md «Inspector», spec/behavior/engine.md «The inspector»).
 
-use super::sheet::{self, Line, PanelFrame, Sheet, Side};
+use super::sheet::{self, Line, PanelState, Sheet, Side};
 use crate::config::{INSPECTOR_TABS, Panel, tab};
 use crate::engine::link::own_link;
 use crate::model::{Graph, Node, Object, Objects, Origin, Told};
@@ -255,7 +255,7 @@ struct Drawn {
 /// The inspector's state while Patchcord runs (BEHAVIOR-ENGINE-INSPECT-01..06).
 pub struct Inspector {
     /// On, width, tab and scrolling, and its left edge dragged, as Under the hood's are.
-    pub frame: PanelFrame,
+    pub state: PanelState,
     /// The object shown, to start from the top when another is.
     shown: Option<u32>,
     folded: BTreeSet<String>,
@@ -265,7 +265,7 @@ pub struct Inspector {
 impl Inspector {
     pub fn new(panel: Panel) -> Inspector {
         Inspector {
-            frame: PanelFrame::new(panel, Side::Right, crate::tokens::INSPECTOR_MIN),
+            state: PanelState::new(panel, Side::Right, crate::tokens::INSPECTOR_MIN),
             shown: None,
             folded: BTreeSet::new(),
             drawn: Drawn::default(),
@@ -275,18 +275,18 @@ impl Inspector {
     /// Laid out in a window drawn `zoom` times as large, its size kept in the window's pixels
     /// (INTEGRATION-DESKTOP-FONTS-03).
     pub fn zoomed(mut self, zoom: f32) -> Inspector {
-        self.frame.zoomed(zoom);
+        self.state.zoomed(zoom);
         self
     }
 
     /// Shows the inspector, or hides it: the I key (BEHAVIOR-ENGINE-INSPECT-01).
     pub fn toggle(&mut self) {
-        self.frame.toggle();
+        self.state.toggle();
     }
 
     /// Its width in a window `window` wide (BEHAVIOR-ENGINE-INSPECT-02).
     pub fn width(&self, window: f32) -> f32 {
-        self.frame.size([window, 0.0], 0.0)
+        self.state.size([window, 0.0], 0.0)
     }
 
     /// Where it stands in a window: from `top`, under the toolbar, to `bottom`, where Under the
@@ -298,20 +298,20 @@ impl Inspector {
 
     /// A press on it: its edge, a tab, a heading, the scrollbar. True when it took the press.
     pub fn press(&mut self, p: [f32; 2]) -> bool {
-        if !self.frame.over(p) {
+        if !self.state.over(p) {
             return false;
         }
         // its edge: dragged wider from here on
-        if self.frame.press_edge(p) {
+        if self.state.press_edge(p) {
             return true;
         }
         if let Some(i) = self.drawn.tabs.iter().position(|t| sheet::inside(p, *t)) {
-            self.frame.panel.tab = INSPECTOR_TABS[i].to_string();
-            self.frame.scroll.to_top();
+            self.state.panel.tab = INSPECTOR_TABS[i].to_string();
+            self.state.scroll.to_top();
             return true;
         }
         // the scrollbar's thumb: dragged from here on
-        if self.frame.scroll.press(p) {
+        if self.state.scroll.press(p) {
             return true;
         }
         let folded = self.drawn.folds.iter().find(|(r, _)| sheet::inside(p, *r));
@@ -341,16 +341,16 @@ impl Inspector {
         graph: &Graph,
         id: Option<u32>,
     ) {
-        self.frame.drawn_at = panel;
+        self.state.drawn_at = panel;
         self.drawn = Drawn::default();
-        if !self.frame.panel.on {
+        if !self.state.panel.on {
             return;
         }
         let [x, y, w, h] = panel;
-        sheet::ground(pic, panel, true, self.frame.edge());
+        sheet::ground(pic, panel, true, self.state.edge());
         if id != self.shown {
             self.shown = id;
-            self.frame.scroll.to_top();
+            self.state.scroll.to_top();
         }
         let (Some(id), Some(header)) = (id, id.and_then(|id| header(objects, graph, id))) else {
             // the caption only here: with an object shown, the toolbar's button names the panel
@@ -396,18 +396,18 @@ impl Inspector {
             .map(|(t, n)| {
                 (
                     format!("{} {n}", t.to_uppercase()),
-                    *t == self.frame.panel.tab,
+                    *t == self.state.panel.tab,
                 )
             })
             .collect();
         let tab_places = sheet::tabs(pic, &sheet, [x + PAD, top], sheet::TAB_HEIGHT, &tabs);
         let width = sheet.content[2] - 2.0 * PAD;
-        let lines = lines(object, &self.frame.panel.tab, width, &self.folded);
-        self.frame.scroll.fit(sheet, sheet.lines_height(&lines));
-        let folds = fold_places(&sheet, &lines, self.frame.scroll.offset);
+        let lines = lines(object, &self.state.panel.tab, width, &self.folded);
+        self.state.scroll.fit(sheet, sheet.lines_height(&lines));
+        let folds = fold_places(&sheet, &lines, self.state.scroll.offset);
         pic.clip(Some(sheet.content));
-        sheet::content(pic, &sheet, &lines, self.frame.scroll.offset);
-        self.frame.scroll.draw(pic);
+        sheet::content(pic, &sheet, &lines, self.state.scroll.offset);
+        self.state.scroll.draw(pic);
         pic.clip(None);
         self.drawn = Drawn {
             tabs: tab_places,

@@ -92,7 +92,7 @@ fn ui_engine_select_01() {
             .zip(looks)
             .filter(|(d, _)| d.part == Part::Line)
             .filter(|(d, _)| match d.owner {
-                Owner::Frame(_) => frame,
+                Owner::GroupFrame(_) => frame,
                 Owner::Arrow(..) => !frame,
                 _ => false,
             })
@@ -151,7 +151,10 @@ fn ui_engine_select_01() {
         f.dimmed(70),
         "the other of its group, not linked to it: dimmed"
     );
-    assert!(!f.frame_dimmed(&[60, 70]), "the group's frame as it is");
+    assert!(
+        !f.group_frame_dimmed(&[60, 70]),
+        "the group's frame as it is"
+    );
 
     // a group of three, a program playing into one of its sinks selected: the group's other
     // two dimmed, the arrow between them too in its ends, yet as it is with its frame

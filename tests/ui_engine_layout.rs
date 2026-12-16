@@ -249,7 +249,7 @@ fn ui_engine_area_01() {
             {
                 assert!(p.y + p.height < line, "{name}: node {id} under the line");
             }
-            for f in &layout.frames {
+            for f in &layout.group_frames {
                 assert!(f.y + f.height < line, "{name}: a frame under the line");
             }
         }
@@ -295,7 +295,7 @@ fn ui_engine_area_02() {
         .graph();
     let layout = Layout::afresh(&g);
     assert_eq!(layout.chains.get(&10), layout.chains.get(&20));
-    assert!(layout.frames.is_empty(), "no frame but a group's");
+    assert!(layout.group_frames.is_empty(), "no frame but a group's");
     assert_eq!(layout.places[&10].y, layout.places[&20].y, "side by side");
 }
 
@@ -318,7 +318,7 @@ fn ui_engine_area_03() {
     let g = filter_chain().graph();
     let layout = Layout::afresh(&g);
     let group = layout
-        .frames
+        .group_frames
         .iter()
         .find(|f| f.group == "filter-chain-12")
         .expect("a group's frame");
@@ -349,7 +349,7 @@ fn ui_engine_area_03() {
         .audio(21, 20, "output", "capture_AUX0", "AUX0")
         .graph();
     let layout = Layout::afresh(&g);
-    assert_eq!(layout.frames.len(), 1, "one frame");
+    assert_eq!(layout.group_frames.len(), 1, "one frame");
     assert!(layout.arrows.is_empty(), "nothing known inside");
     let pic = Picture::of(&g, &layout);
     assert!(
@@ -370,7 +370,7 @@ fn ui_engine_area_03() {
             json!({ "node.link-group": "loopback-3-1", "media.class": "Stream/Output/Audio" }),
         )
         .graph();
-    assert!(Layout::afresh(&g).frames.is_empty());
+    assert!(Layout::afresh(&g).group_frames.is_empty());
     // the same, its one node shown linked in a chain: no frame either
     let g = Dump::new()
         .node(
@@ -388,7 +388,7 @@ fn ui_engine_area_03() {
         .graph();
     let layout = Layout::afresh(&g);
     assert!(layout.chains.contains_key(&10), "in a chain");
-    assert!(layout.frames.is_empty(), "no frame round one node");
+    assert!(layout.group_frames.is_empty(), "no frame round one node");
 }
 
 #[test]
@@ -487,7 +487,7 @@ fn ui_engine_layout_02() {
     for name in ["typical", "stress", "showcase"] {
         let g = test_graph(name);
         let layout = Layout::afresh_whole(&g);
-        for f in &layout.frames {
+        for f in &layout.group_frames {
             // a group's nodes next to each other: none further than a column apart
             let columns: Vec<usize> = f.members.iter().map(|m| layout.columns[m]).collect();
             let (first, last) = (columns.iter().min().unwrap(), columns.iter().max().unwrap());
@@ -1125,7 +1125,7 @@ fn ui_engine_layout_06() {
         .graph()
     };
     let after = Layout::afresh(&combined(false)).update(&combined(true));
-    for f in &after.frames {
+    for f in &after.group_frames {
         for (id, p) in &after.places {
             let near = p.x < f.x + f.width + FRAME_CLEAR
                 && p.x + BLOCK_WIDTH > f.x - FRAME_CLEAR

@@ -3,7 +3,7 @@
 //! the hood»).
 
 use super::inspector;
-use super::sheet::{self, Column, Line, PanelFrame, Sheet, Side};
+use super::sheet::{self, Column, Line, PanelState, Sheet, Side};
 use crate::config::{Panel, UTH_TABS, tab};
 use crate::model::{Kind, Objects};
 use crate::pipewire::events::Event;
@@ -287,7 +287,8 @@ pub fn problem_rows(objects: &Objects, profile: &Profile) -> Vec<Vec<String>> {
     errors.chain(xruns).collect()
 }
 
-/// How many PROBLEMS holds, its rows not made: counted on every frame its tab's name is drawn.
+/// How many PROBLEMS holds, its rows not made: counted on every drawn frame its tab's name is
+/// drawn in.
 pub fn problem_count(objects: &Objects, profile: &Profile) -> usize {
     in_error(objects).count() + with_xruns(profile).count()
 }
@@ -576,7 +577,7 @@ struct Drawn {
 /// Under the hood's state while Patchcord runs (BEHAVIOR-ENGINE-UTH-01..05).
 pub struct UnderTheHood {
     /// On, height, tab and scrolling, and its top edge dragged, as the inspector's are.
-    pub frame: PanelFrame,
+    pub state: PanelState,
     drawn: Drawn,
     /// How many of EVENTS' and of MESSAGES' rows had gone at the last look.
     gone: [u64; 2],
@@ -585,7 +586,7 @@ pub struct UnderTheHood {
 impl UnderTheHood {
     pub fn new(panel: Panel) -> UnderTheHood {
         UnderTheHood {
-            frame: PanelFrame::new(panel, Side::Bottom, crate::tokens::UTH_MIN),
+            state: PanelState::new(panel, Side::Bottom, crate::tokens::UTH_MIN),
             drawn: Drawn::default(),
             gone: [0, 0],
         }
@@ -594,19 +595,19 @@ impl UnderTheHood {
     /// Laid out in a window drawn `zoom` times as large, its size kept in the window's pixels
     /// (INTEGRATION-DESKTOP-FONTS-03).
     pub fn zoomed(mut self, zoom: f32) -> UnderTheHood {
-        self.frame.zoomed(zoom);
+        self.state.zoomed(zoom);
         self
     }
 
     /// Shows Under the hood, or hides it: the U key (BEHAVIOR-ENGINE-UTH-01).
     pub fn toggle(&mut self) {
-        self.frame.toggle();
+        self.state.toggle();
     }
 
     /// Its height in a window `window` high, `top` of it the toolbar's and Devices' band's
     /// (BEHAVIOR-ENGINE-UTH-02, `uth-max`).
     pub fn height(&self, window: f32, top: f32) -> f32 {
-        self.frame.size([0.0, window], top)
+        self.state.size([0.0, window], top)
     }
 
     /// Where it stands: the window's bottom, its whole width (UI-ENGINE-UTH-01).
@@ -616,26 +617,26 @@ impl UnderTheHood {
     }
 
     pub fn press(&mut self, p: [f32; 2]) -> Press {
-        if !self.frame.over(p) {
+        if !self.state.over(p) {
             return Press::Missed;
         }
         // its edge: dragged taller from here on
-        if self.frame.press_edge(p) {
+        if self.state.press_edge(p) {
             return Press::Taken;
         }
         let d = &self.drawn;
         if let Some(i) = d.tabs.iter().position(|t| sheet::inside(p, *t)) {
-            self.frame.panel.tab = UTH_TABS[i].to_string();
-            self.frame.scroll.to_top();
+            self.state.panel.tab = UTH_TABS[i].to_string();
+            self.state.scroll.to_top();
             return Press::Taken;
         }
         // the scrollbar's thumb: dragged from here on
-        if self.frame.scroll.press(p) {
+        if self.state.scroll.press(p) {
             return Press::Taken;
         }
         let d = &self.drawn;
         if let Some(sheet) = &d.sheet
-            && let Some(r) = sheet::table_row(sheet, self.frame.scroll.offset, d.rows.len(), p)
+            && let Some(r) = sheet::table_row(sheet, self.state.scroll.offset, d.rows.len(), p)
         {
             return Press::Select(d.rows[r]);
         }
@@ -646,15 +647,15 @@ impl UnderTheHood {
     /// one shown, scrolled up, scrolled up as many rows, so the rows in sight stay where they
     /// are (BEHAVIOR-ENGINE-UTH-04).
     pub fn rows_gone(&mut self, events: u64, said: u64) {
-        let shown = self.frame.panel.tab.clone();
+        let shown = self.state.panel.tab.clone();
         for (k, (tab, count)) in [(tab::EVENTS, events), (tab::MESSAGES, said)]
             .into_iter()
             .enumerate()
         {
             let new = count.saturating_sub(self.gone[k]);
             self.gone[k] = count;
-            if new > 0 && shown == tab && !self.frame.scroll.at_end() {
-                let scroll = &mut self.frame.scroll;
+            if new > 0 && shown == tab && !self.state.scroll.at_end() {
+                let scroll = &mut self.state.scroll;
                 scroll.offset = (scroll.offset - new as f32 * sheet::TABLE_ROW).max(0.0);
             }
         }
@@ -684,15 +685,15 @@ impl UnderTheHood {
             said,
             profile,
         } = *contents;
-        self.frame.drawn_at = panel;
+        self.state.drawn_at = panel;
         self.drawn = Drawn::default();
-        if !self.frame.panel.on {
+        if !self.state.panel.on {
             return;
         }
         let [x, y, w, _] = panel;
-        sheet::ground(pic, panel, false, self.frame.edge());
-        // the tabs' counts on every frame; a tab's rows made only while it is shown
-        let shown = self.frame.panel.tab.as_str();
+        sheet::ground(pic, panel, false, self.state.edge());
+        // the tabs' counts on every drawn frame; a tab's rows made only while it is shown
+        let shown = self.state.panel.tab.as_str();
         let names = [
             "SYSTEM".to_string(),
             format!("OBJECTS {}", objects.all().count()),
@@ -716,17 +717,17 @@ impl UnderTheHood {
             sheet::UTH_TAB_HEIGHT,
             &tabs,
         );
-        let follow = self.frame.scroll.at_end();
+        let follow = self.state.scroll.at_end();
         let mut rows_ids = Vec::new();
         pic.clip(Some(sheet.content));
         match table_of(shown, contents, selected) {
             Some(table) => {
-                self.frame
+                self.state
                     .scroll
                     .fit(sheet, sheet.table_height(table.rows.len()));
                 // at the end, a list that grows stays at the end as its rows come
                 if table.follows && follow {
-                    self.frame.scroll.offset = self.frame.scroll.most();
+                    self.state.scroll.offset = self.state.scroll.most();
                 }
                 self.drawn.cut = sheet::table(
                     pic,
@@ -734,12 +735,12 @@ impl UnderTheHood {
                     table.columns,
                     &table.rows,
                     table.selected,
-                    self.frame.scroll.offset,
+                    self.state.scroll.offset,
                 );
                 rows_ids = table.ids;
             }
             None if shown == tab::PW_TOP => {
-                self.frame.scroll.fit(sheet, 0.0);
+                self.state.scroll.fit(sheet, 0.0);
                 sheet::label(
                     pic,
                     "PipeWire's profiler module isn't loaded, so there are no figures. Patchcord \
@@ -759,13 +760,13 @@ impl UnderTheHood {
                     .iter()
                     .map(|c| sheet.lines_height(c))
                     .fold(0.0, f32::max);
-                self.frame.scroll.fit(sheet, full);
+                self.state.scroll.fit(sheet, full);
                 for lines in &columns {
-                    sheet::content(pic, &sheet, lines, self.frame.scroll.offset);
+                    sheet::content(pic, &sheet, lines, self.state.scroll.offset);
                 }
             }
         }
-        self.frame.scroll.draw(pic);
+        self.state.scroll.draw(pic);
         pic.clip(None);
         self.drawn = Drawn {
             tabs: tab_places,

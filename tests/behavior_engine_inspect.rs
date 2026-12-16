@@ -50,7 +50,7 @@ fn behavior_engine_inspect_01() {
     let mut inspector = Inspector::new(State::default().inspector);
     assert_eq!(inspector.width(WINDOW[0]), 0.0, "off: no room taken");
     inspector.toggle();
-    assert!(inspector.frame.panel().on);
+    assert!(inspector.state.panel().on);
     assert_eq!(inspector.width(WINDOW[0]), 460.0);
     // while on, it shows what is selected and changes as the selection does
     let objects = objects();
@@ -102,19 +102,19 @@ fn behavior_engine_inspect_02() {
         inspector.press([edge, 300.0]),
         "its left edge takes the press"
     );
-    inspector.frame.drag_to([edge - 100.0, 300.0], WINDOW, 0.0);
+    inspector.state.drag_to([edge - 100.0, 300.0], WINDOW, 0.0);
     assert_eq!(inspector.width(WINDOW[0]), 560.0);
     inspector
-        .frame
+        .state
         .drag_to([WINDOW[0] - 100.0, 300.0], WINDOW, 0.0);
     assert_eq!(inspector.width(WINDOW[0]), 320.0, "inspector-min");
-    inspector.frame.drag_to([10.0, 300.0], WINDOW, 0.0);
+    inspector.state.drag_to([10.0, 300.0], WINDOW, 0.0);
     assert_eq!(
         inspector.width(WINDOW[0]),
         WINDOW[0] / 2.0,
         "inspector-max: half the window"
     );
-    assert!(inspector.frame.release());
+    assert!(inspector.state.release());
     // a kept width under its least, as a state file may hold one (BEHAVIOR-CONFIG-BAD-01): held
     // at inspector-min, not dragged; Under the hood's kept height the same, at uth-min
     let mut narrow = State::default().inspector;
@@ -131,7 +131,7 @@ fn behavior_engine_inspect_02() {
     low.size = 40.0;
     let uth = patchcord::ui::under_the_hood::UnderTheHood::new(low);
     assert_eq!(
-        uth.frame.size(WINDOW, patchcord::tokens::TOOLBAR_HEIGHT),
+        uth.state.size(WINDOW, patchcord::tokens::TOOLBAR_HEIGHT),
         patchcord::tokens::UTH_MIN,
         "a kept height held at uth-min"
     );
@@ -145,11 +145,11 @@ fn behavior_engine_inspect_03() {
     // PROPS, the second tab, clicked: under the name, what it is and a node's origin
     let props_tab = [WINDOW[0] - 460.0 + 14.0 + 100.0, 76.0 + 13.0];
     inspector.press(props_tab);
-    inspector.frame.release();
-    assert_eq!(inspector.frame.panel().tab, "props");
+    inspector.state.release();
+    assert_eq!(inspector.state.panel().tab, "props");
     draw(&mut inspector, &objects, Some(48));
     assert_eq!(
-        inspector.frame.panel().tab,
+        inspector.state.panel().tab,
         "props",
         "the same tab for another object"
     );
@@ -166,7 +166,7 @@ fn behavior_engine_inspect_04() {
     draw(&mut inspector, &objects, Some(47));
     // PROPS, the second tab, clicked
     inspector.press([WINDOW[0] - 460.0 + 14.0 + 100.0, 76.0 + 13.0]);
-    inspector.frame.release();
+    inspector.state.release();
     let first = |pic: &Picture| {
         pic.labels
             .iter()
@@ -176,15 +176,15 @@ fn behavior_engine_inspect_04() {
     };
     let before = first(&draw(&mut inspector, &objects, Some(47)));
     assert!(
-        inspector.frame.over([WINDOW[0] - 200.0, 400.0]),
+        inspector.state.over([WINDOW[0] - 200.0, 400.0]),
         "the wheel goes to it, not the graph"
     );
-    inspector.frame.wheel(-1.0, 0.0);
+    inspector.state.wheel(-1.0, 0.0);
     let after = first(&draw(&mut inspector, &objects, Some(47)));
     assert!(after.1 < before.1, "scrolled: {before:?} then {after:?}");
     // a scrollbar at its right: a rounded thumb drawn while content is longer than its room
     for _ in 0..1000 {
-        inspector.frame.wheel(-1.0, 0.0);
+        inspector.state.wheel(-1.0, 0.0);
     }
     let last = draw(&mut inspector, &objects, Some(47));
     let end = last.labels.iter().find(|l| l.text == "key.199").unwrap();
@@ -280,7 +280,7 @@ fn behavior_engine_inspect_06() {
     state.inspector = kept.clone();
     state.write(&path).unwrap();
     let again = Inspector::new(read_state(&path).values.inspector);
-    assert_eq!(again.frame.panel(), &kept);
+    assert_eq!(again.state.panel(), &kept);
     assert_eq!(again.width(WINDOW[0]), 520.0);
     let _ = std::fs::remove_dir_all(dir);
 

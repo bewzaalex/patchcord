@@ -85,10 +85,10 @@ fn behavior_engine_uth_02() {
     let top = WINDOW[1] - 330.0;
     assert_eq!(uth.press([600.0, top]), Press::Taken, "its top edge");
     assert!(
-        uth.frame.resizes([600.0, 100.0]),
+        uth.state.resizes([600.0, 100.0]),
         "the resize cursor while dragged"
     );
-    uth.frame.drag_to(
+    uth.state.drag_to(
         [600.0, top - 50.0],
         WINDOW,
         patchcord::tokens::TOOLBAR_HEIGHT,
@@ -97,7 +97,7 @@ fn behavior_engine_uth_02() {
         uth.height(WINDOW[1], patchcord::tokens::TOOLBAR_HEIGHT),
         380.0
     );
-    uth.frame.drag_to(
+    uth.state.drag_to(
         [600.0, WINDOW[1] - 20.0],
         WINDOW,
         patchcord::tokens::TOOLBAR_HEIGHT,
@@ -107,7 +107,7 @@ fn behavior_engine_uth_02() {
         160.0,
         "uth-min"
     );
-    uth.frame
+    uth.state
         .drag_to([600.0, 10.0], WINDOW, patchcord::tokens::TOOLBAR_HEIGHT);
     assert_eq!(
         uth.height(WINDOW[1], patchcord::tokens::TOOLBAR_HEIGHT),
@@ -122,13 +122,13 @@ fn behavior_engine_uth_02() {
         (WINDOW[1] - top) / 2.0,
         "uth-max: half the window under the toolbar and the band"
     );
-    uth.frame.drag_to([600.0, 10.0], WINDOW, top);
+    uth.state.drag_to([600.0, 10.0], WINDOW, top);
     assert_eq!(
         uth.height(WINDOW[1], patchcord::tokens::TOOLBAR_HEIGHT),
         (WINDOW[1] - top) / 2.0,
         "dragged as high as it went: the band gone, as high still"
     );
-    assert!(uth.frame.release());
+    assert!(uth.state.release());
 }
 
 #[test]
@@ -210,8 +210,8 @@ fn behavior_engine_uth_04() {
             .unwrap()
     };
     let before = row(&draw(&mut uth, &objects));
-    assert!(uth.frame.over([600.0, 700.0]));
-    uth.frame.wheel(-1.0, 0.0);
+    assert!(uth.state.over([600.0, 700.0]));
+    uth.state.wheel(-1.0, 0.0);
     let heading = |pic: &Picture| {
         pic.labels
             .iter()
@@ -222,7 +222,7 @@ fn behavior_engine_uth_04() {
     let still = heading(&draw(&mut uth, &objects));
     let after = row(&draw(&mut uth, &objects));
     assert!(after < before, "it scrolls on its own");
-    uth.frame.wheel(-1.0, 0.0);
+    uth.state.wheel(-1.0, 0.0);
     assert_eq!(
         heading(&draw(&mut uth, &objects)),
         still,
@@ -230,7 +230,7 @@ fn behavior_engine_uth_04() {
     );
     // scrolled to its end, the last row is seen whole, above the sheet's bottom
     for _ in 0..100 {
-        uth.frame.wheel(-1.0, 0.0);
+        uth.state.wheel(-1.0, 0.0);
     }
     let pic = draw(&mut uth, &objects);
     let last = pic.labels.iter().find(|l| l.text == "client 99").unwrap();
@@ -269,7 +269,7 @@ fn behavior_engine_uth_04() {
     };
     draw_events(&mut log, &events);
     for _ in 0..200 {
-        log.frame.wheel(-1.0, 0.0);
+        log.state.wheel(-1.0, 0.0);
     }
     assert!(seen(&draw_events(&mut log, &events), "event 99"));
     events.extend(uth_events(100..110));
@@ -278,7 +278,7 @@ fn behavior_engine_uth_04() {
         "at its end, the newest in sight"
     );
     for _ in 0..3 {
-        log.frame.wheel(1.0, 0.0);
+        log.state.wheel(1.0, 0.0);
     }
     let pic = draw_events(&mut log, &events);
     let first = |pic: &Picture| {
@@ -321,7 +321,7 @@ fn behavior_engine_uth_04() {
     };
     draw_said(&mut told, &said);
     for _ in 0..200 {
-        told.frame.wheel(-1.0, 0.0);
+        told.state.wheel(-1.0, 0.0);
     }
     assert!(seen(&draw_said(&mut told, &said), "message 99"));
     said.extend(said_of(100..110));
@@ -396,7 +396,7 @@ fn behavior_engine_uth_04() {
     uth.toggle();
     uth.toggle();
     draw(&mut uth, &objects);
-    assert_eq!(uth.frame.panel().tab, "objects");
+    assert_eq!(uth.state.panel().tab, "objects");
 
     // as the user goes: PW-TOP shown, Under the hood hidden, shown again, on the same tab
     let mut r = common::Running::new(Dump::new());
@@ -486,7 +486,7 @@ fn behavior_engine_uth_05() {
     state.under_the_hood = kept.clone();
     state.write(&path).unwrap();
     let again = UnderTheHood::new(read_state(&path).values.under_the_hood);
-    assert_eq!(again.frame.panel(), &kept);
+    assert_eq!(again.state.panel(), &kept);
     assert_eq!(
         again.height(WINDOW[1], patchcord::tokens::TOOLBAR_HEIGHT),
         250.0
