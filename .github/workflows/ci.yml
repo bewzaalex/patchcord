@@ -21,8 +21,9 @@ jobs:
       - uses: actions/checkout@v7
 
       # pipewire-sys and libspa-sys build their bindings with bindgen, which needs libclang.
-      # Ubuntu 24.04 has PipeWire 1.0, older than the one Patchcord is made against (1.6.9):
-      # enough to build and run the tests, none of which talks to a live PipeWire
+      # Ubuntu 26.04 has PipeWire 1.6.2 (this job's log, 2026-12-14), older than the one
+      # Patchcord is made against (1.6.9): enough to build and run the tests, none of which
+      # talks to a live PipeWire
       - name: PipeWire headers
         run: |
           sudo apt-get update
