@@ -1,3 +1,18 @@
+Version 0.9.1
+-------------
+Released: 2026-12-16
+
+Patchcord 0.9.1 fixes what its second review found, and a Bluetooth headset's codec switch.
+
+- A Bluetooth headset's profile changed is waited for while it switches codec, up to codec-switch-wait; a device that ends with another profile or route than asked is said to have it, not to have refused
+- A node whose ports come after it appears, as Carla's do, is as tall as its ports where it stands, nothing drawn over it
+- Under the hood: a cell its tables cut is whole in a tooltip; EVENTS and MESSAGES scrolled up stay where they are as their oldest go
+- Undo and redo are dimmed while the connection to PipeWire is lost, their tooltips saying why
+- Past toast-count the oldest message goes, an error too, but the lost connection's
+- A group's arrows are dimmed only with its frame
+- What Patchcord writes on standard error says what it does instead; a failure drawing text is written once, not each frame
+- PW-TOP's profiler costs less: only the cycle shown is read
+
 Version 0.9.0
 -------------
 Released: 2026-12-14
