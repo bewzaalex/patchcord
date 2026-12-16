@@ -12,7 +12,7 @@ and above Under the hood: `toast-share` of the window's width, within `toast-min
 `toast-max`, every toast that one width; its text left-aligned and wrapped, so a long one grows
 in height; a close cross at its right, but on the lost connection's (UI-MESSAGES-TEXT-10); a
 spine `toast-spine` wide down its whole left edge in its severity's colour: `error` for an error,
-`text-dim` for a notice. No frame of colour.
+`text-dim` for a notice. No outline of colour.
 
 Acceptance: test `ui_messages_toast_01`; reference `design/ui/messages/messages.png`, «5» for the
 lost connection's, «2» for an error's spine, «4» for a narrower window.

@@ -22,10 +22,10 @@ Acceptance: test `integration_desktop_window_01`.
 Patchcord MUST write on its standard error only what has no place in its window: that it
 can't start, and what fails where no window or no toast can say it, each in the words
 UI-MESSAGES-STDERR-* give, one line each. Nothing else: no progress, no debugging output. A
-failure that comes again each frame is written once, and again only when its reason changes.
+failure that comes again each drawn frame is written once, and again only when its reason changes.
 
 Acceptance: test `integration_desktop_stderr_01`: every text the code writes on standard
-error is one of UI-MESSAGES-STDERR-*, and a failure drawing text, the same for two frames, is
+error is one of UI-MESSAGES-STDERR-*, and a failure drawing text, the same for two drawn frames, is
 written once.
 
 ### INTEGRATION-DESKTOP-WINDOW-02 — Quit by a key
@@ -82,11 +82,11 @@ OpenGL 0.004 %, the software renderer 0.001 % of pixels more than 8 levels apart
 The edges of what is drawn MUST be smoothed, `smooth-samples` a pixel, unless the setting
 `render.smoothing` (`spec/behavior/config.md`) says not. Measured on `stress` on the reference
 machine, at 1920 × 1080 with the panels open: GPU memory 100 MB smoothed, 54 MB not; a zoom
-step's frame 7.2 ms and 6.2 ms. On the software renderer smoothing costs more: its frames up to
-37.5 ms smoothed and 22.6 ms not (QUALITY-PERFORMANCE-FRAME-02). Text is smoothed by its own
-drawing either way.
+step's drawn frame 7.2 ms and 6.2 ms. On the software renderer smoothing costs more: its drawn
+frames up to 37.5 ms smoothed and 22.6 ms not (QUALITY-PERFORMANCE-FRAME-02). Text is smoothed
+by its own drawing either way.
 
-Acceptance: test `integration_desktop_render_02`: the frame drawn with as many samples as the
+Acceptance: test `integration_desktop_render_02`: the drawn frame with as many samples as the
 setting says.
 
 ## FILES

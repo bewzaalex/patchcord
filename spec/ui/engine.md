@@ -68,9 +68,10 @@ Acceptance: test `ui_engine_shown_05`.
 ### UI-ENGINE-SHOWN-06 — The user's own action at once
 
 What the user does in Engine (a link carried, a selection, the graph zoomed or moved) MUST be
-seen in the next frame, without waiting for `graph-update`. A link the user makes or takes away
-MUST be seen as PipeWire reports it, made or gone, within `graph-update` (UI-ENGINE-SHOWN-05):
-Patchcord never shows a link PipeWire doesn't list, nor hides one it does (P-1).
+seen in the next drawn frame, without waiting for `graph-update`. A link the user makes or takes
+away MUST be seen as PipeWire reports it, made or gone, within `graph-update`
+(UI-ENGINE-SHOWN-05): Patchcord never shows a link PipeWire doesn't list, nor hides one it
+does (P-1).
 
 Cases:
 - a link carried to a port: the carried line and the ring at once; the link itself once
@@ -82,8 +83,8 @@ Acceptance: test `ui_engine_shown_06`.
 
 ### UI-ENGINE-SHOWN-07 — Still when nothing changes
 
-When the graph doesn't change and the user does nothing, Engine MUST NOT draw frames, but for
-what moves by itself (QUALITY-PERFORMANCE-IDLE-01).
+When the graph doesn't change and the user does nothing, Engine MUST NOT draw the window again,
+but for what moves by itself (QUALITY-PERFORMANCE-IDLE-01).
 
 Cases:
 - a program starts and its node, ports and links come in a burst: drawn once or a few times,
@@ -256,7 +257,7 @@ Each node on the graph MUST be drawn as one block in `block`, on the graph's gro
 
 Acceptance: test `ui_engine_block_01` on the test graphs.
 
-### UI-ENGINE-BLOCK-02 — The frame shows the origin
+### UI-ENGINE-BLOCK-02 — The block frame shows the origin
 
 A block's frame MUST be drawn in its node's origin colour (MODEL-GRAPH-ORIGIN-01; `origin-*`,
 tokens.md), `frame-line` thick, with corners of `frame-radius`.
@@ -312,7 +313,7 @@ Acceptance: test `ui_engine_block_06`.
 ### UI-ENGINE-BLOCK-07 — Room under the last port
 
 Under a block's last row of ports MUST be `frame-radius` of room, no more, so a port's click
-area never reaches into the frame's rounded corner.
+area never reaches into the block frame's rounded corner.
 
 Acceptance: test `ui_engine_block_07`; reference `design/ui/engine/layout.png`, «the graph».
 
@@ -320,7 +321,7 @@ Acceptance: test `ui_engine_block_07`; reference `design/ui/engine/layout.png`, 
 
 ### UI-ENGINE-PORT-01 — A port's dot
 
-Each port MUST have a dot on its block's edge, where its row meets the frame: `port-dot`
+Each port MUST have a dot on its block's edge, where its row meets the block frame: `port-dot`
 across, in its port colour (UI-ENGINE-PORT-02), ringed in `port-dot-ring`.
 
 Acceptance: test `ui_engine_port_01`; reference `design/ui/engine/layout.png`, «the graph».
@@ -348,9 +349,9 @@ Acceptance: test `ui_engine_port_02`; reference `design/tokens/palette.png`.
 
 ### UI-ENGINE-PORT-03 — Where a port is clicked
 
-Each port MUST show the place to click it: a pill from the inside of the frame's line to
+Each port MUST show the place to click it: a pill from the inside of the block frame's line to
 `pill-pad` past the end of its name, in `pill` for every port; square where it meets the
-frame, round at its other end, never over the frame's line.
+block frame, round at its other end, never over the block frame's line.
 
 Acceptance: test `ui_engine_port_03`; reference `design/ui/engine/layout.png`, «the graph».
 
@@ -362,7 +363,8 @@ and than the block less `pill-far` when on one side only; a name that doesn't fi
 `…`, and with the pointer over it, the whole name MUST be shown in a tooltip.
 
 Cases:
-- the MIDI bridge (outputs only): its long port name runs to `pill-far` from the left frame;
+- the MIDI bridge (outputs only): its long port name runs to `pill-far` from the block frame's
+  left side;
 - Bitwig (inputs and outputs): each pill at most half the block.
 
 Acceptance: test `ui_engine_port_04`; reference `design/ui/engine/layout.png`, «cases».
@@ -442,10 +444,10 @@ its two blocks' bottoms; reference `design/ui/engine/layout.png`, «the graph».
 The graph MUST be laid out as chains, in rows: a chain is the nodes joined by links, either
 way. The chains of more nodes come first, then by the lowest id; each
 stands beside the one before it, a column left empty between, while the row stays as wide as
-the widest chain, else it begins the next row, `chain-gap` from the lowest block or frame of
+the widest chain, else it begins the next row, `chain-gap` from the lowest block or group frame of
 the row before to the highest of its own. Under them, under a line in `area-line` titled «NOT
 LINKED» in `font-mono`, `size-area`, `area-title`, its title at least `block-gap` under the lowest
-block or frame, MUST
+block or group frame, MUST
 stand the nodes with no link, in rows as wide as the widest chain, or, with no chain at all,
 `not-linked-columns` columns wide; by id where the graph is laid out afresh (as the graph
 changes, UI-ENGINE-LAYOUT-06 places them), each row as many
@@ -463,7 +465,7 @@ Cases:
 - five pairs of OBS's audio streams under a chain seven columns wide: two pairs a row;
 - a microphone nothing records from: not linked;
 - a filter-chain whose sink a program plays into and whose output goes nowhere yet: one chain,
-  in one frame.
+  in one group frame.
 
 Acceptance: test `ui_engine_area_01`; reference `design/ui/engine/layout.png`,
 «the graph».
@@ -476,7 +478,7 @@ driver is in the inspector and in PW-TOP (UI-ENGINE-INSPECT-*, UI-ENGINE-UTH-04)
 
 Acceptance: test `ui_engine_area_02`: two drivers' nodes linked in one chain stand in it.
 
-### UI-ENGINE-AREA-03 — A group in a frame
+### UI-ENGINE-AREA-03 — A group in a group frame
 
 The nodes of one group (MODEL-GRAPH-REL-02) on the graph, two or more, MUST be put together in
 a frame in `group-line`, dashed `group-dash`, `group-top` above its blocks, `group-margin`
@@ -498,19 +500,19 @@ Cases:
 - a Bluetooth headset's microphone, «WIREPLUMBER · LOOPBACK · INTERNALLY LINKED»: its
   internal capture stream, an arrow, its source;
 - an echo canceller of three nodes: an arrow from its capture and from its reference stream to
-  its source; of four: the frame alone;
+  its source; of four: the group frame alone;
 - Easy Effects' sink and its effects, «EASYEFFECTS · EE_SINK_GROUP · INTERNALLY LINKED»: the
-  frame alone;
+  group frame alone;
 - a card in its pro-audio profile, «WIREPLUMBER [EXPORT] · PRO-AUDIO · INTERNALLY LINKED»: its
-  sink and its source in one frame, no arrow;
-- a group of which one node has ports: no frame.
+  sink and its source in one group frame, no arrow;
+- a group of which one node has ports: no group frame.
 
 Acceptance: test `ui_engine_area_03`; reference `design/ui/engine/layout.png`,
 «the graph», «a group», «a group of six».
 
 ### UI-ENGINE-AREA-04 — A node in error
 
-A node in `error` MUST have its frame in `error`, and over everything in its block an error
+A node in `error` MUST have its block frame in `error`, and over everything in its block an error
 mark at its middle: a disc in `error` with a cross in the ground's colour, `error-mark-node`,
 ringed in the ground's colour; under it PipeWire's reason (`info.error`) on one line,
 `size-error-node`, in `error`, on an `error-box`, cut to fit ending in `…`, whole in a tooltip
@@ -549,7 +551,7 @@ Acceptance: test `ui_engine_layout_01`.
 
 ### UI-ENGINE-LAYOUT-02 — A group stays together
 
-A group's nodes MUST stand next to each other, with nothing else inside its frame, and no
+A group's nodes MUST stand next to each other, with nothing else inside its group frame, and no
 block outside it nearer than `frame-clear` to its line.
 
 Acceptance: test `ui_engine_layout_02` on the test graphs.
@@ -598,7 +600,7 @@ link MUST be put in its chain as a new node is, its place under the line left em
 node with no link MUST stand in the first free place under «not linked», left to right and
 down, the others staying where they are. A chain all of new nodes, or of nodes that stood
 under «not linked», MUST stand as a row of its own under the others, `chain-gap` under their
-lowest block or frame. A node whose ports come or go MUST keep its place and be as tall as
+lowest block or group frame. A node whose ports come or go MUST keep its place and be as tall as
 its ports make it; where it then reaches a block under it, the rows under it MUST move down by
 whole positions, each as it is, as for a new node; under «not linked», the rows under its own.
 The whole graph is laid out afresh, in
@@ -631,15 +633,15 @@ removed, the others' places compared.
 One thing is selected at a time: a node, a port or a link; or, from Under the hood, an object
 the graph doesn't show (BEHAVIOR-ENGINE-UTH-03), seen in the inspector only, the graph left
 as with nothing selected. What isn't tied to a node, a port or a link selected is dimmed,
-blocks, links, frames and their arrows alike: faded to `dim`, its lines and dots in `text-dim`, its lines dotted
-(`dim-dash`), but a group's frame and its arrows, which keep their dashes (`group-dash`), so a
+blocks, links, group frames and their arrows alike: faded to `dim`, its lines and dots in `text-dim`, its lines dotted
+(`dim-dash`), but a group frame and its arrows, which keep their dashes (`group-dash`), so a
 group dimmed still reads as a group; a dimmed block's body and its ports' dots stay solid, so
 nothing under them shows through. A group's frame that holds a node left as it is stays as it is, and its arrows. The selection's colour
 is `selected`.
 
 ### UI-ENGINE-SELECT-01 — A node selected
 
-A selected node's frame MUST be in `selected`, `frame-line-selected` thick; its ports' dots
+A selected node's block frame MUST be in `selected`, `frame-line-selected` thick; its ports' dots
 in `selected`; every link of it, in and out, in `selected` and `link-width-selected`, under the
 blocks as any link: only a link selected itself is drawn over them (UI-ENGINE-SELECT-03). The
 nodes it is linked to MUST stay as they are; everything else MUST be dimmed, another node of
@@ -650,7 +652,7 @@ selected».
 
 ### UI-ENGINE-SELECT-02 — A port selected
 
-A selected port's pill MUST be in `selected`, over the frame's line, its name in
+A selected port's pill MUST be in `selected`, over the block frame's line, its name in
 `selected-ink`, semibold; its dot in `selected`. Nothing else turns `selected`. Its node, its
 links and the nodes they reach MUST stay as they are; everything else MUST be dimmed.
 

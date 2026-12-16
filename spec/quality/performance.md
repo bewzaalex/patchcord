@@ -32,17 +32,17 @@ Acceptance: the maintainer's review: each measurement names the machine it ran o
 
 ### QUALITY-PERFORMANCE-IDLE-01 — Nothing changes, nothing is drawn
 
-While the graph doesn't change and the user does nothing, Patchcord MUST draw no frame and
-MUST use at most `idle-cpu` of one core, averaged over `idle-span`; but for what moves by
-itself while shown: a notice's ring as its time runs (UI-MESSAGES-TOAST-02), and Under the
-hood's tab that updates by itself, drawn when it updates. With PW-TOP or PROBLEMS shown, the
-profiler they listen to costs more than `idle-cpu` (UI-ENGINE-UTH-04): it is measured with
-them closed.
+While the graph doesn't change and the user does nothing, Patchcord MUST NOT draw the window
+again and MUST use at most `idle-cpu` of one core, averaged over `idle-span`; but for what
+moves by itself while shown: a notice's ring as its time runs (UI-MESSAGES-TOAST-02), and
+Under the hood's tab that updates by itself, drawn when it updates. With PW-TOP or PROBLEMS
+shown, the profiler they listen to costs more than `idle-cpu` (UI-ENGINE-UTH-04): it is
+measured with them closed.
 
 Cases:
 - a selection, the inspector open: the same;
-- the window hidden or on another workspace: no frame drawn;
-- Under the hood open on EVENTS: a frame when an event comes, none between.
+- the window hidden or on another workspace: no drawn frame;
+- Under the hood open on EVENTS: a drawn frame when an event comes, none between.
 
 Acceptance: test `quality_performance_idle_01`, on `typical` and `stress`: no frame drawn,
 nothing to wake for; the core used, test `quality_performance_idle_01_running`, on the live
@@ -50,9 +50,9 @@ graph.
 
 ## FRAME
 
-### QUALITY-PERFORMANCE-FRAME-01 — Every frame in time
+### QUALITY-PERFORMANCE-FRAME-01 — Every drawn frame in time
 
-While the user zooms, pans, drags, carries a link or resizes the window, every frame MUST
+While the user zooms, pans, drags, carries a link or resizes the window, every drawn frame MUST
 be drawn within `frame-time`, with `text.hinting` as it is by default: hinted, a zoom step
 MAY take longer (INTEGRATION-DESKTOP-FONTS-02).
 
@@ -64,13 +64,13 @@ Acceptance: test `quality_performance_frame_01`.
 
 ### QUALITY-PERFORMANCE-FRAME-02 — In time on the software renderer
 
-With no GPU, on the software renderer, 95 of every 100 frames of FRAME-01 (their p95) MUST be
+With no GPU, on the software renderer, 95 of every 100 drawn frames of FRAME-01 (their p95) MUST be
 drawn within `frame-time-soft`, in a window of `soft-window`, with `render.smoothing` off;
 smoothed, as Patchcord starts, within `frame-time-soft-smoothed`. The slowest few are left out:
-the software renderer draws on the processor, shared with all the system runs, and one frame
+the software renderer draws on the processor, shared with all the system runs, and one drawn frame
 of a run is now and then twice as slow as the rest, whatever Patchcord does (measured on
-`stress` with llvmpipe: 30 ms frames one run, 63 ms the next, nothing changed). A user with no
-GPU whose frames are slow turns smoothing off (INTEGRATION-DESKTOP-RENDER-02).
+`stress` with llvmpipe: 30 ms drawn frames one run, 63 ms the next, nothing changed). A user with no
+GPU whose drawn frames are slow turns smoothing off (INTEGRATION-DESKTOP-RENDER-02).
 
 Acceptance: test `quality_performance_frame_02`, on the software renderer, not smoothed and
 smoothed.
@@ -79,7 +79,7 @@ smoothed.
 
 ### QUALITY-PERFORMANCE-START-01 — Up quickly
 
-From the start of Patchcord to the first frame showing the graph MUST take at most
+From the start of Patchcord to the first drawn frame showing the graph MUST take at most
 `start-time`, on `typical`.
 
 Acceptance: test `quality_performance_start_01`.

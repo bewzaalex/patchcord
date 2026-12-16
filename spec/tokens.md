@@ -31,13 +31,13 @@ height are the window's pixels, followed by neither.
 | `graph-stress` | 300 nodes, 1500 ports, 1000 links | the graph `stress` |
 | `idle-cpu` | 0.5 % of one core | the most Patchcord uses while nothing changes |
 | `idle-span` | 10 s | the time `idle-cpu` is averaged over |
-| `frame-time` | 16 ms | the longest a frame may take on a GPU |
-| `frame-time-soft` | 33 ms | the longest 95 frames in 100 may take on the software renderer |
-| `frame-time-soft-smoothed` | 45 ms | the longest 95 frames in 100 may take on the software renderer, smoothed: some 22 a second |
+| `frame-time` | 16 ms | the longest a drawn frame may take on a GPU |
+| `frame-time-soft` | 33 ms | the longest 95 drawn frames in 100 may take on the software renderer |
+| `frame-time-soft-smoothed` | 45 ms | the longest 95 drawn frames in 100 may take on the software renderer, smoothed: some 22 a second |
 | `layout-time` | 50 ms | the longest laying a graph out afresh may take |
 | `soft-window` | 1920×1080 px | the window the software renderer is measured in |
 | `render-alike` | 0.1 % of pixels, 8 levels | two renderers' pictures are alike when at most this share of pixels has a channel more than this many levels apart |
-| `start-time` | 500 ms | from start to the first frame with the graph |
+| `start-time` | 500 ms | from start to the first drawn frame with the graph |
 | `start-check` | 10 s | how long a package's check waits for Patchcord to start in its container |
 | `memory-anon` | 64 MiB | Patchcord's own memory at most |
 | `gpu-memory` | 192 MiB | VRAM and GTT together at most |
@@ -68,7 +68,7 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `shadow` | #000000 at 80 %, its edge soft as a Gaussian blur of deviation `shadow-blur`; where `render.shadows` is false, none | under what stands over the graph: the panels, with no drop (UI-ENGINE-LINE-02); Devices' lists, `shadow-drop` below |
 | `own-note` | #2a2618 | under the inspector's note that Patchcord runs what is selected |
 | `port-dot-ring` | #111215 | the ring round a port's dot |
-| `group-line` | #8b9098 | a group's dashed frame |
+| `group-line` | #8b9098 | a group frame |
 | `area-title` | #d99a3c | an area's title |
 | `area-line` | #3a3e46 | the line under an area's title; the toolbar's lines; undo or redo with nothing to do |
 | `origin-hardware` | #6ab1f3 | |
@@ -121,13 +121,13 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `block-width` | 230 px | a block |
 | `block-head` | 46 px | a block's name, id and class, what it carries |
 | `port-row` | 17 px | a row of ports |
-| `frame-line` | 1.6 px | a block's frame |
-| `frame-line-selected` | 2.6 px | a selected block's frame |
+| `frame-line` | 1.6 px | a block frame |
+| `frame-line-selected` | 2.6 px | the block frame of a selected block |
 | `frame-radius` | 6 px | a block's corners; the room under its last port |
 | `port-dot` | 9.2 px | a port's dot, across |
 | `pill-pad` | 12 px | a pill past the end of its port's name |
 | `pill-gap` | 16 px | between a row's input and output pills |
-| `pill-far` | 48 px | room a one-sided block's pill leaves to the frame across |
+| `pill-far` | 48 px | room a one-sided block's pill leaves to the block frame across |
 | `link-width` | 1.8 px | a link |
 | `link-width-selected` | 2.6 px | a selected link |
 | `link-dash` | 6 px, 4 px | a passive link's dashes |
@@ -138,7 +138,7 @@ The palette's source is `design/tokens/palette.json`; these are its values.
 | `chain-gap` | 52 px | between two rows of chains: twice `block-gap`, so another chain reads as such |
 | `loop-gap` | 13 px | from the lower of a loop's two blocks to its lowest point |
 | `loop-reach` | 40 px | how far right of its output a link's input must be for the link to go forward, not loop |
-| `group-top` | 12 px | above a group's blocks: its frame's line, its title on it |
+| `group-top` | 12 px | above a group's blocks: its group frame's line, its title on it |
 | `group-margin` | 8 px | a group's frame beside its blocks |
 | `group-bottom` | 8 px | a group's frame under its blocks |
 | `not-linked-columns` | 4 | how many columns wide the nodes with no link stand, with no chain to take the width from (UI-ENGINE-AREA-01) |

@@ -28,7 +28,7 @@ settings:
 | `text.hinting` | false | whether text is fitted to the screen's pixels: `true` may look sharper at scale 1, but every zoom step then takes some four times longer, and on a big graph zooming stutters | INTEGRATION-DESKTOP-FONTS-02 |
 | `render.shadows` | true | whether what stands over the graph, the panels and Devices' lists, casts a soft shadow (`shadow`) | UI-ENGINE-LINE-02, UI-ENGINE-DEVICES-04 |
 | `render.scene_light` | true | whether the graph's room is lit (`scene-light`): `false` shows it in `background` alone | UI-ENGINE-LIGHT-01 |
-| `render.smoothing` | true | whether edges of lines and frames are smoothed: `false` shows them stepped, but takes about half the GPU memory and draws somewhat faster | INTEGRATION-DESKTOP-RENDER-02 |
+| `render.smoothing` | true | whether edges of lines, block frames and group frames are smoothed: `false` shows them stepped, but takes about half the GPU memory and draws somewhat faster | INTEGRATION-DESKTOP-RENDER-02 |
 
 Acceptance: test `behavior_config_settings_01`.
 
