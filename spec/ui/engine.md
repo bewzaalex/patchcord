@@ -645,20 +645,22 @@ is `selected`.
 
 ### UI-ENGINE-SELECT-01 — A node selected
 
-A selected node's block frame MUST be in `selected`, `frame-line-selected` thick; its ports' dots
-in `selected`; every link of it, in and out, in `selected` and `link-width-selected`, under the
-blocks as any link: only a link selected itself is drawn over them (UI-ENGINE-SELECT-03). The
-nodes it is linked to MUST stay as they are; everything else MUST be dimmed, another node of
-its group with no link to it too, while the group's frame and arrows stay as they are.
+A selected node's block frame MUST be in `selected`, `frame-line-selected` thick; its ports'
+dots in `selected`, over its line, their rings whole; every link of it, in and out, in
+`selected` and `link-width-selected`, under the blocks as any link: only a link selected itself
+is drawn over them (UI-ENGINE-SELECT-03). The nodes it is linked to MUST stay as they are;
+everything else MUST be dimmed, another node of its group with no link to it too, while the
+group's frame and arrows stay as they are.
 
 Acceptance: test `ui_engine_select_01`; reference `design/ui/engine/layout.png`, «a node
 selected».
 
 ### UI-ENGINE-SELECT-02 — A port selected
 
-A selected port's pill MUST be in `selected`, over the block frame's line, its name in
-`selected-ink`, semibold; its dot in `selected`. Nothing else turns `selected`. Its node, its
-links and the nodes they reach MUST stay as they are; everything else MUST be dimmed.
+A selected port's pill MUST be in `selected`, from the inside of the block frame's line as any
+pill, never over it; its name in `selected-ink`, semibold; its dot in `selected`. Nothing else
+turns `selected`. Its node, its links and the nodes they reach MUST stay as they are; everything
+else MUST be dimmed.
 
 Acceptance: test `ui_engine_select_02`; reference `design/ui/engine/layout.png`, «a port
 selected».
@@ -666,7 +668,8 @@ selected».
 ### UI-ENGINE-SELECT-03 — A link selected
 
 A selected link MUST be in `selected` and `link-width-selected`, drawn over the blocks it
-passes under; the ports at both its ends as a selected port (UI-ENGINE-SELECT-02). The two
+passes under and under the dots at its ends, their rings whole; the ports at both its ends as a
+selected port (UI-ENGINE-SELECT-02). The two
 nodes it joins MUST stay as they are; everything else MUST be dimmed.
 
 Acceptance: test `ui_engine_select_03`; reference `design/ui/engine/layout.png`, «a link
