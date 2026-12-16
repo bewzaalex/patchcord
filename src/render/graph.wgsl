@@ -56,8 +56,17 @@ fn shadow(s: Style, at: vec2<f32>) -> f32 {
     return 0.5 * (1.0 - erf(d / (s.soft.x * 1.41421356)));
 }
 
+// A pixel's share of a step, 0 to 1, in a pattern too fine to be seen and fixed to the frame's
+// pixels: interleaved gradient noise (Jimenez, «Next Generation Post Processing in Call of Duty:
+// Advanced Warfare», 2014).
+fn fine(p: vec2<f32>) -> f32 {
+    return fract(52.9829189 * fract(dot(floor(p), vec2<f32>(0.06711056, 0.00583715))));
+}
+
 // The ground under the graph at a pixel of the frame: the light, an oval as the room is, its
-// colours between its stops as an SVG radial gradient's, in sRGB; or the background.
+// colours between its stops as an SVG radial gradient's, in sRGB; or the background. The light's
+// shade moved by less than one of the frame's 8-bit steps, so no ring stands where one meets
+// the next (UI-ENGINE-LIGHT-01).
 fn ground(p: vec2<f32>) -> vec3<f32> {
     if (view.room.z <= 0.0) { return view.background.rgb; }
     let u = (p - view.room.xy) / view.room.zw;
@@ -65,8 +74,13 @@ fn ground(p: vec2<f32>) -> vec3<f32> {
     let a = view.stops[0];
     let b = view.stops[1];
     let c = view.stops[2];
-    if (t <= b.w) { return mix(a.rgb, b.rgb, clamp((t - a.w) / (b.w - a.w), 0.0, 1.0)); }
-    return mix(b.rgb, c.rgb, clamp((t - b.w) / (c.w - b.w), 0.0, 1.0));
+    var lit: vec3<f32>;
+    if (t <= b.w) {
+        lit = mix(a.rgb, b.rgb, clamp((t - a.w) / (b.w - a.w), 0.0, 1.0));
+    } else {
+        lit = mix(b.rgb, c.rgb, clamp((t - b.w) / (c.w - b.w), 0.0, 1.0));
+    }
+    return lit + (fine(p) - 0.5) / 255.0;
 }
 
 @fragment

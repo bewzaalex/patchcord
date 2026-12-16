@@ -262,6 +262,36 @@ fn ui_engine_light_01_drawn() {
         let at = [p[0] as f32 + 0.5, p[1] as f32 + 0.5];
         near(pixel(&lit, p), light_at(at, room), &format!("{p:?}"));
     }
+    // no ring: where the light falls between two shades, both show near each other, not one
+    // up to where the next begins, as a ring does; along it from its middle out to its reach
+    let mut between = 0;
+    for x in (311..612).step_by(4) {
+        // a patch 4 px across, 8 down, by the light's middle row, where it changes least down
+        let at: Vec<[u32; 2]> = (x..x + 4)
+            .flat_map(|x| (182..190).map(move |y| [x, y]))
+            .collect();
+        let shades: Vec<f32> = at.iter().map(|&p| pixel(&lit, p)[0]).collect();
+        let truth: Vec<f32> = at
+            .iter()
+            .map(|p| light_at([p[0] as f32 + 0.5, p[1] as f32 + 0.5], room)[0])
+            .collect();
+        let low = truth[0].floor();
+        if truth
+            .iter()
+            .all(|t| t.floor() == low && (0.25..=0.75).contains(&(t - low)))
+        {
+            between += 1;
+            assert!(
+                shades.contains(&low) && shades.contains(&(low + 1.0)),
+                "x {x}: the light between {low} and {}, drawn {shades:?}",
+                low + 1.0
+            );
+        }
+    }
+    assert!(
+        between >= 3,
+        "{between} places between two shades looked at"
+    );
     // at the window's scale 2, the room half as many of its pixels: the same light on the frame
     let half = room.map(|v| v / 2.0);
     let scaled = frame(&g, &away, None, Some(half), 2.0);
