@@ -430,7 +430,7 @@ fn has_info(t: &ObjectType) -> bool {
 fn type_name(t: &ObjectType) -> String {
     format!(
         "PipeWire:Interface:{}",
-        t.to_str().rsplit(':').next().unwrap_or("Unknown")
+        crate::model::short_type(t.to_str())
     )
 }
 

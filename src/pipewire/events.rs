@@ -60,7 +60,8 @@ pub fn clock() -> String {
     )
 }
 
-fn short_type(raw: &Value) -> String {
+/// The last part of an object's type, from its JSON: `Node`.
+fn type_of(raw: &Value) -> String {
     crate::model::short_type(raw["type"].as_str().unwrap_or("")).to_string()
 }
 
@@ -76,7 +77,7 @@ fn shown(v: &Value) -> String {
 /// `140:141 → 61:62`.
 pub fn added(raw: &Value) -> Event {
     let what = match Object::from_raw(raw.clone()) {
-        Some(o) if short_type(raw) == "Link" => {
+        Some(o) if type_of(raw) == "Link" => {
             let end = |node: &str, port: &str| {
                 format!(
                     "{}:{}",
@@ -96,7 +97,7 @@ pub fn added(raw: &Value) -> Event {
     Event {
         time: clock(),
         kind: EventKind::Added,
-        type_name: short_type(raw),
+        type_name: type_of(raw),
         id: raw["id"].as_u64().unwrap_or(0) as u32,
         what,
     }
@@ -106,7 +107,7 @@ pub fn removed(raw: &Value) -> Event {
     Event {
         time: clock(),
         kind: EventKind::Removed,
-        type_name: short_type(raw),
+        type_name: type_of(raw),
         id: raw["id"].as_u64().unwrap_or(0) as u32,
         what: String::new(),
     }
@@ -192,7 +193,7 @@ pub fn changed(before: &Value, after: &Value, params: Option<&BTreeSet<String>>)
     (!found.is_empty()).then(|| Event {
         time: clock(),
         kind: EventKind::Changed,
-        type_name: short_type(after),
+        type_name: type_of(after),
         id: after["id"].as_u64().unwrap_or(0) as u32,
         what: found.join(", "),
     })
