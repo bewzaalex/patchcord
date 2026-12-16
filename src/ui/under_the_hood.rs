@@ -185,6 +185,54 @@ fn system_lines(sections: &[Section], width: f32) -> [Vec<Line>; 3] {
     columns
 }
 
+/// A tab shown as a table: its columns, its rows, the selected one, and the objects' ids by
+/// row (OBJECTS'); `follows` where it grows at its end and stays there as rows come (EVENTS,
+/// MESSAGES).
+struct Table {
+    columns: &'static [Column],
+    rows: Vec<Vec<String>>,
+    selected: Option<usize>,
+    ids: Vec<u32>,
+    follows: bool,
+}
+
+/// The table a tab shows, its rows made only while it is shown; none for SYSTEM, nor for PW-TOP
+/// with no profiler, which aren't tables.
+fn table_of(shown: &str, contents: &Contents, selected: Option<u32>) -> Option<Table> {
+    let Contents {
+        objects,
+        events,
+        said,
+        profile,
+    } = *contents;
+    let table = |columns, rows, follows| Table {
+        columns,
+        rows,
+        selected: None,
+        ids: Vec::new(),
+        follows,
+    };
+    Some(match shown {
+        tab::OBJECTS => {
+            let (ids, rows): (Vec<u32>, Vec<Vec<String>>) =
+                object_rows(objects).into_iter().unzip();
+            let selected = selected.and_then(|s| ids.iter().position(|id| *id == s));
+            Table {
+                selected,
+                ids,
+                ..table(&OBJECTS, rows, false)
+            }
+        }
+        tab::EVENTS => table(&EVENTS, event_rows(events), true),
+        tab::MESSAGES => table(&MESSAGES, message_rows(said), true),
+        tab::PROBLEMS => table(&PROBLEMS, problem_rows(objects, profile), false),
+        tab::PW_TOP if objects.of(Kind::Profiler).next().is_some() => {
+            table(&TOP, top_rows(objects, profile), false)
+        }
+        _ => return None,
+    })
+}
+
 /// OBJECTS: every object PipeWire lists, by id: its id, type, version, serial and name
 /// (UI-ENGINE-UTH-03).
 pub fn object_rows(objects: &Objects) -> Vec<(u32, Vec<String>)> {
@@ -671,64 +719,26 @@ impl UnderTheHood {
         let follow = self.frame.scroll.at_end();
         let mut rows_ids = Vec::new();
         pic.clip(Some(sheet.content));
-        match shown {
-            tab::OBJECTS => {
-                let objects_rows = object_rows(objects);
-                let selected_row =
-                    selected.and_then(|s| objects_rows.iter().position(|(id, _)| *id == s));
-                let (ids, rows): (Vec<u32>, Vec<Vec<String>>) = objects_rows.into_iter().unzip();
-                self.frame.scroll.fit(sheet, sheet.table_height(rows.len()));
-                self.drawn.cut = sheet::table(
-                    pic,
-                    &sheet,
-                    &OBJECTS,
-                    &rows,
-                    selected_row,
-                    self.frame.scroll.offset,
-                );
-                rows_ids = ids;
-            }
-            tab::EVENTS => {
-                let rows = event_rows(events);
-                self.frame.scroll.fit(sheet, sheet.table_height(rows.len()));
-                // at the end, it stays at the end as events come
-                if follow {
-                    self.frame.scroll.offset = self.frame.scroll.most();
-                }
-                self.drawn.cut =
-                    sheet::table(pic, &sheet, &EVENTS, &rows, None, self.frame.scroll.offset);
-            }
-            tab::MESSAGES => {
-                let rows = message_rows(said);
-                self.frame.scroll.fit(sheet, sheet.table_height(rows.len()));
-                // at the end, it stays at the end as messages come, as EVENTS does
-                if follow {
-                    self.frame.scroll.offset = self.frame.scroll.most();
-                }
-                self.drawn.cut = sheet::table(
-                    pic,
-                    &sheet,
-                    &MESSAGES,
-                    &rows,
-                    None,
-                    self.frame.scroll.offset,
-                );
-            }
-            tab::PROBLEMS => {
-                let problems = problem_rows(objects, profile);
+        match table_of(shown, contents, selected) {
+            Some(table) => {
                 self.frame
                     .scroll
-                    .fit(sheet, sheet.table_height(problems.len()));
+                    .fit(sheet, sheet.table_height(table.rows.len()));
+                // at the end, a list that grows stays at the end as its rows come
+                if table.follows && follow {
+                    self.frame.scroll.offset = self.frame.scroll.most();
+                }
                 self.drawn.cut = sheet::table(
                     pic,
                     &sheet,
-                    &PROBLEMS,
-                    &problems,
-                    None,
+                    table.columns,
+                    &table.rows,
+                    table.selected,
                     self.frame.scroll.offset,
                 );
+                rows_ids = table.ids;
             }
-            tab::PW_TOP if objects.of(Kind::Profiler).next().is_none() => {
+            None if shown == tab::PW_TOP => {
                 self.frame.scroll.fit(sheet, 0.0);
                 sheet::label(
                     pic,
@@ -742,13 +752,7 @@ impl UnderTheHood {
                     Some(sheet.content),
                 );
             }
-            tab::PW_TOP => {
-                let rows = top_rows(objects, profile);
-                self.frame.scroll.fit(sheet, sheet.table_height(rows.len()));
-                self.drawn.cut =
-                    sheet::table(pic, &sheet, &TOP, &rows, None, self.frame.scroll.offset);
-            }
-            _ => {
+            None => {
                 let column = (w - SYSTEM_MARGINS) / 3.0;
                 let columns = system_lines(&system(objects), column);
                 let full = columns

@@ -292,6 +292,44 @@ fn behavior_engine_uth_04() {
     assert_eq!(first(&pic), before, "scrolled up, it stays where it is");
     assert!(!seen(&pic, "event 119"));
 
+    // MESSAGES the same: scrolled to its end, it stays at it as messages come
+    use patchcord::ui::messages::Said;
+    let said_of = |ks: std::ops::Range<u32>| {
+        ks.map(|k| Said {
+            time: "12:00:00.000".into(),
+            error: false,
+            text: format!("message {k}"),
+        })
+    };
+    let mut said: VecDeque<Said> = said_of(0..100).collect();
+    let mut told = under_the_hood_on("messages");
+    let draw_said = |uth: &mut UnderTheHood, said: &VecDeque<Said>| {
+        let mut pic = Picture::default();
+        let place = uth.place(WINDOW, patchcord::tokens::TOOLBAR_HEIGHT);
+        uth.draw(
+            &mut pic,
+            place,
+            &patchcord::ui::under_the_hood::Contents {
+                objects: &objects,
+                events: &VecDeque::new(),
+                said,
+                profile: &Default::default(),
+            },
+            None,
+        );
+        pic
+    };
+    draw_said(&mut told, &said);
+    for _ in 0..200 {
+        told.frame.wheel(-1.0, 0.0);
+    }
+    assert!(seen(&draw_said(&mut told, &said), "message 99"));
+    said.extend(said_of(100..110));
+    assert!(
+        seen(&draw_said(&mut told, &said), "message 109"),
+        "MESSAGES at its end, the newest in sight"
+    );
+
     // in the window, past `events-kept`: the oldest go as new come; scrolled up, the rows in
     // sight stay where they are
     use patchcord::tokens::EVENTS_KEPT;
