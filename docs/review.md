@@ -10,8 +10,8 @@ A release is made only after a review, with no blocker and no major finding open
 and with what REVIEW-8 runs done. Its commit is the one the review looked at, or a later one
 whose every change since is a finding worked through, or a bug found meanwhile fixed: each
 agreed with the maintainer, checked by a test that fails without it (found by breaking it), and
-named in its commit. Anything else since, a feature or a change no finding asks, needs a review
-again. A review MAY be run at any other time too.
+named in its commit as REVIEW-7 says. Anything else since, a feature or a change no finding
+asks, needs a review again. A review MAY be run at any other time too.
 
 ## REVIEW-2 — What it looks at
 
@@ -77,6 +77,13 @@ proposed. The maintainer decides each. A fix follows the rules as any change doe
 specification first, in a commit of its own (PROC-2, PROC-6), then the code; a refactoring the
 review proposes is done only as the maintainer agrees. A minor finding left as it is goes to
 `ROADMAP.md` with why. The report itself is not committed.
+
+Every commit that works a finding through names it at the end of its subject: `(review
+<commit> <area>.<number>)`, the commit the review looked at and the finding's number in the
+report, each finding it works through where it is more than one, as `(review f753bca 4.44,
+4.46)`. A bug found while the findings are worked through, fixed then, is named the same way
+as `(bug found in review f753bca)`. So what changed since the review, and why, is read from
+git alone (REVIEW-1).
 
 ## REVIEW-8 — What runs only before a release
 
