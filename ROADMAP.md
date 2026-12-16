@@ -81,17 +81,6 @@ git keeps its history.
   passive links, errors, groups' frames), at hand in the window.
 - A report for diagnostics: what Patchcord sees of PipeWire saved to a file for a bug report,
   with nothing private in it (P-6).
-- Telling Patchcord's own nodes and links from others' (MODEL-GRAPH-ORIGIN-01 rule 1, now a
-  placeholder), to be settled with the meters. Found so far: `application.process.id` is set
-  by the client itself, and in Flatpak it is 2 for every program (seen live: a Flatpak
-  Patchcord and Telegram both 2). PipeWire sets `client.id` on what a client makes, over what
-  the client gives (1.6.9 `client-node.c:1767`, `module-adapter.c:197-200`,
-  `module-link-factory.c:491-494`), not on what lingers; and gives the client its own id when
-  it binds it (`impl-core.c` `core_hello`, `global.c:262`, `core.c` `core_event_bound_props`;
-  `pw_core_get_client`, `pw_proxy_get_bound_id`). Seen live: a Flatpak Patchcord's meters and
-  their links all carry its client's `client.id`. To be settled before a Flatpak release.
-  UI-ENGINE-INSPECT-01 then says the origin Patchcord as inferred, or settles it as a fact
-  (review of 21dfcf9, 1.2).
 - What each of Patchcord's own nodes is for (a meter, a cue, a filter of its own): a property
   of Patchcord's own on them, such as `patchcord.role` = `meter`, `cue` or `filter`, read only
   on objects already Patchcord's own by `client.id` (MODEL-GRAPH-ORIGIN-01). Another's node with
