@@ -117,3 +117,15 @@ git keeps its history.
 - Patchcord as a host of audio plugins (LV2, CLAP, VST3, LADSPA), as Carla is: a plugin loaded
   as a node of its own in PipeWire's graph, its ports linked as any node's, its controls and its
   own window at hand.
+- The review measured: known faults planted in the code, the specification and the tests, the
+  review run, how many it finds counted, so a review's recall is a figure, not a guess; run again
+  after any change to how the review works.
+- The specification, the code and the review in pieces, as services are: each piece one part of
+  Patchcord (the model, PipeWire's connection, the layout, drawing the graph, each panel, the
+  settings, packaging) with its own requirements, code, tests and mockups, and a contract saying
+  what it takes from the others and gives them; one shared piece of principles and the shared
+  glossary, a piece's own terms its own two-word ones. A reviewer then sees one piece whole, and
+  a review of the contracts sees where pieces meet, where faults gather. To weigh: requirement IDs
+  follow a file's path, and tests are named by them; the code split into modules along the same
+  lines (App in src/ui/mod.rs knows everything now). First the review measured, then one piece
+  tried (the layout) and measured against it.
