@@ -76,4 +76,5 @@ committed.
 
 ## PROC-9 — A release after a review
 
-A release is made only from a commit the review has passed (`docs/review.md`, REVIEW-1).
+A release is made only after a review has passed, from its commit or from one that only works
+its findings through (`docs/review.md`, REVIEW-1).

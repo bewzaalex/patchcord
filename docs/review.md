@@ -6,9 +6,12 @@ The review finds and proposes; it changes nothing itself.
 
 ## REVIEW-1 — Before every release
 
-A release is made only from a commit the review has looked at, with no blocker and no major
-finding open (REVIEW-6), and with what REVIEW-8 runs done. A review MAY be run at any other
-time too.
+A release is made only after a review, with no blocker and no major finding open (REVIEW-6),
+and with what REVIEW-8 runs done. Its commit is the one the review looked at, or a later one
+whose every change since is a finding worked through, or a bug found meanwhile fixed: each
+agreed with the maintainer, checked by a test that fails without it (found by breaking it), and
+named in its commit. Anything else since, a feature or a change no finding asks, needs a review
+again. A review MAY be run at any other time too.
 
 ## REVIEW-2 — What it looks at
 
