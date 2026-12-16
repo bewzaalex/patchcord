@@ -114,3 +114,6 @@ git keeps its history.
 - The specification written in ASD-STE100 (Simplified Technical English): one word one meaning,
   short sentences, active voice, so it reads one way to every reader and every model; how much
   it takes, in stages, weighed first.
+- Patchcord as a host of audio plugins (LV2, CLAP, VST3, LADSPA), as Carla is: a plugin loaded
+  as a node of its own in PipeWire's graph, its ports linked as any node's, its controls and its
+  own window at hand.
