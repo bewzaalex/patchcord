@@ -42,7 +42,7 @@ height are the window's pixels, followed by neither.
 | `memory-anon` | 64 MiB | Patchcord's own memory at most |
 | `gpu-memory` | 192 MiB | VRAM and GTT together at most |
 | `memory-drift` | 10 MiB | the most its own memory may grow over `drift-span` |
-| `drift-span` | 1 h | the time `memory-drift` is measured over |
+| `drift-span` | 30 min | the time `memory-drift` is measured over |
 
 ## Colours
 
