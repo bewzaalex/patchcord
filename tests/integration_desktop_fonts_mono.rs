@@ -23,7 +23,7 @@ fn integration_desktop_fonts_01_measured() {
         "not 0.6 of the size a letter, as JetBrains Mono's: {narrow}"
     );
     // Under the hood's columns: as many letters as fit at its 0's width in that font
-    let zero = patchcord::ui::sheet::mono_width("0", patchcord::ui::sheet::SIZE);
+    let zero = patchcord::render::text::mono_width("0", patchcord::ui::sheet::SIZE);
     assert_eq!(
         patchcord::ui::sheet::columns(zero * 100.0 + 0.1),
         100,

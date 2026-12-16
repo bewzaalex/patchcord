@@ -598,7 +598,7 @@ impl UnderTheHood {
         self
     }
 
-    /// U (BEHAVIOR-ENGINE-UTH-01).
+    /// Shows Under the hood, or hides it: the U key (BEHAVIOR-ENGINE-UTH-01).
     pub fn toggle(&mut self) {
         self.frame.toggle();
     }

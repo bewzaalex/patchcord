@@ -9,6 +9,7 @@ use crate::render::picture::{
     Face, Label, Look, Picture, Rect, circle, closed, corners, rounded_rect,
 };
 use crate::render::text::TRACKING;
+use crate::render::text::mono_width;
 use crate::tokens::{
     AREA_LINE, Colour, GRIP_INSET, LINE_WIDTH, SCROLLBAR, SELECTED, SHADOW, SHADOW_ALPHA,
     SHADOW_BLUR, SHEET, TAB_BEHIND, TEXT, TEXT_DIM,
@@ -34,11 +35,6 @@ const TAB_PAD: f32 = 24.0;
 const TAB_GAP: f32 = 2.0;
 /// A wheel's step, in lines.
 const WHEEL_LINES: f32 = 3.0;
-
-/// How wide a text of mono letters is at `size`, measured in `font-mono`.
-pub fn mono_width(text: &str, size: f32) -> f32 {
-    crate::render::text::mono_width(text, size)
-}
 
 /// The same, its letters spread `TRACKING` of its size.
 fn tracked_width(text: &str, size: f32) -> f32 {

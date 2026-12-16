@@ -204,7 +204,7 @@ pub fn param_lines(
     if params.is_empty() {
         return vec![Line::text(0.0, "none", TEXT_DIM, 18.0)];
     }
-    let space = sheet::mono_width(" ", sheet::SIZE);
+    let space = crate::render::text::mono_width(" ", sheet::SIZE);
     let mut lines = Vec::new();
     for (name, values) in params {
         let fold = folded.contains(name);
@@ -279,7 +279,7 @@ impl Inspector {
         self
     }
 
-    /// I (BEHAVIOR-ENGINE-INSPECT-01).
+    /// Shows the inspector, or hides it: the I key (BEHAVIOR-ENGINE-INSPECT-01).
     pub fn toggle(&mut self) {
         self.frame.toggle();
     }
