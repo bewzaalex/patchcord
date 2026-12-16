@@ -448,34 +448,52 @@ fn model_graph_kind_02() {
 }
 
 /// The graph base in research/graphs: real setups, private, kept out of the repository, on the
-/// maintainer's machine only; run there before a release (docs/review.md, area 7). Every graph
-/// must read, and every link of a graph with ports start at a port.
+/// maintainer's machine only; run there before a release (docs/review.md, area 7). Every dump
+/// (each `.json`) must read, and every link a dump gives with both its ports must be in the
+/// model; a link a dump gives without its ports, as one converted from `pw-cli` may, is left out.
 #[test]
 #[ignore = "needs the graph base, research/graphs/raw, kept out of the repository"]
 fn model_graph_on_the_graph_base() {
     let dir = std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/research/graphs/raw"))
         .expect("the graph base in research/graphs/raw");
-    let mut nodes = 0;
+    let (mut dumps, mut nodes, mut links) = (0, 0, 0);
     for entry in dir.flatten() {
-        let Ok(text) = std::fs::read_to_string(entry.path()) else {
+        let path = entry.path();
+        // the base holds a report or two beside its dumps: no dump, nothing to read
+        if path.extension().is_none_or(|e| e != "json") {
             continue;
-        };
-        let Ok(objects) = Objects::from_dump(&text) else {
-            continue;
-        };
-        let g = Graph::from_objects(&objects, None);
-        nodes += g.nodes.len();
-        if g.ports.is_empty() {
-            continue; // some dumps found online hold no ports at all
         }
-        for l in g.links.values() {
-            assert!(
-                g.ports.contains_key(&l.output_port),
-                "{:?}: link {} from a port not listed",
-                entry.path(),
-                l.id
-            );
+        let text = std::fs::read_to_string(&path).expect("a dump read");
+        let objects =
+            Objects::from_dump(&text).unwrap_or_else(|e| panic!("{path:?} isn't a dump: {e}"));
+        let g = Graph::from_objects(&objects, None);
+        dumps += 1;
+        nodes += g.nodes.len();
+        // the links whose ports the dump lists, read from the dump itself
+        let raw: Vec<serde_json::Value> = serde_json::from_str(&text).unwrap();
+        let ports: std::collections::HashSet<u64> = raw
+            .iter()
+            .filter(|o| o["type"] == "PipeWire:Interface:Port")
+            .filter_map(|o| o["id"].as_u64())
+            .collect();
+        for link in raw
+            .iter()
+            .filter(|o| o["type"] == "PipeWire:Interface:Link")
+        {
+            let info = &link["info"];
+            let ends = [&info["output-port-id"], &info["input-port-id"]];
+            if ends
+                .iter()
+                .all(|p| p.as_u64().is_some_and(|p| ports.contains(&p)))
+            {
+                let id = link["id"].as_u64().unwrap() as u32;
+                assert!(
+                    g.links.contains_key(&id),
+                    "{path:?}: link {id}, both its ports listed, not in the model"
+                );
+                links += 1;
+            }
         }
     }
-    eprintln!("graph base: {nodes} nodes read");
+    eprintln!("graph base: {dumps} dumps, {nodes} nodes, {links} links read");
 }
