@@ -12,6 +12,16 @@ use patchcord::render::picture::{Face, Look, Owner, Part, Picture};
 use patchcord::tokens::*;
 use serde_json::json;
 
+/// Where in a picture's order the ring round the dot at `dot` is drawn, if it is.
+fn ring_at(drawn: &[patchcord::render::picture::Drawn], dot: [f32; 2]) -> Option<usize> {
+    drawn.iter().position(|d| {
+        d.look == Look::solid(PORT_DOT_RING)
+            && d.points
+                .iter()
+                .any(|p| near(p[0], dot[0]) && near(p[1], dot[1]))
+    })
+}
+
 #[test]
 fn ui_engine_select_01() {
     let g = common::playing_and_recorded();
@@ -53,6 +63,18 @@ fn ui_engine_select_01() {
         "{left} against {}: frame-line-selected thick",
         place.x
     );
+    // its dots over its frame's line, their rings whole: each ring drawn after the frame
+    let frame = drawn
+        .iter()
+        .position(|d| {
+            d.look == Look::solid(SELECTED) && d.points.iter().any(|p| side.contains(&p[1]))
+        })
+        .unwrap();
+    for p in [11, 12] {
+        let dot = port_dot(&g, &layout, p).unwrap();
+        let ring = ring_at(&drawn, dot).unwrap_or_else(|| panic!("port {p}'s ring drawn"));
+        assert!(ring > frame, "port {p}'s ring over the frame");
+    }
     // what is dimmed: faded, grey, dotted
     let whole = Picture::of(&g, &layout);
     let looks = whole.looks(&f);
@@ -229,6 +251,20 @@ fn ui_engine_select_02() {
                 .any(|p| near(p[0], dot[0]) && near(p[1], dot[1]))),
         "its dot in selected"
     );
+    // its pill from the inside of the frame's line, never over it: its top edge no further out
+    let pill_top = pic
+        .drawn()
+        .iter()
+        .filter(|d| d.look == Look::solid(SELECTED))
+        .flat_map(|d| d.points.clone())
+        .filter(|p| near(p[1], dot[1] - 8.0))
+        .map(|p| p[0])
+        .fold(f32::MIN, f32::max);
+    assert!(
+        pill_top <= dot[0] - FRAME_LINE / 2.0 + 0.01,
+        "{pill_top}: inside the line, at {}",
+        dot[0] - FRAME_LINE / 2.0
+    );
 }
 
 #[test]
@@ -262,6 +298,18 @@ fn ui_engine_select_03() {
         (across - LINK_WIDTH_SELECTED / 2.0).abs() < 0.5,
         "{across}: link-width-selected thick"
     );
+    // under the dots at its ends, their rings whole
+    let link = drawn
+        .iter()
+        .position(|d| d.look == Look::solid(SELECTED))
+        .unwrap();
+    for p in [11, 21] {
+        let dot = port_dot(&g, &layout, p).unwrap();
+        assert!(
+            ring_at(&drawn, dot).is_some_and(|r| r > link),
+            "port {p}'s ring over the link"
+        );
+    }
 }
 
 #[test]

@@ -983,9 +983,10 @@ impl Picture {
         pic
     }
 
-    /// What turns `selected`, drawn over everything else: a selected node's frame, thicker; the
-    /// links in `selected`, thicker; selected ports' pills over the frame's line, their names in
-    /// `selected-ink`, bold, and their dots (UI-ENGINE-SELECT-01..03).
+    /// What turns `selected`, drawn over everything else: a selected node's frame, thicker, its
+    /// dots over it; the links in `selected`, thicker; selected ports' pills from the inside of
+    /// the frame's line as any pill, their names in `selected-ink`, bold, and their dots over the
+    /// links; every dot's ring whole (UI-ENGINE-SELECT-01..03).
     pub fn chosen(graph: &Graph, layout: &Layout, focus: &Focus) -> Picture {
         let mut pic = Picture::default();
         let selected = pic.plain(Look::solid(SELECTED));
@@ -1012,6 +1013,17 @@ impl Picture {
                 FRAME_LINE_SELECTED,
                 selected,
             );
+            // its dots over its frame's line, their rings whole (UI-ENGINE-SELECT-01)
+            if let Some(node) = focus.chosen_node.and_then(|n| graph.nodes.get(&n)) {
+                let (ins, outs) = ordered_ports(graph, node);
+                for p in ins.iter().chain(&outs) {
+                    if let Some(dot) = port_dot(graph, layout, *p) {
+                        let ring = pic.plain(Look::solid(PORT_DOT_RING));
+                        pic.fan(&circle(dot, PORT_DOT / 2.0 + 0.9), ring);
+                        pic.fan(&circle(dot, PORT_DOT / 2.0 - 0.9), selected);
+                    }
+                }
+            }
         }
         for p in &focus.chosen_ports {
             let (Some(port), Some(dot)) = (graph.ports.get(p), port_dot(graph, layout, *p)) else {
@@ -1022,16 +1034,17 @@ impl Picture {
             };
             let both = node.both_sides();
             let input = port.direction == crate::model::Direction::Input;
-            let over = if input {
-                dot[0] - FRAME_LINE_SELECTED / 2.0
+            // from the inside of the frame's line, as any pill, never over it (UI-ENGINE-SELECT-02)
+            let inside = if input {
+                dot[0] + FRAME_LINE / 2.0
             } else {
-                dot[0] + FRAME_LINE_SELECTED / 2.0
+                dot[0] - FRAME_LINE / 2.0
             };
             pic.fan(
                 &pill(
-                    over,
+                    inside,
                     dot[1],
-                    pill_width(&port.name, both) + FRAME_LINE_SELECTED / 2.0,
+                    pill_width(&port.name, both) - FRAME_LINE / 2.0,
                     input,
                 ),
                 selected,
