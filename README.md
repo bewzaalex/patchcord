@@ -5,7 +5,7 @@ A PipeWire patchbay for Linux: see what is linked to what in PipeWire, and chang
 Patchcord is being built again from its specification. Today it has one view, **Engine**:
 PipeWire's graph as a block diagram of every node with ports, its ports and its links, linked
 by hand, with everything else PipeWire knows a panel away. The other views, Mixer and Rack,
-are planned ([docs/vision.md](docs/vision.md)); 0.7 had them, 0.8 doesn't yet.
+are planned ([docs/vision.md](docs/vision.md)); 0.7 had them, and they aren't back yet.
 
 ![Engine: chains of nodes laid out left to right, groups in dashed frames](docs/screenshots/engine.png)
 
