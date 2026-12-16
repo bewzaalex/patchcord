@@ -110,3 +110,7 @@ git keeps its history.
   only as the maintainer agrees (REVIEW-7) (5.38).
 
 ## Ideas
+
+- The specification written in ASD-STE100 (Simplified Technical English): one word one meaning,
+  short sentences, active voice, so it reads one way to every reader and every model; how much
+  it takes, in stages, weighed first.
