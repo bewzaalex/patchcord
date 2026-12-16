@@ -64,7 +64,7 @@
 <text x="82" y="177" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Firefox</text>
 <text x="82" y="191" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">71 · Stream/Output/Audio</text>
 <text x="82" y="202" font-family="Inter, sans-serif" font-size="10" font-style="italic" fill="#8b9098">AudioStream</text>
-<path d="M300.8,207.5 H234.25 A8,8 0 0 0 234.25,223.5 H300.8 Z" fill="#f5bf5b"/>
+<path d="M299.2,207.5 H234.25 A8,8 0 0 0 234.25,223.5 H299.2 Z" fill="#f5bf5b"/>
 <circle cx="300" cy="215.5" r="4.6" fill="#f5bf5b" stroke="#111215" stroke-width="1.8"/>
 <text x="290" y="219.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600" fill="#2a1d05" text-anchor="end">output_FL</text>
 <path d="M299.2,224.5 H234.25 A8,8 0 0 0 234.25,240.5 H299.2 Z" fill="#363a41"/>
@@ -399,7 +399,7 @@
 <text x="82" y="1198" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Firefox</text>
 <text x="82" y="1212" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">71 · Stream/Output/Audio</text>
 <text x="82" y="1223" font-family="Inter, sans-serif" font-size="10" font-style="italic" fill="#8b9098">AudioStream</text>
-<path d="M300.8,1228.5 H234.25 A8,8 0 0 0 234.25,1244.5 H300.8 Z" fill="#f5bf5b"/>
+<path d="M299.2,1228.5 H234.25 A8,8 0 0 0 234.25,1244.5 H299.2 Z" fill="#f5bf5b"/>
 <circle cx="300" cy="1236.5" r="4.6" fill="#f5bf5b" stroke="#111215" stroke-width="1.8"/>
 <text x="290" y="1240.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600" fill="#2a1d05" text-anchor="end">output_FL</text>
 <path d="M299.2,1245.5 H234.25 A8,8 0 0 0 234.25,1261.5 H299.2 Z" fill="#363a41"/>
@@ -736,7 +736,7 @@
 <text x="82" y="2219" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Firefox</text>
 <text x="82" y="2233" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">71 · Stream/Output/Audio</text>
 <text x="82" y="2244" font-family="Inter, sans-serif" font-size="10" font-style="italic" fill="#8b9098">AudioStream</text>
-<path d="M300.8,2249.5 H234.25 A8,8 0 0 0 234.25,2265.5 H300.8 Z" fill="#f5bf5b"/>
+<path d="M299.2,2249.5 H234.25 A8,8 0 0 0 234.25,2265.5 H299.2 Z" fill="#f5bf5b"/>
 <circle cx="300" cy="2257.5" r="4.6" fill="#f5bf5b" stroke="#111215" stroke-width="1.8"/>
 <text x="290" y="2261.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600" fill="#2a1d05" text-anchor="end">output_FL</text>
 <path d="M299.2,2266.5 H234.25 A8,8 0 0 0 234.25,2282.5 H299.2 Z" fill="#363a41"/>
@@ -787,7 +787,7 @@
 <rect x="650" y="2202" width="230" height="86" rx="6" fill="#2b2e34" stroke="#4dcbc4" stroke-width="1.6"/>
 <text x="662" y="2219" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Speakers EQ</text>
 <text x="662" y="2233" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">102 · Audio/Sink</text>
-<path d="M649.2,2249.5 H727.25 A8,8 0 0 1 727.25,2265.5 H649.2 Z" fill="#f5bf5b"/>
+<path d="M650.8,2249.5 H727.25 A8,8 0 0 1 727.25,2265.5 H650.8 Z" fill="#f5bf5b"/>
 <circle cx="650" cy="2257.5" r="4.6" fill="#f5bf5b" stroke="#111215" stroke-width="1.8"/>
 <text x="660" y="2261.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600" fill="#2a1d05">playback_FL</text>
 <path d="M650.8,2266.5 H727.25 A8,8 0 0 1 727.25,2282.5 H650.8 Z" fill="#363a41"/>
@@ -1011,6 +1011,8 @@
 <text x="580" y="3052.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_MONO</text>
 </g>
 <path d="M300,2257.5 C475.0,2257.5 475.0,2257.5 650,2257.5" stroke="#f5bf5b" stroke-width="2.6" fill="none"/>
+<circle cx="300" cy="2257.5" r="4.6" fill="#f5bf5b" stroke="#111215" stroke-width="1.8"/>
+<circle cx="650" cy="2257.5" r="4.6" fill="#f5bf5b" stroke="#111215" stroke-width="1.8"/>
 <rect x="40" y="2146" width="1440" height="24" fill="#202226"/>
 <line x1="40" y1="2170" x2="1480" y2="2170" stroke="#3a3e46"/>
 <g transform="translate(52,2151.0) scale(0.875)">
@@ -1119,7 +1121,7 @@
 <text x="82" y="3240" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Firefox</text>
 <text x="82" y="3254" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">71 · Stream/Output/Audio</text>
 <text x="82" y="3265" font-family="Inter, sans-serif" font-size="10" font-style="italic" fill="#8b9098">AudioStream</text>
-<path d="M300.8,3270.5 H234.25 A8,8 0 0 0 234.25,3286.5 H300.8 Z" fill="#f5bf5b"/>
+<path d="M299.2,3270.5 H234.25 A8,8 0 0 0 234.25,3286.5 H299.2 Z" fill="#f5bf5b"/>
 <circle cx="300" cy="3278.5" r="4.6" fill="#f5bf5b" stroke="#111215" stroke-width="1.8"/>
 <text x="290" y="3282.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600" fill="#2a1d05" text-anchor="end">output_FL</text>
 <path d="M299.2,3287.5 H234.25 A8,8 0 0 0 234.25,3303.5 H299.2 Z" fill="#363a41"/>
@@ -1158,7 +1160,7 @@
 <rect x="650" y="3223" width="230" height="86" rx="6" fill="#2b2e34" stroke="#4dcbc4" stroke-width="1.6"/>
 <text x="662" y="3240" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Speakers EQ</text>
 <text x="662" y="3254" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">102 · Audio/Sink</text>
-<path d="M649.2,3270.5 H727.25 A8,8 0 0 1 727.25,3286.5 H649.2 Z" fill="#f5bf5b"/>
+<path d="M650.8,3270.5 H727.25 A8,8 0 0 1 727.25,3286.5 H650.8 Z" fill="#f5bf5b"/>
 <circle cx="650" cy="3278.5" r="4.6" fill="#f5bf5b" stroke="#111215" stroke-width="1.8"/>
 <text x="660" y="3282.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600" fill="#2a1d05">playback_FL</text>
 <path d="M650.8,3287.5 H727.25 A8,8 0 0 1 727.25,3303.5 H650.8 Z" fill="#363a41"/>

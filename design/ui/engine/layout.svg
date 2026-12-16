@@ -1111,16 +1111,18 @@
 <rect x="40" y="4447" width="230" height="69" rx="6" fill="#2b2e34" stroke="#be95ec" stroke-width="1.6"/>
 <text x="52" y="4464" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Firefox</text>
 <text x="52" y="4478" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">71 · Stream/Output/Audio</text>
-<path d="M270.8,4494.5 H204.25 A8,8 0 0 0 204.25,4510.5 H270.8 Z" fill="#f5bf5b"/>
+<path d="M269.2,4494.5 H204.25 A8,8 0 0 0 204.25,4510.5 H269.2 Z" fill="#f5bf5b"/>
 <circle cx="270" cy="4502.5" r="4.6" fill="#f5bf5b" stroke="#111215" stroke-width="1.8"/>
 <text x="260" y="4506.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600" fill="#2a1d05" text-anchor="end">output_FL</text>
 <rect x="400" y="4447" width="230" height="69" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
 <text x="412" y="4464" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Scarlett 2i2</text>
 <text x="412" y="4478" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">47 · Audio/Sink</text>
-<path d="M399.2,4494.5 H477.25 A8,8 0 0 1 477.25,4510.5 H399.2 Z" fill="#f5bf5b"/>
+<path d="M400.8,4494.5 H477.25 A8,8 0 0 1 477.25,4510.5 H400.8 Z" fill="#f5bf5b"/>
 <circle cx="400" cy="4502.5" r="4.6" fill="#f5bf5b" stroke="#111215" stroke-width="1.8"/>
 <text x="410" y="4506.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600" fill="#2a1d05">playback_FL</text>
 <path d="M270,4502.5 C335.0,4502.5 335.0,4502.5 400,4502.5" stroke="#f5bf5b" stroke-width="2.6" fill="none"/>
+<circle cx="270" cy="4502.5" r="4.6" fill="#f5bf5b" stroke="#111215" stroke-width="1.8"/>
+<circle cx="400" cy="4502.5" r="4.6" fill="#f5bf5b" stroke="#111215" stroke-width="1.8"/>
 <text x="655" y="4477" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8b9098">selected · it and the ports at both its ends</text>
 <rect x="20" y="4580" width="1480" height="957" rx="8" fill="#1d1f23" stroke="#3a3e46"/>
 <defs><clipPath id="room4580"><rect x="20" y="4580" width="1480" height="957" rx="8"/></clipPath></defs><g clip-path="url(#room4580)">
@@ -1473,7 +1475,7 @@
 <rect x="70" y="5725" width="230" height="86" rx="6" fill="#2b2e34" stroke="#6ab1f3" stroke-width="1.6"/>
 <text x="82" y="5742" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Scarlett 2i2 USB Analog Stereo</text>
 <text x="82" y="5756" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">48 · Audio/Source</text>
-<path d="M300.8,5772.5 H228.5 A8,8 0 0 0 228.5,5788.5 H300.8 Z" fill="#f5bf5b"/>
+<path d="M299.2,5772.5 H228.5 A8,8 0 0 0 228.5,5788.5 H299.2 Z" fill="#f5bf5b"/>
 <circle cx="300" cy="5780.5" r="4.6" fill="#f5bf5b" stroke="#111215" stroke-width="1.8"/>
 <text x="290" y="5784.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600" fill="#2a1d05" text-anchor="end">capture_FL</text>
 <path d="M299.2,5789.5 H228.5 A8,8 0 0 0 228.5,5805.5 H299.2 Z" fill="#363a41"/>
@@ -1850,7 +1852,7 @@
 <path d="M360.8,6766.5 H397.0 A8,8 0 0 1 397.0,6782.5 H360.8 Z" fill="#363a41"/>
 <circle cx="360" cy="6774.5" r="4.6" fill="#a8b5f9" stroke="#111215" stroke-width="1.8"/>
 <text x="370" y="6778.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8">in_2</text>
-<path d="M359.2,6783.5 H397.0 A8,8 0 0 1 397.0,6799.5 H359.2 Z" fill="#f5bf5b"/>
+<path d="M360.8,6783.5 H397.0 A8,8 0 0 1 397.0,6799.5 H360.8 Z" fill="#f5bf5b"/>
 <circle cx="360" cy="6791.5" r="4.6" fill="#f5bf5b" stroke="#111215" stroke-width="1.8"/>
 <text x="370" y="6795.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600" fill="#2a1d05">in_3</text>
 <path d="M360.8,6800.5 H397.0 A8,8 0 0 1 397.0,6816.5 H360.8 Z" fill="#363a41"/>
@@ -1897,7 +1899,7 @@
 <text x="952" y="6607" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#e3e5e8">Speakers EQ</text>
 <text x="952" y="6621" font-family="JetBrains Mono, monospace" font-size="9" fill="#8b9098">103 · Stream/Output/Audio</text>
 <text x="952" y="6632" font-family="Inter, sans-serif" font-size="10" font-style="italic" fill="#8b9098">Speakers EQ output</text>
-<path d="M1170.8,6637.5 H1104.25 A8,8 0 0 0 1104.25,6653.5 H1170.8 Z" fill="#f5bf5b"/>
+<path d="M1169.2,6637.5 H1104.25 A8,8 0 0 0 1104.25,6653.5 H1169.2 Z" fill="#f5bf5b"/>
 <circle cx="1170" cy="6645.5" r="4.6" fill="#f5bf5b" stroke="#111215" stroke-width="1.8"/>
 <text x="1160" y="6649.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600" fill="#2a1d05" text-anchor="end">output_FL</text>
 <path d="M1169.2,6654.5 H1104.25 A8,8 0 0 0 1104.25,6670.5 H1169.2 Z" fill="#363a41"/>
@@ -2100,4 +2102,6 @@
 <text x="580" y="7440.0" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="400" fill="#e3e5e8" text-anchor="end">monitor_MONO</text>
 </g>
 <path d="M1170,6645.5 C1534.5,6791.544182394689 -4.5,6937.544182394689 360,6791.5" stroke="#f5bf5b" stroke-width="2.6" fill="none"/>
+<circle cx="1170" cy="6645.5" r="4.6" fill="#f5bf5b" stroke="#111215" stroke-width="1.8"/>
+<circle cx="360" cy="6791.5" r="4.6" fill="#f5bf5b" stroke="#111215" stroke-width="1.8"/>
 </svg>

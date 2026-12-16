@@ -213,10 +213,10 @@ def block(n, x, y, out, joined_top=False, joined_bottom=False, sel=(), chosen=Fa
             pw = mono_w(name, 9.5) + 22
             px = x if side == 'in' else x + W - pw
             if on: c = SELECTED
-            # square against the inside of the frame's line, never over it; round at its inner end
-            # a selected port's pill runs over the frame's line; an unselected one stops inside it
+            # square against the inside of the frame's line, never over it, selected or not; round
+            # at its inner end
             r, t, b = 8, py - 8, py + 8
-            e = -sw / 2 if on else sw / 2
+            e = sw / 2
             if side == 'in':
                 d = f'M{x + e},{t} H{x + pw - r} A{r},{r} 0 0 1 {x + pw - r},{b} H{x + e} Z'
             else:
@@ -344,8 +344,10 @@ def links_panel(x0, y0, out):
             out.append(f'<path d="{link_path(x1, y1, x2, y2)}" stroke="{c}" stroke-width="{LINK_W}" fill="none" opacity="{alpha}"{dash}/>')
         block(a, ax, y, out, sel={op} if sel else ())
         block(b, bx, y, out, sel={ip} if sel else ())
-        if sel:  # a selected link over the blocks
+        if sel:  # a selected link over the blocks, its ends' dots over it, their rings whole
             out.append(f'<path d="{link_path(x1, y1, x2, y2)}" stroke="{c}" stroke-width="{LINK_SEL_W}" fill="none"/>')
+            for cx, cy in ((x1, y1), (x2, y2)):
+                out.append(f'<circle cx="{cx}" cy="{cy}" r="4.6" fill="{SELECTED}" stroke="#111215" stroke-width="1.8"/>')
         if error:
             mx = (x1 + x2) / 2
             out.append(f'<circle cx="{mx}" cy="{y1}" r="7" fill="{ERROR}"/>')
@@ -954,6 +956,9 @@ def scene(x0, y0, out, nodes, links, groups, asleep=(), unlinked=(), back=(), se
         if l in yellow:
             path = f'<path d="{d}" stroke="{SELECTED}" stroke-width="{LINK_SEL_W}" fill="none"/>'
             (on_top if kind == 'link' else out).append(path)
+            if kind == 'link':  # its ends' dots over it, their rings whole
+                for cx, cy in ((x1, y1), (x2, y2)):
+                    on_top.append(f'<circle cx="{cx}" cy="{cy}" r="4.6" fill="{SELECTED}" stroke="#111215" stroke-width="1.8"/>')
             continue
         extra, colour = '', pcol(ap, m)
         if sel is not None and l not in normal:
