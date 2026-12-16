@@ -11,11 +11,12 @@ happens when a property is missing.
 
 A node's origin MUST be the first of these that holds, checked in this order:
 
-1. **Patchcord**: the node is Patchcord's own: made by the client whose
-   `application.process.id` is Patchcord's own process.
-   [Placeholder: to be settled with the meters, the first nodes of Patchcord's own
-   (`ROADMAP.md`). In a sandbox another program's client can have the same
-   `application.process.id`.]
+1. **Patchcord**: the node is Patchcord's own: made by the client
+   PipeWire gives Patchcord's own connection: the node's `client.id` is the id PipeWire tells
+   that connection as its client's when it connects. PipeWire sets `client.id` on what a client
+   makes, over what the client says of itself (1.6.9 `module-adapter.c`, `client-node.c`); a
+   process id a client says of itself, as `application.process.id`, can be another program's
+   (in a Flatpak every program's is 2).
 2. **Internal**: its `media.class` ends in `/Internal`.
 3. **Hardware**: it has `device.id`, or its `factory.name` begins with `api.`, or its
    `media.class` is `Midi/Bridge`.
@@ -26,6 +27,9 @@ A node's origin MUST be the first of these that holds, checked in this order:
 7. **Unknown**: none of the above.
 
 Cases:
+- a node whose `client.id` is Patchcord's connection's client: Patchcord;
+- another program's node, its client's `application.process.id` the same as Patchcord's process
+  (in a Flatpak, 2): not Patchcord's own, its origin as any program's;
 - a sound card's sink and source, a camera, the MIDI bridge: hardware;
 - a card in its pro-audio profile, whose nodes share a `node.link-group`: hardware;
 - a Bluetooth headset's microphone, half of a loopback but with `device.id`: hardware; the
@@ -41,7 +45,10 @@ Cases:
 - a loopback sound card (`snd_aloop`), a virtual machine's card, a virtual camera: hardware,
   as PipeWire reports them.
 
-Acceptance: test `model_graph_origin_01`.
+Acceptance: test `model_graph_origin_01`; on the running PipeWire, only reading it,
+`pipewire_live_own_client`: the client id PipeWire tells Patchcord's connection is a client the
+graph lists, and that client's `application.process.id` is Patchcord's process, outside a
+sandbox.
 
 ### MODEL-GRAPH-ORIGIN-02 — The system
 
